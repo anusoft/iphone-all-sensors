@@ -123,16 +123,34 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
 
     private var orientationObserver: NSObjectProtocol?
 
+    /// Heading must be relative to the top of the *UI*, so follow the interface
+    /// orientation (not the raw device orientation: they differ when rotation is
+    /// locked or the phone is upside-down, which iPhone UIs don't support).
+    /// Read after a short delay so the scene has finished rotating.
     private func syncHeadingOrientation() {
-        let mapped: CLDeviceOrientation
-        switch UIDevice.current.orientation {
-        case .portrait: mapped = .portrait
-        case .portraitUpsideDown: mapped = .portraitUpsideDown
-        case .landscapeLeft: mapped = .landscapeLeft
-        case .landscapeRight: mapped = .landscapeRight
-        default: return // face up/down/unknown: keep the last UI orientation
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard let self else { return }
+            let scene = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first { $0.activationState == .foregroundActive } ??
+                UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            guard let orientation = scene?.effectiveGeometry.interfaceOrientation else { return }
+            let mapped = Self.headingOrientation(for: orientation)
+            if self.locationManager.headingOrientation != mapped {
+                self.locationManager.headingOrientation = mapped
+            }
         }
-        locationManager.headingOrientation = mapped
+    }
+
+    /// UIInterfaceOrientation → CLDeviceOrientation. Note the landscape cases are
+    /// mirrored: interface landscape-left means the device is rotated landscape-right.
+    nonisolated static func headingOrientation(for interface: UIInterfaceOrientation) -> CLDeviceOrientation {
+        switch interface {
+        case .portraitUpsideDown: return .portraitUpsideDown
+        case .landscapeLeft: return .landscapeRight
+        case .landscapeRight: return .landscapeLeft
+        default: return .portrait
+        }
     }
 
     func startUpdates() {

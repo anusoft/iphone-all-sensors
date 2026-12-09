@@ -133,8 +133,36 @@ enum SDKSnapshotBuilder {
             "fixCount": loc.fixCount,
             "lastError": loc.lastErrorDescription ?? NSNull(),
         ]
+        s.data["geoIntel (GeoIntelService)"] = geoIntelJSON()
         s.notes.append("GNSS satellite count / raw GNSS measurements are not exposed by iOS.")
         return s
+    }
+
+    /// Capability checks, CLLocationUpdate diagnostics, reverse-geocoded place and
+    /// session stats gathered by `GeoIntelService` (reflected field-by-field).
+    private static func geoIntelJSON() -> [String: Any] {
+        let g = GeoIntelService.shared
+        return [
+            "capabilities": reflect(g.capabilities),
+            "liveUpdatesDiagnostics": reflect(g.live),
+            "place": g.place.map(reflect) ?? NSNull(),
+            "geocodeError": g.geocodeError ?? NSNull(),
+            "sessionStats": reflect(g.stats),
+        ]
+    }
+
+    /// Mirror a plain value type into a JSON-safe dictionary.
+    private static func reflect(_ value: Any) -> Any {
+        let mirror = Mirror(reflecting: value)
+        guard mirror.displayStyle == .struct || mirror.displayStyle == .class, !mirror.children.isEmpty else {
+            return TBJSON.sanitize(value)
+        }
+        var d: [String: Any] = [:]
+        for child in mirror.children {
+            guard let label = child.label else { continue }
+            d[label] = TBJSON.sanitize(child.value)
+        }
+        return d
     }
 
     private static func heading(_ loc: LocationSensorManager?, motion: MotionSensorManager?) -> SDKSnapshot {
@@ -509,6 +537,9 @@ enum SDKSnapshotBuilder {
             "cellularCarrier": c.cellularCarrier,
             "cellularRadioTechnology": c.cellularRadioTechnology,
         ]
+        // Full live status from the Network Toolbox engine (NWPath, interfaces,
+        // VPN heuristic, proxy, DNS servers, NEHotspotNetwork, CoreTelephony).
+        s.data["live (NWPath · getifaddrs · NEHotspotNetwork · CTTelephonyNetworkInfo)"] = c.netStatus.snapshotJSON
         s.notes.append("Nearby Wi-Fi scan and cellular signal strength are not exposed to apps.")
         return s
     }
