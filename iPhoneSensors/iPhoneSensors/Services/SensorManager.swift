@@ -128,8 +128,8 @@ class SensorManager: ObservableObject {
                   locationManager.latitude != 0 || locationManager.longitude != 0 else { return nil }
             return String(format: "%.5f, %.5f", locationManager.latitude, locationManager.longitude)
         case .compass:
-            guard locationManager.isAuthorized else { return nil }
-            return String(format: "%.0f°", locationManager.trueHeading)
+            guard locationManager.isAuthorized, locationManager.headingValid else { return nil }
+            return String(format: "%.0f°", locationManager.bestHeading)
         case .barometer:
             guard environmentManager.isAltimeterAvailable, environmentManager.pressure != 0 else { return nil }
             return String(format: "%.2f kPa", environmentManager.pressure)
