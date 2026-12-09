@@ -722,8 +722,12 @@ enum NetTraceroute {
                     hop: @escaping (TraceHop) -> Void) {
         let resolved: NetResolver.Result
         do { resolved = try NetResolver.resolve(host, family: preferIPv6 ? AF_INET6 : AF_INET) } catch {
-            log("traceroute: \(error.localizedDescription)")
-            return
+            if let any = try? NetResolver.resolve(host) {
+                resolved = any
+            } else {
+                log("traceroute: \(error.localizedDescription)")
+                return
+            }
         }
         guard let dst = resolved.addresses.first else { return }
         let probe: ICMPProbe
@@ -947,6 +951,7 @@ enum DNSWire {
         case 28: return length == 16 ? ip(b, start, v6: true) : hex(Array(b[start..<end]))
         case 2, 5, 12: return try readName(b, &o)
         case 15:
+            guard length >= 3 else { throw NetError.malformed("MX") }
             let pref = be16(b, o); o += 2
             return "\(pref) \(try readName(b, &o))"
         case 16:
@@ -964,6 +969,7 @@ enum DNSWire {
             guard o + 20 <= b.count else { throw NetError.malformed("SOA") }
             return "\(mname) \(rname) \(be32(b, o)) \(be32(b, o + 4)) \(be32(b, o + 8)) \(be32(b, o + 12)) \(be32(b, o + 16))"
         case 33:
+            guard length >= 7 else { throw NetError.malformed("SRV") }
             let prio = be16(b, o), weight = be16(b, o + 2), port = be16(b, o + 4); o += 6
             return "\(prio) \(weight) \(port) \(try readName(b, &o))"
         case 257:
@@ -973,6 +979,7 @@ enum DNSWire {
             let tag = String(decoding: b[o..<(o + tagLen)], as: UTF8.self); o += tagLen
             return "\(flags) \(tag) \"\(String(decoding: b[o..<end], as: UTF8.self))\""
         case 64, 65:
+            guard length >= 3 else { throw NetError.malformed("SVCB") }
             let prio = be16(b, o); o += 2
             let target = try readName(b, &o)
             var params: [String] = []
@@ -1625,6 +1632,7 @@ final class NetworkStatusEngine: NSObject, ObservableObject {
         m.start(queue: NetQueues.nw)
         monitor = m
         telephony.delegate = self
+        locationManager.delegate = self
         ratObserver = NotificationCenter.default.addObserver(forName: .CTServiceRadioAccessTechnologyDidChange,
                                                              object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.refreshCellular() }
@@ -1758,6 +1766,14 @@ final class NetworkStatusEngine: NSObject, ObservableObject {
                          "supportsEmbeddedSIM": cellular.supportsEmbeddedSIM as Any,
                          "subscribers": cellular.subscriberCount],
         ]
+    }
+}
+
+extension NetworkStatusEngine: CLLocationManagerDelegate {
+    /// SSID/BSSID need Location permission (owned by the GPS manager — never requested here);
+    /// re-fetch as soon as the user grants it.
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor in if self.isRunning { self.refreshWiFi() } }
     }
 }
 

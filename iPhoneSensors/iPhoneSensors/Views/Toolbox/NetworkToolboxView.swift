@@ -29,9 +29,16 @@ final class NetToolRunner: ObservableObject {
     private let maxLines = 500
 
     /// Thread-safe logger: may be called from any queue; preserves order (main queue is FIFO).
+    /// Bound to the current run: lines from a stopped/previous run are dropped.
     var log: (String) -> Void {
-        { [weak self] line in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.append(line) } }
+        let runFlag = flag
+        return { [weak self] line in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, self.flag === runFlag, !runFlag.isCancelled else { return }
+                    self.append(line)
+                }
+            }
         }
     }
 
@@ -40,13 +47,17 @@ final class NetToolRunner: ObservableObject {
         if lines.count > maxLines { lines.removeFirst(lines.count - maxLines) }
     }
 
-    func start(_ work: @escaping (NetCancelFlag) async -> Void) {
+    /// Call `prepare()` first, then capture `log`, then `start`.
+    func prepare() {
         stop()
         lines = []
         pingStats = PingStats()
         hops = []
-        let f = NetCancelFlag()
-        flag = f
+        flag = NetCancelFlag()
+    }
+
+    func start(_ work: @escaping (NetCancelFlag) async -> Void) {
+        let f = flag
         isRunning = true
         task = Task { [weak self] in
             await work(f)
@@ -91,6 +102,7 @@ private struct NetworkToolboxContent: View {
 
     @State private var tool: NetTool = .ping
     @State private var showAllInterfaces = false
+    @State private var showRaw = false
 
     // Tool inputs
     @State private var pingHost = "1.1.1.1"
@@ -467,7 +479,7 @@ private struct NetworkToolboxContent: View {
                 ForEach(NetTool.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
-            .onChange(of: tool) { _, _ in runner.stop() }
+            .onChange(of: tool) { _, _ in runner.prepare() }
 
             switch tool {
             case .ping: pingTool
@@ -484,7 +496,7 @@ private struct NetworkToolboxContent: View {
         TBButton(title: runner.isRunning ? "Stop" : title,
                  icon: runner.isRunning ? "stop.fill" : "play.fill",
                  accent: runner.isRunning ? .red : TB.network) {
-            if runner.isRunning { runner.stop() } else { hideKeyboard(); action() }
+            if runner.isRunning { runner.stop() } else { hideKeyboard(); runner.prepare(); action() }
         }
     }
 
@@ -510,7 +522,7 @@ private struct NetworkToolboxContent: View {
                     _ = await netRunBlocking {
                         NetPing.run(host: host, count: count, interval: interval, timeout: max(1, interval * 2), preferIPv6: v6,
                                     payload: 56, cancel: flag, log: log,
-                                    stats: { st in DispatchQueue.main.async { MainActor.assumeIsolated { rr.pingStats = st } } })
+                                    stats: { st in DispatchQueue.main.async { MainActor.assumeIsolated { if !flag.isCancelled { rr.pingStats = st } } } })
                     }
                 }
             }
@@ -553,7 +565,7 @@ private struct NetworkToolboxContent: View {
                     await netRunBlocking {
                         NetTraceroute.run(host: host, maxHops: hops, probesPerHop: 3, timeout: 1.5, resolveNames: names,
                                           preferIPv6: v6, cancel: flag, log: log,
-                                          hop: { h in DispatchQueue.main.async { MainActor.assumeIsolated { rr.hops.append(h) } } })
+                                          hop: { h in DispatchQueue.main.async { MainActor.assumeIsolated { if !flag.isCancelled { rr.hops.append(h) } } } })
                     }
                 }
             }
@@ -785,8 +797,10 @@ private struct NetworkToolboxContent: View {
 
     private var rawPanel: some View {
         TBPanel(title: "Raw snapshot (JSON)", icon: "curlybraces") {
-            DisclosureGroup("Show") {
-                TBConsole(lines: TBJSON.string(status.snapshotJSON).components(separatedBy: "\n"), minHeight: 200)
+            DisclosureGroup("Show", isExpanded: $showRaw) {
+                if showRaw {
+                    TBConsole(lines: TBJSON.string(status.snapshotJSON).components(separatedBy: "\n"), minHeight: 200)
+                }
             }
             .tint(TB.network)
             .font(.footnote)

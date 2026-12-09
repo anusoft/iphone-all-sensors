@@ -120,9 +120,10 @@ class ConnectivitySensorManager: NSObject, ObservableObject {
             // CTCarrier is deprecated and returns "--" placeholders since iOS 16.4; the
             // deployment target is iOS 17, so the carrier name is never available.
             self.cellularCarrier = cell.services.isEmpty ? "N/A" : "--"
+            // Log the raw CTRadioAccessTechnology constant (stable for exports); display the friendly name.
             self.samplePublisher.send(SensorSample(
                 sensorID: .cellular,
-                payload: .cellular(carrier: self.cellularCarrier, radio: self.cellularRadioTechnology)))
+                payload: .cellular(carrier: self.cellularCarrier, radio: data?.radioRaw ?? "N/A")))
         }
         netStatus.start()
         appLog("[Connectivity] ✓ Network status engine started")

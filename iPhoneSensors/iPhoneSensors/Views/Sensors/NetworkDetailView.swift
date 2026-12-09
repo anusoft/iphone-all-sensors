@@ -273,6 +273,7 @@ struct NetworkDetailView: View {
             .padding()
         }
         .appBackground()
+        .onAppear { conn.netStatus.refresh() }
         .loggerInlineCard(.network)
         .showOffEntry(sensorID: "17", accent: SO.netAccent)
         .navigationTitle(locManager.t("sensor.network"))
