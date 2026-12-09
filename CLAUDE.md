@@ -92,10 +92,11 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
   inset source; never hardcode top/bottom padding in variants.
 - **GPS state**: `LocationSensorManager.fixState` (`GeoFixState`) + `GeoIntelService` — use
   them for every no-data state; never show fabricated satellites/accuracy.
-- Off-device traffic (all user-initiated except reverse geocoding): `IPGeoService`
-  (Cloudflare trace + ipwho.is), Network Toolbox tools (ping/traceroute/DNS/DoH/HTTP/port
-  checks and the surveyor's 1.1.1.1 probes run only after tapping Run/Start), and
-  `GeoIntelService` reverse geocoding to Apple (automatic while a GPS screen is open).
+- Off-device traffic (all user-initiated): `IPGeoService` (Cloudflare trace + ipwho.is),
+  Network Toolbox tools (ping/traceroute/DNS/DoH/HTTP/port checks and the surveyor's
+  1.1.1.1 probes run only after tapping Run/Start), and `GeoIntelService` reverse
+  geocoding to Apple ("Look up place" tap, or the opt-in "Auto" toggle,
+  `geo.autoPlaceLookup`, default off).
   Keep App Privacy / "on-device" marketing copy consistent with this list.
 - Plan & platform limits: `docs/plans/2026-12-09-sensors-toolbox-overhaul.md`.
 

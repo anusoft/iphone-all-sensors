@@ -184,8 +184,27 @@ struct LocationDetailView: View {
                 Text(p.provider).font(.caption2).foregroundStyle(.tertiary)
             } else if let err = intel.geocodeError {
                 Text("Reverse geocoding failed: \(err)").font(.caption).foregroundStyle(.secondary)
-            } else {
+            } else if intel.isGeocoding {
                 Text("Looking up place name…").font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text("Place names come from Apple's geocoder, which receives your coordinates. Nothing is sent until you tap.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Button {
+                    intel.lookUpPlace()
+                } label: {
+                    Label(intel.place == nil ? "Look up place" : "Refresh place", systemImage: "mappin.and.ellipse")
+                }
+                .buttonStyle(.bordered)
+                .disabled(!intel.canLookUpPlace || intel.isGeocoding)
+                Spacer()
+                Toggle("Auto", isOn: $intel.autoPlaceLookup)
+                    .fixedSize()
+                    .font(.caption)
+            }
+            if !intel.canLookUpPlace {
+                Text("Waiting for a location fix.").font(.caption2).foregroundStyle(.tertiary)
             }
         }
         .glassCard()

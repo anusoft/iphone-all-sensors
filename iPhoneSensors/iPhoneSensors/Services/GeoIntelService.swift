@@ -189,6 +189,14 @@ final class GeoIntelService: ObservableObject {
     @Published private(set) var place: GeoPlace?
     @Published private(set) var geocodeError: String?
     @Published private(set) var isGeocoding = false
+    /// Reverse geocoding sends coordinates to Apple, so it is opt-in: off by default,
+    /// a one-shot `lookUpPlace()` on tap, or continuous when the user enables it.
+    @Published var autoPlaceLookup: Bool = UserDefaults.standard.bool(forKey: GeoIntelService.autoPlaceKey) {
+        didSet { UserDefaults.standard.set(autoPlaceLookup, forKey: Self.autoPlaceKey) }
+    }
+    static let autoPlaceKey = "geo.autoPlaceLookup"
+    /// True once there is a usable fix that a tap could geocode.
+    @Published private(set) var canLookUpPlace = false
     @Published private(set) var stats = GeoSessionStats()
     /// Last 60 declination samples (true − magnetic), degrees.
     @Published private(set) var declinationHistory: [Double] = []
@@ -203,6 +211,7 @@ final class GeoIntelService: ObservableObject {
     private var liveTask: Task<Void, Never>?
     private var geocodeTask: Task<Void, Never>?
     private var lastGeocoded: CLLocation?
+    private var latestFix: CLLocation?
     private var lastGeocodeAt: Date?
     private var clients = 0
     private var lastHeadingSampleAt = Date.distantPast
@@ -359,15 +368,29 @@ final class GeoIntelService: ObservableObject {
     }
 
     private func maybeGeocode(_ location: CLLocation) {
-        // Only while a GPS / heading screen is visible — never in the background of other screens.
-        guard clients > 0,
-              location.horizontalAccuracy > 0, location.horizontalAccuracy < 3000, !isGeocoding else { return }
+        let usable = location.horizontalAccuracy > 0 && location.horizontalAccuracy < 3000
+        if usable {
+            latestFix = location
+            if !canLookUpPlace { canLookUpPlace = true }
+        }
+        // Only when the user opted in, and only while a GPS / heading screen is visible.
+        guard autoPlaceLookup, clients > 0, usable, !isGeocoding else { return }
         if let last = lastGeocoded, let at = lastGeocodeAt {
             let age = Date().timeIntervalSince(at)
             let moved = location.distance(from: last)
             // Apple rate-limits geocoding: refresh on ~150 m movement (≥30 s apart) or every 5 min.
             guard (moved > 150 && age > 30) || age > 300 else { return }
         }
+        geocode(location)
+    }
+
+    /// One-shot reverse geocode of the latest fix (user tapped "Look up place").
+    func lookUpPlace() {
+        guard let fix = latestFix, !isGeocoding else { return }
+        geocode(fix)
+    }
+
+    private func geocode(_ location: CLLocation) {
         lastGeocoded = location
         lastGeocodeAt = Date()
         isGeocoding = true
