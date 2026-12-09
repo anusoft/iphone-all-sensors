@@ -9,14 +9,17 @@ struct LocationDashboardCards: View {
             NavigationLink {
                 LocationDetailView()
             } label: {
-                SensorCard(
-                    title: locManager.t("sensor.gps"),
-                    icon: "location.fill",
-                    value: formatLocation(),
-                    unit: "",
-                    color: .green,
-                    isAvailable: loc.isAuthorized
-                )
+                // Ticks once a second so "Acquiring 12 s" stays current.
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    SensorCard(
+                        title: locManager.t("sensor.gps"),
+                        icon: "location.fill",
+                        value: gpsValue(now: ctx.date),
+                        unit: gpsUnit,
+                        color: .green,
+                        isAvailable: gpsAvailable
+                    )
+                }
             }
             NavigationLink {
                 HeadingDetailView()
@@ -24,18 +27,45 @@ struct LocationDashboardCards: View {
                 SensorCard(
                     title: locManager.t("sensor.compass"),
                     icon: "safari",
-                    value: loc.trueHeading > 0 ? String(format: "%.0f°", loc.trueHeading) : "",
-                    unit: cardinalDirection(loc.trueHeading),
+                    value: headingValue,
+                    unit: loc.headingValid ? cardinalDirection(loc.bestHeading) : "",
                     color: .mint,
-                    isAvailable: loc.isAuthorized
+                    isAvailable: loc.headingAvailable && gpsAvailable
                 )
             }
         }
     }
 
-    private func formatLocation() -> String {
-        if loc.latitude == 0 && loc.longitude == 0 { return "" }
-        return String(format: "%.4f, %.4f", loc.latitude, loc.longitude)
+    /// Denied / restricted / services off → "Unavailable" badge; everything else is live or loading.
+    private var gpsAvailable: Bool {
+        switch loc.fixState {
+        case .servicesOff, .denied, .restricted: return false
+        default: return true
+        }
+    }
+
+    private func gpsValue(now: Date) -> String {
+        if loc.hasFix { return String(format: "%.4f, %.4f", loc.latitude, loc.longitude) }
+        switch loc.fixState {
+        case .notDetermined: return "Tap to allow location"
+        case .searching(let since, _):
+            if let since { return "Acquiring fix… \(Int(now.timeIntervalSince(since))) s" }
+            return "Acquiring fix…"
+        default: return ""   // unavailable badge explains it
+        }
+    }
+
+    private var gpsUnit: String {
+        guard loc.hasFix else { return "" }
+        if case .stale = loc.fixState { return "stale" }
+        return String(format: "±%.0f m", loc.horizontalAccuracy)
+    }
+
+    private var headingValue: String {
+        if loc.headingValid { return String(format: "%.0f°", loc.bestHeading) }
+        guard loc.headingAvailable, gpsAvailable else { return "" }
+        if case .notDetermined = loc.fixState { return "Tap to allow location" }
+        return loc.headingCount > 0 ? "Calibrating…" : "Waiting for heading…"
     }
 
     private func cardinalDirection(_ heading: Double) -> String {

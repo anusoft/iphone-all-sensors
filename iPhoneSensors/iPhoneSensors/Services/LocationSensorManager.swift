@@ -46,6 +46,23 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
     /// iOS 15+: altitude above the WGS84 ellipsoid (vs. `altitude` = above mean sea level).
     @Published var ellipsoidalAltitude: Double = 0
     @Published var headingAvailable = CLLocationManager.headingAvailable()
+    /// Most recent valid fix as a full `CLLocation` (nil until the first fix).
+    /// Consumers (GeoIntelService: reverse geocoding, session stats) observe this.
+    @Published var lastLocation: CLLocation?
+    /// Number of heading samples received this session.
+    @Published var headingCount = 0
+
+    /// A heading sample has arrived and `headingAccuracy` is valid (CoreLocation
+    /// reports a negative accuracy when the heading is invalid / uncalibrated).
+    var headingValid: Bool { headingCount > 0 && headingAccuracy >= 0 }
+    /// True heading needs a location fix; CoreLocation reports -1 until then.
+    var trueHeadingValid: Bool { headingValid && trueHeading >= 0 }
+    /// Best heading to display: true north when known, magnetic otherwise.
+    var bestHeading: Double { trueHeadingValid ? trueHeading : magneticHeading }
+    /// Speed / course are negative when CoreLocation can't determine them.
+    var speedValid: Bool { hasFix && speed >= 0 }
+    var courseValid: Bool { hasFix && course >= 0 }
+    var verticalValid: Bool { hasFix && verticalAccuracy > 0 }
 
     /// True once a real fix has been received (valid accuracy, non-null island).
     var hasFix: Bool {
@@ -120,6 +137,14 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
         appLog("[Location] ═══════════════════════════════════")
     }
 
+    /// Ask for When-In-Use permission (no-op unless the status is `.notDetermined`).
+    /// Marks updates as wanted so they start automatically once granted.
+    func requestAuthorization() {
+        wantsUpdates = true
+        guard locationManager.authorizationStatus == .notDetermined else { return }
+        locationManager.requestWhenInUseAuthorization()
+    }
+
     func stopUpdates() {
         wantsUpdates = false
         guard isStarted else { return }
@@ -156,6 +181,7 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
                 self.isProducedByAccessory = info.isProducedByAccessory
             }
             if location.horizontalAccuracy > 0 {
+                self.lastLocation = location
                 self.fixCount += 1
                 self.lastErrorDescription = nil
                 self.lastErrorCode = nil
@@ -183,6 +209,7 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
         Task { @MainActor [weak self] in
             guard let self = self else { return }
             self.headingUpdateCount += 1
+            self.headingCount += 1
             self.heading = newHeading.trueHeading
             self.headingAccuracy = newHeading.headingAccuracy
             self.magneticHeading = newHeading.magneticHeading

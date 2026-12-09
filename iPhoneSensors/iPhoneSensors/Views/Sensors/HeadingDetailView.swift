@@ -3,53 +3,29 @@ import SwiftUI
 struct HeadingDetailView: View {
     @EnvironmentObject var locManager: LocalizationManager
     @EnvironmentObject var loc: LocationSensorManager
+    @ObservedObject private var intel = GeoIntelService.shared
+
+    private var declination: Double? {
+        GeoIntelService.declination(trueHeading: loc.trueHeading, magneticHeading: loc.magneticHeading)
+    }
 
     var body: some View {
         ScrollView {
             AdaptiveCardGrid(spacing: 20) {
-                VStack(spacing: 16) {
-                    Text(locManager.t("section.compass"))
-                        .font(.headline)
-                    CompassView(heading: loc.trueHeading)
-                        .frame(height: 200)
-                    HStack(spacing: 24) {
-                        VStack {
-                            Text(locManager.t("label.trueHeading"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Text(String(format: "%.1f°", loc.trueHeading))
-                                .font(.title)
-                                .fontWeight(.bold)
-                                .monospacedDigit()
-                        }
-                        VStack {
-                            Text(locManager.t("label.magneticHeading"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Text(String(format: "%.1f°", loc.magneticHeading))
-                                .font(.title)
-                                .fontWeight(.bold)
-                                .monospacedDigit()
-                        }
-                    }
+                if loc.headingValid {
+                    compassCard
+                } else {
+                    GeoStatusCard(loc: loc, headingMode: true)
                 }
-                .glassCard()
 
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(locManager.t("section.details"))
-                        .font(.headline)
-                    DataRow(label: locManager.t("label.trueHeading"), value: String(format: "%.1f°", loc.trueHeading), icon: "safari")
-                    DataRow(label: locManager.t("label.magneticHeading"), value: String(format: "%.1f°", loc.magneticHeading), icon: "safari")
-                    DataRow(label: locManager.t("label.headingAccuracy"), value: String(format: "%.1f°", loc.headingAccuracy), icon: "scope")
-                    DataRow(label: locManager.t("label.direction"), value: cardinalDirection(loc.trueHeading), icon: "location.north")
-                }
-                .glassCard()
+                detailsCard
             }
             .padding()
         }
         .appBackground()
         .loggerInlineCard(.heading)
         .showOffEntry(sensorID: "02", accent: SO.headingAccent)
+        .geoIntelLifecycle(loc)
         .navigationTitle(locManager.t("sensor.compass"))
         .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -57,6 +33,84 @@ struct HeadingDetailView: View {
                     SettingsToolbarButton()
                 }
             }
+    }
+
+    private var compassCard: some View {
+        VStack(spacing: 16) {
+            Text(locManager.t("section.compass"))
+                .font(.headline)
+            CompassView(heading: loc.bestHeading)
+                .frame(height: 200)
+            HStack(spacing: 24) {
+                headingColumn(locManager.t("label.trueHeading"),
+                              loc.trueHeadingValid ? String(format: "%.1f°", loc.trueHeading) : "—")
+                headingColumn(locManager.t("label.magneticHeading"),
+                              String(format: "%.1f°", loc.magneticHeading))
+            }
+            if !loc.trueHeadingValid {
+                Text("True north needs a location fix — the compass shows magnetic north until then.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .glassCard()
+    }
+
+    private func headingColumn(_ label: String, _ value: String) -> some View {
+        VStack {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.title)
+                .fontWeight(.bold)
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var detailsCard: some View {
+        let cal = GeoIntelService.calibration(accuracy: loc.headingAccuracy)
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(locManager.t("section.details"))
+                .font(.headline)
+            DataRow(label: locManager.t("label.trueHeading"),
+                    value: loc.trueHeadingValid ? String(format: "%.1f°", loc.trueHeading) : "— (needs location)",
+                    icon: "safari")
+            DataRow(label: locManager.t("label.magneticHeading"),
+                    value: loc.headingValid ? String(format: "%.1f°", loc.magneticHeading) : "—",
+                    icon: "safari")
+            DataRow(label: "Magnetic declination",
+                    value: declination.map { String(format: "%+.1f° %@", $0, $0 >= 0 ? "E" : "W") } ?? "—",
+                    icon: "plusminus")
+            DataRow(label: locManager.t("label.headingAccuracy"),
+                    value: loc.headingValid ? String(format: "±%.1f°", loc.headingAccuracy) : "—",
+                    icon: "scope")
+            DataRow(label: "Calibration", value: loc.headingCount > 0 ? cal.label.capitalized : "—", icon: "gyroscope")
+            DataRow(label: locManager.t("label.direction"),
+                    value: loc.headingValid ? cardinalDirection(loc.bestHeading) : "—",
+                    icon: "location.north")
+            DataRow(label: "Course over ground",
+                    value: loc.courseValid ? String(format: "%.1f°", loc.course) : "— (not moving)",
+                    icon: "arrow.up.right")
+            DataRow(label: "Compass hardware", value: loc.headingAvailable ? "Available" : "Not available", icon: "cpu")
+            DataRow(label: "Samples this session", value: "\(loc.headingCount)", icon: "number")
+
+            if intel.headingAccuracyHistory.count >= 2 {
+                Text("Heading accuracy · last \(intel.headingAccuracyHistory.count) samples")
+                    .font(.caption).foregroundStyle(.secondary)
+                GeoSparkline(values: intel.headingAccuracyHistory, color: .mint)
+                    .frame(height: 40)
+            }
+
+            if loc.headingCount > 0 && cal.level < 3 {
+                GeoLimitNote(text: cal.hint, icon: "figure.walk.motion")
+            }
+            GeoLimitNote(text: "Heading comes from the magnetometer via CLHeading. iOS doesn't let apps trigger calibration directly — it shows its own calibration prompt when needed. Declination = true − magnetic heading and requires a location fix.",
+                         icon: "info.circle")
+        }
+        .glassCard()
     }
 
     private func cardinalDirection(_ heading: Double) -> String {

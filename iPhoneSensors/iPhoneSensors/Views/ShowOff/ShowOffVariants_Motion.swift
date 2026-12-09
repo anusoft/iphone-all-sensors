@@ -5,20 +5,131 @@ import MapKit
 // ════════════════════════════════════════════════════════════
 // Sensor 01 — GPS / LOCATION
 // ════════════════════════════════════════════════════════════
+//
+// Every variant shows real CoreLocation data only. Until a fix exists it shows
+// `GeoAcquiringView` (status, elapsed time, reason, what is available, actions)
+// instead of zeros. Invalid CoreLocation values (negative speed / course /
+// accuracies) render as "—". iOS exposes no GNSS satellite data, so nothing
+// here pretends to count satellites.
 
 struct SOGPS: View {
     let variant: Int
     @EnvironmentObject var loc: LocationSensorManager
     var body: some View {
-        switch variant {
-        case 0: GPSHud(loc: loc)
-        case 1: GPSMinMax(loc: loc)
-        case 2: GPSAltimap(loc: loc)
-        case 3: GPSCoords(loc: loc)
-        case 4: GPSOrbit(loc: loc)
-        case 5: GPSTrack(loc: loc)
-        default: GPSMap(loc: loc)
+        Group {
+            switch variant {
+            case 0: GPSHud(loc: loc)
+            case 1: GPSMinMax(loc: loc)
+            case 2: GPSAltimap(loc: loc)
+            case 3: GPSCoords(loc: loc)
+            case 4: GPSOrbit(loc: loc)
+            case 5: GPSTrack(loc: loc)
+            default: GPSMap(loc: loc)
+            }
         }
+        .geoIntelLifecycle(loc)
+    }
+}
+
+// MARK: - GPS shared helpers
+
+fileprivate extension LocationSensorManager {
+    var soSpeedKph: String { speedValid ? String(format: "%.0f", speed * 3.6) : "—" }
+    var soSpeedMS: String { speedValid ? String(format: "%.1f m/s", speed) : "—" }
+    var soCourse: String { courseValid ? String(format: "%.0f°", course) : "—" }
+    var soAlt: String { verticalValid ? String(format: "%.0f m", altitude) : "—" }
+    var soAlt1: String { verticalValid ? String(format: "%.1f m", altitude) : "—" }
+    var soEllipsoidal: String { verticalValid ? String(format: "%.1f m", ellipsoidalAltitude) : "—" }
+    var soHAcc: String { hasFix ? String(format: "%.1f m", horizontalAccuracy) : "—" }
+    var soVAcc: String { verticalValid ? String(format: "%.1f m", verticalAccuracy) : "—" }
+    var soFloor: String { floor.map(String.init) ?? "—" }
+    var soSourceShort: String {
+        if isSimulatedBySoftware == true { return "SIM" }
+        if isProducedByAccessory == true { return "ACCESSORY" }
+        return "DEVICE"
+    }
+    var soFixColor: Color {
+        switch fixState {
+        case .fix(let q):
+            switch q {
+            case .excellent, .good: return .green
+            case .fair: return .yellow
+            case .poor: return .orange
+            }
+        case .stale: return .gray
+        default: return .yellow
+        }
+    }
+}
+
+/// Shows `content` once a fix exists, the acquiring state otherwise.
+private struct GPSGate<Content: View>: View {
+    @ObservedObject var loc: LocationSensorManager
+    var accent: Color = SO.gpsAccent
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        if loc.hasFix {
+            content()
+        } else {
+            GeoAcquiringView(loc: loc, accent: accent)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// Live "FIX · GOOD" / "STALE 42s" badge (ticks every second).
+private struct GPSFixBadge: View {
+    @ObservedObject var loc: LocationSensorManager
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            HStack(spacing: 6) {
+                Circle().fill(loc.soFixColor).frame(width: 7, height: 7)
+                    .shadow(color: loc.soFixColor, radius: 6)
+                SOLabel(text: loc.fixState.hudLabel(now: ctx.date), size: 9)
+            }
+        }
+    }
+}
+
+/// Moving heading tape (real heading; "—" when none).
+private struct GPSHeadingTape: View {
+    let heading: Double?
+    let reference: String
+    var accent: Color = SO.gpsAccent
+
+    var body: some View {
+        VStack(spacing: 6) {
+            SOLabel(text: heading.map { "Heading \(Int($0.rounded()))° \(reference)" } ?? "Heading —", size: 9)
+            Canvas { ctx, size in
+                guard let heading else { return }
+                let span = 120.0
+                let pxPerDeg = size.width / span
+                let start = Int((heading - span / 2).rounded(.down))
+                for d in start...(start + Int(span)) where d % 5 == 0 {
+                    let x = size.width / 2 + CGFloat(Double(d) - heading) * pxPerDeg
+                    let norm = ((d % 360) + 360) % 360
+                    let major = norm % 30 == 0
+                    var p = Path()
+                    p.move(to: .init(x: x, y: size.height))
+                    p.addLine(to: .init(x: x, y: size.height - (major ? 7 : 3)))
+                    ctx.stroke(p, with: .color(.white.opacity(major ? 0.6 : 0.25)), lineWidth: 1)
+                    if major {
+                        let label: String = [0: "N", 90: "E", 180: "S", 270: "W"][norm] ?? String(format: "%03d", norm)
+                        ctx.draw(Text(label)
+                                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                    .foregroundColor(label.count == 1 ? accent : .white.opacity(0.7)),
+                                 at: .init(x: x, y: 6))
+                    }
+                }
+            }
+            .frame(height: 22)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.4)))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
+            .overlay(Rectangle().fill(accent).frame(width: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(heading.map { "Heading \(Int($0.rounded())) degrees" } ?? "Heading unavailable")
     }
 }
 
@@ -26,105 +137,121 @@ private struct GPSHud: View {
     @ObservedObject var loc: LocationSensorManager
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 60)
-                HStack {
-                    SOLabel(text: "FLR · \(loc.floor.map(String.init) ?? "—")", size: 9)
-                    Spacer()
-                    HStack(spacing: 6) {
-                        Circle().fill(.green).frame(width: 7, height: 7)
-                            .shadow(color: .green, radius: 6)
-                        SOLabel(text: loc.horizontalAccuracy < 10 ? "FIX · GREAT" : "FIX · OK", size: 9)
+            GPSGate(loc: loc) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    HStack {
+                        SOLabel(text: "FLR · \(loc.soFloor)", size: 9)
+                        Spacer()
+                        GPSFixBadge(loc: loc)
                     }
-                }
-                .padding(.horizontal, 20)
-                Spacer().frame(height: 24)
-                SOLabel(text: "Ground Speed · km/h", opacity: 0.55)
-                let kph = max(0, loc.speed) * 3.6
-                SOHero(text: String(format: "%.0f", kph), size: 140, color: .white)
-                    .padding(.top, 8)
-                Spacer().frame(height: 32)
-                stripCompass
+                    .padding(.horizontal, 20)
+                    Spacer(minLength: 16)
+                    SOLabel(text: "Ground Speed · km/h", opacity: 0.55)
+                    SOHero(text: loc.soSpeedKph, size: 140, color: .white)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                        .padding(.top, 8)
+                    SOMono(text: loc.speedValid && loc.speedAccuracy >= 0
+                           ? String(format: "±%.1f km/h", loc.speedAccuracy * 3.6) : "SPEED ACCURACY —",
+                           size: 11, color: .white.opacity(0.5))
+                    Spacer(minLength: 20)
+                    GPSHeadingTape(heading: tapeHeading, reference: tapeReference)
+                        .padding(.horizontal, 18)
+                    Spacer().frame(height: 16)
+                    SOTickerBar(accent: SO.gpsAccent, items: [
+                        .init(label: "ALT",    value: loc.soAlt),
+                        .init(label: "H.ACC",  value: loc.soHAcc),
+                        .init(label: "V.ACC",  value: loc.soVAcc),
+                        .init(label: "COURSE", value: loc.soCourse),
+                    ])
                     .padding(.horizontal, 18)
-                Spacer().frame(height: 16)
-                SOTickerBar(accent: SO.gpsAccent, items: [
-                    .init(label: "ALT",   value: String(format: "%.0f m", loc.altitude)),
-                    .init(label: "H.ACC", value: String(format: "%.1f m", max(0, loc.horizontalAccuracy))),
-                    .init(label: "V.ACC", value: String(format: "%.1f m", max(0, loc.verticalAccuracy))),
-                ])
-                .padding(.horizontal, 18)
-                Spacer()
+                    Spacer(minLength: 12)
+                }
             }
         }
     }
 
-    private var stripCompass: some View {
-        VStack(spacing: 6) {
-            SOFormattedLabel(format: "Heading %d°", value: Int(loc.trueHeading.rounded()), size: 9)
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.black.opacity(0.4))
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
-                    .frame(height: 18)
-                HStack(spacing: 0) {
-                    ForEach(["N","030","060","E","120","150","S","210"], id: \.self) { c in
-                        Text(c)
-                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(c == "E" ? SO.gpsAccent : .white.opacity(0.7))
-                            .tracking(2)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .offset(x: -22)
-                Rectangle().fill(SO.gpsAccent).frame(width: 1).frame(maxHeight: .infinity)
-                    .frame(maxWidth: .infinity)
-            }
-            .frame(height: 18)
-        }
+    private var tapeHeading: Double? {
+        if loc.headingValid { return loc.bestHeading }
+        if loc.courseValid { return loc.course }
+        return nil
+    }
+    private var tapeReference: String {
+        if loc.headingValid { return loc.trueHeadingValid ? "TRUE" : "MAG" }
+        return loc.courseValid ? "COG" : ""
     }
 }
 
 private struct GPSMinMax: View {
     @ObservedObject var loc: LocationSensorManager
+    @ObservedObject private var intel = GeoIntelService.shared
+
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "SPEED · km/h · session", size: 9).padding(.horizontal, 18)
-                Spacer().frame(height: 14)
-                HStack(alignment: .top, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        statRow("MIN", "0.0", color: .white.opacity(0.5))
-                        statRow("AVG", "18.4", color: .white)
-                        statRow("MAX", String(format: "%.1f", max(loc.speed * 3.6, 47.6)),
-                                color: SO.gpsAccent, glow: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    histogram
-                }
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 32)
-                SOLabel(text: "ALTITUDE · m", size: 9).padding(.horizontal, 18)
-                HStack {
-                    altCol("MIN", "42", accent: false)
-                    Spacer()
-                    altCol("AVG", "107", accent: false)
-                    Spacer()
-                    altCol("MAX", "198", accent: true)
-                }
-                .padding(.horizontal, 18).padding(.top, 8)
-                Spacer()
-                SOTextLabel("RESET")
-                    .font(.system(size: 11, weight: .semibold).width(.condensed))
-                    .tracking(1.5)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Capsule().fill(.white.opacity(0.08)))
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 110)
+            if loc.hasFix || !intel.stats.isEmpty {
+                content
+            } else {
+                GeoAcquiringView(loc: loc, accent: SO.gpsAccent)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
+
+    private var content: some View {
+        let s = intel.stats
+        return VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 16)
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                SOLabel(text: "SPEED · km/h · session \(GeoIntelService.elapsed(ctx.date.timeIntervalSince(s.startedAt)))", size: 9)
+            }
+            .padding(.horizontal, 18)
+            Spacer().frame(height: 14)
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
+                    statRow("MIN", fmt(s.speedMin), color: .white.opacity(0.5))
+                    statRow("AVG", fmt(s.speedAvg), color: .white)
+                    statRow("MAX", fmt(s.speedMax), color: SO.gpsAccent, glow: s.speedMax != nil)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                histogram(s.speedHistory)
+            }
+            .padding(.horizontal, 18)
+            Spacer(minLength: 24)
+            SOLabel(text: "ALTITUDE · m (MSL)", size: 9).padding(.horizontal, 18)
+            HStack {
+                altCol("MIN", fmt0(s.altMin), accent: false)
+                Spacer()
+                altCol("AVG", fmt0(s.altAvg), accent: false)
+                Spacer()
+                altCol("MAX", fmt0(s.altMax), accent: true)
+            }
+            .padding(.horizontal, 18).padding(.top, 8)
+            SOLabel(text: "\(s.speedCount) speed · \(s.altCount) altitude samples", size: 8, opacity: 0.4)
+                .padding(.horizontal, 18).padding(.top, 8)
+            Spacer(minLength: 16)
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                intel.resetStats()
+            } label: {
+                SOTextLabel("RESET")
+                    .font(.system(size: 11, weight: .semibold).width(.condensed))
+                    .tracking(1.5)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 44)
+                    .background(Capsule().fill(.white.opacity(0.08)))
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Reset session statistics")
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 12)
+        }
+    }
+
+    private func fmt(_ v: Double?) -> String { v.map { String(format: "%.1f", $0) } ?? "—" }
+    private func fmt0(_ v: Double?) -> String { v.map { String(format: "%.0f", $0) } ?? "—" }
 
     private func statRow(_ label: String, _ value: String, color: Color, glow: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -132,23 +259,30 @@ private struct GPSMinMax: View {
             Text(value)
                 .font(.system(size: 64, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(color)
                 .shadow(color: glow ? SO.gpsAccent : .clear, radius: glow ? 20 : 0)
         }
     }
 
-    private var histogram: some View {
-        let heights: [Double] = [0.2,0.5,0.7,0.9,0.85,0.6,0.45,0.3,0.5,0.7,1,0.95,0.8,0.65,0.4,0.25,0.5,0.7,0.85,0.95]
+    /// Real speed history (last 20 fixes), newest on top.
+    private func histogram(_ values: [Double]) -> some View {
+        let peak = max(values.max() ?? 0, 1)
         return VStack(alignment: .trailing, spacing: 2) {
-            ForEach(heights.reversed().indices, id: \.self) { i in
-                let h = heights.reversed()[heights.index(heights.startIndex, offsetBy: i)]
+            ForEach(Array(values.reversed().enumerated()), id: \.offset) { _, v in
+                let h = v / peak
                 Capsule()
-                    .fill(SO.gpsAccent.opacity(h))
-                    .frame(width: 56 * h, height: 8)
+                    .fill(SO.gpsAccent.opacity(0.25 + 0.75 * h))
+                    .frame(width: max(2, 56 * h), height: 8)
             }
-            SOLabel(text: "60 s", size: 8).padding(.top, 4)
+            if values.isEmpty {
+                SOLabel(text: "no speed yet", size: 8)
+            }
+            SOLabel(text: "last \(values.count)", size: 8).padding(.top, 4)
         }
-        .frame(width: 56)
+        .frame(width: 56, alignment: .trailing)
+        .accessibilityHidden(true)
     }
 
     private func altCol(_ l: String, _ v: String, accent: Bool) -> some View {
@@ -162,70 +296,97 @@ private struct GPSMinMax: View {
 
 private struct GPSAltimap: View {
     @ObservedObject var loc: LocationSensorManager
+    @ObservedObject private var intel = GeoIntelService.shared
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent, bg: .custom(
             LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.20),
                                     Color(red: 0.05, green: 0.08, blue: 0.14),
                                     Color(red: 0.09, green: 0.13, blue: 0.20)],
                            startPoint: .topLeading, endPoint: .bottomTrailing))) {
-            ZStack(alignment: .top) {
-                streets
-                pin.padding(.top, 200)
-                infoSheet
+            GPSGate(loc: loc) {
+                ZStack(alignment: .top) {
+                    streets
+                    VStack(spacing: 10) {
+                        if let place = intel.place {
+                            Text(place.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(Capsule().fill(.black.opacity(0.55)))
+                        }
+                        pin
+                    }
+                    .padding(.top, 90)
+                    infoSheet
+                }
             }
         }
     }
 
+    // Stylised street decoration (not map data — the pin + sheet carry the real values).
     private var streets: some View {
         Canvas { ctx, size in
             ctx.stroke(streetPath1(size: size), with: .color(.white.opacity(0.18)), lineWidth: 2.5)
             ctx.stroke(streetPath2(size: size), with: .color(.white.opacity(0.18)), lineWidth: 2.5)
         }
+        .accessibilityHidden(true)
     }
 
     private func streetPath1(size: CGSize) -> Path {
         var p = Path()
-        p.move(to: .init(x: -20, y: 320))
-        p.addQuadCurve(to: .init(x: 220, y: 340), control: .init(x: 100, y: 290))
-        p.addLine(to: .init(x: size.width + 20, y: 380))
+        p.move(to: .init(x: -20, y: 220))
+        p.addQuadCurve(to: .init(x: 220, y: 240), control: .init(x: 100, y: 190))
+        p.addLine(to: .init(x: size.width + 20, y: 280))
         return p
     }
     private func streetPath2(size: CGSize) -> Path {
         var p = Path()
         p.move(to: .init(x: 50, y: -10))
-        p.addQuadCurve(to: .init(x: 120, y: 400), control: .init(x: 80, y: 200))
+        p.addQuadCurve(to: .init(x: 120, y: 300), control: .init(x: 80, y: 150))
         p.addLine(to: .init(x: 200, y: size.height + 20))
         return p
     }
 
     private var pin: some View {
-        ZStack {
+        // Halo scales with horizontal accuracy (10 m → small, 100 m+ → large).
+        let halo = CGFloat(40 + min(80, max(0, loc.horizontalAccuracy)))
+        return ZStack {
             Circle().fill(SO.gpsAccent.opacity(0.25))
-                .frame(width: 80, height: 80)
+                .frame(width: halo, height: halo)
             Circle().fill(SO.gpsAccent)
                 .frame(width: 16, height: 16)
                 .shadow(color: SO.gpsAccent, radius: 12)
                 .overlay(Circle().strokeBorder(.white.opacity(0.95), lineWidth: 3))
         }
+        .animation(.easeOut(duration: 0.4), value: halo)
+        .accessibilityHidden(true)
     }
 
     private var infoSheet: some View {
         VStack(alignment: .leading, spacing: 14) {
             Spacer()
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 4)
                     .frame(maxWidth: .infinity)
-                SOLabel(text: "POSITION", size: 9)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
-                    infoRow("LAT",   String(format: "%.6f", loc.latitude))
-                    infoRow("LON",   String(format: "%.6f", loc.longitude))
-                    infoRow("ALT",   String(format: "%.1f m", loc.altitude))
-                    infoRow("SPEED", String(format: "%.1f m/s", max(0, loc.speed)))
-                    infoRow("FLOOR", loc.floor.map { String($0) } ?? "—")
-                    infoRow("H.ACC", String(format: "%.1f m", max(0, loc.horizontalAccuracy)))
+                HStack {
+                    SOLabel(text: "POSITION", size: 9)
+                    Spacer()
+                    GPSFixBadge(loc: loc)
+                }
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    infoRow("LAT",      String(format: "%.6f", loc.latitude))
+                    infoRow("LON",      String(format: "%.6f", loc.longitude))
+                    infoRow("ALT · MSL", loc.soAlt1)
+                    infoRow("ALT · WGS84", loc.soEllipsoidal)
+                    infoRow("SPEED",    loc.soSpeedMS)
+                    infoRow("FLOOR",    loc.soFloor)
+                    infoRow("H.ACC",    loc.soHAcc)
+                    infoRow("V.ACC",    loc.soVAcc)
                 }
             }
-            .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 110)
+            .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
             .background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(Color.black.opacity(0.85))
@@ -240,39 +401,54 @@ private struct GPSAltimap: View {
             SOLabel(text: k, size: 8)
             Text(v).font(.system(size: 18, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.white).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 }
 
 private struct GPSCoords: View {
     @ObservedObject var loc: LocationSensorManager
+    @State private var useDMS = false
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
-            ZStack {
-                graticule
-                VStack(spacing: 0) {
-                    Spacer().frame(height: 80)
-                    SOLabel(text: "COORDINATES · DD")
-                    let lat = String(format: "%.6f", loc.latitude)
-                    let lon = String(format: "%.6f", loc.longitude)
-                    coordLine(lat)
-                    coordLine(lon).padding(.top, 8)
-                    HStack(spacing: 4) {
-                        format("DD",  active: true)
-                        format("DMS", active: false)
-                    }
-                    .padding(4)
-                    .background(Capsule().fill(.black.opacity(0.4)))
-                    .padding(.top, 26)
-                    Spacer()
-                    SOLabel(text: "FIX · ISO 8601", size: 9)
-                    Text(ISO8601DateFormatter().string(from: loc.timestamp))
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.7))
+            GPSGate(loc: loc) {
+                ZStack {
+                    graticule
+                    VStack(spacing: 0) {
+                        Spacer().frame(height: 24)
+                        SOLabel(text: useDMS ? "COORDINATES · DMS" : "COORDINATES · DD")
+                        if useDMS {
+                            dmsLine(GeoIntelService.dms(loc.latitude, isLatitude: true))
+                            dmsLine(GeoIntelService.dms(loc.longitude, isLatitude: false)).padding(.top, 8)
+                        } else {
+                            coordLine(String(format: "%.6f", loc.latitude))
+                            coordLine(String(format: "%.6f", loc.longitude)).padding(.top, 8)
+                        }
+                        HStack(spacing: 4) {
+                            format("DD",  active: !useDMS) { useDMS = false }
+                            format("DMS", active: useDMS) { useDMS = true }
+                        }
+                        .padding(4)
+                        .background(Capsule().fill(.black.opacity(0.4)))
+                        .padding(.top, 26)
+                        SOMono(text: String(format: "±%.1f m · %@", loc.horizontalAccuracy, loc.soSourceShort),
+                               size: 12, color: .white.opacity(0.55))
+                            .padding(.top, 14)
+                        Spacer()
+                        SOLabel(text: "FIX · ISO 8601", size: 9)
+                        Text(ISO8601DateFormatter().string(from: loc.timestamp))
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.7))
+                            .padding(.top, 4)
+                        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                            SOLabel(text: "AGE \(GeoIntelService.elapsed(ctx.date.timeIntervalSince(loc.timestamp))) · FIX #\(loc.fixCount)",
+                                    size: 8, opacity: 0.45)
+                        }
                         .padding(.top, 4)
-                    Spacer().frame(height: 96)
+                        Spacer().frame(height: 16)
+                    }
+                    .padding(.horizontal, 18)
                 }
-                .padding(.horizontal, 18)
             }
         }
     }
@@ -285,6 +461,7 @@ private struct GPSCoords: View {
                 ctx.stroke(p, with: .color(.white), lineWidth: 0.4)
             }
         }
+        .accessibilityHidden(true)
     }
     private func coordLine(_ s: String) -> some View {
         let parts = s.split(separator: ".", maxSplits: 1)
@@ -295,74 +472,116 @@ private struct GPSCoords: View {
         }
         .font(.system(size: 56, weight: .semibold, design: .monospaced))
         .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.4)
     }
-    private func format(_ t: String, active: Bool) -> some View {
-        Text(t)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(active ? .white : .white.opacity(0.5))
-            .padding(.horizontal, 14).padding(.vertical, 6)
-            .background(active ? Capsule().fill(SO.gpsAccent) : Capsule().fill(Color.clear))
+    private func dmsLine(_ s: String) -> some View {
+        Text(s)
+            .font(.system(size: 40, weight: .semibold, design: .monospaced))
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+    }
+    private func format(_ t: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(t)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(active ? .white : .white.opacity(0.5))
+                .padding(.horizontal, 16)
+                .frame(minHeight: 36)
+                .background(active ? Capsule().fill(SO.gpsAccent) : Capsule().fill(Color.clear))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t == "DD" ? "Decimal degrees" : "Degrees minutes seconds")
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 
+/// Accuracy rings: 10 m / 30 m / 100 m bands with the live accuracy dot.
+/// (Formerly a "satellite lock" mock — iOS exposes no satellite data.)
 private struct GPSOrbit: View {
     @ObservedObject var loc: LocationSensorManager
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Satellite Lock")
-                Text(String(format: "%.1f", max(0, loc.horizontalAccuracy)))
-                    .font(.system(size: 56, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(SO.gpsAccent)
-                + Text("m").font(.system(size: 22, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.6))
-                Spacer()
-                orbits
-                Spacer()
-                SOTickerBar(accent: SO.gpsAccent, items: [
-                    .init(label: "SATS",  value: "6 / 8"),
-                    .init(label: "PDOP",  value: "1.4"),
-                    .init(label: "STATE", value: loc.isAuthorized ? "LOCKED" : "—", accent: true),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            GPSGate(loc: loc) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 16)
+                    SOLabel(text: "Horizontal Accuracy")
+                    Text(String(format: "%.1f", loc.horizontalAccuracy))
+                        .font(.system(size: 56, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(SO.gpsAccent)
+                    + Text("m").font(.system(size: 22, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.6))
+                    Spacer(minLength: 8)
+                    rings
+                    Spacer(minLength: 8)
+                    SOTickerBar(accent: SO.gpsAccent, items: [
+                        .init(label: "SOURCE", value: loc.soSourceShort),
+                        .init(label: "FIXES",  value: "\(loc.fixCount)"),
+                        .init(label: "STATE",  value: stateText, accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    SOLabel(text: "iOS does not expose GNSS satellite count or DOP", size: 8, opacity: 0.4)
+                        .padding(.top, 8)
+                    Spacer().frame(height: 12)
+                }
             }
         }
     }
-    private var orbits: some View {
+
+    private var stateText: String {
+        if case .fix(let q) = loc.fixState { return q.rawValue.uppercased() }
+        if case .stale = loc.fixState { return "STALE" }
+        return "—"
+    }
+
+    private func ringRadius(for acc: Double) -> CGFloat {
+        // 0..10 m → 0..60, 10..30 → 60..100, 30..100 → 100..140, >100 → 150
+        switch acc {
+        case ..<10: return CGFloat(acc / 10 * 60)
+        case ..<30: return CGFloat(60 + (acc - 10) / 20 * 40)
+        case ..<100: return CGFloat(100 + (acc - 30) / 70 * 40)
+        default: return 150
+        }
+    }
+
+    private var rings: some View {
         SOTick { t in
             ZStack {
-                ForEach([280, 200, 120], id: \.self) { d in
+                ForEach([(280, "100 m"), (200, "30 m"), (120, "10 m")], id: \.0) { d, label in
                     Circle()
-                        .strokeBorder(SO.gpsAccent.opacity(0.25), style: .init(lineWidth: 1, dash: [3, 4]))
+                        .strokeBorder(SO.gpsAccent.opacity(0.3), style: .init(lineWidth: 1, dash: [3, 4]))
                         .frame(width: CGFloat(d), height: CGFloat(d))
+                        .rotationEffect(.degrees(t * 6))
+                    Text(label)
+                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.45))
+                        .offset(y: -CGFloat(d) / 2 - 6)
                 }
-                ForEach(0..<6, id: \.self) { i in
-                    let cfgs = [(280.0, 30.0, 14.0),(280.0, 200.0, 14.0),(200.0, 110.0, 9.0),
-                                (200.0, 290.0, 9.0),(120.0, 60.0, 5.0),(120.0, 240.0, 5.0)]
-                    let (d, baseA, dur) = cfgs[i]
-                    let a = (baseA + t * 360.0 / dur).truncatingRemainder(dividingBy: 360)
-                    let r = d / 2
-                    let rad = a * .pi / 180
-                    Rectangle()
-                        .fill(SO.gpsAccent)
-                        .frame(width: 12, height: 12)
-                        .cornerRadius(2)
-                        .shadow(color: SO.gpsAccent, radius: 8)
-                        .offset(x: r * cos(rad), y: r * sin(rad))
-                }
+                let r = ringRadius(for: loc.horizontalAccuracy)
+                Circle()
+                    .fill(SO.gpsAccent.opacity(0.18))
+                    .overlay(Circle().strokeBorder(SO.gpsAccent, lineWidth: 1.5))
+                    .frame(width: r * 2, height: r * 2)
+                    .shadow(color: SO.gpsAccent.opacity(0.6), radius: 8)
+                    .animation(.easeOut(duration: 0.5), value: r)
                 VStack(spacing: 4) {
-                    Text(String(format: "%.4f° N", abs(loc.latitude)))
-                    Text(String(format: "%.4f° W", abs(loc.longitude)))
+                    Text(GeoIntelService.dms(loc.latitude, isLatitude: true))
+                    Text(GeoIntelService.dms(loc.longitude, isLatitude: false))
                 }
-                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
                 .foregroundStyle(.white)
+                .padding(6)
+                .background(RoundedRectangle(cornerRadius: 6).fill(.black.opacity(0.45)))
             }
             .frame(width: 320, height: 320)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(format: "Accuracy %.0f meters", loc.horizontalAccuracy))
     }
 }
 
@@ -448,7 +667,9 @@ private struct GPSTrackMapView: UIViewRepresentable {
             trackColor: UIColor
         ) {
             self.trackColor = trackColor
-            guard CLLocationCoordinate2DIsValid(coordinate) else { return }
+            // No fix yet → (0,0). Don't fly the camera to "null island".
+            guard CLLocationCoordinate2DIsValid(coordinate),
+                  coordinate.latitude != 0 || coordinate.longitude != 0 else { return }
 
             if currentAnnotation == nil {
                 let ann = MKPointAnnotation()
@@ -571,12 +792,16 @@ private struct GPSTrack: View {
 
                 VStack {
                     Spacer()
-                    infoSheet
+                    if loc.hasFix {
+                        infoSheet
+                    } else {
+                        GPSAcquiringSheet(loc: loc)
+                    }
                 }
             }
             .onChange(of: coordKey) { _, _ in
                 let coord = validCoord
-                guard coord.latitude != 0 || coord.longitude != 0 else { return }
+                guard loc.hasFix, coord.latitude != 0 || coord.longitude != 0 else { return }
                 if let last = lastCoord {
                     let l1 = CLLocation(latitude: last.latitude, longitude: last.longitude)
                     let l2 = CLLocation(latitude: coord.latitude, longitude: coord.longitude)
@@ -601,17 +826,21 @@ private struct GPSTrack: View {
         VStack(alignment: .leading, spacing: 14) {
             Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 4)
                 .frame(maxWidth: .infinity)
-            SOLabel(text: "POSITION", size: 9)
+            HStack {
+                SOLabel(text: "POSITION · \(track.count) PTS", size: 9)
+                Spacer()
+                GPSFixBadge(loc: loc)
+            }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
                 infoRow("LAT",   String(format: "%.6f", loc.latitude))
                 infoRow("LON",   String(format: "%.6f", loc.longitude))
-                infoRow("ALT",   String(format: "%.1f m", loc.altitude))
-                infoRow("SPEED", String(format: "%.1f m/s", max(0, loc.speed)))
-                infoRow("COURSE", String(format: "%.0f°", loc.course))
+                infoRow("ALT",   loc.soAlt1)
+                infoRow("SPEED", loc.soSpeedMS)
+                infoRow("COURSE", loc.soCourse)
                 infoRow("H.ACC", accBadge)
             }
         }
-        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 110)
+        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.85))
@@ -650,10 +879,29 @@ private struct GPSTrack: View {
     }
 }
 
+/// Bottom sheet shown over the live map variants until the first fix.
+private struct GPSAcquiringSheet: View {
+    @ObservedObject var loc: LocationSensorManager
+    var body: some View {
+        VStack(spacing: 10) {
+            Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 4)
+            GeoAcquiringView(loc: loc, accent: SO.gpsAccent, compact: true)
+        }
+        .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
+        .frame(maxHeight: 420)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.black.opacity(0.85))
+                .overlay(.ultraThinMaterial.opacity(0.6))
+        )
+    }
+}
+
 // MARK: - GPS Map Variant
 
 private struct GPSMap: View {
     @ObservedObject var loc: LocationSensorManager
+    @ObservedObject private var intel = GeoIntelService.shared
 
     // Persisted map customization — survives relaunch (MapKit defaults out of the box).
     @AppStorage("gpsmap.style")      private var styleRaw    = SOMapStyleKind.standard.rawValue
@@ -716,7 +964,7 @@ private struct GPSMap: View {
                     }
                     .padding(.trailing, 14)
                 }
-                .padding(.top, 56)
+                .padding(.top, 8)   // SOVariant already clears the top chrome
                 .frame(maxHeight: .infinity, alignment: .top)
 
                 if lookAroundUnavailable {
@@ -736,8 +984,11 @@ private struct GPSMap: View {
                 if showPanel {
                     controlPanel
                         .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else {
+                } else if loc.hasFix {
                     infoSheet
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else {
+                    GPSAcquiringSheet(loc: loc)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -880,17 +1131,27 @@ private struct GPSMap: View {
         VStack(alignment: .leading, spacing: 14) {
             Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 4)
                 .frame(maxWidth: .infinity)
-            SOLabel(text: "CURRENT POSITION", size: 9)
+            HStack {
+                SOLabel(text: "CURRENT POSITION", size: 9)
+                Spacer()
+                GPSFixBadge(loc: loc)
+            }
+            if let place = intel.place {
+                Text(place.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(1)
+            }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
                 mapInfoRow("LAT",   String(format: "%.6f", loc.latitude))
                 mapInfoRow("LON",   String(format: "%.6f", loc.longitude))
-                mapInfoRow("ALT",   String(format: "%.0f m", loc.altitude))
-                mapInfoRow("SPEED", String(format: "%.1f m/s", max(0, loc.speed)))
-                mapInfoRow("COURSE", String(format: "%.0f°", loc.course))
+                mapInfoRow("ALT",   loc.soAlt)
+                mapInfoRow("SPEED", loc.soSpeedMS)
+                mapInfoRow("COURSE", loc.soCourse)
                 mapInfoRow("H.ACC", accBadge)
             }
         }
-        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 110)
+        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.85))
@@ -910,6 +1171,7 @@ private struct GPSMap: View {
             Text("\(label) \(String(format: "%.1f", acc))m")
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
@@ -918,6 +1180,7 @@ private struct GPSMap: View {
             SOLabel(text: k, size: 8)
             Text(v).font(.system(size: 16, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.white).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
@@ -1181,73 +1444,123 @@ private struct SOLookAroundContainer: UIViewControllerRepresentable {
 // ════════════════════════════════════════════════════════════
 // Sensor 02 — HEADING / COMPASS
 // ════════════════════════════════════════════════════════════
+//
+// Heading comes from the magnetometer and does NOT need a GPS fix; only true
+// north (and therefore declination / Qibla bearing) needs a location. Variants
+// gate on `headingValid` and show the acquiring/calibrating state otherwise.
 
 struct SOHeading: View {
     let variant: Int
     @EnvironmentObject var loc: LocationSensorManager
     var body: some View {
-        switch variant {
-        case 0: HeadingRose(loc: loc)
-        case 1: HeadingRadar(loc: loc)
-        case 2: HeadingBearing(loc: loc)
-        default: HeadingDual(loc: loc)
+        Group {
+            switch variant {
+            case 0: HeadingRose(loc: loc)
+            case 1: HeadingRadar(loc: loc)
+            case 2: HeadingBearing(loc: loc)
+            default: HeadingDual(loc: loc)
+            }
         }
+        .geoIntelLifecycle(loc)
+    }
+}
+
+/// Shows `content` once a valid heading sample exists, the calibrating state otherwise.
+private struct HeadingGate<Content: View>: View {
+    @ObservedObject var loc: LocationSensorManager
+    var accent: Color = SO.headingAccent
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        if loc.headingValid {
+            content()
+        } else {
+            GeoAcquiringView(loc: loc, accent: accent, title: "HEADING", headingMode: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// "ACC ±4° · GOOD" capsule coloured by calibration level.
+private struct HeadingAccuracyPill: View {
+    let accuracy: Double
+    var body: some View {
+        let cal = GeoIntelService.calibration(accuracy: accuracy)
+        let color: Color = cal.level >= 3 ? .green : (cal.level == 2 ? .yellow : .orange)
+        return HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 5, height: 5)
+            Text(accuracy >= 0 ? "ACC ±\(Int(accuracy.rounded()))° · \(cal.label)" : "ACC · \(cal.label)")
+                .font(.system(size: 10, weight: .semibold))
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(Capsule().fill(color.opacity(0.15)))
+        .foregroundStyle(color)
+        .accessibilityElement(children: .combine)
     }
 }
 
 private struct HeadingRose: View {
     @ObservedObject var loc: LocationSensorManager
-    private let cardinals = [(0, "N"), (45, "NE"), (90, "E"), (135, "SE"),
-                             (180, "S"), (225, "SW"), (270, "W"), (315, "NW")]
+    @State private var useTrue = true
     var body: some View {
         SOVariant(sensor: "HEADING", accent: SO.headingAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 70)
-                ZStack {
-                    SOCompassRose(heading: loc.trueHeading, accent: SO.headingAccent, size: 300)
-                    VStack(spacing: 4) {
-                        Text("\(Int(loc.trueHeading.rounded()))°")
-                            .font(.system(size: 72, weight: .semibold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(.white)
-                        Text(directionFor(loc.trueHeading))
-                            .font(.system(size: 22, weight: .heavy).width(.condensed))
-                            .tracking(8)
-                            .foregroundStyle(SO.headingAccent)
+            HeadingGate(loc: loc) {
+                let showTrue = useTrue && loc.trueHeadingValid
+                let deg = showTrue ? loc.trueHeading : loc.magneticHeading
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    ZStack {
+                        SOCompassRose(heading: deg, accent: SO.headingAccent, size: 300)
+                        VStack(spacing: 4) {
+                            Text("\(Int(deg.rounded()) % 360)°")
+                                .font(.system(size: 72, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(.white)
+                            Text(GeoIntelService.cardinal(deg))
+                                .font(.system(size: 22, weight: .heavy).width(.condensed))
+                                .tracking(8)
+                                .foregroundStyle(SO.headingAccent)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
+                    Spacer(minLength: 12)
+                    HStack(spacing: 10) {
+                        HStack(spacing: 4) {
+                            toggle("TRUE", active: showTrue, enabled: loc.trueHeadingValid) { useTrue = true }
+                            toggle("MAG",  active: !showTrue, enabled: true) { useTrue = false }
+                        }
+                        .padding(4).background(Capsule().fill(.black.opacity(0.4)))
+                        HeadingAccuracyPill(accuracy: loc.headingAccuracy)
+                    }
+                    SOLabel(text: footnote, size: 8, opacity: 0.45)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 10)
+                        .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
                 }
-                Spacer()
-                HStack(spacing: 10) {
-                    HStack(spacing: 4) {
-                        toggle("TRUE", active: true)
-                        toggle("MAG",  active: false)
-                    }
-                    .padding(4).background(Capsule().fill(.black.opacity(0.4)))
-                    HStack(spacing: 6) {
-                        Circle().fill(.green).frame(width: 5, height: 5)
-                        Text("ACC ±\(Int(max(1, loc.headingAccuracy)))°")
-                            .font(.system(size: 10, weight: .semibold))
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Capsule().fill(.green.opacity(0.15)))
-                    .foregroundStyle(.green)
-                }
-                Spacer().frame(height: 100)
             }
         }
     }
-    private func directionFor(_ deg: Double) -> String {
-        let d = ((deg.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360))
-        let idx = Int((d / 45.0).rounded()) % 8
-        return cardinals[idx].1
+    private var footnote: String {
+        if !loc.trueHeadingValid { return "True north needs a location fix · showing magnetic" }
+        let cal = GeoIntelService.calibration(accuracy: loc.headingAccuracy)
+        return cal.level >= 3 ? "CLHeading · magnetometer + location" : cal.hint
     }
-    private func toggle(_ s: String, active: Bool) -> some View {
-        Text(s)
-            .font(.system(size: 10, weight: .heavy))
-            .tracking(1)
-            .padding(.horizontal, 14).padding(.vertical, 6)
-            .background(active ? Capsule().fill(SO.headingAccent) : Capsule().fill(Color.clear))
-            .foregroundStyle(active ? .white : .white.opacity(0.5))
+    private func toggle(_ s: String, active: Bool, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(s)
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(1)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 32)
+                .background(active ? Capsule().fill(SO.headingAccent) : Capsule().fill(Color.clear))
+                .foregroundStyle(active ? .white : .white.opacity(enabled ? 0.5 : 0.25))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(s == "TRUE" ? "True north" : "Magnetic north")
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 
@@ -1259,30 +1572,34 @@ private struct HeadingRadar: View {
             LinearGradient(colors: [Color(red: 0.03, green: 0.15, blue: 0.10),
                                     Color(red: 0.01, green: 0.04, blue: 0.03)],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 76)
-                Triangle().fill(scope).frame(width: 14, height: 20)
-                Text("\(Int(loc.trueHeading.rounded()))°")
-                    .font(.system(size: 22, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(scope)
-                    .padding(.top, 4)
-                Spacer().frame(height: 30)
-                radar
-                Spacer()
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("BRG: \(Int(loc.trueHeading.rounded()))°")
-                        Text("RNG: ∞")
-                        Text("SWP: 1 Hz")
+            HeadingGate(loc: loc, accent: scope) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 16)
+                    Triangle().fill(scope).frame(width: 14, height: 20)
+                    Text("\(Int(loc.bestHeading.rounded()) % 360)° \(loc.trueHeadingValid ? "T" : "M")")
+                        .font(.system(size: 22, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(scope)
+                        .padding(.top, 4)
+                    Spacer(minLength: 16)
+                    radar
+                    Spacer(minLength: 16)
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("BRG: \(Int(loc.bestHeading.rounded()) % 360)° \(loc.trueHeadingValid ? "TRUE" : "MAG")")
+                            Text(loc.headingAccuracy >= 0 ? "ACC: ±\(Int(loc.headingAccuracy.rounded()))°" : "ACC: —")
+                            Text(loc.courseValid ? "COG: \(Int(loc.course.rounded()))°" : "COG: — (not moving)")
+                        }
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(scope.opacity(0.85))
+                        Spacer()
                     }
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(scope.opacity(0.85))
-                    Spacer()
+                    .padding(.horizontal, 24).padding(.bottom, 12)
                 }
-                .padding(.horizontal, 24).padding(.bottom, 110)
             }
         }
     }
+    /// Scope rotates with the device: N marker always points at real north;
+    /// the hollow marker is course over ground when moving.
     private var radar: some View {
         SOTick { t in
             ZStack {
@@ -1292,7 +1609,6 @@ private struct HeadingRadar: View {
                 }
                 Rectangle().fill(scope.opacity(0.13)).frame(width: 260, height: 1)
                 Rectangle().fill(scope.opacity(0.13)).frame(width: 1, height: 260)
-                // sweep
                 Path { p in
                     p.move(to: .init(x: 130, y: 130))
                     p.addArc(center: .init(x: 130, y: 130), radius: 130,
@@ -1303,54 +1619,111 @@ private struct HeadingRadar: View {
                                      startPoint: .leading, endPoint: .trailing))
                 .frame(width: 260, height: 260)
                 .rotationEffect(.degrees(t * 120))
-                ForEach(0..<4, id: \.self) { i in
-                    let pings = [(60.0, 90.0),(-50.0, 60.0),(80.0, -40.0),(-30.0, -90.0)]
-                    Circle().fill(Color(red: 0.52, green: 0.94, blue: 0.69))
-                        .frame(width: 6, height: 6)
-                        .shadow(color: scope, radius: 6)
-                        .offset(x: pings[i].0, y: pings[i].1)
+                ForEach(Array(["N", "E", "S", "W"].enumerated()), id: \.offset) { i, c in
+                    Text(c)
+                        .font(.system(size: 12, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(c == "N" ? Color(red: 0.52, green: 0.94, blue: 0.69) : scope.opacity(0.6))
+                        .offset(y: -142)
+                        .rotationEffect(.degrees(Double(i) * 90 - loc.bestHeading))
+                }
+                if loc.courseValid {
+                    Circle().strokeBorder(Color(red: 0.52, green: 0.94, blue: 0.69), lineWidth: 2)
+                        .frame(width: 10, height: 10)
+                        .offset(y: -100)
+                        .rotationEffect(.degrees(loc.course - loc.bestHeading))
                 }
             }
-            .frame(width: 280, height: 280)
+            .frame(width: 300, height: 300)
         }
+        .accessibilityHidden(true)
     }
 }
 
 private struct HeadingBearing: View {
+    enum Target: String, CaseIterable { case magN = "MAG.N", trueN = "TRUE.N", qibla = "QIBLA" }
     @ObservedObject var loc: LocationSensorManager
+    @State private var target: Target = .qibla
+    private static let mecca = CLLocationCoordinate2D(latitude: 21.4225, longitude: 39.8262)
+
     var body: some View {
         SOVariant(sensor: "HEADING", accent: SO.headingAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 90)
-                SOLabel(text: "BEARING TO")
-                SOTextLabel("QIBLA · MECCA")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.white).padding(.top, 4)
-                Text("21.4225° N · 39.8262° E")
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .padding(.top, 2)
-                Spacer().frame(height: 30)
-                arrow
-                Spacer()
-                SOLabel(text: "DISTANCE", size: 9)
-                Text("11,438")
-                    .font(.system(size: 56, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                + Text(" km")
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer().frame(height: 24)
-                HStack(spacing: 6) {
-                    chip("MAG.N",   active: false)
-                    chip("TRUE.N",  active: false)
-                    chip("QIBLA",   active: true)
-                    chip("PIN",     active: false)
+            HeadingGate(loc: loc) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 16)
+                    SOLabel(text: "BEARING TO")
+                    SOTextLabel(targetTitle)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(.white).padding(.top, 4)
+                    Text(targetSubtitle)
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 2)
+                    Spacer(minLength: 16)
+                    if let rot = arrowRotation {
+                        arrow.rotationEffect(.degrees(rot))
+                            .animation(.easeOut(duration: 0.25), value: rot)
+                            .accessibilityLabel("Turn \(Int(((rot.truncatingRemainder(dividingBy: 360)) + 360).truncatingRemainder(dividingBy: 360))) degrees")
+                    } else {
+                        GeoAcquiringView(loc: loc, accent: SO.headingAccent, compact: true)
+                    }
+                    Spacer(minLength: 16)
+                    if let km = distanceKm {
+                        SOLabel(text: "DISTANCE", size: 9)
+                        Text(km.formatted(.number.precision(.fractionLength(0))))
+                            .font(.system(size: 56, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                        + Text(" km")
+                            .font(.system(size: 18, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.5))
+                        Spacer().frame(height: 16)
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(Target.allCases, id: \.self) { t in
+                            chip(t, active: target == t, enabled: t != .trueN || loc.trueHeadingValid)
+                        }
+                    }
+                    Spacer().frame(height: 12)
                 }
-                Spacer().frame(height: 100)
             }
         }
     }
+
+    private var targetTitle: String {
+        switch target {
+        case .magN: return "MAGNETIC NORTH"
+        case .trueN: return "TRUE NORTH"
+        case .qibla: return "QIBLA · MECCA"
+        }
+    }
+    private var targetSubtitle: String {
+        switch target {
+        case .magN: return String(format: "Heading %.1f° magnetic", loc.magneticHeading)
+        case .trueN: return loc.trueHeadingValid ? String(format: "Heading %.1f° true", loc.trueHeading) : "Needs a location fix"
+        case .qibla:
+            if let b = qiblaBearing { return String(format: "21.4225° N · 39.8262° E · bearing %.1f°", b) }
+            return "21.4225° N · 39.8262° E · needs a location fix"
+        }
+    }
+    private var qiblaBearing: Double? {
+        guard let here = loc.lastLocation?.coordinate else { return nil }
+        return GeoIntelService.bearing(from: here, to: Self.mecca)
+    }
+    private var distanceKm: Double? {
+        guard target == .qibla, let here = loc.lastLocation else { return nil }
+        return here.distance(from: CLLocation(latitude: Self.mecca.latitude, longitude: Self.mecca.longitude)) / 1000
+    }
+    /// Arrow rotation relative to the top of the device.
+    private var arrowRotation: Double? {
+        switch target {
+        case .magN: return -loc.magneticHeading
+        case .trueN: return loc.trueHeadingValid ? -loc.trueHeading : nil
+        case .qibla:
+            guard let b = qiblaBearing else { return nil }
+            return b - loc.bestHeading
+        }
+    }
+
     private var arrow: some View {
         Image(systemName: "arrow.up")
             .font(.system(size: 140, weight: .black))
@@ -1358,42 +1731,61 @@ private struct HeadingBearing: View {
                 LinearGradient(colors: [SO.headingAccent, SO.headingAccent.opacity(0.4)],
                                startPoint: .top, endPoint: .bottom))
             .shadow(color: SO.headingAccent, radius: 16)
-            .rotationEffect(.degrees(-32))
     }
-    private func chip(_ t: String, active: Bool) -> some View {
-        Text(t)
-            .font(.system(size: 9.5, weight: .heavy)).tracking(1)
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Capsule().fill(active ? SO.headingAccent : Color.white.opacity(0.06)))
-            .foregroundStyle(active ? .white : .white.opacity(0.6))
+    private func chip(_ t: Target, active: Bool, enabled: Bool) -> some View {
+        Button { target = t } label: {
+            Text(t.rawValue)
+                .font(.system(size: 9.5, weight: .heavy)).tracking(1)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
+                .background(Capsule().fill(active ? SO.headingAccent : Color.white.opacity(0.06)))
+                .foregroundStyle(active ? .white : .white.opacity(enabled ? 0.6 : 0.25))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 
 private struct HeadingDual: View {
     @ObservedObject var loc: LocationSensorManager
+    @ObservedObject private var intel = GeoIntelService.shared
     var body: some View {
         SOVariant(sensor: "HEADING", accent: SO.headingAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                HStack(spacing: 30) {
-                    halfArc("MAGNETIC", deg: loc.magneticHeading,
-                            color: Color(red: 0.38, green: 0.64, blue: 0.98))
-                    halfArc("TRUE", deg: loc.trueHeading,
-                            color: Color(red: 0.97, green: 0.44, blue: 0.44))
-                }
-                Spacer().frame(height: 32)
-                SOLabel(text: "MAGNETIC DECLINATION", size: 9)
-                declinationBar.padding(.horizontal, 18).padding(.top, 10)
-                Spacer().frame(height: 20)
-                SOLabel(text: "DECLINATION · 30 s", size: 9).padding(.horizontal, 18)
-                SOSpark(accent: SO.headingAccent, amp: 0.35, freq: 0.5)
+            HeadingGate(loc: loc) {
+                let decl = GeoIntelService.declination(trueHeading: loc.trueHeading, magneticHeading: loc.magneticHeading)
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 16)
+                    HStack(spacing: 30) {
+                        halfArc("MAGNETIC", deg: loc.magneticHeading,
+                                color: Color(red: 0.38, green: 0.64, blue: 0.98))
+                        halfArc("TRUE", deg: loc.trueHeadingValid ? loc.trueHeading : nil,
+                                color: Color(red: 0.97, green: 0.44, blue: 0.44))
+                    }
+                    Spacer(minLength: 24)
+                    SOLabel(text: "MAGNETIC DECLINATION", size: 9)
+                    declinationBar(decl).padding(.horizontal, 18).padding(.top, 10)
+                    Spacer().frame(height: 20)
+                    SOLabel(text: "DECLINATION · LAST \(intel.declinationHistory.count) SAMPLES", size: 9)
+                        .padding(.horizontal, 18)
+                    Group {
+                        if intel.declinationHistory.count >= 2 {
+                            GeoSparkline(values: intel.declinationHistory, color: SO.headingAccent, symmetric: true)
+                        } else {
+                            SOLabel(text: decl == nil ? "needs a location fix for true north" : "collecting…",
+                                    size: 8, opacity: 0.4)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
                     .frame(height: 48)
                     .padding(.horizontal, 18).padding(.top, 6)
-                Spacer().frame(height: 100)
+                    Spacer().frame(height: 12)
+                }
             }
         }
     }
-    private func halfArc(_ label: String, deg: Double, color: Color) -> some View {
+    private func halfArc(_ label: String, deg: Double?, color: Color) -> some View {
         VStack(spacing: 4) {
             SOLabel(text: label, size: 9, opacity: 0.85).foregroundStyle(color)
             ZStack {
@@ -1402,41 +1794,58 @@ private struct HeadingDual: View {
                     .stroke(.white.opacity(0.08), lineWidth: 3)
                     .rotationEffect(.degrees(180))
                     .frame(width: 110, height: 110)
-                Circle()
-                    .trim(from: 0, to: max(0, min(0.5, (deg.truncatingRemainder(dividingBy: 360)) / 720)))
-                    .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .rotationEffect(.degrees(180))
-                    .frame(width: 110, height: 110)
-                Rectangle().fill(.white).frame(width: 2, height: 50)
-                    .offset(y: -25)
-                    .rotationEffect(.degrees(deg))
+                if let deg {
+                    Circle()
+                        .trim(from: 0, to: max(0, min(0.5, (deg.truncatingRemainder(dividingBy: 360)) / 720)))
+                        .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(180))
+                        .frame(width: 110, height: 110)
+                    Rectangle().fill(.white).frame(width: 2, height: 50)
+                        .offset(y: -25)
+                        .rotationEffect(.degrees(deg))
+                }
                 Circle().fill(.white).frame(width: 8, height: 8)
             }
-            Text(String(format: "%.1f°", deg))
+            Text(deg.map { String(format: "%.1f°", $0) } ?? "—")
                 .font(.system(size: 26, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(deg.map { "\(label) \(Int($0.rounded())) degrees" } ?? "\(label) unavailable")
     }
-    private var declinationBar: some View {
-        ZStack(alignment: .center) {
-            RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.04))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
-                .frame(height: 60)
-            Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 60)
-            Rectangle().fill(SO.headingAccent)
-                .frame(width: 32, height: 32)
-                .cornerRadius(4)
-                .shadow(color: SO.headingAccent, radius: 14)
-                .offset(x: 16)
-            VStack {
-                Spacer()
-                Text("+6.3°")
-                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .padding(.bottom, 4)
+    /// Marker offset proportional to declination over a ±30° scale.
+    private func declinationBar(_ decl: Double?) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .center) {
+                RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.04))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+                Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 60)
+                if let decl {
+                    let half = geo.size.width / 2 - 20
+                    Rectangle().fill(SO.headingAccent)
+                        .frame(width: 24, height: 24)
+                        .cornerRadius(4)
+                        .shadow(color: SO.headingAccent, radius: 14)
+                        .offset(x: CGFloat(max(-30, min(30, decl)) / 30) * half)
+                }
+                VStack {
+                    Spacer()
+                    Text(decl.map { String(format: "%+.1f° %@", $0, $0 >= 0 ? "E" : "W") } ?? "— (needs location fix)")
+                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .padding(.bottom, 4)
+                }
+                HStack {
+                    Text("30°W"); Spacer(); Text("30°E")
+                }
+                .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.3))
+                .padding(.horizontal, 8)
             }
-            .frame(height: 60)
         }
+        .frame(height: 60)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(decl.map { String(format: "Declination %.1f degrees", $0) } ?? "Declination unavailable")
     }
 }
 
