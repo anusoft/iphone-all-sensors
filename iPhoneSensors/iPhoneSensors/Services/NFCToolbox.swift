@@ -905,7 +905,7 @@ enum NFCErrorInfo {
             return (ns.code, e.title, detail)
         }
         #endif
-        return (nil, "Error", error.localizedDescription)
+        return (nil, error.localizedDescription, "")
     }
 }
 
@@ -1032,6 +1032,10 @@ struct NFCCapability: Identifiable, Sendable {
 
 @MainActor
 final class NFCToolbox: ObservableObject {
+    /// Shared so scan history survives leaving and re-entering the toolbox
+    /// (kept in memory for the app session only).
+    static let shared = NFCToolbox()
+
     @Published private(set) var isReadingAvailable = false
     @Published private(set) var isBusy = false
     @Published private(set) var statusText = "Idle"
@@ -1164,9 +1168,9 @@ final class NFCToolbox: ObservableObject {
         }
         if let errorTitle {
             lastErrorTitle = errorTitle
-            lastErrorDetail = errorDetail
+            lastErrorDetail = (errorDetail?.isEmpty ?? true) ? nil : errorDetail
             statusText = "Failed — \(errorTitle)"
-            appendConsole("✗ \(errorTitle)\(errorDetail.map { ": \($0)" } ?? "")")
+            appendConsole("✗ \(errorTitle)\(lastErrorDetail.map { ": \($0)" } ?? "")")
             haptics.notificationOccurred(.error)
         } else {
             statusText = "Done — \(record?.operation ?? "")"
@@ -1202,10 +1206,10 @@ final class NFCToolbox: ObservableObject {
         var configOK = false
         if #available(iOS 26.4, *) { configOK = true; configNote = "Active: sessions use NFCTagReaderSession.Configuration. " + configNote }
         c.append(.init(name: "Session Configuration API (iOS 26.4)", status: configOK ? "Available" : "iOS \(os) — legacy init", ok: configOK, note: configNote))
-        c.append(.init(name: "NFCNDEFReaderSession (iOS 11)", status: isReadingAvailable ? "Available" : "Unavailable", ok: isReadingAvailable,
-                       note: "NDEF-only session. Not needed here: the tag session reads/writes NDEF directly, and the TAG entitlement covers both."))
+        c.append(.init(name: "NFCNDEFReaderSession (iOS 11)", status: "Not used", ok: nil,
+                       note: "NDEF-only session. Not needed here: the tag session reads/writes NDEF directly through the NFCNDEFTag protocol. Whether it runs with only the TAG format value is not verified (needs a device)."))
         c.append(.init(name: "Background tag reading", status: "System-managed", ok: nil,
-                       note: "iPhone XS and later read NDEF URL tags with the screen on and no app open; iOS shows a notification. Only universal links / system schemes can route into an app (via NSUserActivity.ndefMessagePayload)."))
+                       note: "Newer iPhones read NDEF URL tags without an app session and offer to open them. Per the SDK, a Universal Link record launches its app and arrives as NSUserActivity.ndefMessagePayload (iOS 12). Custom-scheme behaviour is not verified."))
         c.append(.init(name: "PACE polling (iOS 16)", status: "Not enabled", ok: false,
                        note: "Needs \"PACE\" in the readersession.formats entitlement (eID documents). This app only declares TAG."))
         c.append(.init(name: "Card emulation / HCE (CardSession, iOS 17.4)", status: cardEmulationSupported, ok: cardEmulationSupported == "Supported" ? true : nil,
@@ -1217,7 +1221,7 @@ final class NFCToolbox: ObservableObject {
         c.append(.init(name: "NFCVASReaderSession (iOS 13)", status: "Not usable", ok: false,
                        note: "Apple VAS (loyalty passes) needs a pass-type ID certificate and Apple's VAS entitlement."))
         c.append(.init(name: "NFCPaymentTagReaderSession (iOS 26)", status: "Entitlement-gated", ok: false,
-                       note: "Reading payment cards requires a dedicated Apple payment entitlement and location access."))
+                       note: "ISO 7816 payment-tag session. Per the SDK it requires the readersession.formats entitlement, a usage string and (iOS 26.6) location access; Apple's eligibility rules are not verified here, so it isn't used."))
         c.append(.init(name: "MIFARE Classic", status: "Not supported", ok: false,
                        note: "Core NFC can't authenticate Crypto-1 sectors; Classic tags appear as unknown MIFARE at best."))
         c.append(.init(name: "NFC write / lock", status: isReadingAvailable ? "Available" : "Unavailable", ok: isReadingAvailable,
@@ -1336,7 +1340,15 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             switch operation {
             case .read(let dumpMemory):
                 session.alertMessage = "Reading tag…"
-                try await readNDEF(tag, into: &rec, note: note)
+                // A failed NDEF query (non-NDEF DESFire / FeliCa / eMRTD) must not
+                // abort the read: log it and still collect chip details.
+                do {
+                    try await readNDEF(tag, into: &rec, note: note)
+                } catch {
+                    let d = NFCErrorInfo.describe(error)
+                    rec.ndefStatus = "Query failed — \(d.title)"
+                    note("· NDEF query failed: \(d.title)")
+                }
                 await readExtras(tag, into: &rec, dumpMemory: dumpMemory, note: note)
                 session.alertMessage = "Tag read ✓"
             case .write(let records):
@@ -1366,7 +1378,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             note("✗ \(d.title)")
             rec.log = box.lines
             deliver(rec, errorTitle: d.title, errorDetail: d.detail, code: d.code)
-            session.invalidate(errorMessage: d.title)
+            session.invalidate(errorMessage: d.code == nil ? d.title : "\(d.title). \(d.detail)")
         }
     }
 

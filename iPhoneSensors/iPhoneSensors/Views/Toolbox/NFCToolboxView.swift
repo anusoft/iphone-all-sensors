@@ -5,7 +5,7 @@ import UIKit
 /// All Core NFC work lives in `NFCToolbox` (Services/NFCToolbox.swift); this view
 /// only binds to its plain-Swift surface.
 struct NFCToolboxView: View {
-    @StateObject private var nfc = NFCToolbox()
+    @ObservedObject private var nfc = NFCToolbox.shared
 
     @State private var section: NFCSection = .read
     @State private var dumpMemory = false
@@ -251,7 +251,7 @@ struct NFCToolboxView: View {
             field("Payload", editing.mimePayloadIsHex ? "48 65 6C 6C 6F" : "Hello", $editing.mimePayload, editing.mimePayloadIsHex ? .asciiCapable : .default)
         case .appLink:
             field("App URL", "allsensors://…", $editing.appPath, .URL)
-            TBLimitNote(text: "Custom-scheme tags open All Sensors only when scanned from inside an NFC app session. iOS background tag reading routes only universal links and system schemes (https, tel, mailto, sms…), so a custom-scheme tag won't launch the app from the lock screen.")
+            TBLimitNote(text: "Writes a URI record with the app's allsensors:// scheme. Scanning it inside this toolbox only decodes it. Whether iOS background tag reading offers to open a custom-scheme URL is not verified; Universal Links are the documented way for a tag to launch an app.")
         }
     }
 
@@ -394,7 +394,7 @@ struct NFCToolboxView: View {
     }
 
     private var aidNote: some View {
-        TBLimitNote(text: "iOS only surfaces ISO 7816 tags whose AID appears in Info.plist (\(NFCChipInfo.selectableAIDs.joined(separator: ", "))), and rejects SELECT for any other AID with a security-violation error. Secure-messaging (eMRTD BAC/PACE) isn't performed here.")
+        TBLimitNote(text: "iOS only surfaces ISO 7816 tags whose AID appears in Info.plist (\(NFCChipInfo.selectableAIDs.joined(separator: ", "))), and per the SDK rejects SELECT-by-name (P1 = 04) of any other AID with a security-violation error. Secure-messaging (eMRTD BAC/PACE) isn't performed here.")
     }
 
     // MARK: - History
@@ -516,7 +516,7 @@ struct NFCToolboxView: View {
                     if c.id != nfc.capabilities.last?.id { Divider().overlay(TB.stroke) }
                 }
             }
-            TBLimitNote(text: "Card emulation (HCE), Apple VAS and payment-card reading need entitlements Apple grants on request, plus region eligibility for HCE. This app shows their status and doesn't implement them.")
+            TBLimitNote(text: "Card emulation (HCE) and Apple VAS need entitlements Apple grants on request, plus region eligibility for HCE. Payment-tag reading is not used. This app shows their status and doesn't implement them.")
         }
     }
 
