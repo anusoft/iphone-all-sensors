@@ -65,6 +65,70 @@ class MotionSensorManager: ObservableObject {
     @Published var isAltimeterAvailable = false
     @Published var isActivityAvailable = false
 
+    // MARK: - Latest raw SDK objects (read by SDKSnapshot / JSON inspector)
+    // Plain stored properties (not @Published) so retaining them adds no extra
+    // SwiftUI invalidation; the inspector polls them on its own timer.
+    private(set) var lastAccelerometerData: CMAccelerometerData?
+    private(set) var lastGyroData: CMGyroData?
+    private(set) var lastMagnetometerData: CMMagnetometerData?
+    private(set) var lastDeviceMotion: CMDeviceMotion?
+    private(set) var lastAltitudeData: CMAltitudeData?
+    private(set) var lastAbsoluteAltitudeData: CMAbsoluteAltitudeData?
+    private(set) var lastPedometerData: CMPedometerData?
+    private(set) var lastPedometerEvent: CMPedometerEvent?
+    private(set) var todayPedometerData: CMPedometerData?
+    private(set) var lastActivity: CMMotionActivity?
+    /// Last error per SDK API, e.g. ["CMAltimeter.absolute": "..."].
+    private(set) var lastErrors: [String: String] = [:]
+
+    // MARK: - Attitude reference frame (CMAttitudeReferenceFrame)
+    /// Default stays xMagneticNorthZVertical: Show-Off views rely on its yaw semantics.
+    @Published private(set) var referenceFrame: CMAttitudeReferenceFrame = .xMagneticNorthZVertical
+    @Published private(set) var availableReferenceFrames: CMAttitudeReferenceFrame = []
+    /// CMDeviceMotion.heading (degrees, iOS 11+). Negative for arbitrary frames.
+    @Published var deviceMotionHeading: Double = -1
+    /// CMDeviceMotion.headingAccuracy (degrees, iOS 27+). nil when the OS doesn't provide it.
+    @Published var deviceMotionHeadingAccuracy: Double?
+    /// CMDeviceMotion.sensorLocation (iOS 14+).
+    @Published var deviceMotionSensorLocation: String = "default"
+
+    // MARK: - CMAltimeter absolute altitude (iOS 15+)
+    @Published var isAbsoluteAltitudeAvailable = false
+    @Published var absoluteAltitude: Double?
+    @Published var absoluteAltitudeAccuracy: Double?
+    @Published var absoluteAltitudePrecision: Double?
+
+    // MARK: - CMPedometer extras
+    /// CMPedometerData.currentPace / currentCadence / averageActivePace; nil when not reported.
+    @Published var currentPace: Double?
+    @Published var currentCadence: Double?
+    @Published var averageActivePace: Double?
+    @Published var pedometerSessionStart: Date?
+    @Published var lastPedometerEventType: String?
+    @Published var lastPedometerEventDate: Date?
+    @Published var todaySteps: Int?
+    @Published var todayDistance: Double?
+    @Published var todayFloorsAscended: Int?
+    @Published var todayFloorsDescended: Int?
+
+    // MARK: - CMMotionActivity extras
+    /// CMMotionActivity.confidence raw value (0 low, 1 medium, 2 high); -1 before first update.
+    @Published var activityConfidence: Int = -1
+    @Published var activityStartDate: Date?
+    @Published var activityHistory: [ActivitySegment] = []
+    @Published var activityHistoryError: String?
+    @Published var isLoadingActivityHistory = false
+
+    struct ActivitySegment: Identifiable, Hashable {
+        let id = UUID()
+        let startDate: Date
+        let types: [String]          // "walking", "running", ...
+        let confidence: Int          // CMMotionActivityConfidence.rawValue
+    }
+
+    /// AirPods / Beats head-tracking (CMHeadphoneMotionManager). Started on demand.
+    let headphones = HeadphoneMotionService()
+
     /// Stream of sensor samples for the logging pipeline.
     let samplePublisher = PassthroughSubject<SensorSample, Never>()
 
@@ -92,6 +156,9 @@ class MotionSensorManager: ObservableObject {
     }
 
     private var isStarted = false
+    /// Shared CMMotionManager update interval: 0.1 s normally, 0.5 s when throttled.
+    /// (Previously each start function re-set 0.1 s, silently undoing the throttle.)
+    private var updateInterval: TimeInterval = 0.1
     private var accUpdateCount = 0
     private var gyroUpdateCount = 0
     private var dmUpdateCount = 0
@@ -136,7 +203,7 @@ class MotionSensorManager: ObservableObject {
             appLog("[Motion] ❌ Accelerometer not available")
             return
         }
-        motionManager.accelerometerUpdateInterval = 0.1
+        motionManager.accelerometerUpdateInterval = updateInterval
         motionManager.startAccelerometerUpdates(to: .main) { [weak self] data, error in
             guard let self = self else { return }
             if let error = error {
@@ -148,6 +215,7 @@ class MotionSensorManager: ObservableObject {
                 return
             }
             self.accUpdateCount += 1
+            self.lastAccelerometerData = data
             self.accX = data.acceleration.x
             self.accY = data.acceleration.y
             self.accZ = data.acceleration.z
@@ -240,7 +308,7 @@ class MotionSensorManager: ObservableObject {
             appLog("[Motion] ❌ Gyroscope not available")
             return
         }
-        motionManager.gyroUpdateInterval = 0.1
+        motionManager.gyroUpdateInterval = updateInterval
         motionManager.startGyroUpdates(to: .main) { [weak self] data, error in
             guard let self = self else { return }
             if let error = error {
@@ -249,6 +317,7 @@ class MotionSensorManager: ObservableObject {
             }
             guard let data = data else { return }
             self.gyroUpdateCount += 1
+            self.lastGyroData = data
             self.gyroX = data.rotationRate.x
             self.gyroY = data.rotationRate.y
             self.gyroZ = data.rotationRate.z
@@ -267,13 +336,14 @@ class MotionSensorManager: ObservableObject {
             appLog("[Motion] ❌ Magnetometer not available")
             return
         }
-        motionManager.magnetometerUpdateInterval = 0.1
+        motionManager.magnetometerUpdateInterval = updateInterval
         motionManager.startMagnetometerUpdates(to: .main) { [weak self] data, error in
             if let error = error {
                 appLog("[Motion] ❌ Magnetometer error: \(error.localizedDescription)")
                 return
             }
             guard let data = data else { return }
+            self?.lastMagnetometerData = data
             self?.magX = data.magneticField.x
             self?.magY = data.magneticField.y
             self?.magZ = data.magneticField.z
@@ -289,10 +359,19 @@ class MotionSensorManager: ObservableObject {
             appLog("[Motion] ❌ DeviceMotion not available")
             return
         }
-        motionManager.deviceMotionUpdateInterval = 0.1
-        motionManager.startDeviceMotionUpdates(using: .xMagneticNorthZVertical, to: .main) { [weak self] data, error in
+        motionManager.deviceMotionUpdateInterval = updateInterval
+        let available = CMMotionManager.availableAttitudeReferenceFrames()
+        availableReferenceFrames = available
+        if !available.contains(referenceFrame) {
+            // Fall back to the best frame this hardware supports.
+            if available.contains(.xMagneticNorthZVertical) { referenceFrame = .xMagneticNorthZVertical }
+            else if available.contains(.xArbitraryCorrectedZVertical) { referenceFrame = .xArbitraryCorrectedZVertical }
+            else { referenceFrame = .xArbitraryZVertical }
+        }
+        motionManager.startDeviceMotionUpdates(using: referenceFrame, to: .main) { [weak self] data, error in
             guard let self = self else { return }
             if let error = error {
+                self.lastErrors["CMMotionManager.deviceMotion"] = error.localizedDescription
                 appLog("[Motion] ❌ DeviceMotion error: \(error.localizedDescription)")
                 return
             }
@@ -301,6 +380,12 @@ class MotionSensorManager: ObservableObject {
                 return
             }
             self.dmUpdateCount += 1
+            self.lastDeviceMotion = data
+            self.deviceMotionHeading = data.heading
+            if #available(iOS 27.0, *) {
+                self.deviceMotionHeadingAccuracy = data.headingAccuracy
+            }
+            self.deviceMotionSensorLocation = Self.sensorLocationName(data.sensorLocation)
             self.roll = data.attitude.roll
             self.pitch = data.attitude.pitch
             self.yaw = data.attitude.yaw
@@ -347,13 +432,21 @@ class MotionSensorManager: ObservableObject {
             return
         }
         isPedometerAvailable = true
-        pedometer.startUpdates(from: Date()) { [weak self] data, error in
+        let sessionStart = Date()
+        pedometerSessionStart = sessionStart
+        pedometer.startUpdates(from: sessionStart) { [weak self] data, error in
             if let error = error {
-                appLog("[Motion] ❌ Pedometer error: \(error.localizedDescription)")
+                let message = error.localizedDescription
+                Task { @MainActor [weak self] in self?.lastErrors["CMPedometer.updates"] = message }
+                appLog("[Motion] ❌ Pedometer error: \(message)")
                 return
             }
             guard let data = data else { return }
             Task { @MainActor [weak self] in
+                self?.lastPedometerData = data
+                self?.currentPace = data.currentPace?.doubleValue
+                self?.currentCadence = data.currentCadence?.doubleValue
+                self?.averageActivePace = data.averageActivePace?.doubleValue
                 self?.steps = data.numberOfSteps.intValue
                 self?.distance = data.distance?.doubleValue ?? 0
                 self?.floorsAscended = data.floorsAscended?.intValue ?? 0
@@ -372,7 +465,46 @@ class MotionSensorManager: ObservableObject {
                 appLog("[Motion] 🚶 Steps: \(data.numberOfSteps.intValue)")
             }
         }
+        if CMPedometer.isPedometerEventTrackingAvailable() {
+            pedometer.startEventUpdates { [weak self] event, error in
+                let message = error?.localizedDescription
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let message {
+                        self.lastErrors["CMPedometer.events"] = message
+                        return
+                    }
+                    guard let event else { return }
+                    self.lastPedometerEvent = event
+                    self.lastPedometerEventDate = event.date
+                    self.lastPedometerEventType = Self.pedometerEventName(event.type)
+                }
+            }
+        }
+        refreshTodayPedometer()
         appLog("[Motion] ✓ Pedometer started")
+    }
+
+    /// CMPedometer.queryPedometerData(from:to:) for today since local midnight.
+    func refreshTodayPedometer() {
+        guard CMPedometer.isStepCountingAvailable() else { return }
+        let start = Calendar.current.startOfDay(for: Date())
+        pedometer.queryPedometerData(from: start, to: Date()) { [weak self] data, error in
+            let message = error?.localizedDescription
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if let message {
+                    self.lastErrors["CMPedometer.query"] = message
+                    return
+                }
+                guard let data else { return }
+                self.todayPedometerData = data
+                self.todaySteps = data.numberOfSteps.intValue
+                self.todayDistance = data.distance?.doubleValue
+                self.todayFloorsAscended = data.floorsAscended?.intValue
+                self.todayFloorsDescended = data.floorsDescended?.intValue
+            }
+        }
     }
 
     private func startAltimeter() {
@@ -387,6 +519,7 @@ class MotionSensorManager: ObservableObject {
                 return
             }
             guard let data = data else { return }
+            self?.lastAltitudeData = data
             self?.relativeAltitude = data.relativeAltitude.doubleValue
             self?.pressure = data.pressure.doubleValue
             self?.samplePublisher.send(SensorSample(
@@ -395,6 +528,30 @@ class MotionSensorManager: ObservableObject {
             self?.updateBarometerTracking()
         }
         appLog("[Motion] ✓ Altimeter started")
+        startAbsoluteAltitude()
+    }
+
+    /// CMAltimeter.startAbsoluteAltitudeUpdates (iOS 15+) on the same CMAltimeter instance.
+    private func startAbsoluteAltitude() {
+        guard CMAltimeter.isAbsoluteAltitudeAvailable() else {
+            isAbsoluteAltitudeAvailable = false
+            appLog("[Motion] ❌ Absolute altitude not available")
+            return
+        }
+        isAbsoluteAltitudeAvailable = true
+        altimeter.startAbsoluteAltitudeUpdates(to: .main) { [weak self] data, error in
+            guard let self else { return }
+            if let error {
+                self.lastErrors["CMAltimeter.absolute"] = error.localizedDescription
+                return
+            }
+            guard let data else { return }
+            self.lastAbsoluteAltitudeData = data
+            self.absoluteAltitude = data.altitude
+            self.absoluteAltitudeAccuracy = data.accuracy
+            self.absoluteAltitudePrecision = data.precision
+        }
+        appLog("[Motion] ✓ Absolute altitude started")
     }
 
     private func startActivity() {
@@ -405,6 +562,9 @@ class MotionSensorManager: ObservableObject {
         isActivityAvailable = true
         activityManager.startActivityUpdates(to: .main) { [weak self] activity in
             guard let activity = activity else { return }
+            self?.lastActivity = activity
+            self?.activityConfidence = activity.confidence.rawValue
+            self?.activityStartDate = activity.startDate
             self?.activityState = activity.activityTypes
             self?.isWalking = activity.walking
             self?.isRunning = activity.running
@@ -425,11 +585,40 @@ class MotionSensorManager: ObservableObject {
             appLog("[Motion] 🏃 Activity: \(activity.activityTypes)")
         }
         appLog("[Motion] ✓ Activity started")
+        refreshActivityHistory()
+    }
+
+    /// CMMotionActivityManager.queryActivityStarting(from:to:to:) over the last
+    /// `hours` (the system keeps up to 7 days of history).
+    func refreshActivityHistory(hours: Double = 24) {
+        guard CMMotionActivityManager.isActivityAvailable() else { return }
+        isLoadingActivityHistory = true
+        let end = Date()
+        let start = end.addingTimeInterval(-hours * 3600)
+        activityManager.queryActivityStarting(from: start, to: end, to: .main) { [weak self] activities, error in
+            guard let self else { return }
+            self.isLoadingActivityHistory = false
+            if let error {
+                self.activityHistoryError = error.localizedDescription
+                return
+            }
+            self.activityHistoryError = nil
+            let segments = (activities ?? []).map { a in
+                ActivitySegment(startDate: a.startDate, types: a.activityTypeNames, confidence: a.confidence.rawValue)
+            }
+            // Collapse consecutive duplicates so the list reads as a timeline.
+            var collapsed: [ActivitySegment] = []
+            for seg in segments where collapsed.last?.types != seg.types {
+                collapsed.append(seg)
+            }
+            self.activityHistory = Array(collapsed.suffix(60).reversed())
+        }
     }
 
     func setThrottle(_ throttled: Bool) {
         let interval = throttled ? 0.5 : 0.1
-        guard motionManager.accelerometerUpdateInterval != interval else { return }
+        guard updateInterval != interval else { return }
+        updateInterval = interval
         motionManager.accelerometerUpdateInterval = interval
         motionManager.gyroUpdateInterval = interval
         motionManager.magnetometerUpdateInterval = interval
@@ -448,6 +637,47 @@ class MotionSensorManager: ObservableObject {
         }
     }
 
+    /// Switch the CMAttitudeReferenceFrame used for device motion and restart it.
+    /// xTrueNorthZVertical additionally needs Location Services authorization.
+    func setReferenceFrame(_ frame: CMAttitudeReferenceFrame) {
+        guard frame != referenceFrame else { return }
+        guard CMMotionManager.availableAttitudeReferenceFrames().contains(frame) else {
+            lastErrors["CMMotionManager.referenceFrame"] = "\(Self.referenceFrameName(frame)) is not available on this device"
+            return
+        }
+        referenceFrame = frame
+        lastErrors["CMMotionManager.referenceFrame"] = nil
+        guard isStarted, isDeviceMotionAvailable else { return }
+        motionManager.stopDeviceMotionUpdates()
+        startDeviceMotion()
+        appLog("[Motion] 🧭 Reference frame → \(Self.referenceFrameName(frame))")
+    }
+
+    /// Live CMMotionManager configuration / state for the JSON inspector.
+    func motionManagerState() -> [String: Any] {
+        var d: [String: Any] = [
+            "isAccelerometerAvailable": motionManager.isAccelerometerAvailable,
+            "isAccelerometerActive": motionManager.isAccelerometerActive,
+            "accelerometerUpdateInterval": motionManager.accelerometerUpdateInterval,
+            "isGyroAvailable": motionManager.isGyroAvailable,
+            "isGyroActive": motionManager.isGyroActive,
+            "gyroUpdateInterval": motionManager.gyroUpdateInterval,
+            "isMagnetometerAvailable": motionManager.isMagnetometerAvailable,
+            "isMagnetometerActive": motionManager.isMagnetometerActive,
+            "magnetometerUpdateInterval": motionManager.magnetometerUpdateInterval,
+            "isDeviceMotionAvailable": motionManager.isDeviceMotionAvailable,
+            "isDeviceMotionActive": motionManager.isDeviceMotionActive,
+            "deviceMotionUpdateInterval": motionManager.deviceMotionUpdateInterval,
+            "attitudeReferenceFrame": Self.referenceFrameName(motionManager.attitudeReferenceFrame),
+            "availableAttitudeReferenceFrames": Self.referenceFrameNames(CMMotionManager.availableAttitudeReferenceFrames()),
+            "showsDeviceMovementDisplay": motionManager.showsDeviceMovementDisplay,
+        ]
+        if #available(iOS 27.2, *) {
+            d["authorizationStatus"] = Self.authorizationName(CMMotionManager.authorizationStatus)
+        }
+        return d
+    }
+
     func stopUpdates() {
         guard isStarted else { return }
         isStarted = false
@@ -456,8 +686,11 @@ class MotionSensorManager: ObservableObject {
         motionManager.stopMagnetometerUpdates()
         motionManager.stopDeviceMotionUpdates()
         pedometer.stopUpdates()
+        if CMPedometer.isPedometerEventTrackingAvailable() { pedometer.stopEventUpdates() }
         altimeter.stopRelativeAltitudeUpdates()
+        if CMAltimeter.isAbsoluteAltitudeAvailable() { altimeter.stopAbsoluteAltitudeUpdates() }
         activityManager.stopActivityUpdates()
+        headphones.stop()
         appLog("[Motion] ■ All stopped")
     }
 
@@ -472,7 +705,214 @@ class MotionSensorManager: ObservableObject {
     }
 }
 
+extension MotionSensorManager {
+    nonisolated static func referenceFrameName(_ f: CMAttitudeReferenceFrame) -> String {
+        switch f {
+        case .xArbitraryZVertical: return "xArbitraryZVertical"
+        case .xArbitraryCorrectedZVertical: return "xArbitraryCorrectedZVertical"
+        case .xMagneticNorthZVertical: return "xMagneticNorthZVertical"
+        case .xTrueNorthZVertical: return "xTrueNorthZVertical"
+        default: return "rawValue(\(f.rawValue))"
+        }
+    }
+
+    nonisolated static let allReferenceFrames: [CMAttitudeReferenceFrame] = [
+        .xArbitraryZVertical, .xArbitraryCorrectedZVertical, .xMagneticNorthZVertical, .xTrueNorthZVertical,
+    ]
+
+    nonisolated static func referenceFrameNames(_ set: CMAttitudeReferenceFrame) -> [String] {
+        allReferenceFrames.filter { set.contains($0) }.map(referenceFrameName)
+    }
+
+    nonisolated static func sensorLocationName(_ l: CMDeviceMotion.SensorLocation) -> String {
+        switch l {
+        case .default: return "default"
+        case .headphoneLeft: return "headphoneLeft"
+        case .headphoneRight: return "headphoneRight"
+        @unknown default: return "unknown(\(l.rawValue))"
+        }
+    }
+
+    nonisolated static func authorizationName(_ s: CMAuthorizationStatus) -> String {
+        switch s {
+        case .notDetermined: return "notDetermined"
+        case .restricted: return "restricted"
+        case .denied: return "denied"
+        case .authorized: return "authorized"
+        @unknown default: return "unknown(\(s.rawValue))"
+        }
+    }
+
+    nonisolated static func pedometerEventName(_ t: CMPedometerEventType) -> String {
+        switch t {
+        case .pause: return "pause"
+        case .resume: return "resume"
+        @unknown default: return "unknown(\(t.rawValue))"
+        }
+    }
+
+    nonisolated static func confidenceName(_ raw: Int) -> String {
+        switch raw {
+        case 0: return "low"
+        case 1: return "medium"
+        case 2: return "high"
+        default: return "--"
+        }
+    }
+
+    nonisolated static func calibrationName(_ a: CMMagneticFieldCalibrationAccuracy) -> String {
+        switch a {
+        case .uncalibrated: return "uncalibrated"
+        case .low: return "low"
+        case .medium: return "medium"
+        case .high: return "high"
+        @unknown default: return "unknown(\(a.rawValue))"
+        }
+    }
+}
+
+// MARK: - AirPods / Beats head tracking
+
+/// Wraps CMHeadphoneMotionManager (iOS 14+) and, on iOS 18+, CMHeadphoneActivityManager.
+/// Started only on demand from the Device Motion page (stopped on disappear).
+@MainActor
+final class HeadphoneMotionService: NSObject, ObservableObject, CMHeadphoneMotionManagerDelegate {
+    private let manager = CMHeadphoneMotionManager()
+    private var activityManagerBox: AnyObject?
+
+    @Published private(set) var isRunning = false
+    @Published private(set) var isConnected = false
+    @Published private(set) var lastError: String?
+    @Published private(set) var updateCount = 0
+    @Published private(set) var roll: Double = 0
+    @Published private(set) var pitch: Double = 0
+    @Published private(set) var yaw: Double = 0
+    @Published private(set) var sensorLocation = "--"
+    @Published private(set) var activityAvailable = false
+    @Published private(set) var activityStatus = "--"
+    @Published private(set) var activitySummary = "--"
+    private(set) var lastMotion: CMDeviceMotion?
+
+    var isDeviceMotionAvailable: Bool { manager.isDeviceMotionAvailable }
+    var isDeviceMotionActive: Bool { manager.isDeviceMotionActive }
+    var isConnectionStatusActive: Bool { manager.isConnectionStatusActive }
+    var authorizationStatus: CMAuthorizationStatus { CMHeadphoneMotionManager.authorizationStatus() }
+
+    func start() {
+        guard !isRunning else { return }
+        lastError = nil
+        guard manager.isDeviceMotionAvailable else {
+            lastError = "Headphone motion is not available on this device."
+            return
+        }
+        isRunning = true
+        manager.delegate = self
+        manager.startConnectionStatusUpdates()
+        manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, error in
+            guard let self else { return }
+            if let error {
+                self.lastError = error.localizedDescription
+                return
+            }
+            guard let motion else { return }
+            self.lastMotion = motion
+            self.updateCount += 1
+            self.isConnected = true
+            self.roll = motion.attitude.roll
+            self.pitch = motion.attitude.pitch
+            self.yaw = motion.attitude.yaw
+            self.sensorLocation = MotionSensorManager.sensorLocationName(motion.sensorLocation)
+        }
+        if #available(iOS 18.0, *) { startHeadphoneActivity() }
+    }
+
+    func stop() {
+        guard isRunning else { return }
+        isRunning = false
+        manager.stopDeviceMotionUpdates()
+        manager.stopConnectionStatusUpdates()
+        if #available(iOS 18.0, *), let am = activityManagerBox as? CMHeadphoneActivityManager {
+            am.stopActivityUpdates()
+            am.stopStatusUpdates()
+        }
+        activityManagerBox = nil
+    }
+
+    @available(iOS 18.0, *)
+    private func startHeadphoneActivity() {
+        let am = CMHeadphoneActivityManager()
+        activityManagerBox = am
+        activityAvailable = am.isActivityAvailable
+        if am.isStatusAvailable {
+            am.startStatusUpdates(to: .main) { [weak self] status, error in
+                let message = error?.localizedDescription
+                let name: String
+                switch status {
+                case .connected: name = "connected"
+                case .disconnected: name = "disconnected"
+                @unknown default: name = "unknown(\(status.rawValue))"
+                }
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let message { self.lastError = message; return }
+                    self.activityStatus = name
+                }
+            }
+        }
+        if am.isActivityAvailable {
+            am.startActivityUpdates(to: .main) { [weak self] activity, error in
+                let message = error?.localizedDescription
+                let summary: String? = activity.map { a in
+                    let names = a.activityTypeNames
+                    return (names.isEmpty ? "unknown" : names.joined(separator: ", "))
+                        + " · " + MotionSensorManager.confidenceName(a.confidence.rawValue)
+                }
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let message { self.lastError = message; return }
+                    if let summary { self.activitySummary = summary }
+                }
+            }
+        }
+    }
+
+    /// iOS 18+ CMHeadphoneActivityManager flags for the inspector.
+    func headphoneActivityInfo() -> [String: Any] {
+        guard #available(iOS 18.0, *) else { return ["available": false, "note": "Requires iOS 18"] }
+        let am = (activityManagerBox as? CMHeadphoneActivityManager) ?? CMHeadphoneActivityManager()
+        return [
+            "authorizationStatus": MotionSensorManager.authorizationName(CMHeadphoneActivityManager.authorizationStatus()),
+            "isActivityAvailable": am.isActivityAvailable,
+            "isActivityActive": am.isActivityActive,
+            "isStatusAvailable": am.isStatusAvailable,
+            "isStatusActive": am.isStatusActive,
+            "status": activityStatus,
+            "activity": activitySummary,
+        ]
+    }
+
+    nonisolated func headphoneMotionManagerDidConnect(_ manager: CMHeadphoneMotionManager) {
+        Task { @MainActor [weak self] in self?.isConnected = true }
+    }
+
+    nonisolated func headphoneMotionManagerDidDisconnect(_ manager: CMHeadphoneMotionManager) {
+        Task { @MainActor [weak self] in self?.isConnected = false }
+    }
+}
+
 extension CMMotionActivity {
+    /// Plain SDK property names that are true, e.g. ["walking"].
+    var activityTypeNames: [String] {
+        var t: [String] = []
+        if stationary { t.append("stationary") }
+        if walking { t.append("walking") }
+        if running { t.append("running") }
+        if cycling { t.append("cycling") }
+        if automotive { t.append("automotive") }
+        if unknown { t.append("unknown") }
+        return t
+    }
+
     var activityTypes: String {
         var types: [String] = []
         if stationary { types.append("activity.stationary") }

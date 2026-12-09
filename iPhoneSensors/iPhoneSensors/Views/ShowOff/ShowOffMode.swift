@@ -602,13 +602,18 @@ struct ShowOffEntryButton: View {
 }
 
 // MARK: - Convenience modifier — drop a Show-Off banner above any sensor detail.
+// Also hosts the "{ } SDK JSON" inspector button, so every sensor detail page
+// (all use `.showOffEntry`) gets the raw-SDK view from this one place.
 
 struct ShowOffEntryModifier: ViewModifier {
     let sensorID: String
     let accent: Color
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
-            ShowOffEntryButton(sensorID: sensorID, accent: accent)
+            HStack(spacing: 8) {
+                ShowOffEntryButton(sensorID: sensorID, accent: accent)
+                SDKInspectorButton(sensorID: sensorID, accent: accent)
+            }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 4)
