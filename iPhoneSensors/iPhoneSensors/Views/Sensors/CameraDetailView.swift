@@ -17,6 +17,33 @@ struct CameraDetailView: View {
                 }
                 .glassCard()
 
+                NavigationLink {
+                    CameraToolboxView()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "camera.aperture")
+                            .font(.title2)
+                            .foregroundStyle(.yellow)
+                            .frame(width: 36)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Manual Camera Toolbox")
+                                .font(.headline)
+                            Text("ISO, shutter, focus, white balance, RAW / ProRAW, formats, histogram")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .glassCard()
+
                 VStack(alignment: .leading, spacing: 12) {
                     Text(locManager.t("section.availability"))
                         .font(.headline)
