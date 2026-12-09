@@ -1,5 +1,845 @@
 import SwiftUI
+import Charts
+import UIKit
+
+// MARK: - Network Toolbox
+//
+// Overview (path / VPN / public IP) · Surveyor (live latency, jitter, loss, throughput,
+// path quality) · Wi-Fi · Cellular · Interfaces · DNS & proxy · Tools (Ping, Traceroute,
+// DNS, Port, HTTP, LAN). Nothing contacts the network until the user taps Run / Start.
 
 struct NetworkToolboxView: View {
-    var body: some View { ToolboxPlaceholder(title: "Network Toolbox") }
+    @EnvironmentObject var conn: ConnectivitySensorManager
+
+    var body: some View {
+        NetworkToolboxContent(status: conn.netStatus)
+    }
+}
+
+// MARK: - Console runner
+
+@MainActor
+final class NetToolRunner: ObservableObject {
+    @Published private(set) var lines: [String] = []
+    @Published private(set) var isRunning = false
+    @Published var pingStats = PingStats()
+    @Published var hops: [TraceHop] = []
+    private var flag = NetCancelFlag()
+    private var task: Task<Void, Never>?
+    private let maxLines = 500
+
+    /// Thread-safe logger: may be called from any queue; preserves order (main queue is FIFO).
+    /// Bound to the current run: lines from a stopped/previous run are dropped.
+    var log: (String) -> Void {
+        let runFlag = flag
+        return { [weak self] line in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, self.flag === runFlag, !runFlag.isCancelled else { return }
+                    self.append(line)
+                }
+            }
+        }
+    }
+
+    func append(_ line: String) {
+        lines.append(line)
+        if lines.count > maxLines { lines.removeFirst(lines.count - maxLines) }
+    }
+
+    /// Call `prepare()` first, then capture `log`, then `start`.
+    func prepare() {
+        stop()
+        lines = []
+        pingStats = PingStats()
+        hops = []
+        flag = NetCancelFlag()
+    }
+
+    func start(_ work: @escaping (NetCancelFlag) async -> Void) {
+        let f = flag
+        isRunning = true
+        task = Task { [weak self] in
+            await work(f)
+            // Let queued log lines land before flipping the state.
+            DispatchQueue.main.async { MainActor.assumeIsolated { if self?.flag === f { self?.isRunning = false } } }
+        }
+    }
+
+    func stop() {
+        flag.cancel()
+        task?.cancel()
+        task = nil
+        if isRunning { append("■ stopped") }
+        isRunning = false
+    }
+}
+
+enum NetTool: String, CaseIterable, Identifiable {
+    case ping = "Ping", trace = "Trace", dns = "DNS", port = "Port", http = "HTTP", lan = "LAN"
+    var id: String { rawValue }
+}
+
+enum DNSResolverChoice: String, CaseIterable, Identifiable {
+    case system = "System (nslookup)"
+    case systemServer = "System server (raw)"
+    case cloudflare = "Cloudflare 1.1.1.1"
+    case google = "Google 8.8.8.8"
+    case quad9 = "Quad9 9.9.9.9"
+    case custom = "Custom server"
+    case doh = "DoH · cloudflare-dns.com"
+    var id: String { rawValue }
+}
+
+// MARK: - Content
+
+private struct NetworkToolboxContent: View {
+    @ObservedObject var status: NetworkStatusEngine
+    @ObservedObject private var geo = IPGeoService.shared
+    @StateObject private var surveyor = NetworkSurveyor()
+    @StateObject private var runner = NetToolRunner()
+    @StateObject private var bonjour = BonjourBrowserModel()
+
+    @State private var tool: NetTool = .ping
+    @State private var showAllInterfaces = false
+    @State private var showRaw = false
+
+    // Tool inputs
+    @State private var pingHost = "1.1.1.1"
+    @State private var pingCount = 10
+    @State private var pingInterval = 1.0
+    @State private var pingIPv6 = false
+    @State private var traceHost = "1.1.1.1"
+    @State private var traceMaxHops = 30
+    @State private var traceNames = false
+    @State private var traceIPv6 = false
+    @State private var dnsName = "cloudflare.com"
+    @State private var dnsType: DNSType = .a
+    @State private var dnsResolver: DNSResolverChoice = .cloudflare
+    @State private var dnsCustom = "9.9.9.9"
+    @State private var portHost = "1.1.1.1"
+    @State private var portList = "53,80,443,853"
+    @State private var httpURL = "https://www.apple.com"
+    @State private var httpMethod = "HEAD"
+
+    var body: some View {
+        TBPage(title: "Network Toolbox") {
+            overviewPanel
+            vpnPanel
+            surveyorPanel
+            wifiPanel
+            cellularPanel
+            interfacesPanel
+            dnsProxyPanel
+            toolsPanel
+            rawPanel
+        }
+        .onAppear {
+            status.start()
+            status.refresh()
+        }
+        .onDisappear {
+            surveyor.stop()
+            runner.stop()
+            bonjour.stop()
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { status.refresh(); status.refreshCellular() } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .accessibilityLabel("Refresh network status")
+            }
+        }
+    }
+
+    // MARK: Overview
+
+    private var pathColor: Color { status.path.satisfied ? .green : .red }
+
+    private var overviewPanel: some View {
+        TBPanel(title: "Overview", icon: "network", trailing: status.lastRefresh.map { $0.formatted(date: .omitted, time: .standard) }) {
+            HStack(spacing: 12) {
+                Image(systemName: icon(for: status.path.primaryType))
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(pathColor)
+                    .frame(width: 44)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(status.path.primaryType).font(.title3.weight(.bold)).foregroundStyle(.white)
+                    HStack(spacing: 6) {
+                        TBPill(text: status.path.status, color: pathColor)
+                        TBPill(text: "VPN \(status.vpn.verdict == .likely ? "likely" : "no")", color: status.vpn.verdict == .likely ? .orange : TB.dim)
+                        if status.path.isConstrained { TBPill(text: "Low Data", color: .yellow) }
+                        if status.path.isExpensive { TBPill(text: "Expensive", color: .yellow) }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            if let r = status.path.unsatisfiedReason { TBRow(label: "Unsatisfied reason", value: r, accent: .red) }
+            TBRow(label: "Expensive (cellular / hotspot)", value: yesNo(status.path.isExpensive))
+            TBRow(label: "Constrained (Low Data Mode)", value: yesNo(status.path.isConstrained))
+            TBRow(label: "Ultra-constrained", value: status.path.isUltraConstrained.map(yesNo) ?? "n/a (iOS 26+)")
+            TBRow(label: "Link quality", value: status.path.linkQuality ?? "n/a (iOS 26+)")
+            TBRow(label: "IPv4 / IPv6 / DNS", value: "\(yesNo(status.path.supportsIPv4)) / \(yesNo(status.path.supportsIPv6)) / \(yesNo(status.path.supportsDNS))")
+            TBRow(label: "Gateways", value: status.path.gateways.isEmpty ? "none reported" : status.path.gateways.joined(separator: "\n"))
+            TBRow(label: "Path interfaces", value: status.path.interfaces.isEmpty ? "none" : status.path.interfaces.joined(separator: "\n"))
+            Divider().overlay(TB.stroke)
+            publicIPSection
+        }
+    }
+
+    private var publicIPSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TBButton(title: geo.isLoading ? "Looking up…" : "Look up public IP & location", icon: "globe", busy: geo.isLoading) {
+                Task { await geo.lookup() }
+            }
+            .disabled(geo.isLoading)
+            Text("Sends one request each to Cloudflare (1.1.1.1/cdn-cgi/trace) and ipwho.is — the app's only third-party calls, made only when you tap.")
+                .font(.caption2)
+                .foregroundStyle(TB.dim)
+            if let r = geo.result {
+                if let t = r.trace {
+                    TBRow(label: "Public IP", value: t.ip ?? "—", accent: TB.network)
+                    TBRow(label: "Cloudflare edge (colo)", value: t.colo ?? "—")
+                    TBRow(label: "Country (CF loc)", value: t.country ?? "—")
+                    TBRow(label: "WARP", value: t.warp ?? "—", accent: (t.warp ?? "off") == "off" ? nil : .orange)
+                    TBRow(label: "Gateway (Zero Trust)", value: t.fields["gateway"] ?? "—")
+                    TBRow(label: "HTTP / TLS", value: "\(t.http ?? "—") / \(t.tls ?? "—")")
+                    TBRow(label: "SNI", value: t.fields["sni"] ?? "—")
+                }
+                if let g = r.geo {
+                    TBRow(label: "Location (IP-based)", value: [g.city, g.region, g.country].compactMap { $0 }.joined(separator: ", "))
+                    if let lat = g.latitude, let lon = g.longitude {
+                        TBRow(label: "Approx. coordinate", value: String(format: "%.3f, %.3f", lat, lon))
+                    }
+                    TBRow(label: "ASN / ISP", value: [g.asn, g.isp].compactMap { $0 }.joined(separator: " · "))
+                    if let org = g.org, org != g.isp { TBRow(label: "Org", value: org) }
+                    TBRow(label: "Time zone", value: g.timezone ?? "—")
+                }
+                ForEach(r.errors, id: \.self) { e in
+                    TBLimitNote(text: e, icon: "exclamationmark.triangle")
+                }
+                TBLimitNote(text: "IP geolocation locates your network's exit point (ISP, VPN or Private Relay egress), not this device. It can be off by hundreds of kilometres.", icon: "info.circle")
+            }
+        }
+    }
+
+    // MARK: VPN
+
+    private var vpnPanel: some View {
+        TBPanel(title: "VPN status", icon: "lock.shield", accent: .orange, trailing: "heuristic") {
+            HStack {
+                Text(status.vpn.verdict.rawValue)
+                    .font(.headline)
+                    .foregroundStyle(status.vpn.verdict == .likely ? .orange : .white)
+                Spacer()
+                TBPill(text: status.vpn.verdict == .likely ? "tunnel" : "direct", color: status.vpn.verdict == .likely ? .orange : .green)
+            }
+            ForEach(status.vpn.evidence, id: \.self) { e in
+                Label(e, systemImage: "checkmark.circle")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+            if !status.vpn.tunnelInterfaces.isEmpty {
+                TBRow(label: "Tunnel interfaces up", value: status.vpn.tunnelInterfaces.joined(separator: ", "))
+            }
+            TBLimitNote(text: VPNAssessment.disclaimer)
+        }
+    }
+
+    // MARK: Surveyor
+
+    private var surveyorPanel: some View {
+        TBPanel(title: "Surveyor", icon: "waveform.path.ecg", trailing: surveyor.isRunning ? "LIVE · 1 Hz" : nil) {
+            Text("Live link quality from what iOS actually exposes: round-trip latency, jitter and loss to your gateway and the internet (1.1.1.1), per-link throughput from interface byte counters, and path quality over time.")
+                .font(.caption)
+                .foregroundStyle(TB.dim)
+            TBButton(title: surveyor.isRunning ? "Stop surveyor" : "Start surveyor",
+                     icon: surveyor.isRunning ? "stop.fill" : "play.fill",
+                     accent: surveyor.isRunning ? .red : TB.network) {
+                if surveyor.isRunning { surveyor.stop() }
+                else { surveyor.start(gateway: status.path.primaryGateway, status: status) }
+            }
+            if let e = surveyor.lastError { TBLimitNote(text: e, icon: "exclamationmark.triangle") }
+            if !surveyor.targets.isEmpty {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                    ForEach(surveyor.targets.indices, id: \.self) { i in
+                        let t = surveyor.targets[i]
+                        targetTile(label: t.label, host: t.host, stats: surveyor.stats(for: t.label),
+                                   last: surveyor.samples.last(where: { $0.target == t.label }))
+                    }
+                }
+            }
+            if !surveyor.samples.isEmpty {
+                chartTitle("Latency (ms) — red ✕ = lost probe")
+                let lostY = max(10, (surveyor.samples.compactMap(\.rtt).max() ?? 10) * 1.05)
+                Chart {
+                    ForEach(surveyor.samples) { s in
+                        if let r = s.rtt {
+                            LineMark(x: .value("Time", s.t), y: .value("ms", r), series: .value("Target", s.target))
+                                .foregroundStyle(by: .value("Target", s.target))
+                                .interpolationMethod(.monotone)
+                        } else {
+                            PointMark(x: .value("Time", s.t), y: .value("ms", lostY))
+                                .symbol(.cross)
+                                .foregroundStyle(.red)
+                        }
+                    }
+                }
+                .chartForegroundStyleScale(["Gateway": Color.green, "Internet": TB.network])
+                .chartXAxis(.hidden)
+                .frame(height: 160)
+                .accessibilityLabel("Latency chart")
+            }
+            if !surveyor.throughput.isEmpty {
+                chartTitle("Throughput per link (kbit/s, all apps)")
+                Chart(surveyor.throughput) { s in
+                    LineMark(x: .value("Time", s.t), y: .value("kbps", s.kbps), series: .value("Link", s.link))
+                        .foregroundStyle(by: .value("Link", s.link))
+                }
+                .chartForegroundStyleScale(["Wi-Fi": TB.network, "Cellular": Color.green, "VPN": Color.orange])
+                .chartXAxis(.hidden)
+                .frame(height: 120)
+                .accessibilityLabel("Throughput chart")
+            }
+            if !surveyor.quality.isEmpty {
+                chartTitle("Path quality (0 offline … 3 good\(status.path.linkQuality == nil ? "; link quality needs iOS 26" : ""))")
+                Chart(surveyor.quality) { q in
+                    LineMark(x: .value("Time", q.t), y: .value("Quality", q.score))
+                        .interpolationMethod(.stepEnd)
+                        .foregroundStyle(q.score >= 3 ? Color.green : (q.score >= 2 ? .yellow : .red))
+                }
+                .chartYScale(domain: 0...3)
+                .chartXAxis(.hidden)
+                .frame(height: 70)
+                .accessibilityLabel("Path quality chart")
+            }
+            TBLimitNote(text: "Not possible on iOS: scanning every nearby access point (SSID/BSSID/RSSI/channel of all APs) needs Apple's NEHotspotHelper entitlement, granted only to specific hotspot/carrier apps. The current network's RSSI is likewise unavailable, and cellular signal strength (RSRP/RSRQ/SINR), band and cell ID are not exposed to third-party apps. This surveyor charts what is measurable instead.")
+            TBLimitNote(text: "Pinging the gateway may trigger the Local Network permission prompt. Cellular gateways often don't answer ICMP.", icon: "info.circle")
+        }
+    }
+
+    private func targetTile(label: String, host: String, stats: PingStats, last: SurveySample?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(label).font(.caption.weight(.heavy)).foregroundStyle(label == "Gateway" ? .green : TB.network)
+                Spacer()
+                Text(host).font(TB.mono(10)).foregroundStyle(TB.dim).lineLimit(1)
+            }
+            Text(last?.rtt.map { "\(fmtMs($0)) ms" } ?? (last == nil ? "—" : "lost"))
+                .font(TB.mono(22, .bold))
+                .foregroundStyle(.white)
+            Text("avg \(stats.avg.map(fmtMs) ?? "—") · jitter \(stats.jitter.map(fmtMs) ?? "—") · loss \(String(format: "%.0f", stats.lossPercent))%")
+                .font(TB.mono(10))
+                .foregroundStyle(TB.dim)
+                .lineLimit(2)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func chartTitle(_ s: String) -> some View {
+        Text(s).font(.caption2.weight(.semibold)).foregroundStyle(TB.dim).padding(.top, 4)
+    }
+
+    // MARK: Wi-Fi
+
+    private var wifiPanel: some View {
+        TBPanel(title: "Wi-Fi", icon: "wifi", trailing: status.wifi.fetchedAt.map { $0.formatted(date: .omitted, time: .standard) }) {
+            switch status.wifi.state {
+            case .ok:
+                TBRow(label: "SSID", value: status.wifi.ssid ?? "—", accent: TB.network)
+                TBRow(label: "BSSID", value: status.wifi.bssid ?? "—")
+                TBRow(label: "Security", value: status.wifi.security ?? "—")
+                TBRow(label: "Signal strength", value: status.wifi.signalStrength.map { $0 > 0 ? String(format: "%.0f%%", $0 * 100) : "0 (not provided)" } ?? "—")
+            case .notOnWiFi:
+                Text("Not connected to Wi-Fi.").font(.subheadline).foregroundStyle(TB.dim)
+            case .needsLocation:
+                TBLimitNote(text: "iOS only reveals the SSID/BSSID to apps with Location permission. Allow Location (While Using) for All Sensors, then refresh.")
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .font(.footnote.weight(.semibold))
+                .frame(minHeight: 44)
+            case .unavailable:
+                TBLimitNote(text: "iOS returned no current network. This happens in the Simulator, without the Wi-Fi Info entitlement, or when Location is set to 'Approximate'.")
+            case .notFetched:
+                Text("Waiting for network path…").font(.subheadline).foregroundStyle(TB.dim)
+            }
+            if let en0 = status.interfaces.first(where: { $0.kind == .wifi }), en0.isUp {
+                TBRow(label: "en0 addresses", value: en0.addresses.map(\.address).joined(separator: "\n").ifEmpty("none"))
+                if let mask = en0.addresses.first(where: { $0.family == "IPv4" })?.netmask { TBRow(label: "Subnet mask", value: mask) }
+            }
+            if status.path.primaryType == "Wi-Fi", let gw = status.path.primaryGateway { TBRow(label: "Router (gateway)", value: gw) }
+            TBButton(title: "Refresh Wi-Fi", icon: "arrow.clockwise") { status.refresh() }
+            TBLimitNote(text: "NEHotspotNetwork.signalStrength is only populated for NEHotspotHelper apps; elsewhere it is 0. Channel, band, PHY rate and noise are not exposed on iOS.")
+        }
+    }
+
+    // MARK: Cellular
+
+    private var cellularPanel: some View {
+        TBPanel(title: "Cellular", icon: "antenna.radiowaves.left.and.right", accent: .green) {
+            if status.cellular.services.isEmpty {
+                Text("No cellular service reported (Wi-Fi-only device, no SIM, or Simulator).")
+                    .font(.subheadline).foregroundStyle(TB.dim)
+            }
+            ForEach(status.cellular.services) { s in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        TBPill(text: s.generation, color: .green)
+                        Text(s.radio).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                        Spacer()
+                        if s.isDataService { TBPill(text: "data", color: TB.network) }
+                    }
+                    TBRow(label: "Service id", value: s.id)
+                    TBRow(label: "Radio access technology", value: s.radioRaw)
+                }
+                .padding(8)
+                .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 10))
+            }
+            TBRow(label: "Data service", value: status.cellular.dataServiceIdentifier ?? "—")
+            TBRow(label: "Cellular data for this app", value: status.cellular.restrictedState)
+            TBRow(label: "Supports eSIM", value: status.cellular.supportsEmbeddedSIM.map(yesNo) ?? "—")
+            TBRow(label: "Subscribers (SIM slots)", value: "\(status.cellular.subscriberCount)")
+            TBRow(label: "Carrier name / MCC / MNC", value: "--")
+            if let pdp = status.interfaces.first(where: { $0.kind == .cellular && $0.hasRoutableAddress }) {
+                TBRow(label: "\(pdp.name) address", value: pdp.addresses.filter { !$0.isLinkLocal }.map(\.address).joined(separator: "\n"))
+            }
+            TBLimitNote(text: "CTCarrier (name, MCC, MNC, ISO country) is deprecated and returns \"--\" since iOS 16.4. Signal bars/dBm, band, EARFCN and cell ID are not available to App Store apps.")
+        }
+    }
+
+    // MARK: Interfaces
+
+    private var visibleInterfaces: [NetIfaceInfo] {
+        showAllInterfaces ? status.interfaces : status.interfaces.filter { $0.isUp && !$0.addresses.isEmpty }
+    }
+
+    private var interfacesPanel: some View {
+        TBPanel(title: "Interfaces", icon: "point.3.connected.trianglepath.dotted", trailing: "\(visibleInterfaces.count)/\(status.interfaces.count)") {
+            Toggle("Show all (incl. down / no address)", isOn: $showAllInterfaces)
+                .font(.footnote)
+                .tint(TB.network)
+            ForEach(visibleInterfaces) { i in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Image(systemName: i.kind.icon).foregroundStyle(TB.network).frame(width: 20).accessibilityHidden(true)
+                        Text(i.name).font(TB.mono(14, .bold)).foregroundStyle(.white)
+                        Text(i.kind.rawValue).font(.caption).foregroundStyle(TB.dim)
+                        Spacer()
+                        TBPill(text: i.isUp ? (i.isRunning ? "up" : "up/idle") : "down", color: i.isUp ? .green : .red)
+                    }
+                    Text(i.flagSummary + (i.mtu.map { "  mtu \($0)" } ?? ""))
+                        .font(TB.mono(10)).foregroundStyle(TB.dim)
+                    ForEach(i.addresses, id: \.self) { a in
+                        Text("\(a.family) \(a.address)\(a.netmask.map { " / \($0)" } ?? "")\(a.destination.map { " → \($0)" } ?? "")")
+                            .font(TB.mono(11)).foregroundStyle(.white.opacity(a.isLinkLocal ? 0.55 : 0.9))
+                            .textSelection(.enabled)
+                    }
+                    if let rx = i.rxBytes, let tx = i.txBytes, rx + tx > 0 {
+                        Text("rx \(bytes(rx)) · tx \(bytes(tx))  (32-bit counters, wrap at 4 GB)")
+                            .font(TB.mono(10)).foregroundStyle(TB.dim)
+                    }
+                }
+                .padding(8)
+                .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityElement(children: .combine)
+            }
+            TBLimitNote(text: "en0 = Wi-Fi · pdp_ip* = cellular contexts · utun/ipsec/ppp = tunnels (VPN, iCloud Private Relay, system) · awdl0 = AirDrop/AWDL · llw0 = low-latency WLAN · ap1/bridge = Personal Hotspot · anpi = Apple private link.", icon: "info.circle")
+        }
+    }
+
+    // MARK: DNS / proxy
+
+    private var dnsProxyPanel: some View {
+        TBPanel(title: "DNS & proxy", icon: "server.rack") {
+            if let servers = status.dnsServers {
+                TBRow(label: "System DNS resolvers", value: servers.isEmpty ? "none reported" : servers.joined(separator: "\n"), accent: TB.network)
+            } else {
+                TBLimitNote(text: "Resolver list unavailable: libresolv could not be loaded on this OS build.")
+            }
+            TBRow(label: "Proxy", value: status.proxy.summary)
+            if status.proxy.httpEnabled { TBRow(label: "HTTP proxy", value: "\(status.proxy.httpHost ?? "?"):\(status.proxy.httpPort.map(String.init) ?? "?")") }
+            if status.proxy.pacEnabled { TBRow(label: "PAC URL", value: status.proxy.pacURL ?? "—") }
+            if !status.proxy.exceptions.isEmpty { TBRow(label: "Proxy exceptions", value: status.proxy.exceptions.joined(separator: ", ")) }
+            TBRow(label: "Scoped proxy interfaces", value: status.proxy.scopedInterfaces.isEmpty ? "—" : status.proxy.scopedInterfaces.joined(separator: ", "))
+            TBLimitNote(text: "Resolvers come from res_9_getservers (libresolv). With a VPN, DNS profile or iCloud Private Relay, actual queries may use a different, encrypted resolver.", icon: "info.circle")
+        }
+    }
+
+    // MARK: Tools
+
+    private var toolsPanel: some View {
+        TBPanel(title: "Tools", icon: "wrench.and.screwdriver") {
+            Picker("Tool", selection: $tool) {
+                ForEach(NetTool.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: tool) { _, _ in runner.prepare() }
+
+            switch tool {
+            case .ping: pingTool
+            case .trace: traceTool
+            case .dns: dnsTool
+            case .port: portTool
+            case .http: httpTool
+            case .lan: lanTool
+            }
+        }
+    }
+
+    private func runStop(_ title: String, _ action: @escaping () -> Void) -> some View {
+        TBButton(title: runner.isRunning ? "Stop" : title,
+                 icon: runner.isRunning ? "stop.fill" : "play.fill",
+                 accent: runner.isRunning ? .red : TB.network) {
+            if runner.isRunning { runner.stop() } else { hideKeyboard(); runner.prepare(); action() }
+        }
+    }
+
+    private var console: some View {
+        TBConsole(lines: runner.lines.isEmpty ? ["Ready."] : runner.lines)
+    }
+
+    // Ping
+    private var pingTool: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TBField(placeholder: "host or IP", text: $pingHost)
+            Stepper("Count: \(pingCount)", value: $pingCount, in: 1...200).font(.footnote)
+            Picker("Interval", selection: $pingInterval) {
+                Text("0.2 s").tag(0.2); Text("0.5 s").tag(0.5); Text("1 s").tag(1.0); Text("2 s").tag(2.0)
+            }
+            .pickerStyle(.segmented)
+            Toggle("Prefer IPv6 (ICMPv6)", isOn: $pingIPv6).font(.footnote).tint(TB.network)
+            runStop("Ping") {
+                let host = pingHost.trimmingCharacters(in: .whitespaces), count = pingCount, interval = pingInterval, v6 = pingIPv6
+                let log = runner.log
+                let rr = runner
+                runner.start { flag in
+                    _ = await netRunBlocking {
+                        NetPing.run(host: host, count: count, interval: interval, timeout: max(1, interval * 2), preferIPv6: v6,
+                                    payload: 56, cancel: flag, log: log,
+                                    stats: { st in DispatchQueue.main.async { MainActor.assumeIsolated { if !flag.isCancelled { rr.pingStats = st } } } })
+                    }
+                }
+            }
+            if runner.pingStats.sent > 0 {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
+                    statTile("sent", "\(runner.pingStats.sent)")
+                    statTile("recv", "\(runner.pingStats.received)")
+                    statTile("loss", String(format: "%.0f%%", runner.pingStats.lossPercent))
+                    statTile("min", runner.pingStats.min.map(fmtMs) ?? "—")
+                    statTile("avg", runner.pingStats.avg.map(fmtMs) ?? "—")
+                    statTile("max", runner.pingStats.max.map(fmtMs) ?? "—")
+                    statTile("stddev", runner.pingStats.stddev.map(fmtMs) ?? "—")
+                    statTile("jitter", runner.pingStats.jitter.map(fmtMs) ?? "—")
+                }
+                if runner.pingStats.rtts.count > 1 {
+                    Chart(Array(runner.pingStats.rtts.enumerated()), id: \.offset) { i, r in
+                        BarMark(x: .value("seq", i), y: .value("ms", r)).foregroundStyle(TB.network.gradient)
+                    }
+                    .frame(height: 90)
+                    .accessibilityLabel("Round-trip time chart")
+                }
+            }
+            console
+            TBLimitNote(text: "Uses an unprivileged ICMP datagram socket (as Apple's SimplePing). Some networks and hosts drop ICMP even when TCP works — try the Port tool.", icon: "info.circle")
+        }
+    }
+
+    // Traceroute
+    private var traceTool: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TBField(placeholder: "host or IP", text: $traceHost)
+            Stepper("Max hops: \(traceMaxHops)", value: $traceMaxHops, in: 1...64).font(.footnote)
+            Toggle("Resolve hop names (slower)", isOn: $traceNames).font(.footnote).tint(TB.network)
+            Toggle("Prefer IPv6", isOn: $traceIPv6).font(.footnote).tint(TB.network)
+            runStop("Trace") {
+                let host = traceHost.trimmingCharacters(in: .whitespaces), hops = traceMaxHops, names = traceNames, v6 = traceIPv6
+                let log = runner.log
+                let rr = runner
+                runner.start { flag in
+                    await netRunBlocking {
+                        NetTraceroute.run(host: host, maxHops: hops, probesPerHop: 3, timeout: 1.5, resolveNames: names,
+                                          preferIPv6: v6, cancel: flag, log: log,
+                                          hop: { h in DispatchQueue.main.async { MainActor.assumeIsolated { if !flag.isCancelled { rr.hops.append(h) } } } })
+                    }
+                }
+            }
+            if !runner.hops.isEmpty {
+                let maxRTT = max(1, runner.hops.flatMap { $0.rtts.compactMap { $0 } }.max() ?? 1)
+                VStack(spacing: 4) {
+                    ForEach(runner.hops) { h in
+                        let best = h.rtts.compactMap { $0 }.min()
+                        HStack(spacing: 8) {
+                            Text("\(h.ttl)").font(TB.mono(11, .bold)).frame(width: 22, alignment: .trailing).foregroundStyle(TB.dim)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(h.name ?? h.address ?? "* * *").font(TB.mono(11)).foregroundStyle(h.reachedDestination ? .green : .white).lineLimit(1)
+                                GeometryReader { geo in
+                                    Capsule().fill(TB.network.opacity(0.7))
+                                        .frame(width: max(2, geo.size.width * CGFloat((best ?? 0) / maxRTT)), height: 4)
+                                }
+                                .frame(height: 4)
+                            }
+                            Text(best.map { "\(fmtMs($0)) ms" } ?? "—").font(TB.mono(11)).foregroundStyle(TB.dim)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            console
+            TBLimitNote(text: "Traceroute sends ICMP echo with rising TTL and reads ICMP time-exceeded on the same unprivileged socket. Routers that filter ICMP show as *. If iOS doesn't deliver time-exceeded messages, the tool says so instead of guessing.", icon: "info.circle")
+        }
+    }
+
+    // DNS
+    private var dnsTool: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TBField(placeholder: "name (or IP for PTR)", text: $dnsName)
+            HStack {
+                Picker("Type", selection: $dnsType) {
+                    ForEach(DNSType.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
+                .tint(TB.network)
+                Spacer()
+                Picker("Resolver", selection: $dnsResolver) {
+                    ForEach(DNSResolverChoice.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.menu)
+                .tint(TB.network)
+            }
+            if dnsResolver == .custom { TBField(placeholder: "resolver IP or host", text: $dnsCustom, keyboard: .numbersAndPunctuation) }
+            if dnsResolver == .doh {
+                Text("DoH sends the query to Cloudflare over HTTPS (third-party, only on Run).").font(.caption2).foregroundStyle(TB.dim)
+            }
+            if dnsResolver == .system {
+                Text("System mode uses getaddrinfo like nslookup (A/AAAA only, honours VPN/profile DNS). Pick a server for other record types.").font(.caption2).foregroundStyle(TB.dim)
+            }
+            runStop(dnsResolver == .system ? "nslookup" : "dig") { runDNS() }
+            console
+        }
+    }
+
+    private func runDNS() {
+        var name = dnsName.trimmingCharacters(in: .whitespaces)
+        var type = dnsType
+        if let rev = DNSWire.reverseName(for: name) {
+            name = rev
+            type = .ptr
+        }
+        let resolver = dnsResolver
+        let servers = status.dnsServers ?? []
+        let custom = dnsCustom.trimmingCharacters(in: .whitespaces)
+        let log = runner.log
+        let originalName = dnsName.trimmingCharacters(in: .whitespaces)
+        runner.start { flag in
+            switch resolver {
+            case .system:
+                await netRunBlocking {
+                    log("Server:\t\(servers.first ?? "system resolver")")
+                    log("")
+                    do {
+                        let r = try NetResolver.resolve(originalName)
+                        log("Non-authoritative answer:")
+                        if let c = r.canonicalName, c != originalName { log("\(originalName)\tcanonical name = \(c)") }
+                        for a in r.addresses { log("Name:\t\(r.canonicalName ?? originalName)\nAddress: \(a.text)") }
+                        log("")
+                        log(";; resolved in \(fmtMs(r.elapsedMs)) ms (cached answers return instantly)")
+                    } catch {
+                        log("** server can't find \(originalName): \(error.localizedDescription)")
+                    }
+                }
+            case .doh:
+                do {
+                    for l in try await DoHClient.query(name: name, type: type.label) { log(l) }
+                } catch {
+                    log("DoH error: \(error.localizedDescription)")
+                }
+            default:
+                let server: String
+                switch resolver {
+                case .systemServer: server = servers.first ?? ""
+                case .cloudflare: server = "1.1.1.1"
+                case .google: server = "8.8.8.8"
+                case .quad9: server = "9.9.9.9"
+                default: server = custom
+                }
+                guard !server.isEmpty else { log("No server available."); return }
+                await netRunBlocking {
+                    log("; <<>> dig @\(server) \(name) \(type.label)")
+                    do {
+                        let r = try DNSClient.query(server: server, name: name, type: type.rawValue, timeout: 4, cancel: flag)
+                        DNSClient.digText(r, name: name, type: type.label).forEach(log)
+                    } catch {
+                        log(";; \(error.localizedDescription)")
+                    }
+                }
+            }
+        }
+    }
+
+    // Port
+    private var portTool: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TBField(placeholder: "host or IP", text: $portHost)
+            TBField(placeholder: "ports, e.g. 22,80,443 or 8000-8010", text: $portList, keyboard: .numbersAndPunctuation)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    presetChip("Web", "80,443,8080,8443")
+                    presetChip("DNS", "53,853")
+                    presetChip("Remote", "22,23,3389,5900")
+                    presetChip("Mail", "25,587,993,995")
+                    presetChip("LAN", "445,548,631,5000,7000,62078")
+                }
+            }
+            runStop("Check ports") {
+                let host = portHost.trimmingCharacters(in: .whitespaces)
+                let ports = NetPortCheck.parsePorts(portList)
+                let log = runner.log
+                runner.start { flag in
+                    guard !ports.isEmpty else { log("No valid ports."); return }
+                    log("TCP connect scan of \(host) — \(ports.count) port(s), 3 s timeout each")
+                    var open = 0
+                    for p in ports {
+                        if flag.isCancelled { break }
+                        let r = await NetPortCheck.check(host: host, port: p, timeout: 3)
+                        if case .open = r { open += 1 }
+                        let svc = NetPortCheck.wellKnown[p].map { " (\($0))" } ?? ""
+                        log(String(format: "%5d", Int(p)) + "\(svc): \(r.label)")
+                    }
+                    log("— \(open) open of \(ports.count) —")
+                }
+            }
+            console
+            TBLimitNote(text: "Full TCP handshake via Network.framework (no SYN scan on iOS). Only scan hosts you own or are allowed to test.", icon: "info.circle")
+        }
+    }
+
+    private func presetChip(_ title: String, _ ports: String) -> some View {
+        Button { portList = ports } label: {
+            Text(title).font(.caption.weight(.semibold))
+                .padding(.horizontal, 12).frame(minHeight: 44)
+                .background(TB.panel, in: Capsule())
+                .overlay(Capsule().strokeBorder(TB.stroke))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(TB.network)
+    }
+
+    // HTTP
+    private var httpTool: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TBField(placeholder: "https://example.com", text: $httpURL)
+            Picker("Method", selection: $httpMethod) {
+                Text("HEAD").tag("HEAD"); Text("GET").tag("GET")
+            }
+            .pickerStyle(.segmented)
+            runStop("Probe") {
+                let url = httpURL, method = httpMethod
+                let log = runner.log
+                runner.start { _ in
+                    for l in await NetHTTPProbe.run(urlString: url, method: method) { log(l) }
+                }
+            }
+            console
+            TBLimitNote(text: "Timings come from URLSessionTaskMetrics. With iCloud Private Relay or a proxy, the remote address is the relay, not the origin. Plain http:// is blocked by App Transport Security.", icon: "info.circle")
+        }
+    }
+
+    // LAN (Bonjour)
+    private var lanTool: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TBButton(title: bonjour.isBrowsing ? "Stop browsing" : "Browse local network (Bonjour)",
+                     icon: bonjour.isBrowsing ? "stop.fill" : "dot.radiowaves.left.and.right",
+                     accent: bonjour.isBrowsing ? .red : TB.network) {
+                if bonjour.isBrowsing { bonjour.stop() } else { bonjour.start() }
+            }
+            Text(bonjour.status).font(.caption).foregroundStyle(TB.dim)
+            let grouped = Dictionary(grouping: bonjour.services, by: \.type)
+            ForEach(grouped.keys.sorted(), id: \.self) { type in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(type).font(TB.mono(11, .bold)).foregroundStyle(TB.network)
+                    ForEach(grouped[type] ?? []) { s in
+                        Button { bonjour.resolve(s) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Text(s.name).font(.subheadline.weight(.semibold)).foregroundStyle(.white).multilineTextAlignment(.leading)
+                                    Spacer()
+                                    Text(s.interfaces.joined(separator: ",")).font(TB.mono(10)).foregroundStyle(TB.dim)
+                                }
+                                Text(bonjour.resolved[s.id] ?? "Tap to resolve address")
+                                    .font(TB.mono(10)).foregroundStyle(bonjour.resolved[s.id] == nil ? TB.dim : .green)
+                                if !s.txt.isEmpty {
+                                    Text(s.txt.sorted { $0.key < $1.key }.prefix(6).map { "\($0.key)=\($0.value)" }.joined(separator: " "))
+                                        .font(TB.mono(9)).foregroundStyle(TB.dim).lineLimit(2)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(8)
+                .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 10))
+            }
+            if !bonjour.errors.isEmpty {
+                TBConsole(lines: bonjour.errors, accent: .orange, minHeight: 60)
+            }
+            TBLimitNote(text: "Browsing triggers iOS's Local Network permission. Only the service types declared by the app (\(BonjourBrowserModel.declaredTypes.count)) can be browsed — iOS forbids wildcard discovery. ARP tables and MAC addresses of other devices are not accessible.", icon: "info.circle")
+        }
+    }
+
+    // MARK: Raw
+
+    private var rawPanel: some View {
+        TBPanel(title: "Raw snapshot (JSON)", icon: "curlybraces") {
+            DisclosureGroup("Show", isExpanded: $showRaw) {
+                if showRaw {
+                    TBConsole(lines: TBJSON.string(status.snapshotJSON).components(separatedBy: "\n"), minHeight: 200)
+                }
+            }
+            .tint(TB.network)
+            .font(.footnote)
+        }
+    }
+
+    // MARK: Helpers
+
+    private func statTile(_ label: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(TB.mono(15, .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label.uppercased()).font(.system(size: 9, weight: .heavy)).foregroundStyle(TB.dim)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func yesNo(_ b: Bool) -> String { b ? "yes" : "no" }
+
+    private func bytes(_ v: UInt64) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(clamping: v), countStyle: .binary)
+    }
+
+    private func icon(for type: String) -> String {
+        switch type {
+        case "Wi-Fi": return "wifi"
+        case "Cellular": return "antenna.radiowaves.left.and.right"
+        case "Ethernet": return "cable.connector"
+        case "Other": return "network"
+        default: return "network.slash"
+        }
+    }
+
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
+private extension String {
+    func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
 }

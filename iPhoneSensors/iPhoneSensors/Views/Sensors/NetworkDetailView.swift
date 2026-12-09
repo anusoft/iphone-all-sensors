@@ -6,7 +6,10 @@ struct SignalMapPoint: Identifiable {
         let latitude: Double
         let longitude: Double
         let networkType: String
-        let signalQuality: String
+        /// Measured path state (NWPath status + iOS 26 link quality) — not a signal-strength
+        /// reading: iOS exposes no Wi-Fi RSSI or cellular dBm to apps.
+        let pathState: String
+        let isGood: Bool
     }
 
 struct NetworkDetailView: View {
@@ -65,13 +68,22 @@ struct NetworkDetailView: View {
 
     private func appendCurrentSignalPoint() {
         guard loc.isAuthorized else { return }
-        let quality = conn.isConnectedToNetwork ? (conn.networkType == "Wi-Fi" ? "Excellent" : "Good") : "No Signal"
+        let path = conn.netStatus.path
+        let state: String
+        if !path.satisfied {
+            state = "offline"
+        } else if let q = path.linkQuality {
+            state = "connected-\(q)"
+        } else {
+            state = path.isConstrained ? "connected-constrained" : "connected"
+        }
         signalPoints.append(SignalMapPoint(
             timestamp: Date(),
             latitude: loc.latitude,
             longitude: loc.longitude,
             networkType: conn.networkType,
-            signalQuality: quality
+            pathState: state,
+            isGood: path.satisfied && path.qualityScore >= 3
         ))
     }
 
@@ -93,10 +105,10 @@ struct NetworkDetailView: View {
     }
 
     private func exportSignalCSV() {
-        var csv = "Timestamp,Latitude,Longitude,NetworkType,SignalQuality\n"
+        var csv = "Timestamp,Latitude,Longitude,NetworkType,PathState\n"
         let formatter = ISO8601DateFormatter()
         for point in signalPoints {
-            csv += "\(formatter.string(from: point.timestamp)),\(point.latitude),\(point.longitude),\(point.networkType),\(point.signalQuality)\n"
+            csv += "\(formatter.string(from: point.timestamp)),\(point.latitude),\(point.longitude),\(point.networkType),\(point.pathState)\n"
         }
         if let url = saveToFile(content: csv, filename: "signal_map_\(Int(Date().timeIntervalSince1970)).csv") {
             signalExportURL = url
@@ -109,7 +121,7 @@ struct NetworkDetailView: View {
         kml += "<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n"
         kml += "<Document>\n<name>Signal Map</name>\n"
         for point in signalPoints {
-            let color = point.signalQuality == "Excellent" ? "ff00ff00" : (point.signalQuality == "Good" ? "ff00ffff" : "ff0000ff")
+            let color = point.pathState == "offline" ? "ff0000ff" : (point.isGood ? "ff00ff00" : "ff00ffff")
             kml += "<Placemark>\n"
             kml += "<Point><coordinates>\(point.longitude),\(point.latitude),0</coordinates></Point>\n"
             kml += "<Style><IconStyle><color>\(color)</color><scale>1.0</scale></IconStyle></Style>\n"
@@ -146,6 +158,35 @@ struct NetworkDetailView: View {
                     StatusBadge(text: conn.isConnectedToNetwork ? locManager.t("status.connected") : locManager.t("status.disconnected"), color: conn.isConnectedToNetwork ? .green : .red)
                 }
                 .glassCard()
+
+                NavigationLink {
+                    NetworkToolboxView()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "wrench.and.screwdriver.fill")
+                            .font(.title2)
+                            .foregroundStyle(.cyan)
+                            .frame(width: 44, height: 44)
+                            .background(Color.cyan.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Network Toolbox")
+                                .font(.headline)
+                                .foregroundStyle(.primary)
+                            Text("Ping · Traceroute · DNS · Ports · HTTP · LAN · Surveyor · Public IP")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .glassCard()
+
+                NetworkLiveStatusCard(status: conn.netStatus)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text(locManager.t("section.info"))
@@ -196,7 +237,7 @@ struct NetworkDetailView: View {
                                     Text("\(String(format: "%.4f", point.latitude)), \(String(format: "%.4f", point.longitude))")
                                         .font(.caption)
                                         .monospacedDigit()
-                                    Text(locManager.t(networkTypeKey(point.networkType)))
+                                    Text("\(locManager.t(networkTypeKey(point.networkType))) · \(point.pathState)")
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                 }
@@ -232,6 +273,7 @@ struct NetworkDetailView: View {
             .padding()
         }
         .appBackground()
+        .onAppear { conn.netStatus.refresh() }
         .loggerInlineCard(.network)
         .showOffEntry(sensorID: "17", accent: SO.netAccent)
         .navigationTitle(locManager.t("sensor.network"))
@@ -246,5 +288,52 @@ struct NetworkDetailView: View {
                 ShareSheet(items: [url])
             }
         }
+    }
+}
+
+
+// MARK: - Live network status (NWPath / VPN / Wi-Fi / cellular / interfaces)
+
+private struct NetworkLiveStatusCard: View {
+    @ObservedObject var status: NetworkStatusEngine
+
+    private func yesNo(_ b: Bool) -> String { b ? "Yes" : "No" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Live path")
+                    .font(.headline)
+                Spacer()
+                StatusBadge(text: status.vpn.verdict == .likely ? "VPN likely" : "No VPN detected",
+                            color: status.vpn.verdict == .likely ? .orange : .green)
+            }
+            DataRow(label: "Path status", value: status.path.status + (status.path.unsatisfiedReason.map { " (\($0))" } ?? ""), icon: "point.3.connected.trianglepath.dotted")
+            DataRow(label: "Link quality", value: status.path.linkQuality ?? "n/a (iOS 26+)", icon: "gauge.with.dots.needle.50percent")
+            DataRow(label: "Low Data Mode", value: yesNo(status.path.isConstrained), icon: "tortoise")
+            DataRow(label: "Expensive", value: yesNo(status.path.isExpensive), icon: "dollarsign.circle")
+            DataRow(label: "IPv4 / IPv6 / DNS", value: "\(yesNo(status.path.supportsIPv4)) / \(yesNo(status.path.supportsIPv6)) / \(yesNo(status.path.supportsDNS))", icon: "number")
+            if let gw = status.path.primaryGateway {
+                DataRow(label: "Gateway", value: gw, icon: "arrow.triangle.branch")
+            }
+            if status.wifi.state == .ok {
+                DataRow(label: "BSSID", value: status.wifi.bssid ?? "—", icon: "wifi.router")
+                DataRow(label: "Wi-Fi security", value: status.wifi.security ?? "—", icon: "lock")
+            }
+            ForEach(status.cellular.services) { s in
+                DataRow(label: s.isDataService ? "Cellular (data)" : "Cellular", value: "\(s.generation) · \(s.radio)", icon: "cellularbars")
+            }
+            if let dns = status.dnsServers, !dns.isEmpty {
+                DataRow(label: "DNS", value: dns.prefix(3).joined(separator: ", "), icon: "server.rack")
+            }
+            let active = status.interfaces.filter { $0.isUp && $0.hasRoutableAddress && !$0.isLoopback }
+            if !active.isEmpty {
+                DataRow(label: "Active interfaces", value: active.map { "\($0.name) (\($0.kind.rawValue))" }.joined(separator: ", "), icon: "network")
+            }
+            Text("VPN detection is a heuristic (tunnel interfaces / scoped proxy keys). Wi-Fi RSSI and cellular signal strength are not exposed by iOS.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .glassCard()
     }
 }
