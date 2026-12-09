@@ -791,9 +791,12 @@ final class BluetoothToolbox: NSObject, ObservableObject {
 
     private func startFlushTimer() {
         guard flushTimer == nil else { return }
-        flushTimer = Timer.scheduledTimer(withTimeInterval: 0.33, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 0.33, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.flush() }
         }
+        // .common mode keeps firing while the user scrolls or drags a slider.
+        RunLoop.main.add(t, forMode: .common)
+        flushTimer = t
     }
 
     private func flush() {
@@ -856,6 +859,8 @@ final class BluetoothToolbox: NSObject, ObservableObject {
         guard let p = connected else { return }
         if #available(iOS 27.0, *), csActive { p.cancelChannelSoundingSession() }
         central?.cancelPeripheralConnection(p)
+        // A cancelled *pending* connection may not produce a delegate callback.
+        if gattState == .connecting { gattState = .disconnected }
         log("Disconnect requested")
     }
 
@@ -948,12 +953,14 @@ final class BluetoothToolbox: NSObject, ObservableObject {
         rssiTimer?.invalidate()
         rssiTimer = nil
         guard autoRSSI else { return }
-        rssiTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.gattState == .connected else { return }
                 self.connected?.readRSSI()
             }
         }
+        RunLoop.main.add(t, forMode: .common)
+        rssiTimer = t
     }
 
     private func updateWriteLimits() {
@@ -1408,9 +1415,11 @@ final class BTAdvertiser: NSObject, ObservableObject {
 
     private func startTicking() {
         tick?.invalidate()
-        tick = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tickCounter() }
         }
+        RunLoop.main.add(t, forMode: .common)
+        tick = t
     }
 
     private func tickCounter() {

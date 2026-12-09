@@ -134,7 +134,7 @@ private struct BluetoothLiveSummaryCard: View {
             DataRow(label: "Radio", value: conn.bluetoothState.btText, icon: "dot.radiowaves.left.and.right")
             DataRow(label: "App authorization", value: authorizationText, icon: "hand.raised")
             DataRow(label: "Devices found (named / total)", value: "\(named) / \(peripherals.count)", icon: "list.number")
-            DataRow(label: "Extended scan & connect (BT 5)",
+            DataRow(label: "Extended scan & connect",
                     value: CBCentralManager.supports(.extendedScanAndConnect) ? "Supported" : "Not supported",
                     icon: "antenna.radiowaves.left.and.right.circle")
             DataRow(label: "Channel Sounding", value: channelSoundingText, icon: "ruler")
