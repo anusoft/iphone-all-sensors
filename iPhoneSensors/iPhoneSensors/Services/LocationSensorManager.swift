@@ -1,6 +1,7 @@
 import Foundation
 import CoreLocation
 import Combine
+import UIKit
 
 @MainActor
 class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelegate {
@@ -109,7 +110,29 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
         locationManager.desiredAccuracy = kCLLocationAccuracyBest
         locationManager.distanceFilter = kCLDistanceFilterNone
         locationManager.headingFilter = kCLHeadingFilterNone
+        // Keep compass heading relative to the top of the *screen*, so it stays
+        // correct when the UI rotates to landscape (otherwise it reads 90° off).
+        orientationObserver = NotificationCenter.default.addObserver(
+            forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.syncHeadingOrientation() }
+        }
+        syncHeadingOrientation()
         appLog("[Location] ── Manager initialized ──")
+    }
+
+    private var orientationObserver: NSObjectProtocol?
+
+    private func syncHeadingOrientation() {
+        let mapped: CLDeviceOrientation
+        switch UIDevice.current.orientation {
+        case .portrait: mapped = .portrait
+        case .portraitUpsideDown: mapped = .portraitUpsideDown
+        case .landscapeLeft: mapped = .landscapeLeft
+        case .landscapeRight: mapped = .landscapeRight
+        default: return // face up/down/unknown: keep the last UI orientation
+        }
+        locationManager.headingOrientation = mapped
     }
 
     func startUpdates() {
