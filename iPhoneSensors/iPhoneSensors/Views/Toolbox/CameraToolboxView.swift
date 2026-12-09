@@ -43,7 +43,12 @@ struct CameraToolboxView: View {
         .onDisappear { cam.stop() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { cam.stop() }
-            if phase == .active, cam.status == .idle { cam.start() }
+            if phase == .active {
+                switch cam.status {
+                case .denied, .unavailable: break
+                default: cam.start()   // no-op while already live / starting
+                }
+            }
         }
         .onChange(of: cam.capturing) { _, now in
             guard now else { return }
@@ -718,7 +723,8 @@ private struct CamLensTab: View {
 
             if cam.limits.lockConstituent {
                 TBPanel(title: "Lock constituent (iOS 27)", icon: "lock", accent: TB.camera) {
-                    CamChips(items: ["auto"] + cam.limits.constituents.map(\.id), selected: nil,
+                    CamChips(items: ["auto"] + cam.limits.constituents.map(\.id),
+                             selected: cam.live.switching == "Locked" ? cam.live.activeConstituentID : "auto",
                              label: { id in id == "auto" ? "Auto switching" : (cam.limits.constituents.first { $0.id == id }?.name ?? id) }) { id in
                         cam.lockConstituent(id == "auto" ? nil : id)
                     }
@@ -795,16 +801,16 @@ private struct CamExposureTab: View {
             TBRow(label: "Exposure target offset (meter)", value: String(format: "%+.2f EV", cam.live.offset),
                   accent: abs(cam.live.offset) > 1 ? .orange : nil)
             TBRow(label: "Exposure point of interest", value: l.exposurePOI ? "Tap the preview" : "Unsupported")
-            CamToggle(title: "Low-light boost (auto when available)", isOn: cam.live.lowLightBoostOn, enabled: l.lowLightBoost,
+            CamToggle(title: "Low-light boost (auto when available)", isOn: cam.live.lowLightBoostAuto, enabled: l.lowLightBoost,
                       note: l.lowLightBoost ? "Currently \(cam.live.lowLightBoostOn ? "boosting" : "idle")" : "Not supported by this camera") { cam.setLowLightBoost($0) }
         }
 
         if !l.exposureSignals.isEmpty {
             TBPanel(title: "Exposure signals (iOS 27)", icon: "waveform.path.ecg", accent: TB.camera) {
                 TBRow(label: "Active now", value: cam.live.activeSignals.joined(separator: ", ").ifEmptyDash)
+                TBRow(label: "Selection", value: cam.live.signalsAuto ? "System (automatic)" : "Custom")
                 ForEach(l.exposureSignals, id: \.self) { raw in
-                    let name = ManualCameraEngine.signalName(raw)
-                    CamToggle(title: name, isOn: cam.live.activeSignals.contains(name)) { cam.setExposureSignal(raw, enabled: $0) }
+                    CamToggle(title: "Enable \(ManualCameraEngine.signalName(raw))", isOn: cam.live.enabledSignals.contains(raw)) { cam.setExposureSignal(raw, enabled: $0) }
                 }
                 TBButton(title: "Let the system choose signals", icon: "wand.and.stars", accent: TB.camera) { cam.setExposureSignalsAuto() }
             }
@@ -832,13 +838,13 @@ private struct CamFocusTab: View {
         }
         TBPanel(title: "Autofocus behaviour", icon: "dot.viewfinder", accent: TB.camera) {
             Text("AF range restriction").font(.footnote).foregroundStyle(TB.dim)
-            CamChips(items: [AVCaptureDevice.AutoFocusRangeRestriction.none, .near, .far], selected: nil,
+            CamChips(items: [AVCaptureDevice.AutoFocusRangeRestriction.none, .near, .far], selected: l.afRangeRestriction ? cam.live.afRange : nil,
                      label: { $0 == .none ? "None" : ($0 == .near ? "Near" : "Far") },
                      enabled: { _ in l.afRangeRestriction }) { cam.setAFRange($0) }
-            CamToggle(title: "Smooth autofocus (video)", isOn: false, enabled: l.smoothAF,
+            CamToggle(title: "Smooth autofocus (video)", isOn: cam.live.smoothAFOn, enabled: l.smoothAF,
                       note: l.smoothAF ? nil : "Not supported") { cam.setSmoothAF($0) }
             if l.cafTracking {
-                CamToggle(title: "Continuous AF subject tracking (iOS 27)", isOn: cam.live.cafAcquired,
+                CamToggle(title: "Continuous AF subject tracking (iOS 27)", isOn: cam.live.cafTrackingOn,
                           note: "Subject acquired: \(cam.live.cafAcquired ? "yes" : "no")") { cam.setCAFTracking($0) }
             }
         }
@@ -847,7 +853,6 @@ private struct CamFocusTab: View {
 
 private struct CamColorTab: View {
     @ObservedObject var cam: ManualCameraController
-    @State private var tint: Double = 0
 
     var body: some View {
         let l = cam.limits
@@ -859,11 +864,10 @@ private struct CamColorTab: View {
             }
             CamSlider(title: "Temperature", value: Double(cam.live.temperature), range: 2000...10000, step: 50,
                       enabled: l.lockCustomWB, display: { String(format: "%.0f K", $0) }) { k in
-                cam.setWB(temperature: Float(k), tint: Float(tint))
+                cam.setWB(temperature: Float(k), tint: cam.live.tint)
             }
             CamSlider(title: "Tint", value: Double(cam.live.tint), range: -150...150, step: 1,
                       enabled: l.lockCustomWB, display: { String(format: "%+.0f", $0) }) { t in
-                tint = t
                 cam.setWB(temperature: cam.live.temperature, tint: Float(t))
             }
             if l.wbPresets {
@@ -890,31 +894,25 @@ private struct CamColorTab: View {
 
 private struct CamImageTab: View {
     @ObservedObject var cam: ManualCameraController
-    @State private var hdrChoice = "Auto"
-    @State private var toneMapping = false
-    @State private var gdc = false
-    @State private var smudge = false
-    @State private var lowLightNR = false
-    @State private var autoFPS = false
 
     var body: some View {
         let l = cam.limits
         TBPanel(title: "Dynamic range", icon: "camera.filters", accent: TB.camera) {
             Text("Video HDR").font(.footnote).foregroundStyle(TB.dim)
-            CamChips(items: ["Auto", "On", "Off"], selected: hdrChoice, label: { $0 }, enabled: { _ in l.videoHDR }) { c in
-                hdrChoice = c
+            CamChips(items: ["Auto", "On", "Off"], selected: l.videoHDR ? (cam.live.hdrAuto ? "Auto" : (cam.live.hdrOn ? "On" : "Off")) : nil,
+                     label: { $0 }, enabled: { _ in l.videoHDR }) { c in
                 cam.setVideoHDR(c == "Auto" ? nil : c == "On")
             }
-            CamToggle(title: "Global tone mapping", isOn: toneMapping, enabled: l.toneMapping,
-                      note: l.toneMapping ? nil : "Not supported by the active format") { toneMapping = $0; cam.setToneMapping($0) }
+            CamToggle(title: "Global tone mapping", isOn: cam.live.toneMappingOn, enabled: l.toneMapping,
+                      note: l.toneMapping ? nil : "Not supported by the active format") { cam.setToneMapping($0) }
         }
         TBPanel(title: "Lens & noise", icon: "camera.macro", accent: TB.camera) {
-            CamToggle(title: "Geometric distortion correction", isOn: gdc, enabled: l.gdc,
-                      note: l.gdc ? nil : "Not supported") { gdc = $0; cam.setGDC($0) }
-            CamToggle(title: "Lens smudge detection (iOS 26)", isOn: smudge, enabled: l.smudgeDetection,
-                      note: l.smudgeDetection ? "Status: \(cam.live.smudge)" : "Not supported by the active format / iOS") { smudge = $0; cam.setSmudgeDetection($0) }
-            CamToggle(title: "Low-light video noise reduction (iOS 27)", isOn: lowLightNR, enabled: l.lowLightNR,
-                      note: l.lowLightNR ? nil : "Not supported") { lowLightNR = $0; cam.setLowLightNR($0) }
+            CamToggle(title: "Geometric distortion correction", isOn: cam.live.gdcOn, enabled: l.gdc,
+                      note: l.gdc ? nil : "Not supported") { cam.setGDC($0) }
+            CamToggle(title: "Lens smudge detection (iOS 26)", isOn: cam.live.smudgeDetectionOn, enabled: l.smudgeDetection,
+                      note: l.smudgeDetection ? "Status: \(cam.live.smudge)" : "Not supported by the active format / iOS") { cam.setSmudgeDetection($0) }
+            CamToggle(title: "Low-light video noise reduction (iOS 27)", isOn: cam.live.lowLightNROn, enabled: l.lowLightNR,
+                      note: l.lowLightNR ? nil : "Not supported") { cam.setLowLightNR($0) }
         }
         TBPanel(title: "Frame rate", icon: "speedometer", accent: TB.camera,
                 trailing: String(format: "%.0f fps set · %.0f measured", cam.live.configuredFPS, cam.live.measuredFPS)) {
@@ -923,7 +921,7 @@ private struct CamImageTab: View {
                       display: { String(format: "%.0f fps", $0) }) { cam.setFrameRate($0) }
             TBButton(title: "Reset to format default", icon: "arrow.counterclockwise", accent: TB.camera) { cam.setFrameRate(nil) }
             if l.autoFrameRate {
-                CamToggle(title: "Auto video frame rate (iOS 18)", isOn: autoFPS) { autoFPS = $0; cam.setAutoFrameRate($0) }
+                CamToggle(title: "Auto video frame rate (iOS 18)", isOn: cam.live.autoFPSOn) { cam.setAutoFrameRate($0) }
             }
         }
         TBPanel(title: "System state", icon: "thermometer.medium", accent: TB.camera) {
@@ -1079,14 +1077,14 @@ private struct CamControlTab: View {
             TBRow(label: "Session supports controls", value: l.controlsSupported ? "Yes" : "No")
             TBRow(label: "Max controls", value: "\(l.maxControls)")
             TBRow(label: "State", value: cam.controlsState)
-            Text("Installed: system zoom slider, system exposure-bias slider, custom ISO, shutter, white-balance and focus sliders (as many as maxControlsCount allows).")
+            Text("Installed (in order, as many as maxControlsCount allows): system zoom slider, system exposure-bias slider, custom ISO and shutter sliders, white-balance slider, white-balance preset index picker, focus slider.")
                 .font(.caption).foregroundStyle(TB.dim)
             if !l.controlsSupported {
                 TBLimitNote(text: "The Camera Control button exists on iPhone 16 and later. On other devices the volume buttons still work as a shutter.")
             }
         }
         TBPanel(title: "Hardware shutter", icon: "button.programmable", accent: TB.camera) {
-            Text("Volume buttons, a Camera Control click and (iOS 26) an AirPods stem press trigger the shutter via onCameraCaptureEvent.")
+            Text("Volume buttons and a Camera Control click trigger the shutter via onCameraCaptureEvent. On iOS 26, AirPods Camera Control (stem press) uses the same capture-event path where Apple offers it — it is not available in the EU.")
                 .font(.caption).foregroundStyle(TB.dim)
         }
     }

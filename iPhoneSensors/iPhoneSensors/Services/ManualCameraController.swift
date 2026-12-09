@@ -151,6 +151,22 @@ struct MCLive: Equatable {
     var recordedSeconds: Double = 0
     var sceneStatus = "—"
     var stabilization = "—"
+    // Actual enabled state of every toggle the UI shows (never a local guess).
+    var smoothAFOn = false
+    var afRange: AVCaptureDevice.AutoFocusRangeRestriction = .none
+    var lowLightBoostAuto = false
+    var cafTrackingOn = false
+    var enabledSignals: [String] = []
+    var signalsAuto = true
+    var hdrAuto = true
+    var hdrOn = false
+    var toneMappingOn = false
+    var gdcOn = false
+    var smudgeDetectionOn = false
+    var lowLightNROn = false
+    var autoFPSOn = false
+    var switching = "—"
+    var activeConstituentID = ""
 }
 
 /// Downsampled luminance analysis of the most recent frame.
@@ -248,10 +264,20 @@ final class ManualCameraController: NSObject, ObservableObject {
     // MARK: Lifecycle
 
     func start() {
-        guard status != .starting else { return }
-        status = .starting
+        guard status != .starting, status != .live else { return }
         // Static SDK/capability info is useful even without a camera (Simulator).
         infoSections = ManualCameraEngine.sdkFeatureSections()
+        // Discovery needs no permission: with no hardware, say so without a permission prompt.
+        let hardware = AVCaptureDevice.DiscoverySession(deviceTypes: ManualCameraEngine.allDeviceTypes, mediaType: .video, position: .unspecified).devices
+        guard !hardware.isEmpty else {
+            #if targetEnvironment(simulator)
+            status = .unavailable("The iOS Simulator has no camera hardware. SDK and system-effect information is still listed in the Info tab; run on a real iPhone or iPad for live capture.")
+            #else
+            status = .unavailable("No camera was found on this device.")
+            #endif
+            return
+        }
+        status = .starting
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             engine.startSession(options: options)
@@ -425,6 +451,14 @@ final class ManualCameraController: NSObject, ObservableObject {
 
     func refreshInfo() { engine.rebuildSnapshot() }
 
+    func captureDropped(uniqueID: Int64, reason: String) {
+        capturing = false
+        lastMessage = reason
+        if #available(iOS 17.0, *), let c = readinessCoordinator as? AVCapturePhotoOutputReadinessCoordinator {
+            c.stopTrackingCaptureRequest(using: uniqueID)
+        }
+    }
+
     // MARK: Private
 
     private func rebuildRotationCoordinator() {
@@ -436,13 +470,13 @@ final class ManualCameraController: NSObject, ObservableObject {
         previewLayer?.connection?.videoRotationAngle = coordinator.videoRotationAngleForHorizonLevelPreview
         rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { [weak self] c, _ in
             let angle = c.videoRotationAngleForHorizonLevelPreview
-            let capture = c.videoRotationAngleForHorizonLevelCapture
             Task { @MainActor [weak self] in
                 self?.previewLayer?.connection?.videoRotationAngle = angle
-                self?.engine.setAnalysisRotation(capture)
+                // Analysis frames follow the *preview* angle so zebra/peaking line up on screen.
+                self?.engine.setAnalysisRotation(angle)
             }
         }
-        engine.setAnalysisRotation(coordinator.videoRotationAngleForHorizonLevelCapture)
+        engine.setAnalysisRotation(coordinator.videoRotationAngleForHorizonLevelPreview)
     }
 
     private func startMotion() {
@@ -481,8 +515,9 @@ final class ManualCameraController: NSObject, ObservableObject {
         })
         notificationTokens.append(nc.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: engine.session, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.status = .live
-                self?.appendLog("Interruption ended")
+                guard let self else { return }
+                self.appendLog("Interruption ended")
+                self.engine.restartAfterError()   // re-checks isRunning and publishes the real status
             }
         })
         notificationTokens.append(nc.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: engine.session, queue: .main) { [weak self] note in
@@ -676,8 +711,8 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                     }
                     dataOutput.setSampleBufferDelegate(self, queue: dataQueue)
                 }
-                applyOutputConfiguration()
                 session.commitConfiguration()
+                reapplyOutputs()
                 configureControls()
                 configured = true
                 let id = device.uniqueID
@@ -709,8 +744,8 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
 
     func restartAfterError() {
         queue.async { [self] in
-            guard configured, !session.isRunning else { return }
-            session.startRunning()
+            guard configured else { return }
+            if !session.isRunning { session.startRunning() }
             let running = session.isRunning
             post { $0.status = running ? .live : .failed("Restart failed") }
         }
@@ -736,8 +771,8 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             if mode == .photo, session.canSetSessionPreset(.photo) { session.sessionPreset = .photo }
             if mode == .video, session.canSetSessionPreset(.high) { session.sessionPreset = .high }
             self.options = options
-            applyOutputConfiguration()
             session.commitConfiguration()
+            reapplyOutputs()   // second pass: reads the new device's settled activeFormat
             configureControls()
             log(ok ? "Switched to \(device.localizedName)" : "Could not switch to \(device.localizedName)")
             rebuildSnapshotOnQueue()
@@ -750,9 +785,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             guard d.formats.indices.contains(index) else { return }
             d.activeFormat = d.formats[index]   // session switches to .inputPriority automatically
         } after: { [self] in
-            session.beginConfiguration()
-            applyOutputConfiguration()
-            session.commitConfiguration()
+            reapplyOutputs()
             configureControls()
             log("Active format → #\(index)")
         }
@@ -767,9 +800,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 || o.movieCodec != options.movieCodec || o.stabilization != options.stabilization
             options = o
             guard configured, needsReconfig else { return }
-            session.beginConfiguration()
-            applyOutputConfiguration()
-            session.commitConfiguration()
+            reapplyOutputs()
             rebuildSnapshotOnQueue()
         }
     }
@@ -790,6 +821,9 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                     }
                     if session.canAddOutput(movieOutput) { session.addOutput(movieOutput) }
                 }
+                if #available(iOS 26.0, *), withAudio {
+                    session.configuresApplicationAudioSessionForBluetoothHighQualityRecording = true
+                }
                 if withAudio, audioInput == nil, let mic = AVCaptureDevice.default(for: .audio),
                    let input = try? AVCaptureDeviceInput(device: mic), session.canAddInput(input) {
                     session.addInput(input)
@@ -802,12 +836,18 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 if let a = audioInput { session.removeInput(a); audioInput = nil }
                 if session.sessionPreset != .inputPriority, session.canSetSessionPreset(.photo) { session.sessionPreset = .photo }
             }
-            applyOutputConfiguration()
             session.commitConfiguration()
+            reapplyOutputs()
             configureControls()
             log("Mode → \(m.rawValue)\(m == .video && !withAudio ? " (no microphone access — silent video)" : "")")
             rebuildSnapshotOnQueue()
         }
+    }
+
+    private func reapplyOutputs() {
+        session.beginConfiguration()
+        applyOutputConfiguration()
+        session.commitConfiguration()
     }
 
     /// Re-applied after every device / format / option change — many output properties reset
@@ -864,8 +904,12 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         }
 
         // Analysis output ------------------------------------------------------------------
-        if let conn = dataOutput.connection(with: .video), conn.isVideoRotationAngleSupported(analysisAngle) {
-            conn.videoRotationAngle = analysisAngle
+        if let conn = dataOutput.connection(with: .video) {
+            if conn.isVideoRotationAngleSupported(analysisAngle) { conn.videoRotationAngle = analysisAngle }
+            if conn.isVideoMirroringSupported {
+                conn.automaticallyAdjustsVideoMirroring = false
+                conn.isVideoMirrored = device.position == .front   // match the preview layer's mirroring
+            }
         }
     }
 
@@ -1213,14 +1257,16 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             isBayer = AVCapturePhotoOutput.isBayerRAWPixelFormat(raw)
             settings = AVCapturePhotoSettings(rawPixelFormatType: raw, processedFormat: [AVVideoCodecKey: codec])
         } else if o.bracket, photoOutput.maxBracketedCapturePhotoCount >= 3 {
-            let brackets = [-2, 0, 2].map { AVCaptureAutoExposureBracketedStillImageSettings.autoExposureSettings(exposureTargetBias: Float($0)) }
+            let lo = deviceInput?.device.minExposureTargetBias ?? 0, hi = deviceInput?.device.maxExposureTargetBias ?? 0
+            let brackets = [Float(-2), 0, 2].map { AVCaptureAutoExposureBracketedStillImageSettings.autoExposureSettings(exposureTargetBias: max(lo, min(hi, $0))) }
             settings = AVCapturePhotoBracketSettings(rawPixelFormatType: 0, processedFormat: [AVVideoCodecKey: codec], bracketedSettings: brackets)
         } else {
             settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: codec])
         }
 
         settings.maxPhotoDimensions = photoOutput.maxPhotoDimensions
-        if photoOutput.supportedFlashModes.contains(o.flash) { settings.flashMode = o.flash }
+        // Bracket settings don't support flashMode (header rule).
+        if !(settings is AVCapturePhotoBracketSettings), photoOutput.supportedFlashModes.contains(o.flash) { settings.flashMode = o.flash }
 
         // Custom exposure is only honored at .speed; Bayer RAW requires .speed too.
         var q = o.quality
@@ -1244,8 +1290,65 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         return settings
     }
 
+    /// Settings were built on the main actor; option / lens / format changes may have reached the
+    /// output since. Re-check every rule `capturePhoto` enforces with an (uncatchable) exception,
+    /// fixing what can be fixed. Returns a reason when the shot must be dropped.
+    private func revalidate(_ s: AVCapturePhotoSettings) -> String? {
+        guard session.outputs.contains(photoOutput), let device = deviceInput?.device,
+              let conn = photoOutput.connection(with: .video), conn.isActive, conn.isEnabled else {
+            return "Camera not ready — shot skipped"
+        }
+        if device.activeColorSpace == .appleLog { return "Photo capture is unavailable in Apple Log" }
+        if #available(iOS 26.0, *), device.activeColorSpace == .appleLog2 { return "Photo capture is unavailable in Apple Log 2" }
+        let raw = s.rawPhotoPixelFormatType
+        if raw != 0 {
+            guard photoOutput.availableRawPhotoPixelFormatTypes.contains(raw) else { return "RAW format changed — shot skipped" }
+            if AVCapturePhotoOutput.isBayerRAWPixelFormat(raw) {
+                if s.photoQualityPrioritization != .speed { s.photoQualityPrioritization = .speed }
+                if abs(device.videoZoomFactor - 1) > 0.0001 {
+                    guard (try? device.lockForConfiguration()) != nil else { return "Could not reset zoom for Bayer RAW" }
+                    if device.isRampingVideoZoom { device.cancelVideoZoomRamp() }
+                    device.videoZoomFactor = 1
+                    device.unlockForConfiguration()
+                }
+            }
+        }
+        if let codec = s.format?[AVVideoCodecKey] as? String,
+           !photoOutput.availablePhotoCodecTypes.map(\.rawValue).contains(codec) {
+            return "Photo codec unavailable in this configuration — shot skipped"
+        }
+        let out = photoOutput.maxPhotoDimensions
+        if s.maxPhotoDimensions.width != out.width || s.maxPhotoDimensions.height != out.height {
+            s.maxPhotoDimensions = out
+        }
+        if s.photoQualityPrioritization.rawValue > photoOutput.maxPhotoQualityPrioritization.rawValue {
+            s.photoQualityPrioritization = photoOutput.maxPhotoQualityPrioritization
+        }
+        if s.isDepthDataDeliveryEnabled && !photoOutput.isDepthDataDeliveryEnabled { s.isDepthDataDeliveryEnabled = false }
+        if s.isPortraitEffectsMatteDeliveryEnabled && (!photoOutput.isPortraitEffectsMatteDeliveryEnabled || !s.isDepthDataDeliveryEnabled) {
+            s.isPortraitEffectsMatteDeliveryEnabled = false
+        }
+        if !(s is AVCapturePhotoBracketSettings), !photoOutput.supportedFlashModes.contains(s.flashMode) {
+            guard photoOutput.supportedFlashModes.contains(.off) else { return "Flash configuration changed — shot skipped" }
+            s.flashMode = .off
+        }
+        if #available(iOS 18.0, *), s.isConstantColorEnabled {
+            if !photoOutput.isConstantColorEnabled || !(s.flashMode == .on || s.flashMode == .auto) {
+                s.isConstantColorEnabled = false
+                s.isConstantColorFallbackPhotoDeliveryEnabled = false
+            }
+        }
+        return nil
+    }
+
     func capturePhoto(settings: AVCapturePhotoSettings, rotation: CGFloat?) {
         queue.async { [self] in
+            if let reason = revalidate(settings) {
+                let id = settings.uniqueID
+                log(reason)
+                post { $0.captureDropped(uniqueID: id, reason: reason) }
+                return
+            }
             if let rotation, let conn = photoOutput.connection(with: .video), conn.isVideoRotationAngleSupported(rotation) {
                 conn.videoRotationAngle = rotation
             }
@@ -1272,7 +1375,11 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 movieOutput.stopRecording()
                 return
             }
-            if let rotation, let conn = movieOutput.connection(with: .video), conn.isVideoRotationAngleSupported(rotation) {
+            guard let conn = movieOutput.connection(with: .video), conn.isActive, conn.isEnabled else {
+                log("Movie output has no active video connection — not recording")
+                return
+            }
+            if let rotation, conn.isVideoRotationAngleSupported(rotation) {
                 conn.videoRotationAngle = rotation
             }
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("allsensors-\(UUID().uuidString).mov")
@@ -1335,6 +1442,25 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 self?.post { $0.wbManual = true }
             }
             candidates.append(wb)
+
+            // Index picker: white-balance presets (iOS 26 named temperature/tint constants when
+            // available, otherwise fixed Kelvin values).
+            let presets: [(title: String, kelvin: Float)] = [
+                ("Auto", 0), ("Tungsten", 3200), ("Fluorescent", 4000), ("Daylight", 5500), ("Cloudy", 6500), ("Shadow", 7500),
+            ]
+            let picker = AVCaptureIndexPicker("WB Preset", symbolName: "sun.max", localizedIndexTitles: presets.map(\.title))
+            picker.setActionQueue(queue) { [weak self] index in
+                guard let self, presets.indices.contains(index) else { return }
+                let p = presets[index]
+                if p.kelvin == 0 {
+                    self.setWBAuto()
+                    self.post { $0.wbManual = false }
+                } else {
+                    if #available(iOS 26.0, *) { self.setWBPreset(p.title) } else { self.setWB(temperature: p.kelvin, tint: 0) }
+                    self.post { $0.wbManual = true }
+                }
+            }
+            candidates.append(picker)
         }
         if device.isLockingFocusWithCustomLensPositionSupported {
             let focus = AVCaptureSlider("Focus", symbolName: "scope", in: 0...1)
@@ -1394,6 +1520,23 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         s.configuredFPS = minDur.isValid && minDur.seconds > 0 ? 1 / minDur.seconds : 0
         s.pressure = Self.name(d.systemPressureState.level)
         s.lowLightBoostOn = d.isLowLightBoostEnabled
+        s.lowLightBoostAuto = d.isLowLightBoostSupported && d.automaticallyEnablesLowLightBoostWhenAvailable
+        s.smoothAFOn = d.isSmoothAutoFocusSupported && d.isSmoothAutoFocusEnabled
+        s.afRange = d.isAutoFocusRangeRestrictionSupported ? d.autoFocusRangeRestriction : .none
+        s.hdrAuto = d.automaticallyAdjustsVideoHDREnabled
+        s.hdrOn = d.activeFormat.isVideoHDRSupported && d.isVideoHDREnabled
+        s.toneMappingOn = d.activeFormat.isGlobalToneMappingSupported && d.isGlobalToneMappingEnabled
+        s.gdcOn = d.isGeometricDistortionCorrectionSupported && d.isGeometricDistortionCorrectionEnabled
+        s.switching = Self.switchingName(d.primaryConstituentDeviceSwitchingBehavior)
+        s.activeConstituentID = d.activePrimaryConstituent?.uniqueID ?? ""
+        if #available(iOS 18.0, *) { s.autoFPSOn = d.activeFormat.isAutoVideoFrameRateSupported && d.isAutoVideoFrameRateEnabled }
+        if #available(iOS 26.0, *) { s.smudgeDetectionOn = d.isCameraLensSmudgeDetectionEnabled }
+        if #available(iOS 27.0, *) {
+            s.enabledSignals = d.enabledExposureSignals.map(\.rawValue).sorted()
+            s.signalsAuto = d.automaticallyEnablesExposureSignals
+            s.cafTrackingOn = d.activeFormat.isContinuousAutoFocusTrackingSupported && d.isContinuousAutoFocusTrackingEnabled
+            s.lowLightNROn = session.connections.contains { $0.isLowLightVideoNoiseReductionSupported && $0.isLowLightVideoNoiseReductionEnabled }
+        }
         s.colorSpace = Self.name(d.activeColorSpace)
         s.centerStageActive = d.isCenterStageActive
         s.portraitEffectActive = d.isPortraitEffectActive
@@ -1713,7 +1856,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         if #available(iOS 26.0, *) {
             rows.append(("Sensor orientation compensation", "\(yesNo(p.isCameraSensorOrientationCompensationSupported)) / on: \(yesNo(p.isCameraSensorOrientationCompensationEnabled))"))
             rows.append(("Manual deferred start", yesNo(session.isManualDeferredStartSupported)))
-            rows.append(("AirPods high-quality BT recording", yesNo(session.configuresApplicationAudioSessionForBluetoothHighQualityRecording)))
+            rows.append(("AirPods HQ BT recording opted in", yesNo(session.configuresApplicationAudioSessionForBluetoothHighQualityRecording)))
         }
         if #available(iOS 27.0, *) {
             rows.append(("Low-light video NR (connections)", session.connections.filter { $0.isLowLightVideoNoiseReductionSupported }.map { "\(yesNo($0.isLowLightVideoNoiseReductionEnabled))" }.joined(separator: ", ").ifEmpty("Unsupported")))
