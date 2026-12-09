@@ -225,11 +225,16 @@ struct TBPage<Content: View>: View {
                 .frame(maxWidth: 820)
                 .frame(maxWidth: .infinity)
         }
+        // Force dark for controls inside the page (segmented pickers, toggles…)
+        // and for the navigation bar: `preferredColorScheme` alone doesn't reach
+        // a page pushed onto a light-mode NavigationStack.
+        .environment(\.colorScheme, .dark)
         .background(TB.bg.ignoresSafeArea())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(TB.bg, for: .navigationBar)
-        .preferredColorScheme(.dark)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }
 
