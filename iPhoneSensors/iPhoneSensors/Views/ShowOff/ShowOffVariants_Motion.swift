@@ -1852,6 +1852,48 @@ private struct HeadingDual: View {
 // ════════════════════════════════════════════════════════════
 // Sensor 03 — ACCELEROMETER
 // ════════════════════════════════════════════════════════════
+//
+// Live CMAccelerometerData only. MAX / RMS / events / rate are statistics of
+// the samples received while the variant is visible ("session").
+
+private let soNoAccelDetail = "This device (or the Simulator) has no accelerometer."
+private let soNoGyroDetail = "Device motion (gyroscope fusion) isn't available on this device or the Simulator."
+
+/// Accelerometer samples → per-axis histories + session statistics.
+private struct AccelSession {
+    var x = SOLiveSeries(capacity: 100)
+    var y = SOLiveSeries(capacity: 100)
+    var z = SOLiveSeries(capacity: 100)
+    var mag = SOLiveSeries(capacity: 100)
+    /// |a| − 1 g (dynamic part) for the RMS figure.
+    var dyn = SOLiveSeries(capacity: 2)
+    private(set) var stamps: [Date] = []
+
+    mutating func add(x ax: Double, y ay: Double, z az: Double, at t: Date) {
+        let m = (ax * ax + ay * ay + az * az).squareRoot()
+        x.add(ax, at: t); y.add(ay, at: t); z.add(az, at: t)
+        mag.add(m, at: t)
+        dyn.add(m - 1, at: t)
+        stamps.append(t)
+        if stamps.count > 40 { stamps.removeFirst(stamps.count - 40) }
+    }
+
+    /// Measured delivery rate over the last ≤40 samples.
+    var rateHz: Double? {
+        guard stamps.count >= 3, let f = stamps.first, let l = stamps.last else { return nil }
+        let dt = l.timeIntervalSince(f)
+        return dt > 0 ? Double(stamps.count - 1) / dt : nil
+    }
+}
+
+private extension View {
+    func accelSamples(_ motion: MotionSensorManager, _ handle: @escaping (Double, Double, Double, Date) -> Void) -> some View {
+        onReceive(motion.samplePublisher) { s in
+            guard s.sensorID == .accelerometer, case let .acceleration(x, y, z) = s.payload else { return }
+            handle(x, y, z, s.wallTime)
+        }
+    }
+}
 
 struct SOAccel: View {
     let variant: Int
@@ -1868,30 +1910,40 @@ struct SOAccel: View {
 
 private struct AccelGForce: View {
     @ObservedObject var motion: MotionSensorManager
+    @State private var session = AccelSession()
     var body: some View {
+        let mag = (motion.accX * motion.accX + motion.accY * motion.accY + motion.accZ * motion.accZ).squareRoot()
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "G-Force · Lateral")
-                Spacer().frame(height: 16)
-                gBall.frame(width: 280, height: 280)
-                Spacer().frame(height: 16)
-                SOLabel(text: "PEAK 1.42 G", size: 9)
-                Text(String(format: "%.2f", motion.accX * motion.accX + motion.accY * motion.accY + motion.accZ * motion.accZ))
-                    .font(.system(size: 60, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                + Text("g").font(.system(size: 24, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer()
-                SOTickerBar(accent: SO.accelAccent, items: [
-                    .init(label: "MAG", value: String(format: "%.2f g", sqrt(motion.accX*motion.accX + motion.accY*motion.accY + motion.accZ*motion.accZ))),
-                    .init(label: "MAX", value: "1.42 g", accent: true),
-                    .init(label: "RMS", value: "0.21 g"),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
+                       title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "G-Force · Lateral")
+                    Spacer().frame(height: 16)
+                    gBall.frame(width: 270, height: 270)
+                    Spacer().frame(height: 14)
+                    SOLabel(text: session.mag.max.map { String(format: "PEAK %.2f G · session", $0) } ?? "PEAK — · session", size: 9)
+                    (Text(String(format: "%.2f", mag))
+                        .font(.system(size: 60, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white)
+                    + Text("g").font(.system(size: 24, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.5)))
+                        .monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.accelAccent, items: [
+                        .init(label: "MAG", value: String(format: "%.2f g", mag)),
+                        .init(label: "MAX", value: SOLiveFormat.opt(session.mag.max, "%.2f g"), accent: true),
+                        .init(label: "RMS Δ", value: SOLiveFormat.opt(session.dyn.rms, "%.2f g")),
+                    ])
+                    .padding(.horizontal, 18)
+                    SOLiveCaption("MAX and RMS of (|a| − 1 g) since this screen opened. Red ring = 2 g lateral.")
+                        .padding(.top, 6)
+                    Spacer().frame(height: 12)
+                }
             }
         }
+        .accelSamples(motion) { x, y, z, t in session.add(x: x, y: y, z: z, at: t) }
     }
     private var gBall: some View {
         ZStack {
@@ -1899,13 +1951,13 @@ private struct AccelGForce: View {
                 Circle()
                     .strokeBorder(r == 1.0 ? Color.red : .white.opacity(0.12),
                                   style: .init(lineWidth: 1, dash: r == 1.0 ? [] : [2, 4]))
-                    .frame(width: 260 * r, height: 260 * r)
+                    .frame(width: 250 * r, height: 250 * r)
             }
-            Rectangle().fill(.white.opacity(0.1)).frame(width: 260, height: 0.5)
-            Rectangle().fill(.white.opacity(0.1)).frame(width: 0.5, height: 260)
-            // ball
+            Rectangle().fill(.white.opacity(0.1)).frame(width: 250, height: 0.5)
+            Rectangle().fill(.white.opacity(0.1)).frame(width: 0.5, height: 250)
+            // ball: lateral x / y, ±2 g at the red ring
             let x = max(-1, min(1, motion.accX / 2)) * 110
-            let y = max(-1, min(1, motion.accY / 2)) * 110
+            let y = max(-1, min(1, -motion.accY / 2)) * 110
             Circle().fill(SO.accelAccent.opacity(0.15)).frame(width: 44, height: 44)
                 .offset(x: CGFloat(x), y: CGFloat(y))
             Circle().fill(SO.accelAccent).frame(width: 28, height: 28)
@@ -1913,30 +1965,38 @@ private struct AccelGForce: View {
                 .shadow(color: SO.accelAccent, radius: 14)
                 .offset(x: CGFloat(x), y: CGFloat(y))
         }
+        .accessibilityHidden(true)
     }
 }
 
 private struct AccelLevel: View {
     @ObservedObject var motion: MotionSensorManager
+    /// Tilt of an axis from horizontal, from the gravity component it carries.
+    private func tilt(_ g: Double) -> Double { asin(max(-1, min(1, g))) * 180 / .pi }
     var body: some View {
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Spirit Level · Tilt")
-                Spacer().frame(height: 14)
-                vial
-                Spacer().frame(height: 30)
-                HStack {
-                    tiltCol("X TILT", value: -motion.accX * 90)
-                    Spacer()
-                    tiltCol("Y TILT", value: -motion.accY * 90)
+            SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
+                       title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Spirit Level · Tilt")
+                    Spacer().frame(height: 14)
+                    vial
+                    Spacer().frame(height: 24)
+                    HStack {
+                        tiltCol("X TILT", value: tilt(motion.accX))
+                        Spacer()
+                        tiltCol("Y TILT", value: tilt(motion.accY))
+                    }
+                    .padding(.horizontal, 40)
+                    Spacer().frame(height: 22)
+                    SOLabel(text: "HORIZONTAL · X-AXIS", size: 9).padding(.horizontal, 18)
+                    horizontalVial.frame(height: 32)
+                        .padding(.horizontal, 18).padding(.top, 8)
+                    SOLiveCaption("Lay the phone flat on its back; tilt = asin(gravity component).")
+                        .padding(.top, 8)
+                    Spacer(minLength: 12)
                 }
-                .padding(.horizontal, 40)
-                Spacer().frame(height: 28)
-                SOLabel(text: "HORIZONTAL · X-AXIS", size: 9).padding(.horizontal, 18)
-                horizontalVial.frame(height: 32)
-                    .padding(.horizontal, 18).padding(.top, 8)
-                Spacer().frame(height: 110)
             }
         }
     }
@@ -1947,25 +2007,28 @@ private struct AccelLevel: View {
                                         Color(red: 0.04, green: 0.08, blue: 0.14)],
                                center: .center, startRadius: 0, endRadius: 130))
                 .overlay(Circle().strokeBorder(.white.opacity(0.12), lineWidth: 1.5))
-                .frame(width: 260, height: 260)
-            Rectangle().fill(.white.opacity(0.18)).frame(width: 260, height: 1)
-            Rectangle().fill(.white.opacity(0.18)).frame(width: 1, height: 260)
+                .frame(width: 250, height: 250)
+            Rectangle().fill(.white.opacity(0.18)).frame(width: 250, height: 1)
+            Rectangle().fill(.white.opacity(0.18)).frame(width: 1, height: 250)
             Circle().strokeBorder(.white.opacity(0.18), style: .init(lineWidth: 1, dash: [3, 4]))
                 .frame(width: 68, height: 68)
-            // bubble
+            // bubble floats to the high side
             let bx = max(-1, min(1, -motion.accX)) * 70
-            let by = max(-1, min(1, -motion.accY)) * 70
+            let by = max(-1, min(1, motion.accY)) * 70
             Circle().fill(.white.opacity(0.2))
                 .frame(width: 60, height: 60)
                 .overlay(Circle().fill(.white.opacity(0.5)).frame(width: 24, height: 24).offset(x: -8, y: -8))
                 .offset(x: CGFloat(bx), y: CGFloat(by))
         }
+        .accessibilityHidden(true)
     }
     private func tiltCol(_ l: String, value: Double) -> some View {
         VStack(spacing: 4) {
             SOLabel(text: l, size: 9)
             Text(String(format: "%+.1f°", value))
                 .font(.system(size: 36, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundStyle(.white)
         }
     }
@@ -1982,90 +2045,129 @@ private struct AccelLevel: View {
                 .overlay(Circle().strokeBorder(.white, lineWidth: 1))
                 .offset(x: CGFloat(max(-1, min(1, -motion.accX)) * 80))
         }
+        .accessibilityHidden(true)
     }
 }
 
 private struct AccelScope: View {
     @ObservedObject var motion: MotionSensorManager
+    @State private var session = AccelSession()
     var body: some View {
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Triple-Axis · Oscilloscope")
-                Spacer().frame(height: 18)
-                ForEach(["X","Y","Z"], id: \.self) { axis in
-                    let color: Color = axis == "X" ? .red : axis == "Y" ? .green : SO.accelAccent
-                    let amp: Double = axis == "X" ? abs(motion.accX) : axis == "Y" ? abs(motion.accY) : abs(motion.accZ)
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            SOLabel(text: axis, size: 9, opacity: 0.85)
-                                .foregroundStyle(color)
-                            Spacer()
-                            Text(String(format: "%+.3f g", axisValue(axis: axis)))
-                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(color)
-                        }
-                        SOSpark(accent: color, amp: 0.4 + amp * 0.5, freq: axis == "Z" ? 0.7 : 1.2)
-                            .frame(height: 60)
-                            .background(.white.opacity(0.04))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                    .padding(.horizontal, 18).padding(.vertical, 8)
+            SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
+                       title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Triple-Axis · Oscilloscope")
+                    Spacer().frame(height: 12)
+                    trace("X", session.x, value: motion.accX, color: .red)
+                    trace("Y", session.y, value: motion.accY, color: .green)
+                    trace("Z", session.z, value: motion.accZ, color: SO.accelAccent)
+                    SOLiveCaption("Last \(session.x.capacity) real samples per axis (g).")
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.accelAccent, items: [
+                        .init(label: "RATE", value: SOLiveFormat.opt(session.rateHz, "%.0f Hz")),
+                        .init(label: "SAMPLES", value: "\(session.mag.count)"),
+                        .init(label: "PEAK |a|", value: SOLiveFormat.opt(session.mag.max, "%.2f g"), accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
                 }
-                Spacer()
-                SOTickerBar(accent: SO.accelAccent, items: [
-                    .init(label: "FREQ", value: "60 Hz"),
-                    .init(label: "RES",  value: "16 bit"),
-                    .init(label: "RANGE", value: "±2 g", accent: true),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
             }
         }
+        .accelSamples(motion) { x, y, z, t in session.add(x: x, y: y, z: z, at: t) }
     }
-    private func axisValue(axis: String) -> Double {
-        switch axis {
-        case "X": return motion.accX
-        case "Y": return motion.accY
-        default:  return motion.accZ
+    private func trace(_ axis: String, _ series: SOLiveSeries, value: Double, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                SOLabel(text: axis, size: 9, opacity: 0.85)
+                    .foregroundStyle(color)
+                Spacer()
+                Text(String(format: "%+.3f g", value))
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+            }
+            SOLiveChart(values: series.values, accent: color, minSpan: 0.2, fill: false)
+                .frame(height: 56)
+                .background(.white.opacity(0.04))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
         }
+        .padding(.horizontal, 18).padding(.vertical, 6)
     }
 }
 
 private struct AccelShake: View {
     @ObservedObject var motion: MotionSensorManager
+    private let threshold = 1.6
+    @State private var events = 0
+    @State private var above = false
+    @State private var lastEvent = Date.distantPast
+    @State private var bins: [Double] = []
+    @State private var binStart = Date()
+    @State private var binMax = 0.0
+
     var body: some View {
-        let mag = sqrt(motion.accX*motion.accX + motion.accY*motion.accY + motion.accZ*motion.accZ)
+        let mag = (motion.accX * motion.accX + motion.accY * motion.accY + motion.accZ * motion.accZ).squareRoot()
+        let shaking = mag > threshold
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Shake Detector")
-                Text(mag > 1.6 ? "SHAKE" : "STILL")
-                    .font(.system(size: 96, weight: .heavy).width(.condensed))
-                    .tracking(4)
-                    .foregroundStyle(mag > 1.6 ? SO.accelAccent : .white.opacity(0.4))
-                    .shadow(color: mag > 1.6 ? SO.accelAccent : .clear, radius: 28)
-                Spacer().frame(height: 12)
-                SOLabel(text: "PEAK HISTORY", size: 9).padding(.horizontal, 18)
-                HStack(spacing: 4) {
-                    ForEach(0..<24, id: \.self) { i in
-                        let h = (sin(Double(i) * 0.6) + 1.2) * 30
-                        Capsule().fill(SO.accelAccent.opacity(0.7))
-                            .frame(width: 10, height: max(6, h))
-                    }
+            SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
+                       title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Shake Detector")
+                    Text(shaking ? "SHAKE" : "STILL")
+                        .font(.system(size: 96, weight: .heavy).width(.condensed))
+                        .tracking(4)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .foregroundStyle(shaking ? SO.accelAccent : .white.opacity(0.4))
+                        .shadow(color: shaking ? SO.accelAccent : .clear, radius: 28)
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "PEAK |a| PER SECOND · last 24 s", size: 9).padding(.horizontal, 18)
+                    peakBars
+                        .frame(height: 80, alignment: .bottom)
+                        .padding(.horizontal, 18).padding(.top, 8)
+                    SOLiveCaption("A shake event = |a| crossing \(String(format: "%.1f", threshold)) g, counted since this screen opened.")
+                        .padding(.horizontal, 24).padding(.top, 8)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.accelAccent, items: [
+                        .init(label: "THRESH", value: String(format: "%.2f g", threshold)),
+                        .init(label: "CURR",   value: String(format: "%.2f g", mag), accent: shaking),
+                        .init(label: "EVENTS", value: "\(events)"),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
                 }
-                .frame(height: 80, alignment: .bottom)
-                .padding(.horizontal, 18).padding(.top, 8)
-                Spacer()
-                SOTickerBar(accent: SO.accelAccent, items: [
-                    .init(label: "THRESH", value: "1.60 g"),
-                    .init(label: "CURR",   value: String(format: "%.2f g", mag), accent: mag > 1.6),
-                    .init(label: "EVENTS", value: "12"),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
             }
         }
+        .accelSamples(motion) { x, y, z, t in
+            let m = (x * x + y * y + z * z).squareRoot()
+            if m > threshold, !above, t.timeIntervalSince(lastEvent) > 0.5 {
+                events += 1
+                lastEvent = t
+            }
+            above = m > threshold
+            binMax = max(binMax, m)
+            if t.timeIntervalSince(binStart) >= 1 {
+                bins.append(binMax)
+                if bins.count > 24 { bins.removeFirst(bins.count - 24) }
+                binMax = 0
+                binStart = t
+            }
+        }
+    }
+    private var peakBars: some View {
+        let top = max(2.0, bins.max() ?? 0)
+        return HStack(alignment: .bottom, spacing: 4) {
+            ForEach(0..<24, id: \.self) { i in
+                let idx = i - (24 - bins.count)
+                let v = idx >= 0 ? bins[idx] : 0
+                Capsule().fill(v > threshold ? SO.accelAccent : SO.accelAccent.opacity(idx >= 0 ? 0.45 : 0.08))
+                    .frame(maxWidth: 10)
+                    .frame(height: max(4, 76 * v / top))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -2090,21 +2192,24 @@ private struct GyroCockpit: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Attitude Indicator")
-                Spacer().frame(height: 24)
-                horizon.frame(width: 260, height: 260)
-                Spacer().frame(height: 24)
-                HStack {
-                    metric("PITCH", value: motion.pitch * 180 / .pi)
-                    Spacer()
-                    metric("ROLL",  value: motion.roll * 180 / .pi)
-                    Spacer()
-                    metric("YAW",   value: motion.yaw * 180 / .pi)
+            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
+                       title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Attitude Indicator")
+                    Spacer().frame(height: 24)
+                    horizon.frame(width: 260, height: 260)
+                    Spacer().frame(height: 24)
+                    HStack {
+                        metric("PITCH", value: motion.pitch * 180 / .pi)
+                        Spacer()
+                        metric("ROLL",  value: motion.roll * 180 / .pi)
+                        Spacer()
+                        metric("YAW",   value: motion.yaw * 180 / .pi)
+                    }
+                    .padding(.horizontal, 28)
+                    Spacer(minLength: 12)
                 }
-                .padding(.horizontal, 28)
-                Spacer().frame(height: 110)
             }
         }
     }
@@ -2121,10 +2226,10 @@ private struct GyroCockpit: View {
                 .rotationEffect(.degrees(motion.roll * 180 / .pi))
                 .offset(y: CGFloat(motion.pitch) * 60)
                 .clipShape(Circle())
-            // ladder
+            // pitch ladder (10° steps)
             ForEach([-30, -20, -10, 10, 20, 30], id: \.self) { p in
                 Rectangle().fill(.white.opacity(0.4))
-                    .frame(width: p == 0 ? 100 : 60, height: 1)
+                    .frame(width: 60, height: 1)
                     .offset(y: CGFloat(-p) * 3)
             }
             Triangle().fill(SO.gyroAccent).frame(width: 16, height: 14)
@@ -2132,12 +2237,14 @@ private struct GyroCockpit: View {
             Rectangle().fill(.white).frame(width: 60, height: 2)
             Circle().fill(.white).frame(width: 6, height: 6)
         }
+        .accessibilityHidden(true)
     }
     private func metric(_ l: String, value: Double) -> some View {
         VStack(spacing: 2) {
             SOLabel(text: l, size: 9)
             Text(String(format: "%+.0f°", value))
                 .font(.system(size: 24, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
                 .foregroundStyle(SO.gyroAccent)
         }
     }
@@ -2147,19 +2254,22 @@ private struct GyroGimbal: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "3-Axis Gimbal")
-                Spacer().frame(height: 30)
-                gimbal.frame(width: 280, height: 280)
-                Spacer()
-                SOTickerBar(accent: SO.gyroAccent, items: [
-                    .init(label: "ROLL",  value: String(format: "%.0f°", motion.roll * 180 / .pi)),
-                    .init(label: "PITCH", value: String(format: "%.0f°", motion.pitch * 180 / .pi)),
-                    .init(label: "YAW",   value: String(format: "%.0f°", motion.yaw * 180 / .pi), accent: true),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
+                       title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "3-Axis Gimbal")
+                    Spacer().frame(height: 30)
+                    gimbal.frame(width: 280, height: 280)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.gyroAccent, items: [
+                        .init(label: "ROLL",  value: String(format: "%.0f°", motion.roll * 180 / .pi)),
+                        .init(label: "PITCH", value: String(format: "%.0f°", motion.pitch * 180 / .pi)),
+                        .init(label: "YAW",   value: String(format: "%.0f°", motion.yaw * 180 / .pi), accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
         }
     }
@@ -2174,7 +2284,6 @@ private struct GyroGimbal: View {
             Circle().strokeBorder(SO.gyroAccent.opacity(0.25), lineWidth: 2)
                 .frame(width: 140, height: 140)
                 .rotationEffect(.degrees(motion.yaw * 180 / .pi))
-            // marker dots
             ForEach(0..<3, id: \.self) { i in
                 Circle().fill(SO.gyroAccent)
                     .frame(width: 10, height: 10)
@@ -2184,33 +2293,44 @@ private struct GyroGimbal: View {
             }
             Circle().fill(.white).frame(width: 8, height: 8)
         }
+        .accessibilityHidden(true)
     }
 }
 
 private struct GyroSpin: View {
     @ObservedObject var motion: MotionSensorManager
+    @State private var peak = SOLiveSeries(capacity: 2)
     var body: some View {
-        let mag = sqrt(motion.rotX*motion.rotX + motion.rotY*motion.rotY + motion.rotZ*motion.rotZ)
+        let mag = (motion.rotX * motion.rotX + motion.rotY * motion.rotY + motion.rotZ * motion.rotZ).squareRoot()
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Spin Rate · rad/s")
-                Spacer().frame(height: 16)
-                SORadialGauge(value: min(1.0, mag / 5.0),
-                              label: "rotation rate",
-                              valueText: String(format: "%.2f", mag),
-                              accent: SO.gyroAccent, ticks: 14, size: 240)
-                Spacer().frame(height: 24)
-                axisStrip
-                Spacer()
-                SOTickerBar(accent: SO.gyroAccent, items: [
-                    .init(label: "X",   value: String(format: "%.2f", motion.rotX)),
-                    .init(label: "Y",   value: String(format: "%.2f", motion.rotY)),
-                    .init(label: "Z",   value: String(format: "%.2f", motion.rotZ), accent: true),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
+                       title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Spin Rate · rad/s")
+                    Spacer().frame(height: 16)
+                    SORadialGauge(value: min(1.0, mag / 5.0),
+                                  label: "rotation rate",
+                                  valueText: String(format: "%.2f", mag),
+                                  accent: SO.gyroAccent, ticks: 14, size: 240)
+                    SOLabel(text: peak.max.map { String(format: "PEAK %.2f rad/s · session", $0) } ?? "PEAK — · session", size: 9)
+                        .padding(.top, 6)
+                    Spacer().frame(height: 18)
+                    axisStrip
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.gyroAccent, items: [
+                        .init(label: "X",   value: String(format: "%+.2f", motion.rotX)),
+                        .init(label: "Y",   value: String(format: "%+.2f", motion.rotY)),
+                        .init(label: "Z",   value: String(format: "%+.2f", motion.rotZ), accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
+        }
+        .onReceive(motion.samplePublisher) { s in
+            guard s.sensorID == .deviceMotion, case let .deviceMotion(p) = s.payload else { return }
+            peak.add((p.rotationX * p.rotationX + p.rotationY * p.rotationY + p.rotationZ * p.rotationZ).squareRoot(), at: s.wallTime)
         }
     }
     private var axisStrip: some View {
@@ -2223,7 +2343,7 @@ private struct GyroSpin: View {
                     GeometryReader { geo in
                         ZStack(alignment: .center) {
                             RoundedRectangle(cornerRadius: 3).fill(.white.opacity(0.06))
-                            let w = max(2, abs(val) / 5.0 * geo.size.width / 2)
+                            let w = max(2, min(1, abs(val) / 5.0) * geo.size.width / 2)
                             RoundedRectangle(cornerRadius: 3).fill(color)
                                 .frame(width: w)
                                 .offset(x: CGFloat(val < 0 ? -w/2 : w/2))
@@ -2234,48 +2354,82 @@ private struct GyroSpin: View {
             }
         }
         .padding(.horizontal, 24)
+        .accessibilityHidden(true)
     }
 }
 
 private struct GyroIntegrator: View {
     @ObservedObject var motion: MotionSensorManager
+    /// Signed integrated angle per axis (rad) — drives the rings.
+    @State private var angle: [Double] = [0, 0, 0]
+    /// Absolute rotation travelled per axis (rad).
+    @State private var travel: [Double] = [0, 0, 0]
+    /// ∫|ω| dt (rad).
+    @State private var total = 0.0
+    @State private var lastT: Date?
+
     var body: some View {
+        let turns = travel.map { $0 / (2 * .pi) }
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Total Rotations · session")
-                Spacer().frame(height: 14)
-                SOHero(text: String(format: "%.1f", abs(motion.rotZ) * 12), size: 130, color: SO.gyroAccent,
-                       glow: SO.gyroAccent)
-                SOTextLabel("REVOLUTIONS")
-                    .font(.system(size: 12, weight: .heavy))
-                    .tracking(3)
-                    .foregroundStyle(.white.opacity(0.4))
-                Spacer().frame(height: 24)
-                ringStack.frame(width: 260, height: 260)
-                Spacer()
-                SOTickerBar(accent: SO.gyroAccent, items: [
-                    .init(label: "X TURNS", value: "12.4"),
-                    .init(label: "Y TURNS", value: "8.3"),
-                    .init(label: "Z TURNS", value: "21.7", accent: true),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
-            }
-        }
-    }
-    private var ringStack: some View {
-        SOTick { t in
-            ZStack {
-                ForEach(0..<3, id: \.self) { i in
-                    Circle()
-                        .trim(from: 0, to: 0.78)
-                        .stroke(SO.gyroAccent.opacity(0.7 - Double(i) * 0.18),
-                                style: .init(lineWidth: 4, lineCap: .round))
-                        .rotationEffect(.degrees(t * (40 + Double(i) * 25)))
-                        .frame(width: CGFloat(220 - i * 60), height: CGFloat(220 - i * 60))
+            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
+                       title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Total Rotations · session")
+                    Spacer().frame(height: 10)
+                    SOHero(text: String(format: "%.1f", total / (2 * .pi)), size: 120, color: SO.gyroAccent,
+                           glow: SO.gyroAccent)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    SOTextLabel("REVOLUTIONS")
+                        .font(.system(size: 12, weight: .heavy))
+                        .tracking(3)
+                        .foregroundStyle(.white.opacity(0.4))
+                    Spacer().frame(height: 18)
+                    ringStack.frame(width: 240, height: 240)
+                    SOLiveCaption("∫|ω| dt (0.02 rad/s noise deadband) since this screen opened; rings turn with the integrated X / Y / Z angle.")
+                        .padding(.horizontal, 24).padding(.top, 8)
+                    Spacer(minLength: 10)
+                    SOLiveButton(title: "Reset", icon: "arrow.counterclockwise", accent: SO.gyroAccent) {
+                        angle = [0, 0, 0]; travel = [0, 0, 0]; total = 0; lastT = nil
+                    }
+                    Spacer().frame(height: 10)
+                    SOTickerBar(accent: SO.gyroAccent, items: [
+                        .init(label: "X TURNS", value: String(format: "%.2f", turns[0])),
+                        .init(label: "Y TURNS", value: String(format: "%.2f", turns[1])),
+                        .init(label: "Z TURNS", value: String(format: "%.2f", turns[2]), accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
                 }
             }
         }
+        .onReceive(motion.samplePublisher) { s in
+            guard s.sensorID == .deviceMotion, case let .deviceMotion(p) = s.payload else { return }
+            defer { lastT = s.wallTime }
+            guard let prev = lastT else { return }
+            let dt = s.wallTime.timeIntervalSince(prev)
+            // Skip gaps (throttling / backgrounding) rather than integrating across them.
+            guard dt > 0, dt < 1 else { return }
+            // 0.02 rad/s deadband so sensor noise at rest doesn't creep into the totals.
+            let w = [p.rotationX, p.rotationY, p.rotationZ].map { abs($0) < 0.02 ? 0 : $0 }
+            for i in 0..<3 {
+                angle[i] += w[i] * dt
+                travel[i] += abs(w[i]) * dt
+            }
+            total += (w[0] * w[0] + w[1] * w[1] + w[2] * w[2]).squareRoot() * dt
+        }
+    }
+    private var ringStack: some View {
+        ZStack {
+            ForEach(0..<3, id: \.self) { i in
+                Circle()
+                    .trim(from: 0, to: 0.78)
+                    .stroke(SO.gyroAccent.opacity(0.7 - Double(i) * 0.18),
+                            style: .init(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.radians(angle[i]))
+                    .frame(width: CGFloat(220 - i * 60), height: CGFloat(220 - i * 60))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
