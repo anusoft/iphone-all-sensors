@@ -14,6 +14,12 @@ struct MagnetometerDetailView: View {
             AdaptiveCardGrid(spacing: 20) {
                 ThreeAxisView(x: motion.magX, y: motion.magY, z: motion.magZ, title: locManager.t("sensor.magnetometer"), unit: locManager.t("unit.ut"), color: .purple)
 
+                if !motion.isMagnetometerAvailable {
+                    SensorLimitNote(text: "CMMotionManager.isMagnetometerAvailable is false (simulator or unsupported hardware), so all axes read 0.")
+                } else if motion.calMagAccuracy == "magaccuracy.uncalibrated" || motion.calMagAccuracy == "magaccuracy.low" {
+                    SensorLimitNote(text: "Calibration accuracy is low. Move the device in a figure-8 away from metal to improve the calibrated field and heading.", icon: "infinity")
+                }
+
                 SensorChartView(chartData: chartData, title: locManager.t("sensor.magnetometer"), unit: locManager.t("unit.ut"))
 
                 VStack(spacing: 16) {

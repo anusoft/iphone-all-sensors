@@ -50,6 +50,14 @@ struct DiskDetailView: View {
                     DataRow(label: locManager.t("label.usedSpace"), value: ByteCountFormatter.string(fromByteCount: sys.usedDiskSpace, countStyle: .file), icon: "internaldrive")
                 }
                 .glassCard()
+
+                SDKSectionCard(title: "Volume Capacity", subtitle: "URLResourceValues volume…Capacity keys") {
+                    DataRow(label: "Total capacity", value: SDKFormat.fileBytes(sys.volumeTotalCapacity), icon: "externaldrive")
+                    DataRow(label: "Available", value: SDKFormat.fileBytes(sys.volumeAvailableCapacity), icon: "externaldrive.badge.checkmark")
+                    DataRow(label: "Available (important use)", value: SDKFormat.fileBytes(sys.volumeAvailableForImportantUsage), icon: "star")
+                    DataRow(label: "Available (opportunistic)", value: SDKFormat.fileBytes(sys.volumeAvailableForOpportunisticUsage), icon: "clock.arrow.circlepath")
+                    SensorLimitNote(text: "“Important use” matches what Settings › General › iPhone Storage shows: it includes purgeable space iOS can free on demand. “Available” is space free right now.", icon: "info.circle")
+                }
             }
             .padding()
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreMotion
 
 struct ActivityDetailView: View {
     @EnvironmentObject var locManager: LocalizationManager
@@ -36,8 +37,52 @@ struct ActivityDetailView: View {
                     Text(locManager.t("label.status"))
                         .font(.headline)
                     DataRow(label: locManager.t("label.available"), value: motion.isActivityAvailable ? locManager.t("value.yes") : locManager.t("value.no"), icon: "checkmark.circle")
+                    DataRow(label: "Confidence", value: MotionSensorManager.confidenceName(motion.activityConfidence), icon: "gauge.medium")
+                    DataRow(label: "Since", value: SDKFormat.time(motion.activityStartDate), icon: "clock")
+                    DataRow(label: "Authorization", value: MotionSensorManager.authorizationName(CMMotionActivityManager.authorizationStatus()), icon: "lock.shield")
+                    if !motion.isActivityAvailable {
+                        SensorLimitNote(text: "Motion activity is not available on this device (or the simulator).")
+                    } else if CMMotionActivityManager.authorizationStatus() == .denied {
+                        SensorLimitNote(text: "Motion & Fitness access is denied. Enable it in Settings › Privacy & Security › Motion & Fitness.")
+                    }
                 }
                 .glassCard()
+
+                SDKSectionCard(title: "Last 24 Hours", subtitle: "CMMotionActivityManager.queryActivityStarting(from:to:to:)") {
+                    if motion.isLoadingActivityHistory {
+                        ProgressView().frame(maxWidth: .infinity)
+                    } else if let err = motion.activityHistoryError {
+                        SensorLimitNote(text: err, icon: "exclamationmark.triangle")
+                    } else if motion.activityHistory.isEmpty {
+                        Text("No activity history recorded yet.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(motion.activityHistory.prefix(25)) { seg in
+                            HStack(spacing: 10) {
+                                Text(seg.startDate.formatted(date: .omitted, time: .shortened))
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(.secondary)
+                                    .frame(minWidth: 64, alignment: .leading)
+                                Text(seg.types.isEmpty ? "unknown" : seg.types.joined(separator: ", "))
+                                    .font(.subheadline)
+                                Spacer(minLength: 4)
+                                Text(MotionSensorManager.confidenceName(seg.confidence))
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(seg.confidence >= 2 ? .green : seg.confidence == 1 ? .orange : .secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    Button {
+                        motion.refreshActivityHistory()
+                    } label: {
+                        Label("Refresh history", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(!motion.isActivityAvailable)
+                }
             }
             .padding()
         }

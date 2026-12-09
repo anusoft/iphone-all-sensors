@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreMotion
 
 struct PedometerDetailView: View {
     @EnvironmentObject var locManager: LocalizationManager
@@ -25,14 +26,55 @@ struct PedometerDetailView: View {
                     DataRow(label: locManager.t("label.distance"), value: LocalizedDisplayValue.number("%.1f", motion.distance, unitKey: "unit.meters", localization: locManager), icon: "ruler")
                     DataRow(label: locManager.t("label.floorsAscended"), value: "\(motion.floorsAscended)", icon: "arrow.up.circle")
                     DataRow(label: locManager.t("label.floorsDescended"), value: "\(motion.floorsDescended)", icon: "arrow.down.circle")
-                    if motion.pace > 0 {
-                        DataRow(label: locManager.t("label.currentPace"), value: LocalizedDisplayValue.number("%.2f", motion.pace, unitKey: "unit.secondsPerMeter", localization: locManager), icon: "timer")
-                    }
-                    if motion.cadence > 0 {
-                        DataRow(label: locManager.t("label.cadence"), value: LocalizedDisplayValue.number("%.1f", motion.cadence, unitKey: "unit.stepsPerSecond", localization: locManager), icon: "metronome")
-                    }
+                    // CMPedometerData.currentPace / currentCadence are nil until the
+                    // user is actually moving; show "--" rather than hiding the row.
+                    DataRow(label: locManager.t("label.currentPace"),
+                            value: motion.currentPace.map { LocalizedDisplayValue.number("%.2f", $0, unitKey: "unit.secondsPerMeter", localization: locManager) } ?? "--",
+                            icon: "timer")
+                    DataRow(label: "Pace (min/km)", value: Self.minPerKm(motion.currentPace), icon: "timer")
+                    DataRow(label: "Average active pace", value: Self.minPerKm(motion.averageActivePace), icon: "speedometer")
+                    DataRow(label: locManager.t("label.cadence"),
+                            value: motion.currentCadence.map { LocalizedDisplayValue.number("%.1f", $0, unitKey: "unit.stepsPerSecond", localization: locManager) } ?? "--",
+                            icon: "metronome")
+                    DataRow(label: "Cadence (steps/min)", value: SDKFormat.number(motion.currentCadence.map { $0 * 60 }, "%.0f"), icon: "metronome")
+                    DataRow(label: "Session started", value: SDKFormat.time(motion.pedometerSessionStart), icon: "clock")
                 }
                 .glassCard()
+
+                SDKSectionCard(title: "Today", subtitle: "CMPedometer.queryPedometerData(from: midnight, to: now)") {
+                    DataRow(label: locManager.t("label.steps"), value: motion.todaySteps.map { "\($0)" } ?? "--", icon: "figure.walk")
+                    DataRow(label: locManager.t("label.distance"), value: SDKFormat.number(motion.todayDistance.map { $0 / 1000 }, "%.2f", unit: "km"), icon: "ruler")
+                    DataRow(label: locManager.t("label.floorsAscended"), value: motion.todayFloorsAscended.map { "\($0)" } ?? "--", icon: "arrow.up.circle")
+                    DataRow(label: locManager.t("label.floorsDescended"), value: motion.todayFloorsDescended.map { "\($0)" } ?? "--", icon: "arrow.down.circle")
+                    Button {
+                        motion.refreshTodayPedometer()
+                    } label: {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(!motion.isPedometerAvailable)
+                }
+
+                SDKSectionCard(title: "Pedometer Events", subtitle: "CMPedometer.startEventUpdates → CMPedometerEvent") {
+                    DataRow(label: "Last event", value: motion.lastPedometerEventType ?? "--", icon: motion.lastPedometerEventType == "pause" ? "pause.circle" : "play.circle")
+                    DataRow(label: "Event time", value: SDKFormat.time(motion.lastPedometerEventDate), icon: "clock")
+                    if !CMPedometer.isPedometerEventTrackingAvailable() {
+                        SensorLimitNote(text: "Pedometer pause/resume events are not available on this device.")
+                    }
+                }
+
+                SDKSectionCard(title: "Capabilities", subtitle: "CMPedometer class availability") {
+                    DataRow(label: "Step counting", value: SDKFormat.yesNo(CMPedometer.isStepCountingAvailable()), icon: "figure.walk")
+                    DataRow(label: "Distance", value: SDKFormat.yesNo(CMPedometer.isDistanceAvailable()), icon: "ruler")
+                    DataRow(label: "Floor counting", value: SDKFormat.yesNo(CMPedometer.isFloorCountingAvailable()), icon: "stairs")
+                    DataRow(label: "Pace", value: SDKFormat.yesNo(CMPedometer.isPaceAvailable()), icon: "timer")
+                    DataRow(label: "Cadence", value: SDKFormat.yesNo(CMPedometer.isCadenceAvailable()), icon: "metronome")
+                    DataRow(label: "Authorization", value: MotionSensorManager.authorizationName(CMPedometer.authorizationStatus()), icon: "lock.shield")
+                    if CMPedometer.authorizationStatus() == .denied {
+                        SensorLimitNote(text: "Motion & Fitness access is denied. Enable it in Settings › Privacy & Security › Motion & Fitness.")
+                    }
+                }
             }
             .padding()
         }
@@ -46,6 +88,13 @@ struct PedometerDetailView: View {
                     SettingsToolbarButton()
                 }
             }
+    }
+
+    /// CMPedometer pace is seconds per meter; convert to min:sec per km.
+    static func minPerKm(_ secondsPerMeter: Double?) -> String {
+        guard let s = secondsPerMeter, s > 0, s.isFinite else { return "--" }
+        let perKm = s * 1000
+        return String(format: "%d:%02d /km", Int(perKm) / 60, Int(perKm) % 60)
     }
 }
 

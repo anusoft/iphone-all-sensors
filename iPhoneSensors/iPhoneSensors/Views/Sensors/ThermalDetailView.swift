@@ -22,8 +22,31 @@ struct ThermalDetailView: View {
                         .font(.headline)
                     DataRow(label: locManager.t("sensor.thermal"), value: locManager.t(sys.thermalStateKey), icon: "thermometer.medium")
                     DataRow(label: locManager.t("label.lowPowerMode"), value: sys.isLowPowerModeEnabled ? locManager.t("value.enabled") : locManager.t("value.disabled"), icon: "bolt.circle")
+                    DataRow(label: "Raw value", value: "\(sys.thermalState.rawValue) (\(SystemSensorManager.thermalName(sys.thermalState)))", icon: "number")
                 }
                 .glassCard()
+
+                SDKSectionCard(title: "State Changes", subtitle: "ProcessInfo.thermalStateDidChangeNotification") {
+                    if sys.thermalHistory.isEmpty {
+                        Text("No transitions observed yet.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(sys.thermalHistory.reversed()) { t in
+                            HStack {
+                                Text(t.date.formatted(date: .omitted, time: .standard))
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(t.state)
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+
+                SensorLimitNote(text: "iOS exposes only the coarse thermal state (nominal / fair / serious / critical). Actual component temperatures in °C are not available to apps.")
             }
             .padding()
         }

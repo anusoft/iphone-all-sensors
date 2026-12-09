@@ -23,8 +23,15 @@ struct ProximityDetailView: View {
                         .font(.headline)
                     DataRow(label: locManager.t("label.proximityState"), value: env.proximityState ? locManager.t("value.near") : locManager.t("value.far"), icon: "sensor.tag.radiowaves.forward")
                     DataRow(label: locManager.t("label.monitoring"), value: env.isProximityMonitoringEnabled ? locManager.t("value.enabled") : locManager.t("value.disabled"), icon: "checkmark.circle")
+                    DataRow(label: "Device", value: SystemSensorManager.idiomName(UIDevice.current.userInterfaceIdiom), icon: "iphone")
                 }
                 .glassCard()
+
+                if !env.isProximityMonitoringEnabled {
+                    SensorLimitNote(text: "Proximity monitoring could not be enabled: this device has no proximity sensor (iPad, simulator), so proximityState always reads “far”.")
+                } else {
+                    SensorLimitNote(text: "Cover the top of the screen (near the earpiece) to trigger it. iOS turns the display off while an object is near; only a near/far flag is exposed, not a distance.", icon: "info.circle")
+                }
             }
             .padding()
         }
