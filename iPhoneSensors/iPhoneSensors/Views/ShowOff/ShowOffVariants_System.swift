@@ -956,7 +956,7 @@ private struct CpuCoreGrid: View {
                     .padding(.horizontal, 18)
                 Spacer().frame(height: 14)
                 if let lv = SOCPUTopology.levels {
-                    Text("\(lv.perf) PERFORMANCE · \(lv.eff) EFFICIENCY")
+                    SOFormattedText("%d PERFORMANCE · %d EFFICIENCY", lv.perf, lv.eff)
                         .font(.system(size: 11, weight: .heavy)).tracking(2)
                         .foregroundStyle(.white.opacity(0.5))
                 }

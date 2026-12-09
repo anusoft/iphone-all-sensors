@@ -40,9 +40,9 @@ struct BluetoothDetailView: View {
                             .frame(width: 44, height: 44)
                             .background(TB.bluetooth.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Bluetooth Toolbox")
+                            Text(locManager.t("detail.bluetooth.bluetoothToolbox"))
                                 .font(.headline)
-                            Text("Scanner · radar · GATT explorer · beacon & peripheral mode · iBeacon ranging")
+                            Text(locManager.t("detail.bluetooth.scannerRadarGattExplorerBeaconPeripheral"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.leading)
@@ -109,6 +109,7 @@ struct BluetoothDetailView: View {
 /// `ConnectivitySensorManager` plus static Core Bluetooth capability queries, so it
 /// never creates a second central manager (the toolbox owns its own engine).
 private struct BluetoothLiveSummaryCard: View {
+    @EnvironmentObject var locManager: LocalizationManager
     @EnvironmentObject var conn: ConnectivitySensorManager
 
     private var authorizationText: String { CBManager.authorization.btText }
@@ -125,27 +126,27 @@ private struct BluetoothLiveSummaryCard: View {
         let named = peripherals.filter { ($0.name?.isEmpty == false) }.count
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Live summary").font(.headline)
+                Text(locManager.t("detail.bluetooth.liveSummary")).font(.headline)
                 Spacer()
                 if conn.isScanning {
                     StatusBadge(text: "Scanning", color: .blue)
                 }
             }
-            DataRow(label: "Radio", value: conn.bluetoothState.btText, icon: "dot.radiowaves.left.and.right")
-            DataRow(label: "App authorization", value: authorizationText, icon: "hand.raised")
-            DataRow(label: "Devices found (named / total)", value: "\(named) / \(peripherals.count)", icon: "list.number")
-            DataRow(label: "Extended scan & connect",
+            DataRow(label: locManager.t("detail.bluetooth.radio"), value: conn.bluetoothState.btText, icon: "dot.radiowaves.left.and.right")
+            DataRow(label: locManager.t("detail.bluetooth.appAuthorization"), value: authorizationText, icon: "hand.raised")
+            DataRow(label: locManager.t("detail.bluetooth.devicesFoundNamedTotal"), value: "\(named) / \(peripherals.count)", icon: "list.number")
+            DataRow(label: locManager.t("detail.bluetooth.extendedScanConnect"),
                     value: CBCentralManager.supports(.extendedScanAndConnect) ? "Supported" : "Not supported",
                     icon: "antenna.radiowaves.left.and.right.circle")
-            DataRow(label: "Channel Sounding", value: channelSoundingText, icon: "ruler")
-            DataRow(label: "Peripheral / iBeacon mode", value: conn.bluetoothState == .unsupported ? "Unavailable" : "Available in Toolbox",
+            DataRow(label: locManager.t("detail.bluetooth.channelSounding"), value: channelSoundingText, icon: "ruler")
+            DataRow(label: locManager.t("detail.bluetooth.peripheralIbeaconMode"), value: conn.bluetoothState == .unsupported ? locManager.t("detail.value.unavailable") : locManager.t("detail.bluetooth.availableInToolbox"),
                     icon: "sensor.tag.radiowaves.forward")
             if conn.bluetoothState == .unsupported && BluetoothToolbox.isSimulator {
-                Label("Unsupported on Simulator — no Bluetooth radio.", systemImage: "exclamationmark.triangle")
+                Label(locManager.t("detail.bluetooth.unsupportedOnSimulatorNoBluetoothRadio"), systemImage: "exclamationmark.triangle")
                     .font(.caption)
                     .foregroundStyle(.orange)
             } else {
-                Text("Open the Toolbox for live RSSI, advertisement decoding, a radar view and the GATT explorer.")
+                Text(locManager.t("detail.bluetooth.openTheToolboxForLiveRssi"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

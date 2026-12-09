@@ -47,25 +47,25 @@ struct LocationDashboardCards: View {
     private func gpsValue(now: Date) -> String {
         if loc.showsFix { return String(format: "%.4f, %.4f", loc.latitude, loc.longitude) }
         switch loc.fixState {
-        case .notDetermined: return "Tap to allow location"
+        case .notDetermined: return locManager.t("dashboard.gps.tapToAllow")
         case .searching(let since, _):
-            if let since { return "Acquiring fix… \(Int(now.timeIntervalSince(since))) s" }
-            return "Acquiring fix…"
+            if let since { return String(format: locManager.t("dashboard.gps.acquiringSeconds"), Int(now.timeIntervalSince(since))) }
+            return locManager.t("dashboard.gps.acquiring")
         default: return ""   // unavailable badge explains it
         }
     }
 
     private var gpsUnit: String {
         guard loc.showsFix else { return "" }
-        if case .stale = loc.fixState { return "stale" }
-        return String(format: "±%.0f m", loc.horizontalAccuracy)
+        if case .stale = loc.fixState { return locManager.t("dashboard.gps.stale") }
+        return "±" + LocalizedDisplayValue.number("%.0f", loc.horizontalAccuracy, unitKey: "unit.meters", localization: locManager)
     }
 
     private var headingValue: String {
         if loc.headingValid { return String(format: "%.0f°", loc.bestHeading) }
         guard loc.headingAvailable, gpsAvailable else { return "" }
-        if case .notDetermined = loc.fixState { return "Tap to allow location" }
-        return loc.headingCount > 0 ? "Calibrating…" : "Waiting for heading…"
+        if case .notDetermined = loc.fixState { return locManager.t("dashboard.gps.tapToAllow") }
+        return loc.headingCount > 0 ? locManager.t("dashboard.heading.calibrating") : locManager.t("dashboard.heading.waiting")
     }
 
     private func cardinalDirection(_ heading: Double) -> String {

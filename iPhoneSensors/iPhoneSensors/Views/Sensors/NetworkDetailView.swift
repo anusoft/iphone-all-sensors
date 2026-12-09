@@ -169,10 +169,10 @@ struct NetworkDetailView: View {
                             .frame(width: 44, height: 44)
                             .background(Color.cyan.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Network Toolbox")
+                            Text(locManager.t("detail.network.networkToolbox"))
                                 .font(.headline)
                                 .foregroundStyle(.primary)
-                            Text("Ping · Traceroute · DNS · Ports · HTTP · LAN · Surveyor · Public IP")
+                            Text(locManager.t("detail.network.pingTracerouteDnsPortsHttpLan"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.leading)
@@ -295,6 +295,7 @@ struct NetworkDetailView: View {
 // MARK: - Live network status (NWPath / VPN / Wi-Fi / cellular / interfaces)
 
 private struct NetworkLiveStatusCard: View {
+    @EnvironmentObject var locManager: LocalizationManager
     @ObservedObject var status: NetworkStatusEngine
 
     private func yesNo(_ b: Bool) -> String { b ? "Yes" : "No" }
@@ -302,35 +303,35 @@ private struct NetworkLiveStatusCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Live path")
+                Text(locManager.t("detail.network.livePath"))
                     .font(.headline)
                 Spacer()
                 StatusBadge(text: status.vpn.verdict == .likely ? "VPN likely" : "No VPN detected",
                             color: status.vpn.verdict == .likely ? .orange : .green)
             }
-            DataRow(label: "Path status", value: status.path.status + (status.path.unsatisfiedReason.map { " (\($0))" } ?? ""), icon: "point.3.connected.trianglepath.dotted")
-            DataRow(label: "Link quality", value: status.path.linkQuality ?? "n/a (iOS 26+)", icon: "gauge.with.dots.needle.50percent")
-            DataRow(label: "Low Data Mode", value: yesNo(status.path.isConstrained), icon: "tortoise")
-            DataRow(label: "Expensive", value: yesNo(status.path.isExpensive), icon: "dollarsign.circle")
-            DataRow(label: "IPv4 / IPv6 / DNS", value: "\(yesNo(status.path.supportsIPv4)) / \(yesNo(status.path.supportsIPv6)) / \(yesNo(status.path.supportsDNS))", icon: "number")
+            DataRow(label: locManager.t("detail.network.pathStatus"), value: status.path.status + (status.path.unsatisfiedReason.map { " (\($0))" } ?? ""), icon: "point.3.connected.trianglepath.dotted")
+            DataRow(label: locManager.t("detail.network.linkQuality"), value: status.path.linkQuality ?? "n/a (iOS 26+)", icon: "gauge.with.dots.needle.50percent")
+            DataRow(label: locManager.t("detail.network.lowDataMode"), value: yesNo(status.path.isConstrained), icon: "tortoise")
+            DataRow(label: locManager.t("detail.network.expensive"), value: yesNo(status.path.isExpensive), icon: "dollarsign.circle")
+            DataRow(label: locManager.t("detail.network.ipv4Ipv6Dns"), value: "\(yesNo(status.path.supportsIPv4)) / \(yesNo(status.path.supportsIPv6)) / \(yesNo(status.path.supportsDNS))", icon: "number")
             if let gw = status.path.primaryGateway {
-                DataRow(label: "Gateway", value: gw, icon: "arrow.triangle.branch")
+                DataRow(label: locManager.t("detail.network.gateway"), value: gw, icon: "arrow.triangle.branch")
             }
             if status.wifi.state == .ok {
-                DataRow(label: "BSSID", value: status.wifi.bssid ?? "—", icon: "wifi.router")
-                DataRow(label: "Wi-Fi security", value: status.wifi.security ?? "—", icon: "lock")
+                DataRow(label: locManager.t("detail.network.bssid"), value: status.wifi.bssid ?? "—", icon: "wifi.router")
+                DataRow(label: locManager.t("detail.network.wiFiSecurity"), value: status.wifi.security ?? "—", icon: "lock")
             }
             ForEach(status.cellular.services) { s in
                 DataRow(label: s.isDataService ? "Cellular (data)" : "Cellular", value: "\(s.generation) · \(s.radio)", icon: "cellularbars")
             }
             if let dns = status.dnsServers, !dns.isEmpty {
-                DataRow(label: "DNS", value: dns.prefix(3).joined(separator: ", "), icon: "server.rack")
+                DataRow(label: locManager.t("detail.network.dns"), value: dns.prefix(3).joined(separator: ", "), icon: "server.rack")
             }
             let active = status.interfaces.filter { $0.isUp && $0.hasRoutableAddress && !$0.isLoopback }
             if !active.isEmpty {
-                DataRow(label: "Active interfaces", value: active.map { "\($0.name) (\($0.kind.rawValue))" }.joined(separator: ", "), icon: "network")
+                DataRow(label: locManager.t("detail.network.activeInterfaces"), value: active.map { "\($0.name) (\($0.kind.rawValue))" }.joined(separator: ", "), icon: "network")
             }
-            Text("VPN detection is a heuristic (tunnel interfaces / scoped proxy keys). Wi-Fi RSSI and cellular signal strength are not exposed by iOS.")
+            Text(locManager.t("detail.network.vpnDetectionIsAHeuristicTunnel"))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }

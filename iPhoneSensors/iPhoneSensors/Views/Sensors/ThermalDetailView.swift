@@ -22,13 +22,13 @@ struct ThermalDetailView: View {
                         .font(.headline)
                     DataRow(label: locManager.t("sensor.thermal"), value: locManager.t(sys.thermalStateKey), icon: "thermometer.medium")
                     DataRow(label: locManager.t("label.lowPowerMode"), value: sys.isLowPowerModeEnabled ? locManager.t("value.enabled") : locManager.t("value.disabled"), icon: "bolt.circle")
-                    DataRow(label: "Raw value", value: "\(sys.thermalState.rawValue) (\(SystemSensorManager.thermalName(sys.thermalState)))", icon: "number")
+                    DataRow(label: locManager.t("detail.thermal.rawValue"), value: "\(sys.thermalState.rawValue) (\(SystemSensorManager.thermalName(sys.thermalState)))", icon: "number")
                 }
                 .glassCard()
 
                 SDKSectionCard(title: "State Changes", subtitle: "ProcessInfo.thermalStateDidChangeNotification") {
                     if sys.thermalHistory.isEmpty {
-                        Text("No transitions observed yet.")
+                        Text(locManager.t("detail.thermal.noTransitionsObservedYet"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {

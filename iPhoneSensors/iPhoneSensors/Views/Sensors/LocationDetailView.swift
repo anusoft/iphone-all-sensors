@@ -63,7 +63,7 @@ struct LocationDetailView: View {
                     Text(loc.fixState.hudLabel(now: ctx.date))
                         .font(.caption.weight(.bold))
                     Spacer()
-                    Text("Fix age \(GeoIntelService.elapsed(ctx.date.timeIntervalSince(loc.timestamp)))")
+                    Text(String(format: locManager.t("detail.location.fixAge"), GeoIntelService.elapsed(ctx.date.timeIntervalSince(loc.timestamp))))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -109,9 +109,9 @@ struct LocationDetailView: View {
 
     private var sourceText: String {
         guard loc.showsFix else { return "—" }
-        if loc.isSimulatedBySoftware == true { return "Simulated (software)" }
-        if loc.isProducedByAccessory == true { return "External accessory" }
-        return "This device (GNSS + Wi-Fi + cell)"
+        if loc.isSimulatedBySoftware == true { return locManager.t("detail.location.sourceSimulated") }
+        if loc.isProducedByAccessory == true { return locManager.t("detail.location.sourceAccessory") }
+        return locManager.t("detail.location.sourceDevice")
     }
 
     private var positionCard: some View {
@@ -125,35 +125,35 @@ struct LocationDetailView: View {
                     value: loc.showsFix ? String(format: "%.6f°  %@", loc.longitude, GeoIntelService.dms(loc.longitude, isLatitude: false)) : "—",
                     icon: "location")
             DataRow(label: "\(locManager.t("label.altitude")) (MSL)", value: meters(loc.altitude, valid: loc.verticalValid), icon: "altimeter")
-            DataRow(label: "Ellipsoidal altitude (WGS84)", value: meters(loc.ellipsoidalAltitude, valid: loc.verticalValid), icon: "globe")
+            DataRow(label: locManager.t("detail.location.ellipsoidalAltitudeWgs84"), value: meters(loc.ellipsoidalAltitude, valid: loc.verticalValid), icon: "globe")
             DataRow(label: locManager.t("label.speed"),
                     value: loc.speedValid
                         ? LocalizedDisplayValue.number("%.1f", loc.speed, unitKey: "unit.metersPerSecond", localization: locManager)
-                          + String(format: "  (%.1f km/h)", loc.speed * 3.6)
+                          + "  (" + LocalizedDisplayValue.number("%.1f", loc.speed * 3.6, unitKey: "unit.kmh", localization: locManager) + ")"
                         : "—",
                     icon: "speedometer")
             DataRow(label: locManager.t("label.course"),
                     value: loc.courseValid ? String(format: "%.1f° %@", loc.course, GeoIntelService.cardinal(loc.course)) : "—",
                     icon: "safari")
-            DataRow(label: "Floor", value: loc.floor.map { "Level \($0)" } ?? "—", icon: "building.2")
+            DataRow(label: locManager.t("detail.location.floor"), value: loc.floor.map { String(format: locManager.t("detail.location.floorLevel"), $0) } ?? "—", icon: "building.2")
             Divider()
             Text(locManager.t("section.accuracy"))
                 .font(.headline)
             DataRow(label: locManager.t("label.horizontal"), value: meters(loc.horizontalAccuracy, valid: loc.showsFix), icon: "scope")
             DataRow(label: locManager.t("label.vertical"), value: meters(loc.verticalAccuracy, valid: loc.verticalValid), icon: "scope")
-            DataRow(label: "Speed accuracy",
-                    value: loc.showsFix && loc.speedAccuracy >= 0 ? String(format: "±%.2f m/s", loc.speedAccuracy) : "—",
+            DataRow(label: locManager.t("detail.location.speedAccuracy"),
+                    value: loc.showsFix && loc.speedAccuracy >= 0 ? "±" + LocalizedDisplayValue.number("%.2f", loc.speedAccuracy, unitKey: "unit.metersPerSecond", localization: locManager) : "—",
                     icon: "speedometer")
-            DataRow(label: "Course accuracy",
+            DataRow(label: locManager.t("detail.location.courseAccuracy"),
                     value: loc.showsFix && loc.courseAccuracy >= 0 ? String(format: "±%.1f°", loc.courseAccuracy) : "—",
                     icon: "safari")
-            DataRow(label: "Precise location", value: loc.locationAccuracy == .fullAccuracy ? "Full" : "Reduced (approximate)", icon: "location.viewfinder")
+            DataRow(label: locManager.t("detail.location.preciseLocation"), value: loc.locationAccuracy == .fullAccuracy ? locManager.t("detail.location.accuracyFull") : locManager.t("detail.location.accuracyReduced"), icon: "location.viewfinder")
             Divider()
-            DataRow(label: "Source", value: sourceText, icon: "antenna.radiowaves.left.and.right")
-            DataRow(label: "Fixes this session", value: "\(loc.fixCount)", icon: "number")
+            DataRow(label: locManager.t("detail.location.source"), value: sourceText, icon: "antenna.radiowaves.left.and.right")
+            DataRow(label: locManager.t("detail.location.fixesThisSession"), value: "\(loc.fixCount)", icon: "number")
             DataRow(label: locManager.t("label.authorization"), value: locManager.t(loc.authorizationDescriptionKey), icon: "lock.shield")
             if let err = loc.lastErrorDescription {
-                DataRow(label: "Last error", value: err, icon: "exclamationmark.triangle")
+                DataRow(label: locManager.t("detail.location.lastError"), value: err, icon: "exclamationmark.triangle")
             }
             GeoLimitNote(text: "iOS does not expose GNSS satellite count, signal strength (SNR), DOP or raw NMEA to apps — CoreLocation only reports the fused position and its accuracy, so none are shown here.",
                          icon: "antenna.radiowaves.left.and.right.slash")
@@ -166,45 +166,45 @@ struct LocationDetailView: View {
     private var placeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Place").font(.headline)
+                Text(locManager.t("detail.location.place")).font(.headline)
                 Spacer()
                 if intel.isGeocoding { ProgressView().controlSize(.small) }
             }
             if let p = intel.place {
-                if let name = p.name { DataRow(label: "Name", value: name, icon: "mappin.and.ellipse") }
-                if let city = p.cityWithContext ?? p.locality { DataRow(label: "City", value: city, icon: "building.2.crop.circle") }
-                if let admin = p.administrativeArea { DataRow(label: "Region", value: admin, icon: "map") }
+                if let name = p.name { DataRow(label: locManager.t("detail.location.name"), value: name, icon: "mappin.and.ellipse") }
+                if let city = p.cityWithContext ?? p.locality { DataRow(label: locManager.t("detail.location.city"), value: city, icon: "building.2.crop.circle") }
+                if let admin = p.administrativeArea { DataRow(label: locManager.t("detail.location.region"), value: admin, icon: "map") }
                 if let country = p.country {
-                    DataRow(label: "Country", value: p.countryCode.map { "\(country) (\($0))" } ?? country, icon: "flag")
+                    DataRow(label: locManager.t("detail.location.country"), value: p.countryCode.map { "\(country) (\($0))" } ?? country, icon: "flag")
                 }
-                if let tz = p.timeZone { DataRow(label: "Time zone", value: tz, icon: "clock") }
+                if let tz = p.timeZone { DataRow(label: locManager.t("detail.location.timeZone"), value: tz, icon: "clock") }
                 if let addr = p.fullAddress, !addr.isEmpty {
                     Text(addr).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 Text(p.provider).font(.caption2).foregroundStyle(.tertiary)
             } else if let err = intel.geocodeError {
-                Text("Reverse geocoding failed: \(err)").font(.caption).foregroundStyle(.secondary)
+                Text(String(format: locManager.t("detail.location.reverseGeocodingFailed"), err)).font(.caption).foregroundStyle(.secondary)
             } else if intel.isGeocoding {
-                Text("Looking up place name…").font(.caption).foregroundStyle(.secondary)
+                Text(locManager.t("detail.location.lookingUpPlaceName")).font(.caption).foregroundStyle(.secondary)
             } else {
-                Text("Place names come from Apple's geocoder, which receives your coordinates. Nothing is sent until you tap.")
+                Text(locManager.t("detail.location.placeNamesComeFromAppleS"))
                     .font(.caption).foregroundStyle(.secondary)
             }
             HStack {
                 Button {
                     intel.lookUpPlace()
                 } label: {
-                    Label(intel.place == nil ? "Look up place" : "Refresh place", systemImage: "mappin.and.ellipse")
+                    Label(intel.place == nil ? locManager.t("detail.location.lookUpPlace") : locManager.t("detail.location.refreshPlace"), systemImage: "mappin.and.ellipse")
                 }
                 .buttonStyle(.bordered)
                 .disabled(!intel.canLookUpPlace || intel.isGeocoding)
                 Spacer()
-                Toggle("Auto", isOn: $intel.autoPlaceLookup)
+                Toggle(locManager.t("detail.location.auto"), isOn: $intel.autoPlaceLookup)
                     .fixedSize()
                     .font(.caption)
             }
             if !intel.canLookUpPlace {
-                Text("Waiting for a location fix.").font(.caption2).foregroundStyle(.tertiary)
+                Text(locManager.t("detail.location.waitingForALocationFix")).font(.caption2).foregroundStyle(.tertiary)
             }
         }
         .glassCard()
@@ -214,8 +214,8 @@ struct LocationDetailView: View {
 
     private var sourcesCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Geolocation sources").font(.headline)
-            Text("What iOS exposes on this device, and what is live right now.")
+            Text(locManager.t("detail.location.geolocationSources")).font(.headline)
+            Text(locManager.t("detail.location.whatIosExposesOnThisDevice"))
                 .font(.caption).foregroundStyle(.secondary)
             ForEach(intel.sources(for: loc)) { source in
                 GeoSourceRow(source: source)

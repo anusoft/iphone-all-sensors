@@ -26,9 +26,9 @@ struct CameraDetailView: View {
                             .foregroundStyle(.yellow)
                             .frame(width: 36)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Manual Camera Toolbox")
+                            Text(locManager.t("detail.camera.manualCameraToolbox"))
                                 .font(.headline)
-                            Text("ISO, shutter, focus, white balance, RAW / ProRAW, formats, histogram")
+                            Text(locManager.t("detail.camera.isoShutterFocusWhiteBalanceRaw"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.leading)

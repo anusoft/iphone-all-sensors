@@ -33,10 +33,10 @@ struct AltimeterDetailView: View {
 
                 SDKSectionCard(title: "Absolute Altitude", subtitle: "CMAltimeter.startAbsoluteAltitudeUpdates → CMAbsoluteAltitudeData") {
                     if motion.isAbsoluteAltitudeAvailable {
-                        DataRow(label: "Altitude (above sea level)", value: SDKFormat.number(motion.absoluteAltitude, "%.1f", unit: "m"), icon: "mountain.2")
-                        DataRow(label: "Accuracy", value: SDKFormat.number(motion.absoluteAltitudeAccuracy, "±%.1f", unit: "m"), icon: "scope")
-                        DataRow(label: "Precision", value: SDKFormat.number(motion.absoluteAltitudePrecision, "±%.2f", unit: "m"), icon: "ruler")
-                        DataRow(label: "Altitude (feet)", value: SDKFormat.number(motion.absoluteAltitude.map { $0 * 3.28084 }, "%.0f", unit: "ft"), icon: "ruler")
+                        DataRow(label: locManager.t("detail.altimeter.altitudeAboveSeaLevel"), value: SDKFormat.number(motion.absoluteAltitude, "%.1f", unit: "m"), icon: "mountain.2")
+                        DataRow(label: locManager.t("section.accuracy"), value: SDKFormat.number(motion.absoluteAltitudeAccuracy, "±%.1f", unit: "m"), icon: "scope")
+                        DataRow(label: locManager.t("detail.altimeter.precision"), value: SDKFormat.number(motion.absoluteAltitudePrecision, "±%.2f", unit: "m"), icon: "ruler")
+                        DataRow(label: locManager.t("detail.altimeter.altitudeFeet"), value: SDKFormat.number(motion.absoluteAltitude.map { $0 * 3.28084 }, "%.0f", unit: "ft"), icon: "ruler")
                         if let err = motion.lastErrors["CMAltimeter.absolute"] {
                             SensorLimitNote(text: "Absolute altitude error: \(err)", icon: "exclamationmark.triangle")
                         } else if motion.absoluteAltitude == nil {

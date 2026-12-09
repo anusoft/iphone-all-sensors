@@ -475,7 +475,7 @@ private struct NetThroughput: View {
                 }
                 .padding(.horizontal, 18)
                 Spacer().frame(height: 10)
-                Text("LIVE TRAFFIC · NOT A SPEED TEST")
+                SOTextLabel("LIVE TRAFFIC · NOT A SPEED TEST")
                     .font(.system(size: 11, weight: .heavy)).tracking(2)
                     .foregroundStyle(SO.netAccent)
                     .padding(.horizontal, 12).padding(.vertical, 4)
@@ -985,7 +985,7 @@ private struct LightLuxMeter: View {
                               valueText: String(format: "%.0f%%", val * 100),
                               accent: SO.lightAccent, ticks: 14, size: 250)
                 Spacer().frame(height: 8)
-                Text("NO LUX API · PROXY")
+                SOTextLabel("NO LUX API · PROXY")
                     .font(.system(size: 11, weight: .heavy)).tracking(2)
                     .foregroundStyle(SO.lightAccent)
                     .padding(.horizontal, 12).padding(.vertical, 4)

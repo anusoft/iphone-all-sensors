@@ -59,7 +59,7 @@ enum SOSensors {
         .init(id: "09", title: "PEDOMETER",        short: "STEPS",     accent: SO.pedAccent,
               variants: ["BIG","PACE","STREAK","STAIRS"]),
         .init(id: "10", title: "ACTIVITY",         short: "ACTIVITY",  accent: SO.activityAccent,
-              variants: ["BADGE","LIFE LOG","CONFIDENCE"]),
+              variants: ["BADGE","LIFE LOG","TIME SHARE"]),
         .init(id: "11", title: "BATTERY",          short: "BATT",      accent: SO.battAccent,
               variants: ["LIQUID","RUNTIME","CHARGING"]),
         .init(id: "12", title: "THERMAL",          short: "THERMAL",   accent: SO.thermAccent,
@@ -73,7 +73,7 @@ enum SOSensors {
         .init(id: "16", title: "BLUETOOTH",        short: "BT",        accent: SO.btAccent,
               variants: ["RADAR","LIST","BEACON"]),
         .init(id: "17", title: "NETWORK",          short: "NET",       accent: SO.netAccent,
-              variants: ["CITY","SPEED","TREE"]),
+              variants: ["CITY","TRAFFIC","TREE"]),
         .init(id: "18", title: "CAMERA",           short: "CAM",       accent: SO.camAccent,
               variants: ["LENSES","VIEWFINDER","AUDIO"]),
         .init(id: "19", title: "LIGHT",            short: "LIGHT",     accent: SO.lightAccent,
@@ -402,7 +402,7 @@ struct SOSensorRail: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.3)
-        .accessibilityLabel(label.map { (iconFirst ? "Previous sensor: " : "Next sensor: ") + $0 } ?? "")
+        .accessibilityLabel(label.map { String(format: iconFirst ? Translations.get("showoff.rail.previous", language: .current) : Translations.get("showoff.rail.next", language: .current), $0) } ?? "")
     }
 
     private func chevron(_ icon: String) -> some View {

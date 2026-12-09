@@ -116,13 +116,24 @@ struct SOLabel: View {
 
 struct SOFormattedLabel: View {
     let format: String
-    let value: CVarArg
+    let arguments: [CVarArg]
     var size: CGFloat = 10
     var opacity: Double = 0.55
     @EnvironmentObject private var locManager: LocalizationManager
 
+    init(format: String, value: CVarArg, size: CGFloat = 10, opacity: Double = 0.55) {
+        self.init(format: format, values: [value], size: size, opacity: opacity)
+    }
+
+    init(format: String, values: [CVarArg], size: CGFloat = 10, opacity: Double = 0.55) {
+        self.format = format
+        self.arguments = values
+        self.size = size
+        self.opacity = opacity
+    }
+
     var body: some View {
-        Text(SOText.localizedFormat(format, language: locManager.currentLanguage, arguments: [value]).uppercased())
+        Text(SOText.localizedFormat(format, language: locManager.currentLanguage, arguments: arguments).uppercased())
             .font(.system(size: size, weight: .semibold).width(.condensed))
             .tracking(size * 0.18)
             .foregroundStyle(.white.opacity(opacity))

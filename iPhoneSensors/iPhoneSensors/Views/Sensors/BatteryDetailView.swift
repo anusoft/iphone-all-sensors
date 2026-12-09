@@ -32,8 +32,8 @@ struct BatteryDetailView: View {
                     DataRow(label: locManager.t("label.level"), value: levelText, icon: levelKnown ? batteryIcon(level: sys.batteryLevel) : "battery.0percent")
                     DataRow(label: locManager.t("label.state"), value: locManager.t(sys.batteryStateKey), icon: "bolt.fill")
                     DataRow(label: locManager.t("label.lowPowerMode"), value: sys.isLowPowerModeEnabled ? locManager.t("value.enabled") : locManager.t("value.disabled"), icon: "bolt.circle")
-                    DataRow(label: "Monitoring", value: sys.isBatteryMonitoringEnabled ? locManager.t("value.enabled") : locManager.t("value.disabled"), icon: "waveform.path.ecg")
-                    DataRow(label: "Raw batteryLevel", value: String(format: "%.2f", sys.batteryLevel), icon: "number")
+                    DataRow(label: locManager.t("label.monitoring"), value: sys.isBatteryMonitoringEnabled ? locManager.t("value.enabled") : locManager.t("value.disabled"), icon: "waveform.path.ecg")
+                    DataRow(label: locManager.t("detail.battery.rawBatterylevel"), value: String(format: "%.2f", sys.batteryLevel), icon: "number")
                 }
                 .glassCard()
 

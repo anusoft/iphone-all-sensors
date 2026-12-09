@@ -35,12 +35,12 @@ struct LightDetailView: View {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     let screen = UIScreen.main
                     SDKSectionCard(title: "Display", subtitle: "UIScreen") {
-                        DataRow(label: "Current EDR headroom", value: String(format: "%.2f×", screen.currentEDRHeadroom), icon: "sun.max.trianglebadge.exclamationmark")
-                        DataRow(label: "Potential EDR headroom", value: String(format: "%.2f×", screen.potentialEDRHeadroom), icon: "sparkles")
-                        DataRow(label: "Reference mode", value: Self.referenceModeName(screen.referenceDisplayModeStatus), icon: "checkmark.seal")
-                        DataRow(label: "Max frame rate", value: "\(screen.maximumFramesPerSecond) Hz", icon: "speedometer")
-                        DataRow(label: "Software dimming", value: SDKFormat.yesNo(screen.wantsSoftwareDimming), icon: "moon")
-                        DataRow(label: "Native resolution", value: "\(Int(screen.nativeBounds.width))×\(Int(screen.nativeBounds.height)) @\(String(format: "%.0f", screen.nativeScale))x", icon: "rectangle.dashed")
+                        DataRow(label: locManager.t("detail.light.currentEdrHeadroom"), value: String(format: "%.2f×", screen.currentEDRHeadroom), icon: "sun.max.trianglebadge.exclamationmark")
+                        DataRow(label: locManager.t("detail.light.potentialEdrHeadroom"), value: String(format: "%.2f×", screen.potentialEDRHeadroom), icon: "sparkles")
+                        DataRow(label: locManager.t("detail.light.referenceMode"), value: Self.referenceModeName(screen.referenceDisplayModeStatus), icon: "checkmark.seal")
+                        DataRow(label: locManager.t("detail.light.maxFrameRate"), value: LocalizedDisplayValue.number("%.0f", Double(screen.maximumFramesPerSecond), unitKey: "unit.hz", localization: locManager), icon: "speedometer")
+                        DataRow(label: locManager.t("detail.light.softwareDimming"), value: SDKFormat.yesNo(screen.wantsSoftwareDimming), icon: "moon")
+                        DataRow(label: locManager.t("detail.light.nativeResolution"), value: "\(Int(screen.nativeBounds.width))×\(Int(screen.nativeBounds.height)) @\(String(format: "%.0f", screen.nativeScale))x", icon: "rectangle.dashed")
                     }
                 }
 

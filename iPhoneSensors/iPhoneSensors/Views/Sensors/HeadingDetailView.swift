@@ -48,7 +48,7 @@ struct HeadingDetailView: View {
                               String(format: "%.1f°", loc.magneticHeading))
             }
             if !loc.trueHeadingValid {
-                Text("True north needs a location fix — the compass shows magnetic north until then.")
+                Text(locManager.t("detail.heading.trueNorthNeedsALocationFix"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -81,24 +81,24 @@ struct HeadingDetailView: View {
             DataRow(label: locManager.t("label.magneticHeading"),
                     value: loc.headingValid ? String(format: "%.1f°", loc.magneticHeading) : "—",
                     icon: "safari")
-            DataRow(label: "Magnetic declination",
+            DataRow(label: locManager.t("detail.heading.magneticDeclination"),
                     value: declination.map { String(format: "%+.1f° %@", $0, $0 >= 0 ? "E" : "W") } ?? "—",
                     icon: "plusminus")
             DataRow(label: locManager.t("label.headingAccuracy"),
                     value: loc.headingValid ? String(format: "±%.1f°", loc.headingAccuracy) : "—",
                     icon: "scope")
-            DataRow(label: "Calibration", value: loc.headingCount > 0 ? cal.label.capitalized : "—", icon: "gyroscope")
+            DataRow(label: locManager.t("label.calibration"), value: loc.headingCount > 0 ? cal.label.capitalized : "—", icon: "gyroscope")
             DataRow(label: locManager.t("label.direction"),
                     value: loc.headingValid ? cardinalDirection(loc.bestHeading) : "—",
                     icon: "location.north")
-            DataRow(label: "Course over ground",
+            DataRow(label: locManager.t("detail.heading.courseOverGround"),
                     value: loc.courseValid ? String(format: "%.1f°", loc.course) : "— (not moving)",
                     icon: "arrow.up.right")
-            DataRow(label: "Compass hardware", value: loc.headingAvailable ? "Available" : "Not available", icon: "cpu")
-            DataRow(label: "Samples this session", value: "\(loc.headingCount)", icon: "number")
+            DataRow(label: locManager.t("detail.heading.compassHardware"), value: loc.headingAvailable ? locManager.t("detail.value.available") : locManager.t("detail.value.notAvailable"), icon: "cpu")
+            DataRow(label: locManager.t("detail.heading.samplesThisSession"), value: "\(loc.headingCount)", icon: "number")
 
             if intel.headingAccuracyHistory.count >= 2 {
-                Text("Heading accuracy · last \(intel.headingAccuracyHistory.count) samples")
+                Text(String(format: locManager.t("detail.heading.accuracyLastSamples"), intel.headingAccuracyHistory.count))
                     .font(.caption).foregroundStyle(.secondary)
                 GeoSparkline(values: intel.headingAccuracyHistory, color: .mint)
                     .frame(height: 40)

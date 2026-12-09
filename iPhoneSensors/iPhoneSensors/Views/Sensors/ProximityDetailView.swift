@@ -23,7 +23,7 @@ struct ProximityDetailView: View {
                         .font(.headline)
                     DataRow(label: locManager.t("label.proximityState"), value: env.proximityState ? locManager.t("value.near") : locManager.t("value.far"), icon: "sensor.tag.radiowaves.forward")
                     DataRow(label: locManager.t("label.monitoring"), value: env.isProximityMonitoringEnabled ? locManager.t("value.enabled") : locManager.t("value.disabled"), icon: "checkmark.circle")
-                    DataRow(label: "Device", value: SystemSensorManager.idiomName(UIDevice.current.userInterfaceIdiom), icon: "iphone")
+                    DataRow(label: locManager.t("dataviewer.session.device"), value: SystemSensorManager.idiomName(UIDevice.current.userInterfaceIdiom), icon: "iphone")
                 }
                 .glassCard()
 

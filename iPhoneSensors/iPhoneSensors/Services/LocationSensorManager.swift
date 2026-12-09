@@ -390,29 +390,31 @@ enum GeoFixState: Equatable {
     /// Short uppercase HUD label, e.g. "FIX · GOOD", "ACQUIRING 12s", "NO PERMISSION".
     func hudLabel(now: Date = Date()) -> String {
         switch self {
-        case .servicesOff: return "LOC SERVICES OFF"
-        case .notDetermined: return "AWAITING PERMISSION"
-        case .denied: return "LOCATION DENIED"
-        case .restricted: return "LOCATION RESTRICTED"
+        case .servicesOff: return Translations.get("geo.fix.hud.servicesOff", language: .current)
+        case .notDetermined: return Translations.get("geo.fix.hud.awaitingPermission", language: .current)
+        case .denied: return Translations.get("geo.fix.hud.denied", language: .current)
+        case .restricted: return Translations.get("geo.fix.hud.restricted", language: .current)
         case .searching(let since, _):
-            if let since { return "ACQUIRING \(Int(now.timeIntervalSince(since)))s" }
-            return "ACQUIRING"
-        case .stale(let age): return "STALE \(Int(age))s"
-        case .fix(let q): return "FIX · \(q.rawValue.uppercased())"
+            if let since { return String(format: Translations.get("geo.fix.hud.acquiringSeconds", language: .current), Int(now.timeIntervalSince(since))) }
+            return Translations.get("geo.fix.hud.acquiring", language: .current)
+        case .stale(let age): return String(format: Translations.get("geo.fix.hud.staleSeconds", language: .current), Int(age))
+        case .fix(let q):
+            let qualityKey = "geo.fix.quality." + q.rawValue
+            return String(format: Translations.get("geo.fix.hud.fix", language: .current), Translations.get(qualityKey, language: .current))
         }
     }
 
     /// One-line human explanation for loading / empty states.
     var detail: String {
         switch self {
-        case .servicesOff: return "Location Services are turned off in Settings › Privacy & Security."
-        case .notDetermined: return "Grant location access to start GPS, GLONASS, Galileo, Wi-Fi and cell positioning."
-        case .denied: return "Location access is denied. Enable it in Settings to see live coordinates."
-        case .restricted: return "Location is restricted on this device (Screen Time or MDM)."
+        case .servicesOff: return Translations.get("geo.fix.detail.servicesOff", language: .current)
+        case .notDetermined: return Translations.get("geo.fix.detail.notDetermined", language: .current)
+        case .denied: return Translations.get("geo.fix.detail.denied", language: .current)
+        case .restricted: return Translations.get("geo.fix.detail.restricted", language: .current)
         case .searching(_, let error):
-            return error ?? "Searching for satellites and Wi-Fi/cell positioning… move near a window or outdoors."
-        case .stale: return "No fresh fix recently — last known position shown."
-        case .fix: return "Live fix from CoreLocation fused positioning."
+            return error ?? Translations.get("geo.fix.detail.searching", language: .current)
+        case .stale: return Translations.get("geo.fix.detail.stale", language: .current)
+        case .fix: return Translations.get("geo.fix.detail.fix", language: .current)
         }
     }
 }

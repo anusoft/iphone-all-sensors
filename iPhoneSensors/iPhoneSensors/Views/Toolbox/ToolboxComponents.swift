@@ -242,7 +242,7 @@ struct ToolboxPlaceholder: View {
     let title: String
     var body: some View {
         TBPage(title: title) {
-            TBPanel(title: title) { Text("Coming soon").foregroundStyle(TB.dim) }
+            TBPanel(title: title) { Text(Translations.get("toolbox.comingSoon", language: .current)).foregroundStyle(TB.dim) }
         }
     }
 }

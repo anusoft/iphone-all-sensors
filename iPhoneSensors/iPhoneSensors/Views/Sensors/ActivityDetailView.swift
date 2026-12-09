@@ -37,9 +37,9 @@ struct ActivityDetailView: View {
                     Text(locManager.t("label.status"))
                         .font(.headline)
                     DataRow(label: locManager.t("label.available"), value: motion.isActivityAvailable ? locManager.t("value.yes") : locManager.t("value.no"), icon: "checkmark.circle")
-                    DataRow(label: "Confidence", value: MotionSensorManager.confidenceName(motion.activityConfidence), icon: "gauge.medium")
-                    DataRow(label: "Since", value: SDKFormat.time(motion.activityStartDate), icon: "clock")
-                    DataRow(label: "Authorization", value: MotionSensorManager.authorizationName(CMMotionActivityManager.authorizationStatus()), icon: "lock.shield")
+                    DataRow(label: locManager.t("detail.activity.confidence"), value: MotionSensorManager.confidenceName(motion.activityConfidence), icon: "gauge.medium")
+                    DataRow(label: locManager.t("detail.activity.since"), value: SDKFormat.time(motion.activityStartDate), icon: "clock")
+                    DataRow(label: locManager.t("label.authorization"), value: MotionSensorManager.authorizationName(CMMotionActivityManager.authorizationStatus()), icon: "lock.shield")
                     if !motion.isActivityAvailable {
                         SensorLimitNote(text: "Motion activity is not available on this device (or the simulator).")
                     } else if CMMotionActivityManager.authorizationStatus() == .denied {
@@ -54,7 +54,7 @@ struct ActivityDetailView: View {
                     } else if let err = motion.activityHistoryError {
                         SensorLimitNote(text: err, icon: "exclamationmark.triangle")
                     } else if motion.activityHistory.isEmpty {
-                        Text("No activity history recorded yet.")
+                        Text(locManager.t("detail.activity.noActivityHistoryRecordedYet"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
@@ -77,7 +77,7 @@ struct ActivityDetailView: View {
                     Button {
                         motion.refreshActivityHistory()
                     } label: {
-                        Label("Refresh history", systemImage: "arrow.clockwise")
+                        Label(locManager.t("detail.activity.refreshHistory"), systemImage: "arrow.clockwise")
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)

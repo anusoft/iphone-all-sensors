@@ -23,17 +23,17 @@ struct MemoryDetailView: View {
                     Text(locManager.t("section.info"))
                         .font(.headline)
                     DataRow(label: locManager.t("label.physicalMemory"), value: ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory), icon: "memorychip")
-                    DataRow(label: "Raw bytes", value: "\(sys.physicalMemory)", icon: "number")
+                    DataRow(label: locManager.t("detail.memory.rawBytes"), value: "\(sys.physicalMemory)", icon: "number")
                 }
                 .glassCard()
 
                 SDKSectionCard(title: "This App", subtitle: "os_proc_available_memory() · task_vm_info.phys_footprint") {
-                    DataRow(label: "Footprint", value: SDKFormat.bytes(sys.appMemoryFootprint), icon: "app.badge")
-                    DataRow(label: "Still available to app", value: SDKFormat.bytes(sys.appAvailableMemory), icon: "arrow.up.bin")
+                    DataRow(label: locManager.t("detail.memory.footprint"), value: SDKFormat.bytes(sys.appMemoryFootprint), icon: "app.badge")
+                    DataRow(label: locManager.t("detail.memory.stillAvailableToApp"), value: SDKFormat.bytes(sys.appAvailableMemory), icon: "arrow.up.bin")
                     if let fp = sys.appMemoryFootprint, sys.appAvailableMemory > 0 {
                         let limit = Double(fp + sys.appAvailableMemory)
                         ProgressView(value: Double(fp), total: limit) {
-                            Text("Footprint vs. jetsam limit (≈ \(SDKFormat.bytes(UInt64(limit))))")
+                            Text(String(format: locManager.t("detail.memory.footprintVsJetsamLimit"), SDKFormat.bytes(UInt64(limit))))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -47,13 +47,13 @@ struct MemoryDetailView: View {
                 SDKSectionCard(title: "System VM", subtitle: "host_statistics64(HOST_VM_INFO64)") {
                     if let vm = sys.vmStatistics {
                         memoryBar(vm)
-                        DataRow(label: "Free", value: SDKFormat.bytes(vm.free), icon: "circle")
-                        DataRow(label: "Active", value: SDKFormat.bytes(vm.active), icon: "circle.fill")
-                        DataRow(label: "Inactive", value: SDKFormat.bytes(vm.inactive), icon: "circle.lefthalf.filled")
-                        DataRow(label: "Wired", value: SDKFormat.bytes(vm.wired), icon: "lock")
-                        DataRow(label: "Compressed", value: SDKFormat.bytes(vm.compressed), icon: "rectangle.compress.vertical")
-                        DataRow(label: "Purgeable", value: SDKFormat.bytes(vm.purgeable), icon: "trash")
-                        DataRow(label: "Page size", value: "\(vm.pageSize) B", icon: "square.grid.3x3")
+                        DataRow(label: locManager.t("detail.memory.free"), value: SDKFormat.bytes(vm.free), icon: "circle")
+                        DataRow(label: locManager.t("status.active"), value: SDKFormat.bytes(vm.active), icon: "circle.fill")
+                        DataRow(label: locManager.t("detail.memory.inactive"), value: SDKFormat.bytes(vm.inactive), icon: "circle.lefthalf.filled")
+                        DataRow(label: locManager.t("detail.memory.wired"), value: SDKFormat.bytes(vm.wired), icon: "lock")
+                        DataRow(label: locManager.t("detail.memory.compressed"), value: SDKFormat.bytes(vm.compressed), icon: "rectangle.compress.vertical")
+                        DataRow(label: locManager.t("detail.memory.purgeable"), value: SDKFormat.bytes(vm.purgeable), icon: "trash")
+                        DataRow(label: locManager.t("detail.memory.pageSize"), value: SDKFormat.bytes(UInt64(vm.pageSize)), icon: "square.grid.3x3")
                     } else {
                         SensorLimitNote(text: "VM statistics are unavailable right now.")
                     }
@@ -88,6 +88,6 @@ struct MemoryDetailView: View {
         }
         .frame(height: 14)
         .clipShape(Capsule())
-        .accessibilityLabel("Memory distribution: wired, active, compressed, inactive, free")
+        .accessibilityLabel(locManager.t("detail.memory.memoryDistributionWiredActiveCompressedInactive"))
     }
 }

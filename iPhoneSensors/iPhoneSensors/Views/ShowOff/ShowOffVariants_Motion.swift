@@ -203,7 +203,7 @@ private struct GPSMinMax: View {
         return VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 16)
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                SOLabel(text: "SPEED · km/h · session \(GeoIntelService.elapsed(ctx.date.timeIntervalSince(s.startedAt)))", size: 9)
+                SOFormattedLabel(format: "SPEED · km/h · session time %@", value: GeoIntelService.elapsed(ctx.date.timeIntervalSince(s.startedAt)), size: 9)
             }
             .padding(.horizontal, 18)
             Spacer().frame(height: 14)
@@ -227,7 +227,7 @@ private struct GPSMinMax: View {
                 altCol("MAX", fmt0(s.altMax), accent: true)
             }
             .padding(.horizontal, 18).padding(.top, 8)
-            SOLabel(text: "\(s.speedCount) speed · \(s.altCount) altitude samples", size: 8, opacity: 0.4)
+            SOFormattedLabel(format: "%d speed · %d altitude samples", values: [s.speedCount, s.altCount], size: 8, opacity: 0.4)
                 .padding(.horizontal, 18).padding(.top, 8)
             Spacer(minLength: 16)
             Button {
@@ -279,7 +279,7 @@ private struct GPSMinMax: View {
             if values.isEmpty {
                 SOLabel(text: "no speed yet", size: 8)
             }
-            SOLabel(text: "last \(values.count)", size: 8).padding(.top, 4)
+            SOFormattedLabel(format: "last %d", value: values.count, size: 8).padding(.top, 4)
         }
         .frame(width: 56, alignment: .trailing)
         .accessibilityHidden(true)
@@ -441,8 +441,9 @@ private struct GPSCoords: View {
                             .foregroundStyle(.white.opacity(0.7))
                             .padding(.top, 4)
                         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                            SOLabel(text: "AGE \(GeoIntelService.elapsed(ctx.date.timeIntervalSince(loc.timestamp))) · FIX #\(loc.fixCount)",
-                                    size: 8, opacity: 0.45)
+                            SOFormattedLabel(format: "AGE %@ · FIX #%d",
+                                             values: [GeoIntelService.elapsed(ctx.date.timeIntervalSince(loc.timestamp)), loc.fixCount],
+                                             size: 8, opacity: 0.45)
                         }
                         .padding(.top, 4)
                         Spacer().frame(height: 16)
@@ -827,7 +828,7 @@ private struct GPSTrack: View {
             Capsule().fill(.white.opacity(0.3)).frame(width: 36, height: 4)
                 .frame(maxWidth: .infinity)
             HStack {
-                SOLabel(text: "POSITION · \(track.count) PTS", size: 9)
+                SOFormattedLabel(format: "POSITION · %d PTS", value: track.count, size: 9)
                 Spacer()
                 GPSFixBadge(loc: loc)
             }
@@ -1767,7 +1768,7 @@ private struct HeadingDual: View {
                     SOLabel(text: "MAGNETIC DECLINATION", size: 9)
                     declinationBar(decl).padding(.horizontal, 18).padding(.top, 10)
                     Spacer().frame(height: 20)
-                    SOLabel(text: "DECLINATION · LAST \(intel.declinationHistory.count) SAMPLES", size: 9)
+                    SOFormattedLabel(format: "DECLINATION · LAST %d SAMPLES", value: intel.declinationHistory.count, size: 9)
                         .padding(.horizontal, 18)
                     Group {
                         if intel.declinationHistory.count >= 2 {

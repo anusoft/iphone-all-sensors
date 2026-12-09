@@ -107,9 +107,10 @@ struct SOLiveChart: View {
 /// Small honest caption (limits, provenance, "session" scope).
 struct SOLiveCaption: View {
     let text: String
+    @EnvironmentObject private var locManager: LocalizationManager
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text)
+        Text(SOText.localized(text, language: locManager.currentLanguage))
             .font(.system(size: 10, weight: .medium))
             .foregroundStyle(.white.opacity(0.45))
             .multilineTextAlignment(.center)
@@ -1840,7 +1841,7 @@ private struct ActConfidence: View {
                                   : "Share of the \(SOActivityKind.duration(total)) covered by Core Motion's history. iOS reports one confidence level, not per-class probabilities.")
                         .padding(.horizontal, 24).padding(.top, 12)
                     Spacer(minLength: 12)
-                    Text("NOW: \(SOActivityKind.short(SOActivityKind.primary(currentTypes))) · \(MotionSensorManager.confidenceName(motion.activityConfidence).uppercased())")
+                    SOFormattedText("NOW %@ · CONFIDENCE %@", SOActivityKind.short(SOActivityKind.primary(currentTypes)), MotionSensorManager.confidenceName(motion.activityConfidence).uppercased())
                         .font(.system(size: 13, weight: .heavy)).tracking(3)
                         .foregroundStyle(SO.activityAccent)
                     Spacer().frame(height: 12)

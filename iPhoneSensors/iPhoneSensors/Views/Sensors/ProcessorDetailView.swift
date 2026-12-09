@@ -9,7 +9,7 @@ struct ProcessorDetailView: View {
             AdaptiveCardGrid(spacing: 20) {
                 HStack(spacing: 24) {
                     CircularGauge(value: Double(sys.activeProcessorCount), maxValue: Double(max(1, sys.processorCount)), title: locManager.t("label.activeCores"), unit: locManager.t("unit.cores"), color: .purple, size: 130)
-                    CircularGauge(value: sys.appCPUUsage ?? 0, maxValue: Double(max(1, sys.processorCount)) * 100, title: "App CPU", unit: "%", color: .indigo, size: 130)
+                    CircularGauge(value: sys.appCPUUsage ?? 0, maxValue: Double(max(1, sys.processorCount)) * 100, title: locManager.t("detail.processor.appCpu"), unit: "%", color: .indigo, size: 130)
                 }
                 .glassCard()
 
@@ -25,13 +25,13 @@ struct ProcessorDetailView: View {
 
                 SDKSectionCard(title: "Per-Core Load", subtitle: "host_processor_info(PROCESSOR_CPU_LOAD_INFO)") {
                     if sys.perCoreLoad.isEmpty {
-                        Text("Sampling… (needs two readings, 2 s apart)")
+                        Text(locManager.t("detail.processor.samplingNeedsTwoReadings2S"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(Array(sys.perCoreLoad.enumerated()), id: \.offset) { i, load in
                             HStack(spacing: 10) {
-                                Text("Core \(i)")
+                                Text(String(format: locManager.t("detail.processor.coreIndex"), i))
                                     .font(.caption.monospaced())
                                     .frame(minWidth: 56, alignment: .leading)
                                 ProgressView(value: min(max(load, 0), 1))
@@ -43,21 +43,21 @@ struct ProcessorDetailView: View {
                             .accessibilityElement(children: .combine)
                         }
                     }
-                    DataRow(label: "App CPU (all threads)", value: SDKFormat.number(sys.appCPUUsage, "%.1f", unit: "%"), icon: "gauge.with.dots.needle.33percent")
-                    DataRow(label: "App threads", value: "\(sys.threadCount)", icon: "line.3.horizontal")
+                    DataRow(label: locManager.t("detail.processor.appCpuAllThreads"), value: SDKFormat.number(sys.appCPUUsage, "%.1f", unit: "%"), icon: "gauge.with.dots.needle.33percent")
+                    DataRow(label: locManager.t("detail.processor.appThreads"), value: "\(sys.threadCount)", icon: "line.3.horizontal")
                 }
 
                 SDKSectionCard(title: "Platform", subtitle: "ProcessInfo · UIDevice") {
                     let p = ProcessInfo.processInfo
-                    DataRow(label: "Model identifier", value: SystemSensorManager.hardwareModelIdentifier(), icon: "iphone")
-                    DataRow(label: "OS version", value: p.operatingSystemVersionString, icon: "gearshape")
-                    DataRow(label: "Interface idiom", value: SystemSensorManager.idiomName(UIDevice.current.userInterfaceIdiom), icon: "rectangle.on.rectangle")
-                    DataRow(label: "iOS app on Mac", value: SDKFormat.yesNo(p.isiOSAppOnMac), icon: "laptopcomputer")
-                    DataRow(label: "Mac Catalyst", value: SDKFormat.yesNo(p.isMacCatalystApp), icon: "macwindow")
+                    DataRow(label: locManager.t("detail.processor.modelIdentifier"), value: SystemSensorManager.hardwareModelIdentifier(), icon: "iphone")
+                    DataRow(label: locManager.t("detail.processor.osVersion"), value: p.operatingSystemVersionString, icon: "gearshape")
+                    DataRow(label: locManager.t("detail.processor.interfaceIdiom"), value: SystemSensorManager.idiomName(UIDevice.current.userInterfaceIdiom), icon: "rectangle.on.rectangle")
+                    DataRow(label: locManager.t("detail.processor.iosAppOnMac"), value: SDKFormat.yesNo(p.isiOSAppOnMac), icon: "laptopcomputer")
+                    DataRow(label: locManager.t("detail.processor.macCatalyst"), value: SDKFormat.yesNo(p.isMacCatalystApp), icon: "macwindow")
                     if #available(iOS 26.1, *) {
-                        DataRow(label: "iOS app on Vision", value: SDKFormat.yesNo(p.isiOSAppOnVision), icon: "visionpro")
+                        DataRow(label: locManager.t("detail.processor.iosAppOnVision"), value: SDKFormat.yesNo(p.isiOSAppOnVision), icon: "visionpro")
                     }
-                    DataRow(label: "Thermal state", value: SystemSensorManager.thermalName(sys.thermalState), icon: "thermometer.medium")
+                    DataRow(label: locManager.t("detail.processor.thermalState"), value: SystemSensorManager.thermalName(sys.thermalState), icon: "thermometer.medium")
                 }
 
                 SensorLimitNote(text: "CPU frequency, chip name and performance/efficiency core types are not exposed by public iOS APIs. Per-core load is system-wide; per-app values only cover this app.")

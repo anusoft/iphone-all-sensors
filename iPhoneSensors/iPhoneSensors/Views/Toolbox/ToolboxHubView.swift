@@ -33,7 +33,7 @@ struct ToolboxItem: Identifiable, Hashable {
 
 struct ToolboxHubView: View {
     var body: some View {
-        TBPage(title: "Toolbox") {
+        TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current)) {
             ForEach(ToolboxItem.all) { item in
                 NavigationLink(value: item) {
                     ToolboxRow(item: item)
@@ -94,6 +94,8 @@ private struct ToolboxRow: View {
 
 /// Dashboard card that pushes the Toolbox hub (Dashboard is already inside a NavigationStack).
 struct DashboardToolboxButton: View {
+    @EnvironmentObject private var locManager: LocalizationManager
+
     var body: some View {
         NavigationLink {
             ToolboxHubView()
@@ -104,9 +106,9 @@ struct DashboardToolboxButton: View {
                     .frame(width: 46, height: 46)
                     .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Toolbox")
+                    Text(locManager.t("toolbox.hub.toolbox"))
                         .font(.headline.weight(.heavy))
-                    Text("Network · Bluetooth · NFC · Camera · On-device AI")
+                    Text(locManager.t("toolbox.hub.networkBluetoothNfcCameraOnDevice"))
                         .font(.subheadline.weight(.medium))
                         .lineLimit(2)
                         .opacity(0.86)
@@ -168,7 +170,7 @@ struct ToolboxDeepLinkHost: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Done") { dismiss() }
+                    Button(Translations.get("logger.settings.done", language: .current)) { dismiss() }
                 }
             }
         }

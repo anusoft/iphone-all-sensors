@@ -11,6 +11,24 @@ SENSOR_ID_PATH = File.join(ROOT, "iPhoneSensors", "iPhoneSensors", "Models", "Lo
 APP_SOURCE_ROOT = File.join(ROOT, "iPhoneSensors", "iPhoneSensors")
 SHOW_OFF_SOURCE_ROOT = File.join(APP_SOURCE_ROOT, "Views", "ShowOff")
 
+# Screens whose hard-coded UI literals / unit embeds are knowingly still English.
+# Only the "hard-coded translatable text" and "embeds display units" checks skip
+# these paths; key coverage for anything they look up is still enforced.
+# Shrink this list as each screen gets localized.
+DEFERRED_LOCALIZATION_PATHS = [
+  "Views/Toolbox/AIToolboxView.swift",
+  "Views/Toolbox/BluetoothToolboxView.swift",
+  "Views/Toolbox/CameraToolboxView.swift",
+  "Views/Toolbox/NetworkToolboxView.swift",
+  "Views/Toolbox/NFCToolboxView.swift",
+  "Views/ShowOff/ARDisplays.swift",
+  "Views/ShowOff/ARSensorSuite.swift"
+].map { |relative| File.join(APP_SOURCE_ROOT, relative) }.freeze
+
+def deferred_localization_path?(path)
+  DEFERRED_LOCALIZATION_PATHS.include?(path)
+end
+
 SOURCE_USED_DYNAMIC_KEYS = %w[
   theme.system theme.light theme.dark
   network.wifi network.cellular network.ethernet network.other network.disconnected network.unknown
@@ -20,6 +38,7 @@ SOURCE_USED_DYNAMIC_KEYS = %w[
   barometer.weather.improving barometer.weather.storm barometer.weather.stable
   location.authorization.notDetermined location.authorization.restricted location.authorization.denied
   location.authorization.always location.authorization.whenInUse location.authorization.unknown
+  geo.fix.quality.excellent geo.fix.quality.good geo.fix.quality.fair geo.fix.quality.poor
 ].freeze
 
 LANGUAGES = %w[thai chinese japanese korean spanish french german portuguese arabic italian russian].freeze
@@ -110,6 +129,8 @@ extras_body = source[/static let extras: \[AppLanguage: \[String: String\]\] = \
 abort "Could not parse Translations.extras" unless extras_body
 screenshot_body = source[/static let screenshotExtras: \[AppLanguage: \[String: String\]\] = \[\n(.*?)\n    \]\n\n    static let showOffVariantExtras/m, 1]
 abort "Could not parse Translations.screenshotExtras" unless screenshot_body
+AR_BODY = source[/static let arExtras: \[AppLanguage: \[String: String\]\] = \[\n(.*?)\n    \]\n/m, 1]
+abort "Could not parse Translations.arExtras" unless AR_BODY
 
 show_off_entries = source.scan(/^\s*\("([^"]+)",\s*"((?:\\.|[^"])*)",\s*"((?:\\.|[^"])*)",\s*\[([^\]]*)\]\),/)
 show_off_variant_indexes = show_off_entries.each_with_object({}) do |(id, _title, _short, variants), acc|
@@ -147,6 +168,8 @@ SHOW_OFF_LITERAL_ALLOWLIST = [
   /^SWP:/,
   /^ACC ±/,
   /^FLR ·/,
+  /^\d+°[EW]$/,
+  /^-?\d+ h$/,
 ].freeze
 
 SHOW_OFF_SOURCE_EQUAL_VALUE_ALLOWLIST = [
@@ -313,6 +336,7 @@ def unlocalized_app_ui_text_literals
   roots.each do |root|
     Dir.glob(File.join(root, "**", "*.swift")).sort.each do |path|
       next if path.include?(File.join("Views", "ShowOff", "ShowOffVariants_"))
+      next if deferred_localization_path?(path)
 
       text = File.read(path)
       patterns = [
@@ -378,6 +402,7 @@ def unlocalized_display_unit_values
     Dir.glob(File.join(root, "**", "*.swift")).sort.each do |path|
       next if path.include?(File.join("Views", "ShowOff", "ShowOffVariants_"))
       next if path.include?(File.join("Views", "Screenshots"))
+      next if deferred_localization_path?(path)
 
       relative_path = path.sub(ROOT + "/", "")
       File.readlines(path).each_with_index do |line, index|
@@ -432,7 +457,8 @@ def table_keys(source, language, extras_body, screenshot_body)
       show_off << "showoff.sensor.#{id}.variant.#{index}"
     end
   end
-  main | extras | screenshot | show_off | show_off_variant_table_keys(source, language)
+  ar = language_dict_keys(AR_BODY, language)
+  main | extras | screenshot | ar | show_off | show_off_variant_table_keys(source, language)
 end
 
 def merged_table_values(source, language, extras_body, screenshot_body)

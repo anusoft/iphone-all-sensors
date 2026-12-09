@@ -200,6 +200,7 @@ struct DeviceMotionDetailView: View {
 // MARK: - SDK sections (reference frame, heading, rotation matrix, AirPods)
 
 struct DeviceMotionSDKCards: View {
+    @EnvironmentObject var locManager: LocalizationManager
     @ObservedObject var motion: MotionSensorManager
 
     private var frames: [CMAttitudeReferenceFrame] {
@@ -211,7 +212,7 @@ struct DeviceMotionSDKCards: View {
             if frames.isEmpty {
                 SensorLimitNote(text: "Device motion is not available on this device (or simulator), so no attitude reference frames are reported.")
             } else {
-                Picker("Reference frame", selection: Binding(
+                Picker(locManager.t("detail.deviceMotion.referenceFrame"), selection: Binding(
                     get: { motion.referenceFrame.rawValue },
                     set: { motion.setReferenceFrame(CMAttitudeReferenceFrame(rawValue: $0)) }
                 )) {
@@ -227,18 +228,18 @@ struct DeviceMotionSDKCards: View {
                 if let err = motion.referenceFrameError {
                     SensorLimitNote(text: err, icon: "exclamationmark.triangle")
                 }
-                Text("Applies app-wide while this page is open; resets to xMagneticNorthZVertical when you leave.")
+                Text(locManager.t("detail.deviceMotion.appliesAppWideWhileThisPage"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
-            DataRow(label: "Heading (CMDeviceMotion)",
+            DataRow(label: locManager.t("detail.deviceMotion.headingCmdevicemotion"),
                     value: motion.deviceMotionHeading >= 0 ? String(format: "%.1f°", motion.deviceMotionHeading) : "--",
                     icon: "location.north.line")
-            DataRow(label: "Heading accuracy",
+            DataRow(label: locManager.t("detail.deviceMotion.headingAccuracy"),
                     value: SDKFormat.number(motion.deviceMotionHeadingAccuracy.flatMap { $0 >= 0 ? $0 : nil }, "±%.1f°"),
                     icon: "scope")
-            DataRow(label: "Sensor location", value: motion.deviceMotionSensorLocation, icon: "iphone")
-            DataRow(label: "Mag. calibration",
+            DataRow(label: locManager.t("detail.deviceMotion.sensorLocation"), value: motion.deviceMotionSensorLocation, icon: "iphone")
+            DataRow(label: locManager.t("detail.deviceMotion.magCalibration"),
                     value: motion.calMagAccuracy.replacingOccurrences(of: "magaccuracy.", with: ""),
                     icon: "checkmark.shield")
             if motion.deviceMotionHeadingAccuracy == nil {
@@ -259,7 +260,7 @@ struct DeviceMotionSDKCards: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Rotation matrix")
+            .accessibilityLabel(locManager.t("detail.deviceMotion.rotationMatrix"))
         }
 
         HeadphoneMotionCard(service: motion.headphones)
@@ -272,6 +273,7 @@ struct DeviceMotionSDKCards: View {
 }
 
 struct HeadphoneMotionCard: View {
+    @EnvironmentObject var locManager: LocalizationManager
     @ObservedObject var service: HeadphoneMotionService
 
     var body: some View {
@@ -295,14 +297,14 @@ struct HeadphoneMotionCard: View {
                 }
                 .buttonStyle(.borderedProminent)
                 if service.isRunning {
-                    DataRow(label: "Roll", value: String(format: "%.1f°", service.roll * 180 / .pi), icon: "arrow.left.and.right")
-                    DataRow(label: "Pitch", value: String(format: "%.1f°", service.pitch * 180 / .pi), icon: "arrow.up.and.down")
-                    DataRow(label: "Yaw", value: String(format: "%.1f°", service.yaw * 180 / .pi), icon: "arrow.clockwise")
-                    DataRow(label: "Sensor location", value: service.sensorLocation, icon: "airpod.right")
-                    DataRow(label: "Samples", value: "\(service.updateCount)", icon: "number")
+                    DataRow(label: locManager.t("label.roll"), value: String(format: "%.1f°", service.roll * 180 / .pi), icon: "arrow.left.and.right")
+                    DataRow(label: locManager.t("label.pitch"), value: String(format: "%.1f°", service.pitch * 180 / .pi), icon: "arrow.up.and.down")
+                    DataRow(label: locManager.t("label.yaw"), value: String(format: "%.1f°", service.yaw * 180 / .pi), icon: "arrow.clockwise")
+                    DataRow(label: locManager.t("detail.deviceMotion.sensorLocation"), value: service.sensorLocation, icon: "airpod.right")
+                    DataRow(label: locManager.t("detail.deviceMotion.samples"), value: "\(service.updateCount)", icon: "number")
                     if service.activityAvailable || service.activityStatus != "--" {
-                        DataRow(label: "Headphone activity", value: service.activitySummary, icon: "figure.walk")
-                        DataRow(label: "Activity status", value: service.activityStatus, icon: "dot.radiowaves.left.and.right")
+                        DataRow(label: locManager.t("detail.deviceMotion.headphoneActivity"), value: service.activitySummary, icon: "figure.walk")
+                        DataRow(label: locManager.t("detail.deviceMotion.activityStatus"), value: service.activityStatus, icon: "dot.radiowaves.left.and.right")
                     }
                     if service.updateCount == 0 {
                         SensorLimitNote(text: "Waiting for data. Head-tracking data only flows while supported headphones are worn and connected.", icon: "ear")

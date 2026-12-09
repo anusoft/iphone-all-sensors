@@ -17,7 +17,7 @@ struct SDKInspectorButton: View {
             HStack(spacing: 6) {
                 Text("{ }")
                     .font(.system(size: 14, weight: .heavy, design: .monospaced))
-                Text("SDK JSON")
+                Text(Translations.get("sdkInspector.sdkJson", language: .current))
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                     .fixedSize()
@@ -32,8 +32,8 @@ struct SDKInspectorButton: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Show raw SDK JSON")
-        .accessibilityHint("Opens the live data exactly as the iOS SDK reports it")
+        .accessibilityLabel(Translations.get("sdkInspector.showRawSdkJson", language: .current))
+        .accessibilityHint(Translations.get("sdkInspector.opensTheLiveDataExactlyAs", language: .current))
         .sheet(isPresented: $present) {
             SDKInspectorView(sensorID: sensorID, accent: accent)
         }
@@ -71,13 +71,13 @@ struct SDKInspectorView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(TB.bg.ignoresSafeArea())
-            .navigationTitle("SDK JSON")
+            .navigationTitle(Translations.get("sdkInspector.sdkJson", language: .current))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(TB.bg, for: .navigationBar)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Filter keys")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Done") { dismiss() }
+                    Button(Translations.get("logger.settings.done", language: .current)) { dismiss() }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
@@ -94,14 +94,14 @@ struct SDKInspectorView: View {
                     } label: {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
                     }
-                    .accessibilityLabel("Copy JSON")
+                    .accessibilityLabel(Translations.get("dataviewer.entry.copyJSON", language: .current))
 
                     ShareLink(item: jsonText,
                               subject: Text("\(snapshot?.api ?? "SDK") JSON"),
                               preview: SharePreview("\(snapshot?.api ?? "SDK") JSON")) {
                         Image(systemName: "square.and.arrow.up")
                     }
-                    .accessibilityLabel("Share JSON")
+                    .accessibilityLabel(Translations.get("sdkInspector.shareJson", language: .current))
                 }
             }
         }
@@ -133,7 +133,7 @@ struct SDKInspectorView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let docs = snapshot?.docs, let url = URL(string: docs) {
                 Link(destination: url) {
-                    Label("Apple documentation", systemImage: "book")
+                    Label(Translations.get("sdkInspector.appleDocumentation", language: .current), systemImage: "book")
                         .font(.footnote.weight(.semibold))
                         .frame(minHeight: 44)
                 }
