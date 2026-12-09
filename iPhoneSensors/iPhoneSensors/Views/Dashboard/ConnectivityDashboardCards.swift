@@ -21,15 +21,29 @@ struct ConnectivityDashboardCards: View {
             NavigationLink {
                 NetworkDetailView()
             } label: {
-                SensorCard(
-                    title: locManager.t("sensor.network"),
-                    icon: "network",
-                    value: locManager.t("network." + conn.networkType.lowercased().replacingOccurrences(of: "-", with: "")),
-                    unit: conn.isConnectedToNetwork ? locManager.t("status.connected") : locManager.t("status.disconnected"),
-                    color: conn.isConnectedToNetwork ? .green : .red,
-                    isAvailable: true
-                )
+                NetworkDashboardCard(status: conn.netStatus)
             }
         }
+    }
+}
+
+/// Network card: connection type + connected state, with a VPN marker when the
+/// (heuristic) tunnel detection fires.
+private struct NetworkDashboardCard: View {
+    @EnvironmentObject var conn: ConnectivitySensorManager
+    @EnvironmentObject var locManager: LocalizationManager
+    @ObservedObject var status: NetworkStatusEngine
+
+    var body: some View {
+        let connected = conn.isConnectedToNetwork
+        let state = connected ? locManager.t("status.connected") : locManager.t("status.disconnected")
+        SensorCard(
+            title: locManager.t("sensor.network"),
+            icon: status.vpn.verdict == .likely ? "lock.shield" : "network",
+            value: locManager.t("network." + conn.networkType.lowercased().replacingOccurrences(of: "-", with: "")),
+            unit: status.vpn.verdict == .likely && connected ? state + " · VPN" : state,
+            color: connected ? .green : .red,
+            isAvailable: true
+        )
     }
 }
