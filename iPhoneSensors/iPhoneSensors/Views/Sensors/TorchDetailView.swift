@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 struct TorchDetailView: View {
     @EnvironmentObject var locManager: LocalizationManager
@@ -35,6 +36,24 @@ struct TorchDetailView: View {
                     DataRow(label: locManager.t("label.level"), value: LocalizedDisplayValue.numberNoSpace("%.0f", Double(torchLevel) * 100, unitKey: "unit.percent", localization: locManager), icon: "slider.horizontal.3")
                 }
                 .glassCard()
+
+                // Live AVCaptureDevice torch state (pull-style, 2 Hz).
+                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                    SDKSectionCard(title: "Torch Hardware", subtitle: "AVCaptureDevice") {
+                        if let d = AVCaptureDevice.default(for: .video), d.hasTorch {
+                            DataRow(label: "torchLevel (actual)", value: String(format: "%.2f", d.torchLevel), icon: "dial.medium")
+                            DataRow(label: "isTorchActive", value: SDKFormat.yesNo(d.isTorchActive), icon: "bolt.fill")
+                            DataRow(label: "isTorchAvailable", value: SDKFormat.yesNo(d.isTorchAvailable), icon: "checkmark.circle")
+                            DataRow(label: "Max available level", value: String(format: "%.2f", AVCaptureDevice.maxAvailableTorchLevel), icon: "arrow.up.to.line")
+                            DataRow(label: "Auto mode supported", value: SDKFormat.yesNo(d.isTorchModeSupported(.auto)), icon: "a.circle")
+                            if !d.isTorchAvailable {
+                                SensorLimitNote(text: "The torch is temporarily unavailable (usually because the device is too hot or the camera is in use by another app).", icon: "thermometer.high")
+                            }
+                        } else {
+                            SensorLimitNote(text: "No torch on this device (or simulator).")
+                        }
+                    }
+                }
             }
             .padding()
         }

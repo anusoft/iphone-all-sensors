@@ -12,7 +12,10 @@ struct SystemDashboardCards: View {
                 SensorCard(
                     title: locManager.t("sensor.battery"),
                     icon: batteryIcon(level: sys.batteryLevel),
-                    value: LocalizedDisplayValue.numberNoSpace("%.0f", Double(sys.batteryLevel) * 100, unitKey: "unit.percent", localization: locManager),
+                    // batteryLevel is -1 when unknown (simulator) — show "--", not "-100%".
+                    value: sys.batteryLevel >= 0
+                        ? LocalizedDisplayValue.numberNoSpace("%.0f", Double(sys.batteryLevel) * 100, unitKey: "unit.percent", localization: locManager)
+                        : "--",
                     unit: locManager.t(sys.batteryStateKey),
                     color: batteryColor(level: sys.batteryLevel),
                     isAvailable: sys.isBatteryMonitoringEnabled

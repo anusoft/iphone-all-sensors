@@ -16,6 +16,10 @@ struct BarometerDetailView: View {
                 }
                 .glassCard()
 
+                if !motion.isAltimeterAvailable {
+                    SensorLimitNote(text: "No barometer on this device (or simulator): CMAltimeter.isRelativeAltitudeAvailable() is false, so pressure reads 0.")
+                }
+
                 SingleValueChartView(chartData: chartData, title: locManager.t("sensor.barometer"), unit: locManager.t("unit.kpa"), color: .orange)
 
                 VStack(alignment: .leading, spacing: 12) {

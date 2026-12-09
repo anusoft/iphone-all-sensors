@@ -53,7 +53,9 @@ struct SystemInfoView: View {
                             Text(locManager.t("label.batteryDetails"))
                                 .foregroundStyle(colorScheme == .dark ? .white : .primary)
                             Spacer()
-                            Text(LocalizedDisplayValue.numberNoSpace("%.0f", Double(sys.batteryLevel) * 100, unitKey: "unit.percent", localization: locManager))
+                            Text(sys.batteryLevel >= 0
+                                 ? LocalizedDisplayValue.numberNoSpace("%.0f", Double(sys.batteryLevel) * 100, unitKey: "unit.percent", localization: locManager)
+                                 : "--")
                                 .foregroundStyle(.secondary)
                             Image(systemName: "chevron.right")
                                 .foregroundStyle(.tertiary)

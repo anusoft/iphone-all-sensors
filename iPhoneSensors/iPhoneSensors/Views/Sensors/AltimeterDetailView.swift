@@ -26,6 +26,26 @@ struct AltimeterDetailView: View {
                     DataRow(label: locManager.t("label.millibars"), value: LocalizedDisplayValue.number("%.1f", motion.pressure * 10, unitKey: "unit.mbar", localization: locManager), icon: "barometer")
                 }
                 .glassCard()
+
+                if !motion.isAltimeterAvailable {
+                    SensorLimitNote(text: "This device (or the simulator) has no barometric altimeter: CMAltimeter.isRelativeAltitudeAvailable() is false, so the values above stay at 0.")
+                }
+
+                SDKSectionCard(title: "Absolute Altitude", subtitle: "CMAltimeter.startAbsoluteAltitudeUpdates → CMAbsoluteAltitudeData") {
+                    if motion.isAbsoluteAltitudeAvailable {
+                        DataRow(label: "Altitude (above sea level)", value: SDKFormat.number(motion.absoluteAltitude, "%.1f", unit: "m"), icon: "mountain.2")
+                        DataRow(label: "Accuracy", value: SDKFormat.number(motion.absoluteAltitudeAccuracy, "±%.1f", unit: "m"), icon: "scope")
+                        DataRow(label: "Precision", value: SDKFormat.number(motion.absoluteAltitudePrecision, "±%.2f", unit: "m"), icon: "ruler")
+                        DataRow(label: "Altitude (feet)", value: SDKFormat.number(motion.absoluteAltitude.map { $0 * 3.28084 }, "%.0f", unit: "ft"), icon: "ruler")
+                        if let err = motion.lastErrors["CMAltimeter.absolute"] {
+                            SensorLimitNote(text: "Absolute altitude error: \(err)", icon: "exclamationmark.triangle")
+                        } else if motion.absoluteAltitude == nil {
+                            SensorLimitNote(text: "Waiting for the first absolute fix. iOS fuses barometer + GPS, so it may take a moment outdoors.", icon: "hourglass")
+                        }
+                    } else {
+                        SensorLimitNote(text: "CMAltimeter.isAbsoluteAltitudeAvailable() is false: this hardware (or the simulator) does not provide absolute altitude.")
+                    }
+                }
             }
             .padding()
         }
