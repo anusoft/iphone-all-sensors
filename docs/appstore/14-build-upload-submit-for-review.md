@@ -216,3 +216,18 @@ Attached build: <NEW_BUILD_ID>
   archive/export/upload succeeded, build `2` processed as `VALID`, build
   `c18fc459-0bc4-4b47-9585-2a0f81713c75` attached, review submission
   `11897c83-839a-49e8-94c8-9009e0a69200` entered `WAITING_FOR_REVIEW`.
+
+## TestFlight only (internal testers, no review)
+
+Used for 1.2 (4) on 2026-12-09. Stop after upload; do not run `attach-build`/`submit`.
+
+- If the current version is `READY_FOR_SALE`, bump `MARKETING_VERSION` (1.1 → 1.2) or the upload is rejected.
+- Python's urllib may fail TLS here: `export SSL_CERT_FILE=$(python3 -c "import certifi;print(certifi.where())")`.
+- `python3 scripts/appstore/asc.py wait-build --build-version <n>` until `VALID`
+  (`ITSAppUsesNonExemptEncryption=false` in Info.plist means no compliance step).
+- Internal group **"Internal"** `dbdf8707-3be3-4464-b4af-4eed4f500502` (hasAccessToAllBuilds) holds
+  tester anusoft@gmail.com. New builds join it automatically; check
+  `GET /v1/builds/<id>/buildBetaDetail` → `internalBuildState = IN_BETA_TESTING`.
+- Add a tester: `POST /v1/betaTesters` with email + `betaGroups` relationship (adding an
+  existing tester record to an internal group returns 409), then
+  `POST /v1/betaTesterInvitations` (app + betaTester) to send the email.
