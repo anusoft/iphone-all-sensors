@@ -37,7 +37,9 @@ struct AltimeterDetailView: View {
                         DataRow(label: "Accuracy", value: SDKFormat.number(motion.absoluteAltitudeAccuracy, "±%.1f", unit: "m"), icon: "scope")
                         DataRow(label: "Precision", value: SDKFormat.number(motion.absoluteAltitudePrecision, "±%.2f", unit: "m"), icon: "ruler")
                         DataRow(label: "Altitude (feet)", value: SDKFormat.number(motion.absoluteAltitude.map { $0 * 3.28084 }, "%.0f", unit: "ft"), icon: "ruler")
-                        if motion.absoluteAltitude == nil {
+                        if let err = motion.lastErrors["CMAltimeter.absolute"] {
+                            SensorLimitNote(text: "Absolute altitude error: \(err)", icon: "exclamationmark.triangle")
+                        } else if motion.absoluteAltitude == nil {
                             SensorLimitNote(text: "Waiting for the first absolute fix. iOS fuses barometer + GPS, so it may take a moment outdoors.", icon: "hourglass")
                         }
                     } else {

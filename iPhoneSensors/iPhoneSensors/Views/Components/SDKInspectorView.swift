@@ -54,8 +54,6 @@ struct SDKInspectorView: View {
     @State private var copied = false
     @State private var lastUpdated = Date()
 
-    private let refresh = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -84,7 +82,6 @@ struct SDKInspectorView: View {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
                         paused.toggle()
-                        if !paused { rebuild() }
                     } label: {
                         Image(systemName: paused ? "play.fill" : "pause.fill")
                     }
@@ -110,12 +107,18 @@ struct SDKInspectorView: View {
         }
         .preferredColorScheme(.dark)
         .tint(accent)
-        .onAppear(perform: rebuild)
-        .onReceive(refresh) { _ in
-            guard !paused else { return }
-            rebuild()
+        // Structural 2 Hz refresh loop: restarts only when `paused` flips, so
+        // frequent parent re-renders (10 Hz motion pages) can't reset it.
+        .task(id: paused) {
+            if snapshot == nil || !paused { takeSnapshot() }
+            while !paused, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !paused, !Task.isCancelled else { break }
+                takeSnapshot()
+            }
         }
-        .onChange(of: query) { _, _ in rebuild() }
+        // Filtering while paused re-renders the held snapshot (no new sample).
+        .onChange(of: query) { _, _ in render() }
     }
 
     // MARK: Sections
@@ -164,13 +167,17 @@ struct SDKInspectorView: View {
 
     // MARK: Data
 
-    private func rebuild() {
-        let snap = SDKSnapshotBuilder.build(sensorID: sensorID, sensors: AppDelegate.sensorManager)
-        snapshot = snap
+    private func takeSnapshot() {
+        snapshot = SDKSnapshotBuilder.build(sensorID: sensorID, sensors: AppDelegate.sensorManager)
+        lastUpdated = Date()
+        render()
+    }
+
+    private func render() {
+        guard let snap = snapshot else { return }
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let payload: Any = q.isEmpty ? snap.json : (SDKJSONFilter.filter(snap.json, query: q) ?? [String: Any]())
         jsonText = TBJSON.string(payload)
-        lastUpdated = Date()
     }
 }
 

@@ -173,8 +173,12 @@ struct DeviceMotionDetailView: View {
         .onChange(of: motion.roll) { _, _ in
             chartData.addPoint(x: motion.roll, y: motion.pitch, z: motion.yaw)
         }
-        // Head tracking is on-demand only; never leave it running off-screen.
-        .onDisappear { motion.headphones.stop() }
+        // Head tracking is on-demand only, and the reference frame is app-wide:
+        // restore both when leaving the page.
+        .onDisappear {
+            motion.headphones.stop()
+            motion.resetReferenceFrame()
+        }
         .navigationTitle(locManager.t("sensor.deviceMotion"))
         .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -220,6 +224,12 @@ struct DeviceMotionSDKCards: View {
                 if motion.referenceFrame == .xTrueNorthZVertical {
                     SensorLimitNote(text: "xTrueNorthZVertical also needs Location Services permission to correct for magnetic declination.", icon: "location")
                 }
+                if let err = motion.referenceFrameError {
+                    SensorLimitNote(text: err, icon: "exclamationmark.triangle")
+                }
+                Text("Applies app-wide while this page is open; resets to xMagneticNorthZVertical when you leave.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
             DataRow(label: "Heading (CMDeviceMotion)",
                     value: motion.deviceMotionHeading >= 0 ? String(format: "%.1f°", motion.deviceMotionHeading) : "--",
@@ -267,7 +277,7 @@ struct HeadphoneMotionCard: View {
     var body: some View {
         SDKSectionCard(title: "AirPods Head Tracking", subtitle: "CMHeadphoneMotionManager") {
             if !service.isDeviceMotionAvailable {
-                SensorLimitNote(text: "Headphone motion is not available here. It needs supported AirPods (Pro, Max, 3rd gen or later) or Beats on a real device.", icon: "airpods")
+                SensorLimitNote(text: "CMHeadphoneMotionManager.isDeviceMotionAvailable is false here. Head tracking needs headphones that support it, used with a real device.", icon: "airpods")
             } else {
                 HStack(spacing: 8) {
                     StatusBadge(text: service.isConnected ? "Connected" : "Not connected",
@@ -295,7 +305,7 @@ struct HeadphoneMotionCard: View {
                         DataRow(label: "Activity status", value: service.activityStatus, icon: "dot.radiowaves.left.and.right")
                     }
                     if service.updateCount == 0 {
-                        SensorLimitNote(text: "Waiting for data. Head-tracking data only flows while supported AirPods are worn and connected.", icon: "ear")
+                        SensorLimitNote(text: "Waiting for data. Head-tracking data only flows while supported headphones are worn and connected.", icon: "ear")
                     }
                 }
             }

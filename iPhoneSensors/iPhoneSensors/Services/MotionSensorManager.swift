@@ -78,13 +78,17 @@ class MotionSensorManager: ObservableObject {
     private(set) var lastPedometerEvent: CMPedometerEvent?
     private(set) var todayPedometerData: CMPedometerData?
     private(set) var lastActivity: CMMotionActivity?
-    /// Last error per SDK API, e.g. ["CMAltimeter.absolute": "..."].
-    private(set) var lastErrors: [String: String] = [:]
+    /// Last error per SDK API, e.g. ["CMAltimeter.absolute": "..."]. Published so
+    /// detail pages can show failures instead of waiting forever.
+    @Published private(set) var lastErrors: [String: String] = [:]
 
     // MARK: - Attitude reference frame (CMAttitudeReferenceFrame)
     /// Default stays xMagneticNorthZVertical: Show-Off views rely on its yaw semantics.
     @Published private(set) var referenceFrame: CMAttitudeReferenceFrame = .xMagneticNorthZVertical
     @Published private(set) var availableReferenceFrames: CMAttitudeReferenceFrame = []
+    /// Shown on the Device Motion page when a selected frame fails / is unavailable.
+    @Published var referenceFrameError: String?
+    nonisolated static let defaultReferenceFrame: CMAttitudeReferenceFrame = .xMagneticNorthZVertical
     /// CMDeviceMotion.heading (degrees, iOS 11+). Negative for arbitrary frames.
     @Published var deviceMotionHeading: Double = -1
     /// CMDeviceMotion.headingAccuracy (degrees, iOS 27+). nil when the OS doesn't provide it.
@@ -373,6 +377,13 @@ class MotionSensorManager: ObservableObject {
             if let error = error {
                 self.lastErrors["CMMotionManager.deviceMotion"] = error.localizedDescription
                 appLog("[Motion] ❌ DeviceMotion error: \(error.localizedDescription)")
+                // A non-default frame (e.g. xTrueNorthZVertical without Location
+                // permission) can fail; don't leave device motion frozen app-wide.
+                if self.referenceFrame != Self.defaultReferenceFrame {
+                    let failed = Self.referenceFrameName(self.referenceFrame)
+                    self.referenceFrameError = "\(failed) failed: \(error.localizedDescription). Reverted to \(Self.referenceFrameName(Self.defaultReferenceFrame))."
+                    DispatchQueue.main.async { [weak self] in self?.resetReferenceFrame() }
+                }
                 return
             }
             guard let data = data else {
@@ -642,15 +653,27 @@ class MotionSensorManager: ObservableObject {
     func setReferenceFrame(_ frame: CMAttitudeReferenceFrame) {
         guard frame != referenceFrame else { return }
         guard CMMotionManager.availableAttitudeReferenceFrames().contains(frame) else {
-            lastErrors["CMMotionManager.referenceFrame"] = "\(Self.referenceFrameName(frame)) is not available on this device"
+            referenceFrameError = "\(Self.referenceFrameName(frame)) is not available on this device."
             return
         }
         referenceFrame = frame
-        lastErrors["CMMotionManager.referenceFrame"] = nil
+        referenceFrameError = nil
         guard isStarted, isDeviceMotionAvailable else { return }
         motionManager.stopDeviceMotionUpdates()
         startDeviceMotion()
         appLog("[Motion] 🧭 Reference frame → \(Self.referenceFrameName(frame))")
+    }
+
+    /// Restore the app-wide default frame (Show-Off, Magnetometer and the logger
+    /// all assume xMagneticNorthZVertical yaw). Called when Device Motion closes.
+    func resetReferenceFrame() {
+        guard referenceFrame != Self.defaultReferenceFrame else { return }
+        let available = CMMotionManager.availableAttitudeReferenceFrames()
+        guard available.contains(Self.defaultReferenceFrame) else { return }
+        referenceFrame = Self.defaultReferenceFrame
+        guard isStarted, isDeviceMotionAvailable else { return }
+        motionManager.stopDeviceMotionUpdates()
+        startDeviceMotion()
     }
 
     /// Live CMMotionManager configuration / state for the JSON inspector.
@@ -835,13 +858,20 @@ final class HeadphoneMotionService: NSObject, ObservableObject, CMHeadphoneMotio
             am.stopActivityUpdates()
             am.stopStatusUpdates()
         }
-        activityManagerBox = nil
+    }
+
+    /// Single cached CMHeadphoneActivityManager (avoid allocating one per inspector poll).
+    @available(iOS 18.0, *)
+    private var headphoneActivityManager: CMHeadphoneActivityManager {
+        if let am = activityManagerBox as? CMHeadphoneActivityManager { return am }
+        let am = CMHeadphoneActivityManager()
+        activityManagerBox = am
+        return am
     }
 
     @available(iOS 18.0, *)
     private func startHeadphoneActivity() {
-        let am = CMHeadphoneActivityManager()
-        activityManagerBox = am
+        let am = headphoneActivityManager
         activityAvailable = am.isActivityAvailable
         if am.isStatusAvailable {
             am.startStatusUpdates(to: .main) { [weak self] status, error in
@@ -879,7 +909,7 @@ final class HeadphoneMotionService: NSObject, ObservableObject, CMHeadphoneMotio
     /// iOS 18+ CMHeadphoneActivityManager flags for the inspector.
     func headphoneActivityInfo() -> [String: Any] {
         guard #available(iOS 18.0, *) else { return ["available": false, "note": "Requires iOS 18"] }
-        let am = (activityManagerBox as? CMHeadphoneActivityManager) ?? CMHeadphoneActivityManager()
+        let am = headphoneActivityManager
         return [
             "authorizationStatus": MotionSensorManager.authorizationName(CMHeadphoneActivityManager.authorizationStatus()),
             "isActivityAvailable": am.isActivityAvailable,

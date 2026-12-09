@@ -187,7 +187,7 @@ enum SDKSnapshotBuilder {
         } else {
             s.notes.append("No CMAccelerometerData yet (simulator / sensor unavailable).")
         }
-        s.notes.append("CMBatchedSensorManager (high-rate 800 Hz batches) is watchOS-only; unavailable on iOS.")
+        s.notes.append("CMBatchedSensorManager (high-rate batched accelerometer / device motion) is marked unavailable on iOS in the SDK; watchOS only.")
         return s
     }
 
@@ -250,8 +250,8 @@ enum SDKSnapshotBuilder {
         if #unavailable(iOS 27.0) {
             s.notes.append("CMDeviceMotion.headingAccuracy requires iOS 27.")
         }
-        s.notes.append("CMMotionManager.deviceMotionBody (iOS 27) needs a CMBodyIdentifiable provider; no public provider exists on iPhone.")
-        s.notes.append("CMFallDetectionManager is watchOS-only.")
+        s.notes.append("CMMotionManager.deviceMotionBody (iOS 27, CMBodyIdentifiable) is not set by this app.")
+        s.notes.append("CMFallDetectionManager is marked unavailable on iOS in the SDK; watchOS only.")
         return s
     }
 
@@ -296,7 +296,7 @@ enum SDKSnapshotBuilder {
         if !CMAltimeter.isRelativeAltitudeAvailable() {
             s.notes.append("No barometer on this device / simulator.")
         }
-        s.notes.append("CMWaterSubmersionManager needs the shallow-depth entitlement and Apple Watch Ultra hardware; iPhone reports unavailable.")
+        s.notes.append("CMWaterSubmersionManager.waterSubmersionAvailable is reported above as-is; this app does not start water-submersion updates.")
         return s
     }
 
@@ -521,12 +521,8 @@ enum SDKSnapshotBuilder {
             "authorizationStatus(video)": avAuthName(AVCaptureDevice.authorizationStatus(for: .video)),
             "authorizationStatus(audio)": avAuthName(AVCaptureDevice.authorizationStatus(for: .audio)),
         ]
-        let session = AVCaptureDevice.DiscoverySession(
-            deviceTypes: [.builtInWideAngleCamera, .builtInUltraWideCamera, .builtInTelephotoCamera,
-                          .builtInDualCamera, .builtInDualWideCamera, .builtInTripleCamera,
-                          .builtInTrueDepthCamera, .builtInLiDARDepthCamera],
-            mediaType: .video, position: .unspecified)
-        s.data["devices"] = session.devices.map(captureDeviceJSON)
+        let devices = cachedCaptureDevices()
+        s.data["devices"] = devices.map(captureDeviceJSON)
         if let cam {
             s.data["audioSession"] = [
                 "category": cam.audioSessionCategory,
@@ -535,8 +531,23 @@ enum SDKSnapshotBuilder {
                 "isInputAvailable": cam.isAudioInputAvailable,
             ] as [String: Any]
         }
-        if session.devices.isEmpty { s.notes.append("No capture devices (simulator).") }
+        if devices.isEmpty { s.notes.append("No capture devices (simulator).") }
         return s
+    }
+
+    /// The built-in camera list never changes at runtime; discover it once instead
+    /// of running a DiscoverySession on every 2 Hz inspector poll.
+    private static var captureDevices: [AVCaptureDevice]?
+
+    private static func cachedCaptureDevices() -> [AVCaptureDevice] {
+        if let captureDevices { return captureDevices }
+        let session = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInWideAngleCamera, .builtInUltraWideCamera, .builtInTelephotoCamera,
+                          .builtInDualCamera, .builtInDualWideCamera, .builtInTripleCamera,
+                          .builtInTrueDepthCamera, .builtInLiDARDepthCamera],
+            mediaType: .video, position: .unspecified)
+        captureDevices = session.devices
+        return session.devices
     }
 
     // MARK: Screen / proximity / torch

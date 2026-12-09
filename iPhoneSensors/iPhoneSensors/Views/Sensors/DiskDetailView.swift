@@ -56,7 +56,7 @@ struct DiskDetailView: View {
                     DataRow(label: "Available", value: SDKFormat.fileBytes(sys.volumeAvailableCapacity), icon: "externaldrive.badge.checkmark")
                     DataRow(label: "Available (important use)", value: SDKFormat.fileBytes(sys.volumeAvailableForImportantUsage), icon: "star")
                     DataRow(label: "Available (opportunistic)", value: SDKFormat.fileBytes(sys.volumeAvailableForOpportunisticUsage), icon: "clock.arrow.circlepath")
-                    SensorLimitNote(text: "“Important use” matches what Settings › General › iPhone Storage shows: it includes purgeable space iOS can free on demand. “Available” is space free right now.", icon: "info.circle")
+                    SensorLimitNote(text: "“Important use” is the capacity iOS will make available for important resources, which can include space it frees on demand. “Available” is space free right now.", icon: "info.circle")
                 }
             }
             .padding()
