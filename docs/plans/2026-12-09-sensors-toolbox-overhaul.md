@@ -50,3 +50,14 @@ live camera, iPhone SE + landscape fit.
 SDK refresh; enable NFC + Wi-Fi-info capabilities on the App ID before device builds;
 decide whether automatic reverse geocoding (sends coordinates to Apple) should be tap-only;
 App Privacy / "fully on-device" wording must mention the user-initiated IP lookup.
+
+## Status update (later 2026-12-09)
+- Show-Off honesty audit merged: every non-GPS variant now shows live data, session stats,
+  user-started measurements, labelled estimates, or "—" + caption (no fabricated values).
+- 85/85 tests pass (17 new parser/state/deep-link tests). Full 74-variant + 10-AR sweep on
+  iPhone 18 Pro sim, spot-check on iPad Pro 13" sim.
+- Pre-existing (also in 4ebaa23): fresh install shows the Motion & Fitness prompt over the
+  onboarding screen before "Accept All".
+- Variant labels now stale: Activity "CONFIDENCE" (now time-share), Network "SPEED" (now
+  live traffic) — rename in `SOSensors.all` + all 17 translation tables.
+- `scripts/validate_localization.rb` flags 6 new Show-Off English literals.
