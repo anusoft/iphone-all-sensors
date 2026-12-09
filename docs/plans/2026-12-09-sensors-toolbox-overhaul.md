@@ -37,3 +37,16 @@ interfaces + scoped proxy keys). Simulator has no camera / NFC / BLE / barometer
 ## Localization
 New toolbox UI strings are English-only for now (Translations falls back to English);
 entry titles to be added to the 17-language tables in a follow-up.
+
+## Status (2026-12-09)
+All 8 work packages merged into main; app builds, 68/68 tests pass on iPhone 18 Pro sim
+(iOS 27.2). Verified on simulator: Show-Off chrome/rail/pills, GPS denied/acquiring states,
+all toolbox screens render with honest "unavailable on simulator" states.
+**Needs real-device verification:** camera (all manual controls, RAW/ProRAW/ProRes, Camera
+Control), NFC read/write/lock, BLE scan/GATT/advertise/Channel Sounding, traceroute ICMP
+time-exceeded on iOS, Wi-Fi SSID (entitlement), motion/barometer/AirPods, AR displays with
+live camera, iPhone SE + landscape fit.
+**Follow-ups:** translate new toolbox/AR strings into the 17 languages; Health/Environment
+SDK refresh; enable NFC + Wi-Fi-info capabilities on the App ID before device builds;
+decide whether automatic reverse geocoding (sends coordinates to Apple) should be tap-only;
+App Privacy / "fully on-device" wording must mention the user-initiated IP lookup.

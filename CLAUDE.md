@@ -77,6 +77,24 @@ resubmitted 2026-06-08 after the permission-button wording rejection fix. ⚠️
 **Guideline 4.3(a) "Design–Spam"** risk for this multi-app account — lead with Show-Off Mode (74
 visualizations) + fully-on-device differentiation; Resolution Center replies are manual.
 
+## Toolbox, AR suite & SDK inspector
+
+- **Toolbox** (`Views/Toolbox/`, engines in `Services/`): Network (`NetworkTools.swift`),
+  Bluetooth (`BluetoothToolbox.swift`), NFC (`NFCToolbox.swift`), Manual Camera
+  (`ManualCameraController.swift`), On-device AI (`OnDeviceAI.swift`). Shared UI kit:
+  `ToolboxComponents.swift` (`TBPage`, `TBPanel`, …). Launch arg `--toolbox <id|hub>`;
+  deep link `allsensors://1moby.allsensors/toolbox/<id>`.
+- **AR Sensor Suite**: 10 cockpit displays (`ARSensorSuite.swift` + `ARDisplays.swift`),
+  launch arg `--ar`, HUD opacity `@AppStorage("ar.hudOpacity")` (max 0.99).
+- **SDK JSON inspector** on every sensor page via `showOffEntry(...)`; snapshot builders in
+  `Services/SDKSnapshot.swift` (`SDKSnapshotBuilder.register(sensorID:provider:)`).
+- **Show-Off chrome clearance**: `SOChromeInsets` in `ShowOffComponents.swift` is the only
+  inset source; never hardcode top/bottom padding in variants.
+- **GPS state**: `LocationSensorManager.fixState` (`GeoFixState`) + `GeoIntelService` — use
+  them for every no-data state; never show fabricated satellites/accuracy.
+- Only third-party network call: `IPGeoService` (Cloudflare trace + ipwho.is), user-tapped only.
+- Plan & platform limits: `docs/plans/2026-12-09-sensors-toolbox-overhaul.md`.
+
 ## Other docs
 
 `docs/sensors-show-off.md` (Show-Off Mode design spec), `docs/appstore/` (store metadata

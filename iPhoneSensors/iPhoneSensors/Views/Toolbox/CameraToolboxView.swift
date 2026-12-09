@@ -38,7 +38,9 @@ struct CameraToolboxView: View {
         .navigationTitle("Manual Camera")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(TB.bg, for: .navigationBar)
-        .preferredColorScheme(.dark)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .environment(\.colorScheme, .dark)
         .onAppear { cam.start() }
         .onDisappear { cam.stop() }
         .onChange(of: scenePhase) { _, phase in
