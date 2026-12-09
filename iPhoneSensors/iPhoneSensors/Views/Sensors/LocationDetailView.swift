@@ -9,7 +9,7 @@ struct LocationDetailView: View {
     var body: some View {
         ScrollView {
             AdaptiveCardGrid(spacing: 20) {
-                if loc.hasFix {
+                if loc.showsFix {
                     mapCard
                 } else {
                     GeoStatusCard(loc: loc)
@@ -17,7 +17,7 @@ struct LocationDetailView: View {
 
                 positionCard
 
-                if loc.hasFix || intel.place != nil {
+                if loc.showsFix || intel.place != nil {
                     placeCard
                 }
 
@@ -108,7 +108,7 @@ struct LocationDetailView: View {
     }
 
     private var sourceText: String {
-        guard loc.hasFix else { return "—" }
+        guard loc.showsFix else { return "—" }
         if loc.isSimulatedBySoftware == true { return "Simulated (software)" }
         if loc.isProducedByAccessory == true { return "External accessory" }
         return "This device (GNSS + Wi-Fi + cell)"
@@ -119,10 +119,10 @@ struct LocationDetailView: View {
             Text(locManager.t("section.position"))
                 .font(.headline)
             DataRow(label: locManager.t("label.latitude"),
-                    value: loc.hasFix ? String(format: "%.6f°  %@", loc.latitude, GeoIntelService.dms(loc.latitude, isLatitude: true)) : "—",
+                    value: loc.showsFix ? String(format: "%.6f°  %@", loc.latitude, GeoIntelService.dms(loc.latitude, isLatitude: true)) : "—",
                     icon: "location")
             DataRow(label: locManager.t("label.longitude"),
-                    value: loc.hasFix ? String(format: "%.6f°  %@", loc.longitude, GeoIntelService.dms(loc.longitude, isLatitude: false)) : "—",
+                    value: loc.showsFix ? String(format: "%.6f°  %@", loc.longitude, GeoIntelService.dms(loc.longitude, isLatitude: false)) : "—",
                     icon: "location")
             DataRow(label: "\(locManager.t("label.altitude")) (MSL)", value: meters(loc.altitude, valid: loc.verticalValid), icon: "altimeter")
             DataRow(label: "Ellipsoidal altitude (WGS84)", value: meters(loc.ellipsoidalAltitude, valid: loc.verticalValid), icon: "globe")
@@ -139,13 +139,13 @@ struct LocationDetailView: View {
             Divider()
             Text(locManager.t("section.accuracy"))
                 .font(.headline)
-            DataRow(label: locManager.t("label.horizontal"), value: meters(loc.horizontalAccuracy, valid: loc.hasFix), icon: "scope")
+            DataRow(label: locManager.t("label.horizontal"), value: meters(loc.horizontalAccuracy, valid: loc.showsFix), icon: "scope")
             DataRow(label: locManager.t("label.vertical"), value: meters(loc.verticalAccuracy, valid: loc.verticalValid), icon: "scope")
             DataRow(label: "Speed accuracy",
-                    value: loc.hasFix && loc.speedAccuracy >= 0 ? String(format: "±%.2f m/s", loc.speedAccuracy) : "—",
+                    value: loc.showsFix && loc.speedAccuracy >= 0 ? String(format: "±%.2f m/s", loc.speedAccuracy) : "—",
                     icon: "speedometer")
             DataRow(label: "Course accuracy",
-                    value: loc.hasFix && loc.courseAccuracy >= 0 ? String(format: "±%.1f°", loc.courseAccuracy) : "—",
+                    value: loc.showsFix && loc.courseAccuracy >= 0 ? String(format: "±%.1f°", loc.courseAccuracy) : "—",
                     icon: "safari")
             DataRow(label: "Precise location", value: loc.locationAccuracy == .fullAccuracy ? "Full" : "Reduced (approximate)", icon: "location.viewfinder")
             Divider()

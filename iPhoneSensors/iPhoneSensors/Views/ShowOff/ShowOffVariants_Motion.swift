@@ -40,7 +40,7 @@ fileprivate extension LocationSensorManager {
     var soAlt: String { verticalValid ? String(format: "%.0f m", altitude) : "—" }
     var soAlt1: String { verticalValid ? String(format: "%.1f m", altitude) : "—" }
     var soEllipsoidal: String { verticalValid ? String(format: "%.1f m", ellipsoidalAltitude) : "—" }
-    var soHAcc: String { hasFix ? String(format: "%.1f m", horizontalAccuracy) : "—" }
+    var soHAcc: String { showsFix ? String(format: "%.1f m", horizontalAccuracy) : "—" }
     var soVAcc: String { verticalValid ? String(format: "%.1f m", verticalAccuracy) : "—" }
     var soFloor: String { floor.map(String.init) ?? "—" }
     var soSourceShort: String {
@@ -68,7 +68,7 @@ private struct GPSGate<Content: View>: View {
     var accent: Color = SO.gpsAccent
     @ViewBuilder var content: () -> Content
     var body: some View {
-        if loc.hasFix {
+        if loc.showsFix {
             content()
         } else {
             GeoAcquiringView(loc: loc, accent: accent)
@@ -189,7 +189,7 @@ private struct GPSMinMax: View {
 
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
-            if loc.hasFix || !intel.stats.isEmpty {
+            if loc.showsFix || (!intel.stats.isEmpty && !loc.fixState.isBlocked) {
                 content
             } else {
                 GeoAcquiringView(loc: loc, accent: SO.gpsAccent)
@@ -489,7 +489,7 @@ private struct GPSCoords: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(active ? .white : .white.opacity(0.5))
                 .padding(.horizontal, 16)
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .background(active ? Capsule().fill(SO.gpsAccent) : Capsule().fill(Color.clear))
                 .contentShape(Capsule())
         }
@@ -792,7 +792,7 @@ private struct GPSTrack: View {
 
                 VStack {
                     Spacer()
-                    if loc.hasFix {
+                    if loc.showsFix {
                         infoSheet
                     } else {
                         GPSAcquiringSheet(loc: loc)
@@ -801,7 +801,7 @@ private struct GPSTrack: View {
             }
             .onChange(of: coordKey) { _, _ in
                 let coord = validCoord
-                guard loc.hasFix, coord.latitude != 0 || coord.longitude != 0 else { return }
+                guard loc.showsFix, coord.latitude != 0 || coord.longitude != 0 else { return }
                 if let last = lastCoord {
                     let l1 = CLLocation(latitude: last.latitude, longitude: last.longitude)
                     let l2 = CLLocation(latitude: coord.latitude, longitude: coord.longitude)
@@ -984,7 +984,7 @@ private struct GPSMap: View {
                 if showPanel {
                     controlPanel
                         .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else if loc.hasFix {
+                } else if loc.showsFix {
                     infoSheet
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else {
@@ -1552,7 +1552,7 @@ private struct HeadingRose: View {
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 32)
+                .frame(minHeight: 44)
                 .background(active ? Capsule().fill(SO.headingAccent) : Capsule().fill(Color.clear))
                 .foregroundStyle(active ? .white : .white.opacity(enabled ? 0.5 : 0.25))
                 .contentShape(Capsule())
@@ -1737,7 +1737,7 @@ private struct HeadingBearing: View {
             Text(t.rawValue)
                 .font(.system(size: 9.5, weight: .heavy)).tracking(1)
                 .padding(.horizontal, 12)
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .background(Capsule().fill(active ? SO.headingAccent : Color.white.opacity(0.06)))
                 .foregroundStyle(active ? .white : .white.opacity(enabled ? 0.6 : 0.25))
                 .contentShape(Capsule())

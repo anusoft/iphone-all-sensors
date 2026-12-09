@@ -205,6 +205,7 @@ final class GeoIntelService: ObservableObject {
     private var lastGeocoded: CLLocation?
     private var lastGeocodeAt: Date?
     private var clients = 0
+    private var lastHeadingSampleAt = Date.distantPast
 
     private init() {
         refreshCapabilities()
@@ -307,6 +308,10 @@ final class GeoIntelService: ObservableObject {
             } catch {
                 appLog("[GeoIntel] liveUpdates ended: \(error.localizedDescription)")
             }
+            // Sequence ended on its own (not via cancel): allow a later restart.
+            guard let self, !Task.isCancelled else { return }
+            self.liveTask = nil
+            self.live.running = false
         }
     }
 
@@ -341,7 +346,10 @@ final class GeoIntelService: ObservableObject {
     }
 
     private func ingestHeading(_ m: LocationSensorManager) {
-        guard m.headingValid else { return }
+        // Sample at ~1 Hz: heading can arrive at tens of Hz, which would make
+        // "last 60 samples" cover only a second or two and republish constantly.
+        guard m.headingValid, Date().timeIntervalSince(lastHeadingSampleAt) >= 1 else { return }
+        lastHeadingSampleAt = Date()
         headingAccuracyHistory.append(m.headingAccuracy)
         if headingAccuracyHistory.count > 60 { headingAccuracyHistory.removeFirst(headingAccuracyHistory.count - 60) }
         if let d = Self.declination(trueHeading: m.trueHeading, magneticHeading: m.magneticHeading) {
@@ -351,7 +359,9 @@ final class GeoIntelService: ObservableObject {
     }
 
     private func maybeGeocode(_ location: CLLocation) {
-        guard location.horizontalAccuracy > 0, location.horizontalAccuracy < 3000, !isGeocoding else { return }
+        // Only while a GPS / heading screen is visible — never in the background of other screens.
+        guard clients > 0,
+              location.horizontalAccuracy > 0, location.horizontalAccuracy < 3000, !isGeocoding else { return }
         if let last = lastGeocoded, let at = lastGeocodeAt {
             let age = Date().timeIntervalSince(at)
             let moved = location.distance(from: last)
@@ -510,9 +520,9 @@ final class GeoIntelService: ObservableObject {
         var out: [GeoSource] = []
 
         // 1. Fused GNSS / Wi-Fi / cell fix
-        let fixStatus: GeoSource.Status = !authorized ? noPerm : (loc.hasFix ? .active : .searching)
+        let fixStatus: GeoSource.Status = !authorized ? noPerm : (loc.showsFix ? .active : .searching)
         var fixDetail = loc.fixState.detail
-        if loc.hasFix {
+        if loc.showsFix {
             var src = "GPS/GLONASS/Galileo/BeiDou + Wi-Fi + cell, fused by iOS"
             if loc.isSimulatedBySoftware == true { src = "Simulated by software (Xcode / simulator)" }
             else if loc.isProducedByAccessory == true { src = "External accessory (MFi GNSS receiver)" }
@@ -539,9 +549,9 @@ final class GeoIntelService: ObservableObject {
         // 4. Service session
         out.append(GeoSource(id: "session", name: "Service session", api: "CLServiceSession · iOS 18",
                              icon: "person.badge.key",
-                             status: capabilities.serviceSession ? (live.running ? .active : .available) : .unavailable,
+                             status: capabilities.serviceSession ? .available : .unavailable,
                              detail: capabilities.serviceSession
-                                     ? "Implicit When-In-Use session held by live updates while this screen is open"
+                                     ? "Supported — not created explicitly; the When-In-Use permission already granted covers live updates"
                                      : "Requires iOS 18"))
 
         // 5. Heading
@@ -563,7 +573,7 @@ final class GeoIntelService: ObservableObject {
         let geoAPI = capabilities.mapKitReverseGeocoding ? "MKReverseGeocodingRequest · iOS 26" : "CLGeocoder"
         out.append(GeoSource(id: "geocode", name: "Place name", api: geoAPI,
                              icon: "mappin.and.ellipse",
-                             status: place != nil ? .active : (isGeocoding ? .searching : (loc.hasFix ? .available : .notUsed)),
+                             status: place != nil ? .active : (isGeocoding ? .searching : (loc.showsFix ? .available : .notUsed)),
                              detail: place?.title ?? geocodeError ?? "Runs after the first fix (Apple Maps, rate limited)"))
 
         // 8. Coarse hints
@@ -602,7 +612,7 @@ final class GeoIntelService: ObservableObject {
         out.append(GeoSource(id: "visits", name: "Visits", api: "startMonitoringVisits",
                              icon: "house",
                              status: .notUsed,
-                             detail: "Requires Always authorization; this app only asks for When In Use"))
+                             detail: "Supported — not started (visit monitoring persists across app relaunches)"))
 
         // 10. Not exposed
         out.append(GeoSource(id: "gnss", name: "GNSS satellites", api: "—",
@@ -812,7 +822,7 @@ struct GeoAcquiringView: View {
             } else if let err = intel.ipResult?.errors.first {
                 hintRow("exclamationmark.triangle", err)
             }
-            if loc.hasFix == false, let last = loc.lastLocation {
+            if loc.showsFix == false, let last = loc.lastLocation {
                 hintRow("clock.arrow.circlepath",
                         String(format: "Last fix %.5f, %.5f · %@ ago", last.coordinate.latitude, last.coordinate.longitude,
                                GeoIntelService.elapsed(Date().timeIntervalSince(last.timestamp))))
@@ -983,7 +993,7 @@ struct GeoStatusCard: View {
                             value: [g.city, g.countryCode ?? g.country].compactMap { $0 }.joined(separator: ", "),
                             icon: "network")
                 }
-                if let last = loc.lastLocation, !loc.hasFix {
+                if let last = loc.lastLocation, !loc.showsFix {
                     DataRow(label: "Last fix",
                             value: String(format: "%.5f, %.5f", last.coordinate.latitude, last.coordinate.longitude),
                             icon: "clock.arrow.circlepath")

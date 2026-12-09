@@ -45,7 +45,7 @@ struct LocationDashboardCards: View {
     }
 
     private func gpsValue(now: Date) -> String {
-        if loc.hasFix { return String(format: "%.4f, %.4f", loc.latitude, loc.longitude) }
+        if loc.showsFix { return String(format: "%.4f, %.4f", loc.latitude, loc.longitude) }
         switch loc.fixState {
         case .notDetermined: return "Tap to allow location"
         case .searching(let since, _):
@@ -56,7 +56,7 @@ struct LocationDashboardCards: View {
     }
 
     private var gpsUnit: String {
-        guard loc.hasFix else { return "" }
+        guard loc.showsFix else { return "" }
         if case .stale = loc.fixState { return "stale" }
         return String(format: "±%.0f m", loc.horizontalAccuracy)
     }

@@ -54,15 +54,19 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
 
     /// A heading sample has arrived and `headingAccuracy` is valid (CoreLocation
     /// reports a negative accuracy when the heading is invalid / uncalibrated).
-    var headingValid: Bool { headingCount > 0 && headingAccuracy >= 0 }
+    /// Also false once access is revoked (no stale heading shown as live).
+    var headingValid: Bool { headingCount > 0 && headingAccuracy >= 0 && !fixState.isBlocked }
     /// True heading needs a location fix; CoreLocation reports -1 until then.
     var trueHeadingValid: Bool { headingValid && trueHeading >= 0 }
     /// Best heading to display: true north when known, magnetic otherwise.
     var bestHeading: Double { trueHeadingValid ? trueHeading : magneticHeading }
+    /// A fix exists AND access hasn't since been revoked / services turned off.
+    /// UI gates on this so a revoked session shows the blocked state, not old data.
+    var showsFix: Bool { hasFix && !fixState.isBlocked }
     /// Speed / course are negative when CoreLocation can't determine them.
-    var speedValid: Bool { hasFix && speed >= 0 }
-    var courseValid: Bool { hasFix && course >= 0 }
-    var verticalValid: Bool { hasFix && verticalAccuracy > 0 }
+    var speedValid: Bool { showsFix && speed >= 0 }
+    var courseValid: Bool { showsFix && course >= 0 }
+    var verticalValid: Bool { showsFix && verticalAccuracy > 0 }
 
     /// True once a real fix has been received (valid accuracy, non-null island).
     var hasFix: Bool {
@@ -333,6 +337,14 @@ enum GeoFixState: Equatable {
     case fix(GeoFixQuality)
 
     var isFix: Bool { if case .fix = self { return true }; return false }
+
+    /// Permission / system switch prevents location entirely (needs user action).
+    var isBlocked: Bool {
+        switch self {
+        case .servicesOff, .notDetermined, .denied, .restricted: return true
+        default: return false
+        }
+    }
 
     /// Short uppercase HUD label, e.g. "FIX · GOOD", "ACQUIRING 12s", "NO PERMISSION".
     func hudLabel(now: Date = Date()) -> String {
