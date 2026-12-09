@@ -76,7 +76,7 @@ final class SmokeTests: XCTestCase {
         let network = SOSensors.all[16]
         XCTAssertEqual(network.localizedTitle(language: .spanish), "Red")
         XCTAssertEqual(network.localizedShort(language: .spanish), "Red")
-        XCTAssertEqual(network.localizedVariantName(at: 1, language: .french), "Débit")
+        XCTAssertEqual(network.localizedVariantName(at: 1, language: .french), "Trafic")
 
         let battery = SOSensors.all[10]
         XCTAssertEqual(battery.localizedTitle(language: .french), "Batterie")
