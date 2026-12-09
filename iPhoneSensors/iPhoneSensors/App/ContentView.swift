@@ -59,6 +59,12 @@ struct ContentView: View {
     // Launch with `--ar` to jump straight into the Augmented Reality Sensor Suite
     // (used for runtime verification + App Store capture). Mirrors `--showoff`.
     private var launchesAR: Bool { CommandLine.arguments.contains("--ar") }
+    /// Optional 1-based display number after `--ar` (e.g. `--ar 4`).
+    private var arPageArg: Int {
+        let args = CommandLine.arguments
+        guard let idx = args.firstIndex(of: "--ar"), idx + 1 < args.count, let n = Int(args[idx + 1]) else { return 0 }
+        return n - 1
+    }
 
     // Launch with `--toolbox <id>` (network|bluetooth|nfc|camera|ai|hub) to open a
     // Toolbox directly — used for runtime verification and screenshots.
@@ -75,7 +81,7 @@ struct ContentView: View {
             }
             .onAppear { sensorManager.startAllSensors() }
         } else if launchesAR {
-            ARSensorSuiteView()
+            ARSensorSuiteView(initialPage: arPageArg)
                 .onAppear { sensorManager.startAllSensors() }
         } else if let page = screenshotRouter.activePage ?? screenshotPageArg {
             // Deep-linked App Store capture surface. Pure mock data — no

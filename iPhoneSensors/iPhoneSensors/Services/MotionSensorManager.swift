@@ -131,7 +131,15 @@ class MotionSensorManager: ObservableObject {
     }
 
     /// AirPods / Beats head-tracking (CMHeadphoneMotionManager). Started on demand.
-    let headphones = HeadphoneMotionService()
+    // Lazy: creating CMHeadphoneMotionManager can trigger the Motion & Fitness
+    // prompt, so only build it when the Device Motion page / inspector needs it.
+    private var headphonesStorage: HeadphoneMotionService?
+    var headphones: HeadphoneMotionService {
+        if let existing = headphonesStorage { return existing }
+        let created = HeadphoneMotionService()
+        headphonesStorage = created
+        return created
+    }
 
     /// Stream of sensor samples for the logging pipeline.
     let samplePublisher = PassthroughSubject<SensorSample, Never>()
@@ -713,7 +721,7 @@ class MotionSensorManager: ObservableObject {
         altimeter.stopRelativeAltitudeUpdates()
         if CMAltimeter.isAbsoluteAltitudeAvailable() { altimeter.stopAbsoluteAltitudeUpdates() }
         activityManager.stopActivityUpdates()
-        headphones.stop()
+        headphonesStorage?.stop()
         appLog("[Motion] ■ All stopped")
     }
 

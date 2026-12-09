@@ -1887,17 +1887,28 @@ struct ARVRParticleField: View {
 /// Entry point (Dashboard button + `--ar` launch arg). Observes the sensor managers
 /// only to hand identity-stable references down; the equatable root ignores sample churn.
 struct ARSensorSuiteView: View {
+    /// `initialPage` is 0-based (used by the `--ar <n>` launch argument, 1-based there).
+    let initialPage: Int
+    init(initialPage: Int = 0) {
+        self.initialPage = max(0, initialPage)
+    }
+
     @EnvironmentObject private var motion: MotionSensorManager
     @EnvironmentObject private var location: LocationSensorManager
     @EnvironmentObject private var system: SystemSensorManager
 
     var body: some View {
-        EquatableView(content: ARSuiteRoot(sources: ARSources(motion: motion, location: location, system: system)))
+        EquatableView(content: ARSuiteRoot(sources: ARSources(motion: motion, location: location, system: system), initialPage: initialPage))
     }
 }
 
 private struct ARSuiteRoot: View, Equatable {
     let sources: ARSources
+
+    init(sources: ARSources, initialPage: Int) {
+        self.sources = sources
+        _page = State(initialValue: initialPage)
+    }
 
     @EnvironmentObject private var locManager: LocalizationManager
     @Environment(\.dismiss) private var dismiss
@@ -1905,7 +1916,7 @@ private struct ARSuiteRoot: View, Equatable {
 
     @StateObject private var camera = ARCameraController()
     @AppStorage(ARHUD.storageKey) private var storedOpacity: Double = ARHUD.defaultOpacity
-    @State private var page = 0
+    @State private var page: Int
     @State private var startDate = Date()
     @State private var memory = ARTelemetryMemory()
     @State private var showOpacity = false
@@ -2021,18 +2032,6 @@ private struct ARSuiteRoot: View, Equatable {
                 ARVRParticleField()
                     .opacity(live ? max(0.3, hud) : 1)
                     .ignoresSafeArea()
-                    .allowsHitTesting(false)
-            }
-        }
-        .overlay(alignment: .center) {
-            if camera.status == .denied || camera.status == .unavailable {
-                Text(camera.status == .denied
-                     ? "CAMERA ACCESS DENIED · TINTED BACKDROP"
-                     : "NO CAMERA AVAILABLE · TINTED BACKDROP")
-                    .font(ARTheme.mono(9, .bold)).tracking(1.5)
-                    .foregroundStyle(ARTheme.amber.opacity(0.7))
-                    .padding(.top, 60)
-                    .frame(maxHeight: .infinity, alignment: .top)
                     .allowsHitTesting(false)
             }
         }
