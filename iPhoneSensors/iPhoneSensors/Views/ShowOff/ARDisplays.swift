@@ -99,7 +99,7 @@ struct ARWarpHelmDisplay: View {
                             .font(ARTheme.mono(11 * s, .bold)).foregroundStyle(ctx.accent)
                             .shadow(color: ctx.accent, radius: 4)
                         Spacer()
-                        Text("TURN " + String(format: "%+.0f°/s", -r.gyroZ * 180 / .pi))
+                        Text(r.motionLive ? "TURN " + String(format: "%+.0f°/s", r.turnRate) : "TURN --")
                             .font(ARTheme.mono(10 * s)).foregroundStyle(ARTheme.textSoft)
                     }
                 }
@@ -605,10 +605,10 @@ struct ARSonarDisplay: View {
     var body: some View {
         let r = ctx.r, s = ctx.s
         let d = max(140, min(ctx.size.width, ctx.size.height * 0.55))
-        let anomaly = r.magField > 80
+        let anomaly = r.magCalibrated && r.magField > 80
         VStack(spacing: 8 * s) {
-            ARStatusRow(ctx: ctx, trailing: "ACTIVE PING")
-            ARSectionTitle(title: "MAGNETIC SONAR", trailing: "B-FIELD RETURNS · µT", accent: ctx.accent, s: s)
+            ARStatusRow(ctx: ctx, trailing: "PASSIVE ARRAY")
+            ARSectionTitle(title: "MAGNETIC SONAR", trailing: "HORIZONTAL B-FIELD · µT", accent: ctx.accent, s: s)
 
             ZStack {
                 ARSonarScope(r: r, contacts: ctx.memory.contacts, accent: ctx.accent, anim: ctx.anim,
@@ -630,7 +630,8 @@ struct ARSonarDisplay: View {
             ARDatumGrid(items: [
                 ARDatum(label: "|B|", value: r.magAvailable ? String(format: "%.1f µT", r.magField) : "--",
                         tint: anomaly ? ARTheme.amber : ARTheme.valueCy),
-                ARDatum(label: "CAL", value: r.magAccuracyLabel),
+                ARDatum(label: "CAL", value: r.magCalibrated ? r.magAccuracyLabel : "RAW (UNCAL)",
+                        tint: r.magCalibrated ? ARTheme.valueCy : ARTheme.amber),
                 ARDatum(label: "MAG N", value: r.headingValid ? ARFmt.heading(r.magneticHeading) : "--"),
                 ARDatum(label: "Bx/By/Bz", value: r.magAvailable
                         ? String(format: "%.0f/%.0f/%.0f", r.magX, r.magY, r.magZ) : "--"),
@@ -701,8 +702,8 @@ private struct ARSonarScope: View {
             beam.move(to: c); beam.addLine(to: CGPoint(x: c.x + R * cos(sa), y: c.y + R * sin(sa)))
             g.stroke(beam, with: .color(accent), lineWidth: 1.6)
 
-            // Contacts: each magnetometer sample → bearing of horizontal field in device frame,
-            // range = field strength.
+            // Contacts: each magnetometer sample → tilt-compensated bearing of the horizontal
+            // field relative to "forward" (boresight / top edge); range = total field strength.
             let now = r.now
             for (i, ct) in contacts.enumerated() {
                 let age = now.timeIntervalSince(ct.time)

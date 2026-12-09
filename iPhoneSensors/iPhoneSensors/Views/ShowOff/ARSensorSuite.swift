@@ -186,10 +186,13 @@ struct ARReadout {
 
     var gyroAvailable = false
     var gyroX = 0.0, gyroY = 0.0, gyroZ = 0.0      // raw gyroscope, rad/s
+    var gravX = 0.0, gravY = 0.0, gravZ = 0.0      // gravity unit vector, device frame
     var ax = 0.0, ay = 0.0, az = 0.0               // raw accelerometer, g
     var userAx = 0.0, userAy = 0.0, userAz = 0.0   // user acceleration, g
     var magAvailable = false
     var magX = 0.0, magY = 0.0, magZ = 0.0         // µT (calibrated when available)
+    var magCalibrated = false                      // device-motion calibrated field in use
+    var magBearing = 0.0                           // tilt-compensated bearing of horizontal B vs. forward
     var magAccuracyKey = "magaccuracy.unknown"
 
     // Compass
@@ -239,7 +242,8 @@ struct ARReadout {
     init() {}
 
     @MainActor
-    init(_ src: ARSources, memory: ARTelemetryMemory, now: Date) {
+    init(_ src: ARSources, memory: ARTelemetryMemory, now: Date,
+         orientation: UIInterfaceOrientation = .portrait) {
         let m = src.motion, l = src.location, sys = src.system
         let deg = 180.0 / .pi
         self.now = now
@@ -248,10 +252,19 @@ struct ARReadout {
         attPitch = m.pitch * deg
         attRoll = m.roll * deg
         attYaw = m.yaw * deg
+        gravX = m.gravX; gravY = m.gravY; gravZ = m.gravZ
         let gz = max(-1, min(1, m.gravZ))
         pitch = asin(gz) * deg
-        if (m.gravX * m.gravX + m.gravY * m.gravY) > 0.01 {
-            roll = atan2(m.gravX, -m.gravY) * deg
+        // Bank is measured in the *screen* frame, so rotate gravity by the interface orientation.
+        let sx: Double, sy: Double
+        switch orientation {
+        case .landscapeRight: sx = -m.gravY; sy = m.gravX
+        case .landscapeLeft: sx = m.gravY; sy = -m.gravX
+        case .portraitUpsideDown: sx = -m.gravX; sy = -m.gravY
+        default: sx = m.gravX; sy = m.gravY
+        }
+        if (sx * sx + sy * sy) > 0.01 {
+            roll = atan2(sx, -sy) * deg
         }
 
         gyroAvailable = m.isGyroscopeAvailable
@@ -261,6 +274,7 @@ struct ARReadout {
         magAvailable = m.isMagnetometerAvailable
         if m.calMagX != 0 || m.calMagY != 0 || m.calMagZ != 0 {
             magX = m.calMagX; magY = m.calMagY; magZ = m.calMagZ
+            magCalibrated = m.calMagAccuracy != "magaccuracy.uncalibrated"
         } else {
             magX = m.magX; magY = m.magY; magZ = m.magZ
         }
@@ -301,7 +315,7 @@ struct ARReadout {
         memoryBytes = sys.physicalMemory
         uptime = sys.systemUptime
 
-        let magBearing = ARReadout.wrap360(atan2(magX, magY) * deg)
+        magBearing = ARReadout.horizontalBearing(b: (magX, magY, magZ), g: (gravX, gravY, gravZ))
         memory.ingest(now: now, relAlt: relAltitude, baroLive: baroLive, pressure: pressureKPa,
                       gTotal: gTotal, gyroMag: gyroMag, motionLive: motionLive,
                       speed: speedValid ? speed : -1,
@@ -403,6 +417,33 @@ struct ARReadout {
         guard v.isFinite else { return 0 }
         let r = v.truncatingRemainder(dividingBy: 360)
         return r < 0 ? r + 360 : r
+    }
+
+    /// Rotation rate about the local vertical, °/s, right-turn positive (any posture).
+    var turnRate: Double { (gyroX * gravX + gyroY * gravY + gyroZ * gravZ) * 180 / .pi }
+
+    /// Tilt-compensated bearing (degrees, clockwise) of the horizontal component of `b`
+    /// relative to the device's horizontal "forward": the camera boresight (−Z) when the
+    /// phone is held up, otherwise the top edge (+Y). Screen-plane fallback without gravity.
+    static func horizontalBearing(b: (Double, Double, Double), g: (Double, Double, Double)) -> Double {
+        let gn = (g.0 * g.0 + g.1 * g.1 + g.2 * g.2).squareRoot()
+        guard gn > 0.1 else { return wrap360(atan2(b.0, b.1) * 180 / .pi) }
+        let u = (-g.0 / gn, -g.1 / gn, -g.2 / gn)   // up
+        func dot(_ a: (Double, Double, Double), _ c: (Double, Double, Double)) -> Double {
+            a.0 * c.0 + a.1 * c.1 + a.2 * c.2
+        }
+        func flat(_ v: (Double, Double, Double)) -> (Double, Double, Double) {
+            let k = dot(v, u)
+            return (v.0 - k * u.0, v.1 - k * u.1, v.2 - k * u.2)
+        }
+        var f = flat((0, 0, -1))
+        if dot(f, f) < 0.25 { f = flat((0, 1, 0)) }
+        let fn = dot(f, f).squareRoot()
+        guard fn > 0.01 else { return 0 }
+        f = (f.0 / fn, f.1 / fn, f.2 / fn)
+        let right = (f.1 * u.2 - f.2 * u.1, f.2 * u.0 - f.0 * u.2, f.0 * u.1 - f.1 * u.0)   // f × up
+        let bh = flat(b)
+        return wrap360(atan2(dot(bh, right), dot(bh, f)) * 180 / .pi)
     }
 
     /// Signed smallest difference a − b in degrees (−180…180).
@@ -1069,7 +1110,7 @@ struct ARInstrumentStrip: View {
             ARAttitudeBall(pitch: r.pitch, roll: r.roll, accent: accent)
                 .frame(width: 52 * s, height: 52 * s)
             VStack(alignment: .leading, spacing: 1) {
-                Text("ATTITUDE").arLabel(8 * s)
+                Text("DEVICE P/R/Y").arLabel(8 * s)
                 if r.motionLive {
                     attLine("P", r.attPitch)
                     attLine("R", r.attRoll)
@@ -1868,8 +1909,17 @@ private struct ARSuiteRoot: View, Equatable {
     @State private var startDate = Date()
     @State private var memory = ARTelemetryMemory()
     @State private var showOpacity = false
+    @State private var orientation: UIInterfaceOrientation = .portrait
 
     static func == (a: ARSuiteRoot, b: ARSuiteRoot) -> Bool { a.sources == b.sources }
+
+    /// Current interface orientation of the foreground window scene (iOS 16+ API).
+    @MainActor
+    static func interfaceOrientation() -> UIInterfaceOrientation {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        return scene?.effectiveGeometry.interfaceOrientation ?? .portrait
+    }
 
     private let displays = ARDisplayRegistry.all
     private var hud: Double { ARHUD.clamp(storedOpacity) }
@@ -1894,7 +1944,8 @@ private struct ARSuiteRoot: View, Equatable {
                         if abs(i - page) <= 1 {
                             ARPageView(display: displays[i], sources: sources, memory: memory,
                                        startDate: startDate, camLabel: camLabel,
-                                       camLive: camera.status == .live, active: i == page)
+                                       camLive: camera.status == .live, active: i == page,
+                                       orientation: orientation)
                         } else {
                             Color.clear
                         }
@@ -1906,10 +1957,17 @@ private struct ARSuiteRoot: View, Equatable {
 
             topBar
         }
+        .background {
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { orientation = Self.interfaceOrientation() }
+                    .onChange(of: geo.size) { _, _ in orientation = Self.interfaceOrientation() }
+            }
+        }
         .environment(\.arHudOpacity, hud)
         .background(ARTheme.deepBg.ignoresSafeArea())
         .statusBarHidden(true)
-        .preferredColorScheme(.dark)
+        .environment(\.colorScheme, .dark)
         .onAppear {
             startDate = Date()
             camera.start()
@@ -2129,13 +2187,14 @@ private struct ARPageView: View {
     let camLabel: String
     let camLive: Bool
     let active: Bool
+    let orientation: UIInterfaceOrientation
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !active)) { tl in
             GeometryReader { geo in
-                let r = ARReadout(sources, memory: memory, now: tl.date)
+                let r = ARReadout(sources, memory: memory, now: tl.date, orientation: orientation)
                 let elapsed = tl.date.timeIntervalSince(startDate)
                 let anim = reduceMotion ? 0 : elapsed
                 let width = max(200, min(geo.size.width - 24, 860))
