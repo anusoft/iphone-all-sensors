@@ -1,0 +1,292 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Toolbox design tokens
+//
+// Shared look for every Toolbox screen (Network, Bluetooth, NFC, Camera, AI):
+// a dark "instrument panel" aesthetic with mono readouts, consistent with
+// Show-Off / AR, but built from standard SwiftUI containers so it stays
+// accessible (Dynamic Type, VoiceOver) and works on iPhone + iPad.
+
+enum TB {
+    static let bg = Color(red: 0.03, green: 0.04, blue: 0.07)
+    static let panel = Color.white.opacity(0.045)
+    static let stroke = Color.white.opacity(0.09)
+    static let dim = Color.white.opacity(0.55)
+
+    static let network = Color(red: 0.25, green: 0.78, blue: 1.0)
+    static let bluetooth = Color(red: 0.35, green: 0.55, blue: 1.0)
+    static let nfc = Color(red: 0.30, green: 0.95, blue: 0.62)
+    static let camera = Color(red: 1.0, green: 0.78, blue: 0.25)
+    static let ai = Color(red: 0.86, green: 0.45, blue: 1.0)
+
+    static func mono(_ size: CGFloat = 13, _ weight: Font.Weight = .medium) -> Font {
+        .system(size: size, weight: weight, design: .monospaced)
+    }
+}
+
+/// Rounded translucent container used for every Toolbox section.
+struct TBPanel<Content: View>: View {
+    var title: String? = nil
+    var icon: String? = nil
+    var accent: Color = TB.network
+    var trailing: String? = nil
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title {
+                HStack(spacing: 8) {
+                    if let icon {
+                        Image(systemName: icon)
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(accent)
+                    }
+                    Text(title.uppercased())
+                        .font(.caption.weight(.heavy))
+                        .tracking(1.4)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 4)
+                    if let trailing {
+                        Text(trailing)
+                            .font(TB.mono(11))
+                            .foregroundStyle(TB.dim)
+                            .lineLimit(1)
+                    }
+                }
+            }
+            content
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(TB.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(TB.stroke, lineWidth: 0.6)
+        )
+    }
+}
+
+/// Label / mono value row. Long values wrap and are selectable.
+struct TBRow: View {
+    let label: String
+    let value: String
+    var accent: Color? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(label)
+                .font(.footnote)
+                .foregroundStyle(TB.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(TB.mono(13, .semibold))
+                .foregroundStyle(accent ?? .white)
+                .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Small status capsule (e.g. "ON", "DENIED", "LIVE").
+struct TBPill: View {
+    let text: String
+    var color: Color = TB.network
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: 10, weight: .heavy).width(.condensed))
+            .tracking(1)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .foregroundStyle(color)
+            .background(color.opacity(0.14), in: Capsule())
+            .overlay(Capsule().strokeBorder(color.opacity(0.35), lineWidth: 0.6))
+    }
+}
+
+/// Honest platform-limit callout: shown wherever iOS does not expose a value,
+/// instead of faking it.
+struct TBLimitNote: View {
+    let text: String
+    var icon: String = "lock.shield"
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: icon)
+                .font(.footnote)
+                .foregroundStyle(.yellow.opacity(0.85))
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.65))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.yellow.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+/// Scrolling monospaced console (ping / traceroute / dig output, NFC logs…).
+struct TBConsole: View {
+    let lines: [String]
+    var accent: Color = TB.network
+    var minHeight: CGFloat = 140
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
+                        Text(line)
+                            .font(TB.mono(11))
+                            .foregroundStyle(accent.opacity(0.92))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                            .id(i)
+                    }
+                }
+                .padding(10)
+            }
+            .frame(minHeight: minHeight, maxHeight: 320)
+            .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(accent.opacity(0.25), lineWidth: 0.6))
+            .onChange(of: lines.count) { _, n in
+                guard n > 0 else { return }
+                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(n - 1, anchor: .bottom) }
+            }
+        }
+    }
+}
+
+/// Primary action button in a toolbox panel.
+struct TBButton: View {
+    let title: String
+    var icon: String? = nil
+    var accent: Color = TB.network
+    var busy: Bool = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if busy {
+                    ProgressView().controlSize(.small).tint(.black)
+                } else if let icon {
+                    Image(systemName: icon)
+                }
+                Text(title).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Mono text field styled for the console look.
+struct TBField: View {
+    let placeholder: String
+    @Binding var text: String
+    var keyboard: UIKeyboardType = .URL
+
+    var body: some View {
+        TextField(placeholder, text: $text)
+            .font(TB.mono(14))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .keyboardType(keyboard)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(TB.stroke, lineWidth: 0.6))
+    }
+}
+
+/// Page scaffold: dark background + scrolling column + inline title.
+struct TBPage<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) { content }
+                .padding(16)
+                .frame(maxWidth: 820)
+                .frame(maxWidth: .infinity)
+        }
+        .background(TB.bg.ignoresSafeArea())
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(TB.bg, for: .navigationBar)
+        .preferredColorScheme(.dark)
+    }
+}
+
+struct ToolboxPlaceholder: View {
+    let title: String
+    var body: some View {
+        TBPage(title: title) {
+            TBPanel(title: title) { Text("Coming soon").foregroundStyle(TB.dim) }
+        }
+    }
+}
+
+/// Pretty-prints any JSON-compatible value (dictionaries, arrays, scalars).
+enum TBJSON {
+    static func string(_ object: Any) -> String {
+        let sanitized = sanitize(object)
+        guard JSONSerialization.isValidJSONObject(sanitized),
+              let data = try? JSONSerialization.data(withJSONObject: sanitized,
+                                                     options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+              let s = String(data: data, encoding: .utf8) else {
+            return String(describing: object)
+        }
+        return s
+    }
+
+    /// Converts non-JSON leaves (Date, Data, UUID, NaN, enums…) into JSON-safe values.
+    static func sanitize(_ value: Any) -> Any {
+        switch value {
+        case let d as [String: Any]:
+            return d.mapValues { sanitize($0) }
+        case let a as [Any]:
+            return a.map { sanitize($0) }
+        case let n as Double:
+            return n.isFinite ? n : String(describing: n)
+        case let n as Float:
+            return n.isFinite ? Double(n) : String(describing: n)
+        case let n as CGFloat:
+            return n.isFinite ? Double(n) : String(describing: n)
+        case is Int, is Int8, is Int16, is Int32, is Int64, is UInt, is UInt8, is UInt16, is UInt32, is UInt64, is Bool, is String, is NSNull:
+            return value
+        case let n as NSNumber:
+            return n
+        case let date as Date:
+            return ISO8601DateFormatter().string(from: date)
+        case let data as Data:
+            return data.map { String(format: "%02X", $0) }.joined()
+        case let uuid as UUID:
+            return uuid.uuidString
+        case Optional<Any>.none:
+            return NSNull()
+        default:
+            let mirror = Mirror(reflecting: value)
+            if mirror.displayStyle == .optional {
+                if let child = mirror.children.first { return sanitize(child.value) }
+                return NSNull()
+            }
+            return String(describing: value)
+        }
+    }
+}

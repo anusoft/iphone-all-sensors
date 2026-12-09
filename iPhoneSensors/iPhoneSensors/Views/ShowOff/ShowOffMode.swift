@@ -111,6 +111,7 @@ struct ShowOffMode: View {
         let activeVariant = variantIdx[sensor.id] ?? 0
         let language = locManager.currentLanguage
 
+        let insets = SOChromeInsets.standard
         ZStack {
             Color.black.ignoresSafeArea()
 
@@ -130,6 +131,7 @@ struct ShowOffMode: View {
             }
             .id(sensor.id)
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .environment(\.soChromeInsets, insets)
             .ignoresSafeArea()
 
             // Floating chrome (close, sensor name, index button) + bottom pills.
@@ -203,7 +205,22 @@ struct ShowOffMode: View {
                 ) { newIdx in
                     variantIdx[sensor.id] = newIdx
                 }
-                .padding(.bottom, 30)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 16)
+            }
+
+            // Mid-right sensor rail: previous / next sensor (mirrors vertical swipe).
+            HStack {
+                Spacer()
+                SOSensorRail(
+                    previous: sensorIdx > 0 ? SOSensors.all[sensorIdx - 1].localizedShort(language: language) : nil,
+                    next: sensorIdx < SOSensors.all.count - 1 ? SOSensors.all[sensorIdx + 1].localizedShort(language: language) : nil,
+                    position: "\(sensorIdx + 1)/\(SOSensors.all.count)",
+                    accent: sensor.accent,
+                    onPrevious: { step(-1) },
+                    onNext: { step(1) }
+                )
+                .padding(.trailing, 4)
             }
 
             // First-run gesture coach. Shown once (tracked via AppStorage),
@@ -264,13 +281,12 @@ struct ShowOffMode: View {
         let dy = value.translation.height
         guard abs(dy) > 50, abs(dy) > dx * 1.3 else { return }
 
-        let count = SOSensors.all.count
-        let next: Int
-        if dy < 0 {
-            next = min(sensorIdx + 1, count - 1)
-        } else {
-            next = max(sensorIdx - 1, 0)
-        }
+        step(dy < 0 ? 1 : -1)
+    }
+
+    /// Move to the previous (-1) or next (+1) sensor, clamped.
+    private func step(_ delta: Int) {
+        let next = min(max(sensorIdx + delta, 0), SOSensors.all.count - 1)
         guard next != sensorIdx else { return }
 
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -285,6 +301,7 @@ struct ShowOffMode: View {
 struct SOPage: View {
     let sensor: SOSensorEntry
     let variant: Int
+    @Environment(\.soChromeInsets) private var chrome
     var body: some View {
         let content = SOVariantRouter(sensor: sensor, variant: variant)
             .id("\(sensor.id)-\(variant)")
@@ -297,9 +314,19 @@ struct SOPage: View {
                 let baseW: CGFloat = 430
                 let baseH: CGFloat = 932
                 let scale = min(geo.size.width / baseW, geo.size.height / baseH)
+                // Chrome insets arrive in screen points; the canvas is centred and
+                // scaled, so only the part of the chrome that overlaps the canvas
+                // counts, expressed in canvas points.
+                let padX = (geo.size.width - baseW * scale) / 2
+                let padY = (geo.size.height - baseH * scale) / 2
+                let canvasInsets = SOChromeInsets(
+                    top: max(0, chrome.top - padY) / scale + 8,
+                    bottom: max(0, chrome.bottom - padY) / scale + 8,
+                    side: max(0, chrome.side - padX) / scale)
                 ZStack {
                     Color.black.ignoresSafeArea()
                     content
+                        .environment(\.soChromeInsets, canvasInsets)
                         .frame(width: baseW, height: baseH)
                         .clipShape(RoundedRectangle(cornerRadius: 36))
                         .overlay(
@@ -314,6 +341,74 @@ struct SOPage: View {
         } else {
             content
         }
+    }
+}
+
+// MARK: - Mid-right sensor rail
+
+/// Slim vertical control on the right edge: ▲ previous sensor, position, ▼ next
+/// sensor. Each half is a ≥44 pt tap target; names are drawn vertically so the
+/// rail stays narrow (its width is reserved by `SOChromeInsets.rail`).
+struct SOSensorRail: View {
+    let previous: String?
+    let next: String?
+    let position: String
+    let accent: Color
+    let onPrevious: () -> Void
+    let onNext: () -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            railButton(icon: "chevron.up", label: previous, action: onPrevious)
+            Text(position)
+                .font(.system(size: 8, weight: .heavy, design: .monospaced))
+                .foregroundStyle(accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: SOChromeInsets.rail - 4)
+            railButton(icon: "chevron.down", label: next, action: onNext, iconFirst: false)
+        }
+        .padding(.vertical, 8)
+        .frame(width: SOChromeInsets.rail)
+        .background(
+            Capsule().fill(.black.opacity(0.35))
+                .background(.ultraThinMaterial, in: Capsule())
+        )
+        .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+    }
+
+    @ViewBuilder
+    private func railButton(icon: String, label: String?, action: @escaping () -> Void, iconFirst: Bool = true) -> some View {
+        let enabled = label != nil
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action()
+        } label: {
+            VStack(spacing: 6) {
+                if iconFirst { chevron(icon) }
+                Text((label ?? "—").uppercased())
+                    .font(.system(size: 8, weight: .heavy).width(.condensed))
+                    .tracking(1)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .rotationEffect(.degrees(90))
+                    .frame(width: 14, height: 58)
+                    .foregroundStyle(.white.opacity(0.6))
+                if !iconFirst { chevron(icon) }
+            }
+            .frame(width: SOChromeInsets.rail, height: 84)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.3)
+        .accessibilityLabel(label.map { (iconFirst ? "Previous sensor: " : "Next sensor: ") + $0 } ?? "")
+    }
+
+    private func chevron(_ icon: String) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: 11, weight: .heavy))
+            .foregroundStyle(.white.opacity(0.9))
     }
 }
 

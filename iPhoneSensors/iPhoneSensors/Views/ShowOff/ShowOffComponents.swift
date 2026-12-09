@@ -285,16 +285,39 @@ struct SOPills: View {
     let onSelect: (Int) -> Void
 
     var body: some View {
-        HStack(spacing: 4) {
+        // Never wrap a label onto two lines: try the regular size, then a compact
+        // size, and finally fall back to a horizontally scrolling strip that keeps
+        // the active pill in view (GPS has 7 variants; long locales are wider).
+        ViewThatFits(in: .horizontal) {
+            strip(fontSize: 11, hPad: 13, tracking: 1.0)
+            strip(fontSize: 10, hPad: 9, tracking: 0.4)
+            strip(fontSize: 9.5, hPad: 7, tracking: 0)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    strip(fontSize: 10, hPad: 10, tracking: 0.4)
+                }
+                .onAppear { proxy.scrollTo(active, anchor: .center) }
+                .onChange(of: active) { _, i in
+                    withAnimation(.easeInOut(duration: 0.2)) { proxy.scrollTo(i, anchor: .center) }
+                }
+            }
+            .clipShape(Capsule())
+        }
+    }
+
+    private func strip(fontSize: CGFloat, hPad: CGFloat, tracking: CGFloat) -> some View {
+        HStack(spacing: 2) {
             ForEach(Array(variants.enumerated()), id: \.offset) { i, v in
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onSelect(i)
                 } label: {
                     Text(v.uppercased())
-                        .font(.system(size: 11, weight: .heavy).width(.condensed))
-                        .tracking(1.0)
-                        .padding(.horizontal, 14)
+                        .font(.system(size: fontSize, weight: .heavy).width(.condensed))
+                        .tracking(tracking)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, hPad)
                         .padding(.vertical, 10)
                         .frame(minHeight: 36)
                         .background(
@@ -305,6 +328,7 @@ struct SOPills: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .id(i)
             }
         }
         .padding(4)
@@ -314,6 +338,7 @@ struct SOPills: View {
                 .background(.ultraThinMaterial, in: Capsule())
         )
         .overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+        .fixedSize()
     }
 }
 
@@ -617,15 +642,61 @@ struct SOVariant<Content: View>: View {
     let accent: Color
     var bg: SOBackground.Style = .gradient
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.soChromeInsets) private var chrome
     @ViewBuilder let content: Content
     var body: some View {
-        ZStack {
-            SOBackground(accent: accent, style: bg)
-            SensorBackdrop(sensorID: sensor, accent: accent, reduceMotion: reduceMotion)
-            content
-                .padding(.top, 56)
-                .padding(.bottom, 100)
-        }
-        .clipped()
+        // Content lives in the safe-area canvas, cleared of the floating chrome;
+        // the background art bleeds edge-to-edge (no black bands under the
+        // Dynamic Island / home indicator).
+        content
+            .padding(.top, chrome.top)
+            .padding(.bottom, chrome.bottom)
+            .padding(.horizontal, chrome.side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .background {
+                ZStack {
+                    SOBackground(accent: accent, style: bg)
+                    SensorBackdrop(sensorID: sensor, accent: accent, reduceMotion: reduceMotion)
+                }
+                .ignoresSafeArea()
+            }
+    }
+}
+
+// MARK: - Chrome clearance
+//
+// Single source of truth for how much of the full-bleed Show-Off canvas is
+// covered by floating chrome (top bar, bottom pills, mid-right sensor rail).
+// `ShowOffMode` measures the real safe area and publishes these insets in the
+// *canvas* coordinate space (the iPad path divides by its scale factor), and
+// `SOVariant` pads every variant's content by them — so no variant can draw
+// under the close / index buttons, the pills or the sensor rail.
+
+struct SOChromeInsets: Equatable {
+    var top: CGFloat = 0
+    var bottom: CGFloat = 0
+    /// Symmetric horizontal inset — keeps content centred while clearing the
+    /// mid-right sensor rail.
+    var side: CGFloat = 0
+
+    /// Heights of the chrome itself, excluding the device safe area.
+    static let topBar: CGFloat = 58       // 12 pad + 32 chip + 14 breathing room
+    static let bottomBar: CGFloat = 86    // pills 44 + swipe hint 18 + 24 pad
+    static let rail: CGFloat = 30         // mid-right sensor rail width
+
+    /// Insets in the safe-area coordinate space the variant pages render in
+    /// (the chrome itself is laid out inside the safe area too).
+    static let standard = SOChromeInsets(top: topBar, bottom: bottomBar, side: rail + 4)
+}
+
+private struct SOChromeInsetsKey: EnvironmentKey {
+    static let defaultValue = SOChromeInsets()
+}
+
+extension EnvironmentValues {
+    var soChromeInsets: SOChromeInsets {
+        get { self[SOChromeInsetsKey.self] }
+        set { self[SOChromeInsetsKey.self] = newValue }
     }
 }

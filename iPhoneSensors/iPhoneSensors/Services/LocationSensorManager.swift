@@ -29,10 +29,56 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
     @Published var isAuthorized = false
     @Published var authorizationDescriptionKey: String = "location.authorization.notDetermined"
 
+    // MARK: Fix diagnostics (drives every "no data yet" / loading state)
+    /// System-wide Location Services switch (Settings › Privacy › Location Services).
+    @Published var servicesEnabled = true
+    /// Last CoreLocation error, human readable (nil once a fix arrives).
+    @Published var lastErrorDescription: String?
+    /// Raw `CLError.Code` of the last error, if any.
+    @Published var lastErrorCode: Int?
+    /// Number of location fixes received this session.
+    @Published var fixCount = 0
+    /// When updates were (re)started — used for "searching for… 12 s".
+    @Published var searchStartedAt: Date?
+    /// iOS 15+: fix was produced by a simulator / external accessory.
+    @Published var isSimulatedBySoftware: Bool?
+    @Published var isProducedByAccessory: Bool?
+    /// iOS 15+: altitude above the WGS84 ellipsoid (vs. `altitude` = above mean sea level).
+    @Published var ellipsoidalAltitude: Double = 0
+    @Published var headingAvailable = CLLocationManager.headingAvailable()
+
+    /// True once a real fix has been received (valid accuracy, non-null island).
+    var hasFix: Bool {
+        fixCount > 0 && horizontalAccuracy > 0 && (latitude != 0 || longitude != 0)
+    }
+
+    /// Seconds since the last fix (∞ when none).
+    var fixAge: TimeInterval {
+        hasFix ? Date().timeIntervalSince(timestamp) : .infinity
+    }
+
+    var fixState: GeoFixState {
+        if !servicesEnabled { return .servicesOff }
+        switch authorizationStatus {
+        case .notDetermined: return .notDetermined
+        case .denied: return .denied
+        case .restricted: return .restricted
+        default: break
+        }
+        if !hasFix {
+            if lastErrorCode == CLError.Code.denied.rawValue { return .denied }
+            return .searching(since: searchStartedAt, error: lastErrorDescription)
+        }
+        if fixAge > 30 { return .stale(age: fixAge) }
+        return .fix(GeoFixQuality(horizontalAccuracy: horizontalAccuracy))
+    }
+
     /// Stream of sensor samples for the logging pipeline.
     let samplePublisher = PassthroughSubject<SensorSample, Never>()
 
     private var isStarted = false
+    /// Set when a caller asked for updates; lets us auto-start once permission arrives.
+    private var wantsUpdates = false
     private var locationUpdateCount = 0
     private var headingUpdateCount = 0
 
@@ -46,6 +92,8 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
     }
 
     func startUpdates() {
+        wantsUpdates = true
+        refreshServicesEnabled()
         guard !isStarted else {
             appLog("[Location] ⚠ Already started")
             return
@@ -56,6 +104,9 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
             return
         }
         isStarted = true
+        searchStartedAt = Date()
+        lastErrorDescription = nil
+        lastErrorCode = nil
         appLog("[Location] ═══════════════════════════════════")
         appLog("[Location] STARTING LOCATION SENSORS")
         appLog("[Location] ═══════════════════════════════════")
@@ -70,6 +121,7 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
     }
 
     func stopUpdates() {
+        wantsUpdates = false
         guard isStarted else { return }
         isStarted = false
         locationManager.stopUpdatingLocation()
@@ -98,6 +150,16 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
             self.courseAccuracy = location.courseAccuracy
             self.floor = location.floor?.level
             self.timestamp = location.timestamp
+            self.ellipsoidalAltitude = location.ellipsoidalAltitude
+            if let info = location.sourceInformation {
+                self.isSimulatedBySoftware = info.isSimulatedBySoftware
+                self.isProducedByAccessory = info.isProducedByAccessory
+            }
+            if location.horizontalAccuracy > 0 {
+                self.fixCount += 1
+                self.lastErrorDescription = nil
+                self.lastErrorCode = nil
+            }
             self.samplePublisher.send(SensorSample(
                 sensorID: .gps,
                 payload: .location(LocationPayload(
@@ -147,13 +209,52 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
             self.authorizationDescriptionKey = self.authorizationStatusLocalizationKey(manager.authorizationStatus)
             appLog("[Location] 🔐 Auth changed: \(self.authorizationStatusDebugString(manager.authorizationStatus))")
             appLog("[Location] 🔐 Is authorized: \(self.isAuthorized)")
+            self.refreshServicesEnabled()
+            // Root-cause fix: startUpdates() bails out while permission is pending,
+            // so restart automatically the moment the user grants access.
+            if self.isAuthorized && self.wantsUpdates && !self.isStarted {
+                self.startUpdates()
+            } else if !self.isAuthorized && self.isStarted {
+                self.isStarted = false
+                manager.stopUpdatingLocation()
+                manager.stopUpdatingHeading()
+            }
         }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         appLog("[Location] ❌ Error: \(error.localizedDescription)")
-        if let clError = error as? CLError {
-            appLog("[Location] ❌ CLOError code: \(clError.code.rawValue)")
+        let code = (error as? CLError)?.code.rawValue
+        if let code { appLog("[Location] ❌ CLError code: \(code)") }
+        let text = Self.describe(errorCode: code, fallback: error.localizedDescription)
+        Task { @MainActor [weak self] in
+            self?.lastErrorCode = code
+            self?.lastErrorDescription = text
+        }
+    }
+
+    nonisolated static func describe(errorCode: Int?, fallback: String) -> String {
+        switch errorCode {
+        case CLError.Code.locationUnknown.rawValue?:
+            return "Location unknown yet — still acquiring (no GPS/Wi-Fi/cell fix)"
+        case CLError.Code.denied.rawValue?:
+            return "Location access denied"
+        case CLError.Code.network.rawValue?:
+            return "Network unavailable for assisted positioning"
+        case CLError.Code.headingFailure.rawValue?:
+            return "Heading unavailable — magnetic interference"
+        case CLError.Code.promptDeclined.rawValue?:
+            return "Precise location prompt declined"
+        default:
+            return fallback
+        }
+    }
+
+    /// `locationServicesEnabled()` can block, so query it off the main actor.
+    func refreshServicesEnabled() {
+        Task.detached(priority: .utility) {
+            let enabled = CLLocationManager.locationServicesEnabled()
+            await MainActor.run { [weak self] in self?.servicesEnabled = enabled }
         }
     }
 
@@ -176,6 +277,62 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
         case .authorizedAlways: return "authorizedAlways"
         case .authorizedWhenInUse: return "authorizedWhenInUse"
         @unknown default: return "unknown"
+        }
+    }
+}
+
+// MARK: - Fix state model
+
+enum GeoFixQuality: String {
+    case excellent, good, fair, poor
+
+    init(horizontalAccuracy acc: Double) {
+        switch acc {
+        case ..<10: self = .excellent
+        case ..<30: self = .good
+        case ..<100: self = .fair
+        default: self = .poor
+        }
+    }
+}
+
+enum GeoFixState: Equatable {
+    case servicesOff
+    case notDetermined
+    case denied
+    case restricted
+    case searching(since: Date?, error: String?)
+    case stale(age: TimeInterval)
+    case fix(GeoFixQuality)
+
+    var isFix: Bool { if case .fix = self { return true }; return false }
+
+    /// Short uppercase HUD label, e.g. "FIX · GOOD", "ACQUIRING 12s", "NO PERMISSION".
+    func hudLabel(now: Date = Date()) -> String {
+        switch self {
+        case .servicesOff: return "LOC SERVICES OFF"
+        case .notDetermined: return "AWAITING PERMISSION"
+        case .denied: return "LOCATION DENIED"
+        case .restricted: return "LOCATION RESTRICTED"
+        case .searching(let since, _):
+            if let since { return "ACQUIRING \(Int(now.timeIntervalSince(since)))s" }
+            return "ACQUIRING"
+        case .stale(let age): return "STALE \(Int(age))s"
+        case .fix(let q): return "FIX · \(q.rawValue.uppercased())"
+        }
+    }
+
+    /// One-line human explanation for loading / empty states.
+    var detail: String {
+        switch self {
+        case .servicesOff: return "Location Services are turned off in Settings › Privacy & Security."
+        case .notDetermined: return "Grant location access to start GPS, GLONASS, Galileo, Wi-Fi and cell positioning."
+        case .denied: return "Location access is denied. Enable it in Settings to see live coordinates."
+        case .restricted: return "Location is restricted on this device (Screen Time or MDM)."
+        case .searching(_, let error):
+            return error ?? "Searching for satellites and Wi-Fi/cell positioning… move near a window or outdoors."
+        case .stale: return "No fresh fix recently — last known position shown."
+        case .fix: return "Live fix from CoreLocation fused positioning."
         }
     }
 }

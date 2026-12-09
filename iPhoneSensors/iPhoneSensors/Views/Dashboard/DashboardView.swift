@@ -20,6 +20,8 @@ struct DashboardView: View {
 
                     DashboardARButton()
 
+                    DashboardToolboxButton()
+
                     AllSensorsLogSessionBar()
 
                     DashboardSensorSummary()

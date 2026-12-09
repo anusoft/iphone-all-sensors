@@ -123,6 +123,23 @@
 		ECC35A4E0C1EDBB33835AB3E /* DatabaseSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE05FF706F49B07AEF568AF9 /* DatabaseSchema.swift */; };
 		F64720ED9B96924C552A0AF8 /* LoggingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB05EE7AC57F8E507059D80 /* LoggingService.swift */; };
 		FED114EB00C8FE3AF1C9C1B2 /* SensorIDTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F8A2FB8054F8FD6B7B6FD7 /* SensorIDTests.swift */; };
+		A10072 /* ARDisplays.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20072 /* ARDisplays.swift */; };
+		A10073 /* IPGeoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20073 /* IPGeoService.swift */; };
+		A10074 /* GeoIntelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20074 /* GeoIntelService.swift */; };
+		A10075 /* NetworkTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20075 /* NetworkTools.swift */; };
+		A10076 /* NetworkToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20076 /* NetworkToolboxView.swift */; };
+		A10077 /* BluetoothToolbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20077 /* BluetoothToolbox.swift */; };
+		A10078 /* BluetoothToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20078 /* BluetoothToolboxView.swift */; };
+		A10079 /* NFCToolbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20079 /* NFCToolbox.swift */; };
+		A10080 /* NFCToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20080 /* NFCToolboxView.swift */; };
+		A10081 /* ManualCameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20081 /* ManualCameraController.swift */; };
+		A10082 /* CameraToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20082 /* CameraToolboxView.swift */; };
+		A10083 /* OnDeviceAI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20083 /* OnDeviceAI.swift */; };
+		A10084 /* AIToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20084 /* AIToolboxView.swift */; };
+		A10085 /* SDKSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20085 /* SDKSnapshot.swift */; };
+		A10086 /* SDKInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20086 /* SDKInspectorView.swift */; };
+		A10087 /* ToolboxHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20087 /* ToolboxHubView.swift */; };
+		A10088 /* ToolboxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20088 /* ToolboxComponents.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -254,6 +271,23 @@
 		F7FE86079943BF19E6C9FCB9 /* SessionManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionManager.swift; sourceTree = "<group>"; };
 		FD8E2A83103997A9D038042D /* SessionsListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionsListView.swift; sourceTree = "<group>"; };
 		FE05FF706F49B07AEF568AF9 /* DatabaseSchema.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DatabaseSchema.swift; sourceTree = "<group>"; };
+		A20072 /* ARDisplays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARDisplays.swift; sourceTree = "<group>"; };
+		A20073 /* IPGeoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPGeoService.swift; sourceTree = "<group>"; };
+		A20074 /* GeoIntelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoIntelService.swift; sourceTree = "<group>"; };
+		A20075 /* NetworkTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools.swift; sourceTree = "<group>"; };
+		A20076 /* NetworkToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkToolboxView.swift; sourceTree = "<group>"; };
+		A20077 /* BluetoothToolbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothToolbox.swift; sourceTree = "<group>"; };
+		A20078 /* BluetoothToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothToolboxView.swift; sourceTree = "<group>"; };
+		A20079 /* NFCToolbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCToolbox.swift; sourceTree = "<group>"; };
+		A20080 /* NFCToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCToolboxView.swift; sourceTree = "<group>"; };
+		A20081 /* ManualCameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualCameraController.swift; sourceTree = "<group>"; };
+		A20082 /* CameraToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraToolboxView.swift; sourceTree = "<group>"; };
+		A20083 /* OnDeviceAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceAI.swift; sourceTree = "<group>"; };
+		A20084 /* AIToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIToolboxView.swift; sourceTree = "<group>"; };
+		A20085 /* SDKSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SDKSnapshot.swift; sourceTree = "<group>"; };
+		A20086 /* SDKInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SDKInspectorView.swift; sourceTree = "<group>"; };
+		A20087 /* ToolboxHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxHubView.swift; sourceTree = "<group>"; };
+		A20088 /* ToolboxComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxComponents.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -400,6 +434,7 @@
 				0E437EAE59BDBDBF56603E9E /* Logger */,
 				A60020 /* ShowOff */,
 				A60021 /* Screenshots */,
+				A60022 /* Toolbox */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -452,6 +487,7 @@
 		A60007 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				A20086 /* SDKInspectorView.swift */,
 				A20019 /* SensorComponents.swift */,
 				A20048 /* PermissionGate.swift */,
 				A20049 /* PermissionRequestView.swift */,
@@ -464,6 +500,14 @@
 		A60008 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				A20073 /* IPGeoService.swift */,
+				A20074 /* GeoIntelService.swift */,
+				A20075 /* NetworkTools.swift */,
+				A20077 /* BluetoothToolbox.swift */,
+				A20079 /* NFCToolbox.swift */,
+				A20081 /* ManualCameraController.swift */,
+				A20083 /* OnDeviceAI.swift */,
+				A20085 /* SDKSnapshot.swift */,
 				A20004 /* SensorManager.swift */,
 				A20005 /* MotionSensorManager.swift */,
 				A20006 /* LocationSensorManager.swift */,
@@ -511,6 +555,7 @@
 		A60020 /* ShowOff */ = {
 			isa = PBXGroup;
 			children = (
+				A20072 /* ARDisplays.swift */,
 				A20060 /* ShowOffComponents.swift */,
 				A20061 /* ShowOffMode.swift */,
 				A20062 /* ShowOffVariantRouter.swift */,
@@ -522,6 +567,20 @@
 				A20070 /* ARSensorSuite.swift */,
 			);
 			path = ShowOff;
+			sourceTree = "<group>";
+		};
+		A60022 /* Toolbox */ = {
+			isa = PBXGroup;
+			children = (
+				A20076 /* NetworkToolboxView.swift */,
+				A20078 /* BluetoothToolboxView.swift */,
+				A20080 /* NFCToolboxView.swift */,
+				A20082 /* CameraToolboxView.swift */,
+				A20084 /* AIToolboxView.swift */,
+				A20087 /* ToolboxHubView.swift */,
+				A20088 /* ToolboxComponents.swift */,
+			);
+			path = Toolbox;
 			sourceTree = "<group>";
 		};
 		A60021 /* Screenshots */ = {
@@ -723,6 +782,23 @@
 				A10066 /* ShowOffVariants_Connectivity.swift in Sources */,
 				A10071 /* SensorBackdrop.swift in Sources */,
 				A10070 /* ARSensorSuite.swift in Sources */,
+				A10072 /* ARDisplays.swift in Sources */,
+				A10073 /* IPGeoService.swift in Sources */,
+				A10074 /* GeoIntelService.swift in Sources */,
+				A10075 /* NetworkTools.swift in Sources */,
+				A10076 /* NetworkToolboxView.swift in Sources */,
+				A10077 /* BluetoothToolbox.swift in Sources */,
+				A10078 /* BluetoothToolboxView.swift in Sources */,
+				A10079 /* NFCToolbox.swift in Sources */,
+				A10080 /* NFCToolboxView.swift in Sources */,
+				A10081 /* ManualCameraController.swift in Sources */,
+				A10082 /* CameraToolboxView.swift in Sources */,
+				A10083 /* OnDeviceAI.swift in Sources */,
+				A10084 /* AIToolboxView.swift in Sources */,
+				A10085 /* SDKSnapshot.swift in Sources */,
+				A10086 /* SDKInspectorView.swift in Sources */,
+				A10087 /* ToolboxHubView.swift in Sources */,
+				A10088 /* ToolboxComponents.swift in Sources */,
 				A10067 /* LocationMapView.swift in Sources */,
 				A7B15E3127C68F71B78B982C /* SensorID.swift in Sources */,
 				38DBF935D6C89EB00077DE5C /* LogFormat.swift in Sources */,
@@ -954,6 +1030,9 @@
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "We use Bluetooth to scan for nearby devices and display Bluetooth status.";
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app uses Bluetooth to discover and display nearby devices.";
+				INFOPLIST_KEY_NFCReaderUsageDescription = "All Sensors uses NFC to read and write NFC tags you scan in the NFC Toolbox.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "All Sensors uses on-device speech recognition to transcribe audio in the AI Toolbox. Audio never leaves your device.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "All Sensors saves photos you capture in the Camera Toolbox to your photo library.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to show camera capabilities and control the torch/flashlight.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "This app uses Face ID for biometric authentication testing.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, heart rate, and activity to display in the Health tab.";
@@ -998,6 +1077,9 @@
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "We use Bluetooth to scan for nearby devices and display Bluetooth status.";
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app uses Bluetooth to discover and display nearby devices.";
+				INFOPLIST_KEY_NFCReaderUsageDescription = "All Sensors uses NFC to read and write NFC tags you scan in the NFC Toolbox.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "All Sensors uses on-device speech recognition to transcribe audio in the AI Toolbox. Audio never leaves your device.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "All Sensors saves photos you capture in the Camera Toolbox to your photo library.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to show camera capabilities and control the torch/flashlight.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "This app uses Face ID for biometric authentication testing.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, heart rate, and activity to display in the Health tab.";

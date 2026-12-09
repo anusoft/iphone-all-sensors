@@ -59,8 +59,21 @@ struct ContentView: View {
     // (used for runtime verification + App Store capture). Mirrors `--showoff`.
     private var launchesAR: Bool { CommandLine.arguments.contains("--ar") }
 
+    // Launch with `--toolbox <id>` (network|bluetooth|nfc|camera|ai|hub) to open a
+    // Toolbox directly — used for runtime verification and screenshots.
+    private var toolboxArg: String? {
+        let args = CommandLine.arguments
+        guard let idx = args.firstIndex(of: "--toolbox"), idx + 1 < args.count else { return nil }
+        return args[idx + 1]
+    }
+
     var body: some View {
-        if launchesAR {
+        if let tool = toolboxArg {
+            NavigationStack {
+                if tool == "hub" { ToolboxHubView() } else { ToolboxHubView.destination(for: tool) }
+            }
+            .onAppear { sensorManager.startAllSensors() }
+        } else if launchesAR {
             ARSensorSuiteView()
                 .onAppear { sensorManager.startAllSensors() }
         } else if let page = screenshotRouter.activePage ?? screenshotPageArg {
