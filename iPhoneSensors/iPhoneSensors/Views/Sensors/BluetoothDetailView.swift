@@ -28,6 +28,35 @@ struct BluetoothDetailView: View {
                 }
                 .glassCard()
 
+                BluetoothLiveSummaryCard()
+
+                NavigationLink {
+                    BluetoothToolboxView()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "wrench.and.screwdriver")
+                            .font(.title2)
+                            .foregroundStyle(TB.bluetooth)
+                            .frame(width: 44, height: 44)
+                            .background(TB.bluetooth.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bluetooth Toolbox")
+                                .font(.headline)
+                            Text("Scanner · radar · GATT explorer · beacon & peripheral mode · iBeacon ranging")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .glassCard()
+
                 if conn.bluetoothState == .poweredOn {
                     Button(action: {
                         if conn.isScanning { conn.stopScanning() } else { conn.startScanning() }
@@ -73,5 +102,54 @@ struct BluetoothDetailView: View {
                     SettingsToolbarButton()
                 }
             }
+    }
+}
+
+/// Richer live summary for the Bluetooth detail screen. Reads only the shared
+/// `ConnectivitySensorManager` plus static Core Bluetooth capability queries, so it
+/// never creates a second central manager (the toolbox owns its own engine).
+private struct BluetoothLiveSummaryCard: View {
+    @EnvironmentObject var conn: ConnectivitySensorManager
+
+    private var authorizationText: String { CBManager.authorization.btText }
+
+    private var channelSoundingText: String {
+        if #available(iOS 27.0, *) {
+            return CBCentralManager.supports(.channelSounding) ? "Supported" : "Not supported"
+        }
+        return "Requires iOS 27"
+    }
+
+    var body: some View {
+        let peripherals = conn.discoveredPeripherals
+        let named = peripherals.filter { ($0.name?.isEmpty == false) }.count
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Live summary").font(.headline)
+                Spacer()
+                if conn.isScanning {
+                    StatusBadge(text: "Scanning", color: .blue)
+                }
+            }
+            DataRow(label: "Radio", value: conn.bluetoothState.btText, icon: "dot.radiowaves.left.and.right")
+            DataRow(label: "App authorization", value: authorizationText, icon: "hand.raised")
+            DataRow(label: "Devices found (named / total)", value: "\(named) / \(peripherals.count)", icon: "list.number")
+            DataRow(label: "Extended scan & connect",
+                    value: CBCentralManager.supports(.extendedScanAndConnect) ? "Supported" : "Not supported",
+                    icon: "antenna.radiowaves.left.and.right.circle")
+            DataRow(label: "Channel Sounding", value: channelSoundingText, icon: "ruler")
+            DataRow(label: "Peripheral / iBeacon mode", value: conn.bluetoothState == .unsupported ? "Unavailable" : "Available in Toolbox",
+                    icon: "sensor.tag.radiowaves.forward")
+            if conn.bluetoothState == .unsupported && BluetoothToolbox.isSimulator {
+                Label("Unsupported on Simulator — no Bluetooth radio.", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            } else {
+                Text("Open the Toolbox for live RSSI, advertisement decoding, a radar view and the GATT explorer.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .glassCard()
     }
 }
