@@ -55,8 +55,15 @@ struct ContentView: View {
         return ScreenshotPage(pageName: args[idx + 1])
     }
 
+    // Launch with `--ar` to jump straight into the Augmented Reality Sensor Suite
+    // (used for runtime verification + App Store capture). Mirrors `--showoff`.
+    private var launchesAR: Bool { CommandLine.arguments.contains("--ar") }
+
     var body: some View {
-        if let page = screenshotRouter.activePage ?? screenshotPageArg {
+        if launchesAR {
+            ARSensorSuiteView()
+                .onAppear { sensorManager.startAllSensors() }
+        } else if let page = screenshotRouter.activePage ?? screenshotPageArg {
             // Deep-linked App Store capture surface. Pure mock data — no
             // sensors or permission flow — so the screenshot is deterministic.
             ScreenshotHeroView(page: page)

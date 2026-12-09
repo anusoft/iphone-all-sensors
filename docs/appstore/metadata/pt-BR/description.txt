@@ -1,0 +1,28 @@
+All Sensors é um utilitário focado em ver – realmente ver – o que cada sensor do seu iPhone ou iPad reporta, em tempo real.
+
+Vinte e um sensores, um painel limpo:
+
+• Movimento: acelerômetro, giroscópio, magnetômetro, dispositivo de movimento (IMU fundido), pedômetro, altímetro, classificador de atividade de movimento
+• Localização: coordenadas GPS, velocidade, altitude, rumo (verdadeiro e magnético), pressão barométrica
+• Sistema: nível da bateria e estado de carregamento, estado térmico, núcleos e carga da CPU, pressão da memória, uso de armazenamento, brilho da tela
+• Conectividade: tipo de rede Wi-Fi, operadora de celular e tecnologia de rádio, estado do Bluetooth e periféricos descobertos
+• Hardware: recursos da câmera, enumeração de lentes, níveis de áudio do microfone, estimativa de luz ambiente, proximidade, nível da tocha
+
+Cada sensor possui sua própria tela de detalhes com gráficos de três eixos, medidores, leituras de valores brutos e cálculo de magnitude em tempo real. Toque em qualquer sensor para ver o que realmente está sendo lido pelas APIs iOS subjacentes (CMMotionManager, CLLocationManager, CMAltimeter, CMPedometer, CMMotionActivityManager, CBCentralManager, NWPathMonitor, AVCaptureDevice, ProcessInfo, UIDevice, HKHealthStore).
+
+▼ Modo de exibição
+Toque no banner Show-Off em qualquer tela de detalhes do sensor e o dispositivo se transforma. O sensor ocupa a tela inteira com uma visualização teatral – HUDs de voo, rosas dos ventos, poços gravitacionais, osciloscópios, medidores, faróis. Existem 74 visualizações completas exclusivas em 21 sensores. Deslize horizontalmente para alternar sensores, deslize verticalmente para alternar entre variantes, toque no ícone de grade para pular para qualquer um deles. É uma ótima maneira de demonstrar o que seu telefone está fazendo agora para um amigo, uma turma ou para você mesmo.
+
+▼ Registrador
+Um verdadeiro gravador. Escolha qualquer subconjunto de sensores, defina uma taxa de amostragem (60 Hz até 1 Hz, por sensor), toque em gravar e caminhe. Quando você para, sua sessão aparece em um navegador com linha do tempo, detalhamento sensor por sensor e exportação com um toque para CSV ou JSON para análise em Numbers, Excel, Python, R ou o que você usar. Os logs são armazenados em um banco de dados SQLite local na pasta Documentos do seu aplicativo; nada é carregado.
+
+▼ Kit de Saúde
+A guia Saúde mostra métricas do HealthKit, como frequência cardíaca, oxigênio no sangue, frequência respiratória, passos, energia, distância, medidas corporais e valores de perfil quando você concede acesso de leitura. O aplicativo não grava no HealthKit.
+
+▼ Siri e atalhos
+"Obter leitura do sensor", "Iniciar gravação do sensor", "Parar gravação do sensor" e "Exportar dados do sensor" são conectados como intenções de aplicativo. Adicione-os a um atalho, pergunte ao Siri, automatize nos modos de foco.
+
+▼ Privacidade
+Cada leitura permanece no seu dispositivo. Não há SDK analítico, SDK de anúncios, repórter de falhas e back-end remoto. O aplicativo não faz solicitações de rede de saída, exceto um único ping opcional para 1.1.1.1 quando você solicita ao sensor de rede para testar a conectividade.
+
+Desenvolvido para desenvolvedores, fabricantes, estudantes, entusiastas de hardware, geocachers, observadores do clima e qualquer pessoa que já se perguntou o que seu telefone realmente sabe sobre si mesmo.

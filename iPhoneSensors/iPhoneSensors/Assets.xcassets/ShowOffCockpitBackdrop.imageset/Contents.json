@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "showoff-cockpit-backdrop.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

@@ -48,6 +48,18 @@ enum SOText {
     }
 }
 
+struct SOSceneKitPose {
+    let eulerX: Float
+    let eulerY: Float
+    let eulerZ: Float
+
+    init(roll: Double, pitch: Double, yaw: Double) {
+        eulerX = Float(pitch)
+        eulerY = Float(yaw)
+        eulerZ = Float(roll)
+    }
+}
+
 struct SOTextLabel: View {
     let text: String
     @EnvironmentObject private var locManager: LocalizationManager
@@ -604,11 +616,15 @@ struct SOVariant<Content: View>: View {
     let sensor: String
     let accent: Color
     var bg: SOBackground.Style = .gradient
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewBuilder let content: Content
     var body: some View {
         ZStack {
             SOBackground(accent: accent, style: bg)
+            SensorBackdrop(sensorID: sensor, accent: accent, reduceMotion: reduceMotion)
             content
+                .padding(.top, 56)
+                .padding(.bottom, 100)
         }
         .clipped()
     }

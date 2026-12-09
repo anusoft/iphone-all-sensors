@@ -574,7 +574,7 @@ private struct GPSTrack: View {
                     infoSheet
                 }
             }
-            .onChange(of: coordKey) { _ in
+            .onChange(of: coordKey) { _, _ in
                 let coord = validCoord
                 guard coord.latitude != 0 || coord.longitude != 0 else { return }
                 if let last = lastCoord {

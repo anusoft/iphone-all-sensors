@@ -1,0 +1,1 @@
+74 visuels de capteurs, GPS en direct, IMU, baromètre et HealthKit, exportation CSV/JSON, aucune analyse. Les données restent sur l'appareil.

@@ -1,0 +1,10 @@
+Primer lanzamiento público.
+
+• 21 sensores de dispositivo con pantallas detalladas por sensor
+• Modo Show-Off: 74 visualizaciones de sangrado completo en todos los sensores. Toque el banner degradado en cualquier sensor para ingresar; Sensor de interruptores de deslizamiento horizontal, variante de ciclos de deslizamiento vertical.
+• Registrador: grabación multisensor con frecuencia de muestreo por sensor; exportar a CSV o JSON
+• Integración de HealthKit (solo lectura)
+• Atajos de Siri: "Obtener lectura del sensor", "Iniciar/detener grabación del sensor", "Exportar datos del sensor"
+• Creado para iPhone y iPad; admite retrato y paisaje
+
+Si encuentra una lectura de sensor que parece incorrecta, díganos: queremos que este sea el explorador de sensores más honesto en la App Store.

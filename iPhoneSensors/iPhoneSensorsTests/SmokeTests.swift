@@ -4,6 +4,15 @@ import XCTest
 final class SmokeTests: XCTestCase {
     func testTrue() { XCTAssertTrue(true) }
 
+    func testHealthKitPurposeStringsAreConfiguredForAppStoreValidation() throws {
+        let projectFile = repositoryRoot()
+            .appendingPathComponent("iPhoneSensors/iPhoneSensors.xcodeproj/project.pbxproj")
+        let project = try String(contentsOf: projectFile, encoding: .utf8)
+
+        XCTAssertTrue(project.contains("INFOPLIST_KEY_NSHealthShareUsageDescription"))
+        XCTAssertTrue(project.contains("INFOPLIST_KEY_NSHealthUpdateUsageDescription"))
+    }
+
     func testEveryLanguageDefinesEverySourceUsedLocalizationKey() {
         let englishKeys = sourceUsedLocalizationKeys()
 
@@ -22,14 +31,17 @@ final class SmokeTests: XCTestCase {
     func testLocalizedValuesDoNotUseWrongScript() {
         let nonCJKLanguages: [AppLanguage] = [
             .english,
-            .thai,
+            .hindi,
             .spanish,
             .french,
-            .german,
-            .portuguese,
             .arabic,
-            .italian,
-            .russian
+            .bengali,
+            .portuguese,
+            .russian,
+            .urdu,
+            .thai,
+            .german,
+            .italian
         ]
 
         for language in nonCJKLanguages {
@@ -109,9 +121,9 @@ final class SmokeTests: XCTestCase {
     func testShowOffSceneKitPoseMapsDeviceMotionToRadians() {
         let pose = SOSceneKitPose(roll: .pi / 6, pitch: -.pi / 8, yaw: .pi / 4)
 
-        XCTAssertEqual(pose.eulerX, Float(-.pi / 8), accuracy: 0.0001)
-        XCTAssertEqual(pose.eulerY, Float(.pi / 4), accuracy: 0.0001)
-        XCTAssertEqual(pose.eulerZ, Float(.pi / 6), accuracy: 0.0001)
+        XCTAssertEqual(pose.eulerX, Float(-Double.pi / 8), accuracy: 0.0001)
+        XCTAssertEqual(pose.eulerY, Float(Double.pi / 4), accuracy: 0.0001)
+        XCTAssertEqual(pose.eulerZ, Float(Double.pi / 6), accuracy: 0.0001)
     }
 
     func testAppIntentMetadataStringCatalogCoversEveryLanguage() throws {
@@ -148,6 +160,62 @@ final class SmokeTests: XCTestCase {
                     "Missing string value for \(language.rawValue).\(key)"
                 )
                 XCTAssertFalse(value.isEmpty, "Empty App Intent string value for \(language.rawValue).\(key)")
+            }
+        }
+    }
+
+    func testGlobalTopLanguagesPlusThaiAreAvailable() {
+        let expectedLanguages = Set(["en", "zh", "hi", "es", "fr", "ar", "bn", "pt", "ru", "ur", "th"])
+        let availableLanguages = Set(AppLanguage.allCases.map(\.rawValue))
+
+        XCTAssertTrue(
+            availableLanguages.isSuperset(of: expectedLanguages),
+            "Missing requested app UI languages: \(expectedLanguages.subtracting(availableLanguages).sorted().joined(separator: ", "))"
+        )
+    }
+
+    func testAppStoreMetadataExistsForGlobalTopLanguagesPlusThai() throws {
+        let metadataRoot = repositoryRoot()
+            .appendingPathComponent("docs/appstore/metadata")
+        let requiredFiles = [
+            "name.txt",
+            "subtitle.txt",
+            "description.txt",
+            "keywords.txt",
+            "promotional_text.txt",
+            "privacy_url.txt",
+            "support_url.txt",
+            "marketing_url.txt",
+            "release_notes.txt"
+        ]
+
+        for locale in appStoreMetadataLocales() {
+            let localeRoot = metadataRoot.appendingPathComponent(locale)
+            var isDirectory: ObjCBool = false
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: localeRoot.path, isDirectory: &isDirectory) && isDirectory.boolValue,
+                "Missing App Store metadata directory for \(locale)"
+            )
+
+            for file in requiredFiles {
+                let url = localeRoot.appendingPathComponent(file)
+                let value = try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+
+                XCTAssertFalse(value.isEmpty, "Empty \(locale)/\(file)")
+                switch file {
+                case "name.txt":
+                    XCTAssertLessThanOrEqual(value.count, 30, "\(locale) app name exceeds 30 characters")
+                case "subtitle.txt":
+                    XCTAssertLessThanOrEqual(value.count, 30, "\(locale) subtitle exceeds 30 characters")
+                case "keywords.txt":
+                    XCTAssertLessThanOrEqual(value.count, 100, "\(locale) keywords exceed 100 characters")
+                case "promotional_text.txt":
+                    XCTAssertLessThanOrEqual(value.count, 170, "\(locale) promotional text exceeds 170 characters")
+                case "description.txt":
+                    XCTAssertLessThanOrEqual(value.count, 4_000, "\(locale) description exceeds 4,000 characters")
+                default:
+                    break
+                }
             }
         }
     }
@@ -226,28 +294,34 @@ final class SmokeTests: XCTestCase {
         switch language {
         case .english:
             mainValues = Translations.english
-        case .thai:
-            mainValues = Translations.thai
         case .chinese:
             mainValues = Translations.chinese
-        case .japanese:
-            mainValues = Translations.japanese
-        case .korean:
-            mainValues = Translations.korean
+        case .hindi:
+            mainValues = Translations.hindi
         case .spanish:
             mainValues = Translations.spanish
         case .french:
             mainValues = Translations.french
-        case .german:
-            mainValues = Translations.german
-        case .portuguese:
-            mainValues = Translations.portuguese
         case .arabic:
             mainValues = Translations.arabic
-        case .italian:
-            mainValues = Translations.italian
+        case .bengali:
+            mainValues = Translations.bengali
+        case .portuguese:
+            mainValues = Translations.portuguese
         case .russian:
             mainValues = Translations.russian
+        case .urdu:
+            mainValues = Translations.urdu
+        case .thai:
+            mainValues = Translations.thai
+        case .japanese:
+            mainValues = Translations.japanese
+        case .korean:
+            mainValues = Translations.korean
+        case .german:
+            mainValues = Translations.german
+        case .italian:
+            mainValues = Translations.italian
         }
 
         var values = mainValues
@@ -434,6 +508,22 @@ final class SmokeTests: XCTestCase {
             "Stop sensor recording in ${applicationName}",
             "Stop logging sensors in ${applicationName}",
             "Stop Recording"
+        ]
+    }
+
+    private func appStoreMetadataLocales() -> [String] {
+        [
+            "en-US",
+            "zh-Hans",
+            "hi",
+            "es-MX",
+            "fr-FR",
+            "ar-SA",
+            "bn-BD",
+            "pt-BR",
+            "ru",
+            "ur-PK",
+            "th"
         ]
     }
 }

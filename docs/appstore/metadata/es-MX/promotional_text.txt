@@ -1,0 +1,1 @@
+Imágenes de 74 sensores, GPS en vivo, IMU, barómetro y HealthKit, exportación CSV/JSON, sin análisis. Los datos permanecen en el dispositivo.

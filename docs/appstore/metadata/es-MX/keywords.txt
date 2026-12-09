@@ -1,0 +1,1 @@
+sensor,acelerómetro,giroscopio,gps,brújula,altímetro,barómetro,magnetómetro,podómetro,imu,logger,csv

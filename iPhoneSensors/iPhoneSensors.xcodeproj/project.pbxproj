@@ -100,6 +100,8 @@
 		A10064 /* ShowOffVariants_Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20064 /* ShowOffVariants_Environment.swift */; };
 		A10065 /* ShowOffVariants_System.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20065 /* ShowOffVariants_System.swift */; };
 		A10066 /* ShowOffVariants_Connectivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20066 /* ShowOffVariants_Connectivity.swift */; };
+		A10071 /* SensorBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20071 /* SensorBackdrop.swift */; };
+		A10070 /* ARSensorSuite.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20070 /* ARSensorSuite.swift */; };
 		A10067 /* LocationMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20067 /* LocationMapView.swift */; };
 		A10068 /* ScreenshotHeroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20068 /* ScreenshotHeroView.swift */; };
 		A27EC14DE73457245629B18F /* LoggingCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66433F054CC0C3994CB0BBB7 /* LoggingCoordinatorTests.swift */; };
@@ -225,6 +227,8 @@
 		A20064 /* ShowOffVariants_Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Environment.swift; sourceTree = "<group>"; };
 		A20065 /* ShowOffVariants_System.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_System.swift; sourceTree = "<group>"; };
 		A20066 /* ShowOffVariants_Connectivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Connectivity.swift; sourceTree = "<group>"; };
+		A20071 /* SensorBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorBackdrop.swift; sourceTree = "<group>"; };
+		A20070 /* ARSensorSuite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARSensorSuite.swift; sourceTree = "<group>"; };
 		A20067 /* LocationMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationMapView.swift; sourceTree = "<group>"; };
 		A20068 /* ScreenshotHeroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotHeroView.swift; sourceTree = "<group>"; };
 		A30001 /* iPhoneSensors.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iPhoneSensors.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -514,6 +518,8 @@
 				A20064 /* ShowOffVariants_Environment.swift */,
 				A20065 /* ShowOffVariants_System.swift */,
 				A20066 /* ShowOffVariants_Connectivity.swift */,
+				A20071 /* SensorBackdrop.swift */,
+				A20070 /* ARSensorSuite.swift */,
 			);
 			path = ShowOff;
 			sourceTree = "<group>";
@@ -715,6 +721,8 @@
 				A10064 /* ShowOffVariants_Environment.swift in Sources */,
 				A10065 /* ShowOffVariants_System.swift in Sources */,
 				A10066 /* ShowOffVariants_Connectivity.swift in Sources */,
+				A10071 /* SensorBackdrop.swift in Sources */,
+				A10070 /* ARSensorSuite.swift in Sources */,
 				A10067 /* LocationMapView.swift in Sources */,
 				A7B15E3127C68F71B78B982C /* SensorID.swift in Sources */,
 				38DBF935D6C89EB00077DE5C /* LogFormat.swift in Sources */,
@@ -937,7 +945,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iPhoneSensors/iPhoneSensors.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = D62Y8JVXB9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iPhoneSensors/Info.plist;
@@ -949,6 +957,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to show camera capabilities and control the torch/flashlight.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "This app uses Face ID for biometric authentication testing.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, heart rate, and activity to display in the Health tab.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "All Sensors requests HealthKit access to display your activity and wellness metrics in the Health tab; it does not write or modify Health data.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app uses the local network to display network connectivity information.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "This app uses your location to display GPS coordinates and compass heading.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "We use your location to display GPS coordinates, altitude, speed, and compass heading.";
@@ -962,7 +971,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensors;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -980,7 +989,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iPhoneSensors/iPhoneSensors.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = D62Y8JVXB9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iPhoneSensors/Info.plist;
@@ -992,6 +1001,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to show camera capabilities and control the torch/flashlight.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "This app uses Face ID for biometric authentication testing.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, heart rate, and activity to display in the Health tab.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "All Sensors requests HealthKit access to display your activity and wellness metrics in the Health tab; it does not write or modify Health data.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app uses the local network to display network connectivity information.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "This app uses your location to display GPS coordinates and compass heading.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "We use your location to display GPS coordinates, altitude, speed, and compass heading.";
@@ -1005,7 +1015,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensors;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

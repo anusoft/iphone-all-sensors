@@ -18,6 +18,8 @@ struct DashboardView: View {
                 LazyVStack(spacing: 18) {
                     DashboardShowOffButton()
 
+                    DashboardARButton()
+
                     AllSensorsLogSessionBar()
 
                     DashboardSensorSummary()

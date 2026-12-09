@@ -1,0 +1,1 @@
+capteur,accéléromètre,gyroscope,gps,boussole,altimètre,baromètre,magnétomètre,podomètre,imu,logger
