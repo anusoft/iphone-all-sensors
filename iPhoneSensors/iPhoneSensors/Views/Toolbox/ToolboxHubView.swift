@@ -128,3 +128,49 @@ struct DashboardToolboxButton: View {
         .buttonStyle(.plain)
     }
 }
+
+// MARK: - Deep link router
+//
+// `allsensors://1moby.allsensors/toolbox/<id>` (id = network|bluetooth|nfc|camera|ai)
+// opens that toolbox over the current UI — e.g. from an NFC tag written by the
+// NFC Toolbox's "app link" record.
+
+struct ToolboxRoute: Identifiable, Equatable {
+    let id: String
+}
+
+@MainActor
+final class ToolboxRouter: ObservableObject {
+    static let shared = ToolboxRouter()
+    @Published var route: ToolboxRoute?
+
+    @discardableResult
+    func handle(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "allsensors" else { return false }
+        let parts = url.pathComponents.filter { $0 != "/" && !$0.isEmpty }
+        guard parts.first?.lowercased() == "toolbox" else { return false }
+        let id = parts.count > 1 ? parts[1].lowercased() : "hub"
+        guard id == "hub" || ToolboxItem.all.contains(where: { $0.id == id }) else { return false }
+        route = ToolboxRoute(id: id)
+        return true
+    }
+}
+
+/// Full-screen host for a deep-linked toolbox, with a Done button.
+struct ToolboxDeepLinkHost: View {
+    let route: ToolboxRoute
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if route.id == "hub" { ToolboxHubView() } else { ToolboxHubView.destination(for: route.id) }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+}

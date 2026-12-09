@@ -33,7 +33,10 @@ struct iPhoneSensorsApp: App {
                 .onOpenURL { url in
                     // Deep link: allsensors://<namespace>.<app>/screenshots/<page-name>
                     // Routes into ScreenshotHeroView for App Store capture.
-                    screenshotRouter.handle(url)
+                    // …and allsensors://<host>/toolbox/<id> opens a Toolbox.
+                    if !screenshotRouter.handle(url) {
+                        ToolboxRouter.shared.handle(url)
+                    }
                 }
                 .task {
                     // Make the live sensor manager reachable from App Intents /

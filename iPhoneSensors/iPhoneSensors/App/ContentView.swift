@@ -27,6 +27,7 @@ struct ContentView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedTab = 0
     @AppStorage("hasCompletedPermissionFlow") private var hasCompletedPermissionFlow = false
+    @ObservedObject private var toolboxRouter = ToolboxRouter.shared
 
     /// Regular-width iPad surfaces get the tuned accessibility-size bump, while
     /// compact-width iPhone rendering preserves the user's current Dynamic Type size.
@@ -102,6 +103,9 @@ struct ContentView: View {
         case .mainTabs:
             mainTabs
                 .onAppear { sensorManager.startAllSensors() }
+                .fullScreenCover(item: $toolboxRouter.route) { route in
+                    ToolboxDeepLinkHost(route: route)
+                }
         }
     }
 
