@@ -1,4 +1,241 @@
 import SwiftUI
+import CoreMotion
+import Combine
+
+// ════════════════════════════════════════════════════════════
+// Live-data helpers shared by the audited Show-Off variants
+// ════════════════════════════════════════════════════════════
+//
+// Every Show-Off number must come from a sensor, an OS API, or statistics
+// accumulated while the screen is visible ("session"). Where iOS has no API
+// the variant says so instead of inventing a value.
+
+/// Bounded, timestamped rolling series plus whole-session statistics.
+struct SOLiveSeries {
+    let capacity: Int
+    private(set) var values: [Double] = []
+    private(set) var times: [Date] = []
+    private(set) var min: Double?
+    private(set) var max: Double?
+    private(set) var firstValue: Double?
+    private(set) var count = 0
+    private(set) var sum = 0.0
+    private(set) var sumSquares = 0.0
+    private(set) var startedAt = Date()
+
+    init(capacity: Int = 120) { self.capacity = capacity }
+
+    mutating func add(_ v: Double, at t: Date = Date()) {
+        guard v.isFinite else { return }
+        values.append(v)
+        times.append(t)
+        if values.count > capacity {
+            values.removeFirst(values.count - capacity)
+            times.removeFirst(times.count - capacity)
+        }
+        if firstValue == nil { firstValue = v }
+        min = Swift.min(min ?? v, v)
+        max = Swift.max(max ?? v, v)
+        count += 1
+        sum += v
+        sumSquares += v * v
+    }
+
+    mutating func reset() { self = SOLiveSeries(capacity: capacity) }
+
+    var last: Double? { values.last }
+    var mean: Double? { count > 0 ? sum / Double(count) : nil }
+    var rms: Double? { count > 0 ? (sumSquares / Double(count)).squareRoot() : nil }
+
+    /// Change per second over the trailing `window` seconds; nil until at least
+    /// `minSpan` seconds of samples exist inside the window.
+    func ratePerSecond(window: TimeInterval, minSpan: TimeInterval = 2) -> Double? {
+        guard let lastT = times.last, let lastV = values.last,
+              let i = times.firstIndex(where: { lastT.timeIntervalSince($0) <= window }) else { return nil }
+        let dt = lastT.timeIntervalSince(times[i])
+        guard dt >= minSpan else { return nil }
+        return (lastV - values[i]) / dt
+    }
+}
+
+/// Line chart over a real history array (no synthetic waves).
+struct SOLiveChart: View {
+    let values: [Double]
+    let accent: Color
+    var range: ClosedRange<Double>? = nil
+    /// Minimum vertical span so a flat signal isn't blown up into noise.
+    var minSpan: Double = 0
+    var fill = true
+    var placeholder = "Collecting samples…"
+
+    var body: some View {
+        Canvas { ctx, size in
+            guard values.count >= 2 else { return }
+            var lo = range?.lowerBound ?? (values.min() ?? 0)
+            var hi = range?.upperBound ?? (values.max() ?? 1)
+            if hi - lo < minSpan {
+                let mid = (hi + lo) / 2
+                lo = mid - minSpan / 2
+                hi = mid + minSpan / 2
+            }
+            let span = Swift.max(hi - lo, 1e-9)
+            let n = values.count
+            var path = Path()
+            for (i, v) in values.enumerated() {
+                let x = size.width * CGFloat(i) / CGFloat(n - 1)
+                let c = Swift.min(hi, Swift.max(lo, v))
+                let y = size.height - 3 - (size.height - 6) * CGFloat((c - lo) / span)
+                if i == 0 { path.move(to: .init(x: x, y: y)) } else { path.addLine(to: .init(x: x, y: y)) }
+            }
+            if fill {
+                var area = path
+                area.addLine(to: .init(x: size.width, y: size.height))
+                area.addLine(to: .init(x: 0, y: size.height))
+                area.closeSubpath()
+                ctx.fill(area, with: .linearGradient(Gradient(colors: [accent.opacity(0.35), accent.opacity(0)]),
+                                                      startPoint: .zero, endPoint: .init(x: 0, y: size.height)))
+            }
+            ctx.stroke(path, with: .color(accent), lineWidth: 1.5)
+        }
+        .overlay {
+            if values.count < 2 { SOLiveCaption(placeholder) }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Small honest caption (limits, provenance, "session" scope).
+struct SOLiveCaption: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(.white.opacity(0.45))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// ≥44 pt capsule action button in the Show-Off style.
+struct SOLiveButton: View {
+    let title: String
+    var icon: String? = nil
+    let accent: Color
+    var active = false
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)) }
+                Text(title.uppercased())
+                    .font(.system(size: 11, weight: .heavy).width(.condensed))
+                    .tracking(1.2)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(active ? Color.black : Color.white)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(active ? accent : Color.white.opacity(0.08)))
+            .overlay(Capsule().strokeBorder(accent.opacity(0.5), lineWidth: 0.5))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+}
+
+/// Full-canvas "this hardware / data isn't available" state.
+struct SOLiveUnavailable: View {
+    let icon: String
+    let title: String
+    let detail: String
+    var accent: Color = .white
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Image(systemName: icon)
+                .font(.system(size: 56, weight: .light))
+                .foregroundStyle(accent.opacity(0.7))
+            Text(title.uppercased())
+                .font(.system(size: 18, weight: .heavy)).tracking(2)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+            SOLiveCaption(detail).padding(.horizontal, 30)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Shows `content` when `available`, an honest unavailable state otherwise.
+struct SOLiveGate<Content: View>: View {
+    let available: Bool
+    let icon: String
+    let title: String
+    let detail: String
+    var accent: Color = .white
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        if available {
+            content()
+        } else {
+            SOLiveUnavailable(icon: icon, title: title, detail: detail, accent: accent)
+        }
+    }
+}
+
+enum SOLiveFormat {
+    /// "m:ss" or "h:mm:ss".
+    static func clock(_ seconds: TimeInterval) -> String {
+        let t = Int(Swift.max(0, seconds))
+        let h = t / 3600, m = (t % 3600) / 60, s = t % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+    static func opt(_ v: Double?, _ format: String) -> String {
+        v.map { String(format: format, $0) } ?? "—"
+    }
+    static let timeHM: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+}
+
+// MARK: - Magnetometer helpers
+
+fileprivate extension MotionSensorManager {
+    /// Core Motion's calibrated (bias-removed) field once it has a calibration.
+    var soMagCalibrated: Bool {
+        ["magaccuracy.low", "magaccuracy.medium", "magaccuracy.high"].contains(calMagAccuracy)
+            && (calMagX != 0 || calMagY != 0 || calMagZ != 0)
+    }
+    /// Calibrated field when available, raw magnetometer otherwise.
+    var soField: (x: Double, y: Double, z: Double, magnitude: Double, calibrated: Bool) {
+        let cal = soMagCalibrated
+        let x = cal ? calMagX : magX, y = cal ? calMagY : magY, z = cal ? calMagZ : magZ
+        return (x, y, z, (x * x + y * y + z * z).squareRoot(), cal)
+    }
+    var soCalibrationLabel: String {
+        switch calMagAccuracy {
+        case "magaccuracy.high": return "CALIBRATION · HIGH"
+        case "magaccuracy.medium": return "CALIBRATION · MEDIUM"
+        case "magaccuracy.low": return "CALIBRATION · LOW"
+        case "magaccuracy.uncalibrated": return "UNCALIBRATED · RAW"
+        default: return "CALIBRATION —"
+        }
+    }
+}
+
+private let soNoMagDetail = "This device (or the Simulator) has no magnetometer, so there is no field to show."
+private let soNoDMDetail = "Device motion (sensor fusion) isn't available on this device or the Simulator."
 
 // ════════════════════════════════════════════════════════════
 // Sensor 05 — MAGNETOMETER
@@ -19,36 +256,37 @@ struct SOMag: View {
 
 private struct MagStrength: View {
     @ObservedObject var motion: MotionSensorManager
-    @EnvironmentObject private var locManager: LocalizationManager
-    private var mag: Double {
-        let x = motion.magX, y = motion.magY, z = motion.magZ
-        return sqrt(x*x + y*y + z*z)
-    }
     var body: some View {
+        let f = motion.soField
         SOVariant(sensor: "MAG", accent: SO.magAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Field Strength · μT")
-                Spacer().frame(height: 16)
-                SORadialGauge(value: min(1, mag / 100),
-                              label: "magnitude",
-                              valueText: String(format: "%.1f", mag),
-                              accent: SO.magAccent, ticks: 16, size: 260)
-                Spacer().frame(height: 12)
-                SOTextLabel("CALIBRATED")
-                    .font(.system(size: 11, weight: .heavy))
-                    .tracking(2)
-                    .foregroundStyle(SO.magAccent)
-                    .padding(.horizontal, 12).padding(.vertical, 4)
-                    .background(Capsule().fill(SO.magAccent.opacity(0.15)))
-                Spacer()
-                SOTickerBar(accent: SO.magAccent, items: [
-                    .init(label: "X", value: String(format: "%+.1f", motion.magX)),
-                    .init(label: "Y", value: String(format: "%+.1f", motion.magY)),
-                    .init(label: "Z", value: String(format: "%+.1f", motion.magZ), accent: true),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "magnet",
+                       title: "No magnetometer", detail: soNoMagDetail, accent: SO.magAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Field Strength · μT")
+                    Spacer().frame(height: 16)
+                    SORadialGauge(value: min(1, f.magnitude / 100),
+                                  label: f.calibrated ? "calibrated" : "raw",
+                                  valueText: String(format: "%.1f", f.magnitude),
+                                  accent: SO.magAccent, ticks: 16, size: 260)
+                    Spacer().frame(height: 12)
+                    Text(motion.soCalibrationLabel)
+                        .font(.system(size: 11, weight: .heavy))
+                        .tracking(2)
+                        .foregroundStyle(SO.magAccent)
+                        .padding(.horizontal, 12).padding(.vertical, 4)
+                        .background(Capsule().fill(SO.magAccent.opacity(0.15)))
+                    SOLiveCaption("Earth's field is roughly 25–65 μT. Raw readings include the phone's own magnetic bias until Core Motion calibrates.")
+                        .padding(.horizontal, 24).padding(.top, 8)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.magAccent, items: [
+                        .init(label: "X", value: String(format: "%+.1f", f.x)),
+                        .init(label: "Y", value: String(format: "%+.1f", f.y)),
+                        .init(label: "Z", value: String(format: "%+.1f", f.z), accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
         }
     }
@@ -57,47 +295,57 @@ private struct MagStrength: View {
 private struct MagFieldAR: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
+        let f = motion.soField
+        // Screen-plane direction: device +x right, +y toward the top edge.
+        let angle = atan2(f.x, f.y)
+        let deg = (angle * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
         SOVariant(sensor: "MAG", accent: SO.magAccent, bg: .custom(
             LinearGradient(colors: [Color(red: 0.05, green: 0.02, blue: 0.10),
                                     Color(red: 0.02, green: 0.0, blue: 0.05)],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Magnetic Ghosts · AR")
-                Spacer().frame(height: 20)
-                fieldGhosts.frame(width: 320, height: 360)
-                Spacer().frame(height: 16)
-                SOLabel(text: "FIELD VIZ", size: 9)
-                SOTextLabel("Hold and rotate to scan")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.4))
-                    .padding(.top, 4)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "magnet",
+                       title: "No magnetometer", detail: soNoMagDetail, accent: SO.magAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Magnetic Ghosts · field rings")
+                    Spacer().frame(height: 16)
+                    fieldGhosts(magnitude: f.magnitude, angle: angle).frame(width: 320, height: 330)
+                    Spacer().frame(height: 12)
+                    SOLiveCaption("Rings tighten as |B| rises; the arrow is the field direction in the screen plane. Rotate the phone to watch it swing.")
+                        .padding(.horizontal, 24)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.magAccent, items: [
+                        .init(label: "|B| μT", value: String(format: "%.1f", f.magnitude), accent: true),
+                        .init(label: "DIR",    value: String(format: "%.0f°", deg)),
+                        .init(label: "SOURCE", value: f.calibrated ? "CAL" : "RAW"),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
         }
     }
-    private var fieldGhosts: some View {
-        SOTick { t in
+    private func fieldGhosts(magnitude: Double, angle: Double) -> some View {
+        let spacing = 14 + 16 * (1 - min(1, magnitude / 150))
+        return SOTick { t in
             ZStack {
                 ForEach(0..<10, id: \.self) { i in
                     let phase = Double(i) * 0.6 + t * 0.5
                     Circle()
-                        .strokeBorder(SO.magAccent.opacity(0.18 + 0.05 * sin(phase)),
-                                      lineWidth: 1.5)
-                        .frame(width: CGFloat(60 + i * 28),
-                               height: CGFloat(60 + i * 28))
+                        .strokeBorder(SO.magAccent.opacity(0.16 + 0.05 * sin(phase)), lineWidth: 1.5)
+                        .frame(width: CGFloat(60 + Double(i) * spacing),
+                               height: CGFloat(60 + Double(i) * spacing))
                         .blur(radius: 0.5)
                 }
-                ForEach(0..<8, id: \.self) { i in
-                    let a = Double(i) * 45 + t * 30
-                    let r = 130.0 + sin(t + Double(i)) * 15
-                    Circle()
-                        .fill(SO.magAccent)
-                        .frame(width: 6, height: 6)
+                // Field arrow (real direction)
+                VStack(spacing: 0) {
+                    Triangle().fill(SO.magAccent).frame(width: 16, height: 14)
+                    Capsule().fill(SO.magAccent).frame(width: 4, height: 120)
                         .shadow(color: SO.magAccent, radius: 8)
-                        .offset(x: CGFloat(r * cos(a * .pi / 180)),
-                                y: CGFloat(r * sin(a * .pi / 180)))
+                    Spacer().frame(height: 134)
                 }
+                .rotationEffect(.radians(angle))
+                Circle().fill(.white).frame(width: 8, height: 8)
             }
         }
     }
@@ -105,27 +353,59 @@ private struct MagFieldAR: View {
 
 private struct MagMetalDetector: View {
     @ObservedObject var motion: MotionSensorManager
+    @State private var baseline: Double?
+    @State private var warmup: [Double] = []
+    @State private var current: Double = 0
+    @State private var deltas = SOLiveSeries(capacity: 90)
+
     var body: some View {
-        let mag = sqrt(motion.magX*motion.magX + motion.magY*motion.magY + motion.magZ*motion.magZ)
-        let delta = max(0, mag - 50)
+        let delta = baseline.map { abs(current - $0) } ?? 0
         SOVariant(sensor: "MAG", accent: SO.magAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Metal Detector · ΔμT")
-                SOHero(text: String(format: "%.0f", delta), size: 140, color: .white)
-                    .padding(.top, 8)
-                Spacer().frame(height: 18)
-                detectorBars(level: min(1, delta / 30))
-                Spacer().frame(height: 14)
-                tone(delta: delta)
-                Spacer()
-                SOTickerBar(accent: SO.magAccent, items: [
-                    .init(label: "BASE",  value: "50.0"),
-                    .init(label: "DELTA", value: String(format: "%+.1f", delta), accent: delta > 5),
-                    .init(label: "TONE",  value: "\(220 + Int(delta * 40)) Hz"),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "magnet",
+                       title: "No magnetometer", detail: soNoMagDetail, accent: SO.magAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Metal Detector · ΔμT")
+                    SOHero(text: baseline == nil ? "…" : String(format: "%.0f", delta), size: 120, color: .white)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .padding(.top, 4)
+                    Spacer().frame(height: 12)
+                    detectorBars(level: min(1, delta / 30))
+                    Spacer().frame(height: 12)
+                    SOLiveChart(values: deltas.values, accent: SO.magAccent,
+                                range: 0...max(30, deltas.max ?? 0))
+                        .frame(height: 60)
+                        .padding(.horizontal, 18)
+                    SOLiveCaption("Δ from the field measured when this screen opened (raw μT). Bring the phone near steel to see it jump. No audio tone.")
+                        .padding(.horizontal, 24).padding(.top, 6)
+                    Spacer(minLength: 10)
+                    SOLiveButton(title: "Re-zero", icon: "scope", accent: SO.magAccent) {
+                        baseline = current
+                        deltas.reset()
+                    }
+                    Spacer().frame(height: 10)
+                    SOTickerBar(accent: SO.magAccent, items: [
+                        .init(label: "BASE",  value: SOLiveFormat.opt(baseline, "%.1f")),
+                        .init(label: "DELTA", value: String(format: "%.1f", delta), accent: delta > 5),
+                        .init(label: "PEAK",  value: SOLiveFormat.opt(deltas.max, "%.1f")),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
+            }
+        }
+        .onReceive(motion.samplePublisher) { s in
+            guard s.sensorID == .magnetometer, case let .magneticField(x, y, z, _) = s.payload else { return }
+            let m = (x * x + y * y + z * z).squareRoot()
+            current = m
+            if let b = baseline {
+                deltas.add(abs(m - b), at: s.wallTime)
+            } else {
+                warmup.append(m)
+                if warmup.count >= 10 {
+                    baseline = warmup.reduce(0, +) / Double(warmup.count)
+                    warmup = []
+                }
             }
         }
     }
@@ -135,59 +415,62 @@ private struct MagMetalDetector: View {
                 let active = Double(i) / 24 < level
                 Capsule()
                     .fill(active ? SO.magAccent : Color.white.opacity(0.08))
-                    .frame(width: 12, height: 26 + CGFloat(i) * 1.5)
+                    .frame(width: 10, height: 26 + CGFloat(i) * 1.5)
                     .shadow(color: active ? SO.magAccent : .clear, radius: 6)
             }
         }
         .padding(.horizontal, 18)
-    }
-    private func tone(delta: Double) -> some View {
-        SOSpark(accent: SO.magAccent, amp: 0.5 + delta / 30, freq: 0.5 + delta / 10)
-            .frame(height: 60)
-            .padding(.horizontal, 18)
+        .accessibilityHidden(true)
     }
 }
 
 private struct MagVector: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
+        let f = motion.soField
         SOVariant(sensor: "MAG", accent: SO.magAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "3-Axis Vector Decomposition")
-                Spacer().frame(height: 20)
-                vectorView.frame(width: 280, height: 280)
-                Spacer().frame(height: 16)
-                Group {
-                    axisRow("X", motion.magX, color: .red)
-                    axisRow("Y", motion.magY, color: .green)
-                    axisRow("Z", motion.magZ, color: SO.magAccent)
+            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "magnet",
+                       title: "No magnetometer", detail: soNoMagDetail, accent: SO.magAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "3-Axis Vector Decomposition")
+                    SOLabel(text: f.calibrated ? "calibrated μT" : "raw μT · incl. device bias", size: 8, opacity: 0.4)
+                        .padding(.top, 2)
+                    Spacer().frame(height: 16)
+                    vectorView(f).frame(width: 280, height: 280)
+                    Spacer().frame(height: 16)
+                    Group {
+                        axisRow("X", f.x, color: .red)
+                        axisRow("Y", f.y, color: .green)
+                        axisRow("Z", f.z, color: SO.magAccent)
+                    }
+                    .padding(.horizontal, 30)
+                    Spacer(minLength: 12)
                 }
-                .padding(.horizontal, 30)
-                Spacer().frame(height: 110)
             }
         }
     }
-    private var vectorView: some View {
+    private func vectorView(_ f: (x: Double, y: Double, z: Double, magnitude: Double, calibrated: Bool)) -> some View {
         ZStack {
             ForEach(0..<3, id: \.self) { i in
                 Capsule().fill(.white.opacity(0.06))
                     .frame(width: 200, height: 1)
                     .rotationEffect(.degrees(Double(i) * 60))
             }
-            // 3D-ish projected axes
-            arrow(angle: -45, length: motion.magX * 2, color: .red)
-            arrow(angle: 90, length: motion.magY * 2, color: .green)
-            arrow(angle: 180, length: motion.magZ * 2, color: SO.magAccent)
+            // 3D-ish projected axes, length ∝ component
+            arrow(angle: -45, length: f.x * 2, color: .red)
+            arrow(angle: 90, length: f.y * 2, color: .green)
+            arrow(angle: 180, length: f.z * 2, color: SO.magAccent)
         }
+        .accessibilityHidden(true)
     }
     private func arrow(angle: Double, length: Double, color: Color) -> some View {
-        let len = min(120, max(20, abs(length)))
+        let len = min(120, max(2, abs(length)))
         return Rectangle().fill(color)
             .frame(width: 3, height: CGFloat(len))
             .shadow(color: color, radius: 6)
             .offset(y: -CGFloat(len) / 2)
-            .rotationEffect(.degrees(angle))
+            .rotationEffect(.degrees(angle + (length < 0 ? 180 : 0)))
     }
     private func axisRow(_ l: String, _ v: Double, color: Color) -> some View {
         HStack {
@@ -202,6 +485,8 @@ private struct MagVector: View {
             .frame(height: 8)
             Text(String(format: "%+.1f μT", v))
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(.white).frame(width: 96, alignment: .trailing)
         }
     }
@@ -228,21 +513,24 @@ private struct MotionFlight: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
         SOVariant(sensor: "MOTION", accent: SO.motionAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Flight Horizon")
-                Spacer().frame(height: 16)
-                horizon.frame(width: 320, height: 280).clipShape(Circle())
-                Spacer().frame(height: 18)
-                HStack {
-                    metric("PITCH", motion.pitch * 180 / .pi)
-                    Spacer()
-                    metric("ROLL",  motion.roll  * 180 / .pi)
-                    Spacer()
-                    metric("YAW",   motion.yaw   * 180 / .pi)
+            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
+                       title: "No device motion", detail: soNoDMDetail, accent: SO.motionAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Flight Horizon")
+                    Spacer().frame(height: 16)
+                    horizon.frame(width: 300, height: 280).clipShape(Circle())
+                    Spacer().frame(height: 18)
+                    HStack {
+                        metric("PITCH", motion.pitch * 180 / .pi)
+                        Spacer()
+                        metric("ROLL",  motion.roll  * 180 / .pi)
+                        Spacer()
+                        metric("YAW",   motion.yaw   * 180 / .pi)
+                    }
+                    .padding(.horizontal, 28)
+                    Spacer(minLength: 12)
                 }
-                .padding(.horizontal, 28)
-                Spacer().frame(height: 110)
             }
         }
     }
@@ -256,17 +544,19 @@ private struct MotionFlight: View {
             ], startPoint: .top, endPoint: .bottom))
                 .rotationEffect(.degrees(motion.roll * 180 / .pi))
                 .offset(y: CGFloat(motion.pitch) * 80)
-            Rectangle().fill(.white.opacity(0.6)).frame(width: 320, height: 2)
+            Rectangle().fill(.white.opacity(0.6)).frame(width: 300, height: 2)
             Triangle().fill(SO.motionAccent).frame(width: 16, height: 14).offset(y: -130)
             Rectangle().fill(.white).frame(width: 80, height: 3)
             Circle().fill(.white).frame(width: 8, height: 8)
         }
+        .accessibilityHidden(true)
     }
     private func metric(_ l: String, _ v: Double) -> some View {
         VStack(spacing: 2) {
             SOLabel(text: l, size: 9)
             Text(String(format: "%+.0f°", v))
                 .font(.system(size: 24, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
                 .foregroundStyle(SO.motionAccent)
         }
     }
@@ -276,19 +566,22 @@ private struct Motion3DPhone: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
         SOVariant(sensor: "MOTION", accent: SO.motionAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Live 3D · Rim Light")
-                Spacer().frame(height: 30)
-                phone.frame(width: 220, height: 320)
-                Spacer().frame(height: 30)
-                SOTickerBar(accent: SO.motionAccent, items: [
-                    .init(label: "ROLL",  value: String(format: "%.1f°", motion.roll * 180 / .pi)),
-                    .init(label: "PITCH", value: String(format: "%.1f°", motion.pitch * 180 / .pi)),
-                    .init(label: "YAW",   value: String(format: "%.1f°", motion.yaw * 180 / .pi), accent: true),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
+                       title: "No device motion", detail: soNoDMDetail, accent: SO.motionAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Live 3D · Rim Light")
+                    Spacer().frame(height: 30)
+                    phone.frame(width: 220, height: 320)
+                    Spacer(minLength: 24)
+                    SOTickerBar(accent: SO.motionAccent, items: [
+                        .init(label: "ROLL",  value: String(format: "%.1f°", motion.roll * 180 / .pi)),
+                        .init(label: "PITCH", value: String(format: "%.1f°", motion.pitch * 180 / .pi)),
+                        .init(label: "YAW",   value: String(format: "%.1f°", motion.yaw * 180 / .pi), accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
         }
     }
@@ -310,6 +603,7 @@ private struct Motion3DPhone: View {
             .rotation3DEffect(.degrees(p), axis: (1, 0, 0))
             .rotation3DEffect(.degrees(y), axis: (0, 1, 0))
             .rotation3DEffect(.degrees(r), axis: (0, 0, 1))
+            .accessibilityHidden(true)
     }
 }
 
@@ -317,38 +611,42 @@ private struct MotionGravity: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
         SOVariant(sensor: "MOTION", accent: SO.motionAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Gravity Well")
-                Spacer().frame(height: 24)
-                ZStack {
-                    Circle().strokeBorder(.white.opacity(0.06), lineWidth: 1)
-                        .frame(width: 280, height: 280)
-                    Circle().strokeBorder(.white.opacity(0.04), lineWidth: 1)
-                        .frame(width: 200, height: 200)
-                    let gx = max(-1, min(1, motion.gravX)) * 100
-                    let gy = max(-1, min(1, motion.gravY)) * 100
-                    Circle()
-                        .fill(RadialGradient(colors: [SO.motionAccent.opacity(0.7),
-                                                      SO.motionAccent.opacity(0)],
-                                              center: .center, startRadius: 0, endRadius: 80))
-                        .frame(width: 160, height: 160)
-                        .offset(x: -CGFloat(gx), y: -CGFloat(gy))
-                    Circle()
-                        .fill(.white)
-                        .frame(width: 22, height: 22)
-                        .shadow(color: SO.motionAccent, radius: 18)
-                        .offset(x: -CGFloat(gx), y: -CGFloat(gy))
+            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
+                       title: "No device motion", detail: soNoDMDetail, accent: SO.motionAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Gravity Well")
+                    Spacer().frame(height: 24)
+                    ZStack {
+                        Circle().strokeBorder(.white.opacity(0.06), lineWidth: 1)
+                            .frame(width: 280, height: 280)
+                        Circle().strokeBorder(.white.opacity(0.04), lineWidth: 1)
+                            .frame(width: 200, height: 200)
+                        let gx = max(-1, min(1, motion.gravX)) * 100
+                        let gy = max(-1, min(1, motion.gravY)) * 100
+                        Circle()
+                            .fill(RadialGradient(colors: [SO.motionAccent.opacity(0.7),
+                                                          SO.motionAccent.opacity(0)],
+                                                  center: .center, startRadius: 0, endRadius: 80))
+                            .frame(width: 160, height: 160)
+                            .offset(x: -CGFloat(gx), y: -CGFloat(gy))
+                        Circle()
+                            .fill(.white)
+                            .frame(width: 22, height: 22)
+                            .shadow(color: SO.motionAccent, radius: 18)
+                            .offset(x: -CGFloat(gx), y: -CGFloat(gy))
+                    }
+                    .frame(width: 300, height: 300)
+                    .accessibilityHidden(true)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.motionAccent, items: [
+                        .init(label: "Gx", value: String(format: "%+.2f", motion.gravX)),
+                        .init(label: "Gy", value: String(format: "%+.2f", motion.gravY)),
+                        .init(label: "Gz", value: String(format: "%+.2f", motion.gravZ), accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
                 }
-                .frame(width: 320, height: 320)
-                Spacer()
-                SOTickerBar(accent: SO.motionAccent, items: [
-                    .init(label: "Gx", value: String(format: "%+.2f", motion.gravX)),
-                    .init(label: "Gy", value: String(format: "%+.2f", motion.gravY)),
-                    .init(label: "Gz", value: String(format: "%+.2f", motion.gravZ), accent: true),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
             }
         }
     }
@@ -356,37 +654,47 @@ private struct MotionGravity: View {
 
 private struct MotionQuat: View {
     @ObservedObject var motion: MotionSensorManager
+    @State private var trail: [CGPoint] = []
+    private let trailLength = 48
+
     var body: some View {
         SOVariant(sensor: "MOTION", accent: SO.motionAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Quaternion · Trail")
-                Spacer().frame(height: 16)
-                quat.frame(width: 320, height: 280)
-                Spacer().frame(height: 14)
-                quaternionRow
-                Spacer()
-                Spacer().frame(height: 110)
-            }
-        }
-    }
-    private var quat: some View {
-        SOTick { t in
-            ZStack {
-                ForEach(0..<32, id: \.self) { i in
-                    let off = Double(i) * 0.18
-                    let r = 90.0 + sin(t * 0.5 + off) * 30
-                    let a = (t * 0.6 + off) * 50
-                    let opacity = (32 - Double(i)) / 32
-                    Circle()
-                        .fill(SO.motionAccent.opacity(opacity * 0.8))
-                        .frame(width: 8, height: 8)
-                        .blur(radius: Double(i) * 0.1)
-                        .offset(x: CGFloat(r * cos(a * .pi / 180)),
-                                y: CGFloat(r * sin(a * .pi / 180)))
+            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
+                       title: "No device motion", detail: soNoDMDetail, accent: SO.motionAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Quaternion · Trail")
+                    Spacer().frame(height: 16)
+                    quat.frame(width: 300, height: 280)
+                    SOLiveCaption("Trail = the last \(trailLength) attitude quaternion (x, y) samples; the ring is |q| = 1.")
+                        .padding(.horizontal, 24).padding(.top, 6)
+                    Spacer().frame(height: 14)
+                    quaternionRow
+                    Spacer(minLength: 12)
                 }
             }
         }
+        .onReceive(motion.samplePublisher) { s in
+            guard s.sensorID == .deviceMotion, case let .deviceMotion(p) = s.payload else { return }
+            trail.append(CGPoint(x: p.quatX, y: p.quatY))
+            if trail.count > trailLength { trail.removeFirst(trail.count - trailLength) }
+        }
+    }
+    private var quat: some View {
+        let r: CGFloat = 130
+        return ZStack {
+            Circle().strokeBorder(.white.opacity(0.08), lineWidth: 1).frame(width: r * 2, height: r * 2)
+            Rectangle().fill(.white.opacity(0.06)).frame(width: r * 2, height: 0.5)
+            Rectangle().fill(.white.opacity(0.06)).frame(width: 0.5, height: r * 2)
+            ForEach(Array(trail.enumerated()), id: \.offset) { i, p in
+                let age = Double(i + 1) / Double(max(1, trail.count))
+                Circle()
+                    .fill(SO.motionAccent.opacity(0.15 + age * 0.75))
+                    .frame(width: 4 + 6 * age, height: 4 + 6 * age)
+                    .offset(x: p.x * r, y: -p.y * r)
+            }
+        }
+        .accessibilityHidden(true)
     }
     private var quaternionRow: some View {
         HStack(spacing: 10) {
@@ -402,6 +710,8 @@ private struct MotionQuat: View {
             SOLabel(text: l, size: 8)
             Text(String(format: "%+.3f", v))
                 .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(.white)
         }
         .frame(maxWidth: .infinity)
@@ -415,6 +725,8 @@ private struct MotionQuat: View {
 // Sensor 07 — ALTIMETER
 // ════════════════════════════════════════════════════════════
 
+private let soNoAltDetail = "This device (or the Simulator) has no barometric altimeter."
+
 struct SOAlt: View {
     let variant: Int
     @EnvironmentObject var motion: MotionSensorManager
@@ -424,41 +736,64 @@ struct SOAlt: View {
         switch variant {
         case 0: AltTape(motion: motion)
         case 1: AltElevator(motion: motion)
-        case 2: AltPressure(env: env)
+        case 2: AltPressure(env: env, motion: motion)
         case 3: AltStairs(motion: motion)
         default: AltGeoAlt(loc: loc, motion: motion, env: env)
         }
     }
 }
 
+/// Collects relative-altitude + pressure samples from the shared altimeter stream.
+private struct AltSampler: ViewModifier {
+    @ObservedObject var motion: MotionSensorManager
+    @Binding var altitude: SOLiveSeries
+    @Binding var pressure: SOLiveSeries
+    func body(content: Content) -> some View {
+        content.onReceive(motion.samplePublisher) { s in
+            guard s.sensorID == .altimeter, case let .altitude(rel, p) = s.payload else { return }
+            altitude.add(rel, at: s.wallTime)
+            if p > 0 { pressure.add(p, at: s.wallTime) }
+        }
+    }
+}
+
 private struct AltTape: View {
     @ObservedObject var motion: MotionSensorManager
+    @State private var alt = SOLiveSeries(capacity: 300)
+    @State private var press = SOLiveSeries(capacity: 2)
     var body: some View {
         SOVariant(sensor: "ALT", accent: SO.altAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Relative Altitude · m")
-                SOHero(text: String(format: "%+.1f", motion.relativeAltitude), size: 130, color: .white)
-                    .padding(.top, 6)
-                Spacer().frame(height: 16)
-                altTape.frame(height: 240)
-                Spacer()
-                SOTickerBar(accent: SO.altAccent, items: [
-                    .init(label: "RATE", value: "+0.4 m/s", accent: true),
-                    .init(label: "MIN",  value: "-3.2 m"),
-                    .init(label: "MAX",  value: "+12.1 m"),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isAltimeterAvailable, icon: "barometer",
+                       title: "No altimeter", detail: soNoAltDetail, accent: SO.altAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Relative Altitude · m")
+                    SOHero(text: String(format: "%+.1f", motion.relativeAltitude), size: 120, color: .white)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .padding(.top, 6)
+                    Spacer().frame(height: 12)
+                    altTape.frame(height: 220)
+                    SOLiveCaption("Relative to where the altimeter started. MIN / MAX / RATE are for this session.")
+                        .padding(.horizontal, 24).padding(.top, 6)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.altAccent, items: [
+                        .init(label: "RATE", value: SOLiveFormat.opt(alt.ratePerSecond(window: 10), "%+.2f m/s"), accent: true),
+                        .init(label: "MIN",  value: SOLiveFormat.opt(alt.min, "%+.1f m")),
+                        .init(label: "MAX",  value: SOLiveFormat.opt(alt.max, "%+.1f m")),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
         }
+        .modifier(AltSampler(motion: motion, altitude: $alt, pressure: $press))
     }
     private var altTape: some View {
         ZStack(alignment: .center) {
-            VStack(spacing: 8) {
+            VStack(spacing: 0) {
                 ForEach(-10...10, id: \.self) { tick in
                     HStack {
-                        Text("\(tick * 5)")
+                        Text("\(-tick * 5)")
                             .font(.system(size: 11, weight: .semibold, design: .monospaced))
                             .foregroundStyle(.white.opacity(tick % 2 == 0 ? 0.6 : 0.2))
                             .frame(width: 30, alignment: .trailing)
@@ -466,11 +801,12 @@ private struct AltTape: View {
                             .frame(width: tick % 2 == 0 ? 60 : 40, height: 1)
                         Spacer()
                     }
+                    .frame(height: 20)
                 }
             }
+            // Each row is exactly 20 pt per 5 m → 4 pt / m.
             .offset(y: CGFloat(motion.relativeAltitude) * 4)
             .frame(maxWidth: .infinity)
-            // Center marker
             HStack(spacing: 0) {
                 Spacer()
                 Triangle().fill(SO.altAccent).frame(width: 14, height: 12)
@@ -480,52 +816,64 @@ private struct AltTape: View {
             .frame(maxWidth: .infinity)
         }
         .clipped()
+        .accessibilityHidden(true)
     }
 }
 
 private struct AltElevator: View {
     @ObservedObject var motion: MotionSensorManager
+    @State private var alt = SOLiveSeries(capacity: 120)
+    @State private var press = SOLiveSeries(capacity: 2)
     var body: some View {
+        let rel = motion.relativeAltitude
+        let floor = Int(rel / 3.0)  // truncates toward zero
         SOVariant(sensor: "ALT", accent: SO.altAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Elevator · Floors")
-                Spacer().frame(height: 14)
-                let floor = max(0, Int(motion.relativeAltitude / 3.0))
-                HStack(alignment: .top, spacing: 4) {
-                    ForEach(0..<3, id: \.self) { d in
-                        digitTile("\(floor / Int(pow(10.0, Double(2-d))) % 10)")
+            SOLiveGate(available: motion.isAltimeterAvailable, icon: "barometer",
+                       title: "No altimeter", detail: soNoAltDetail, accent: SO.altAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Elevator · Floors")
+                    Spacer().frame(height: 14)
+                    HStack(alignment: .top, spacing: 4) {
+                        ForEach(0..<3, id: \.self) { d in
+                            digitTile("\(min(999, abs(floor)) / Int(pow(10.0, Double(2 - d))) % 10)")
+                        }
                     }
+                    .padding(.top, 4)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(floor) floors from start")
+                    Text(floor < 0 ? "FLOORS BELOW START" : "FLOORS ABOVE START")
+                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .foregroundStyle(.white.opacity(0.4))
+                        .padding(.top, 12)
+                    SOLiveCaption("Estimate: relative altitude ÷ 3 m per floor.")
+                        .padding(.top, 4)
+                    Spacer().frame(height: 22)
+                    SOLabel(text: "ASCENT · of 100 m", size: 9)
+                    ProgressView(value: min(1.0, max(0, rel) / 100))
+                        .progressViewStyle(.linear)
+                        .tint(SO.altAccent)
+                        .frame(maxWidth: 280)
+                        .padding(.top, 6)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.altAccent, items: [
+                        .init(label: "ALT", value: String(format: "%+.1f m", rel)),
+                        .init(label: "FLR", value: "\(floor)", accent: true),
+                        .init(label: "VEL", value: SOLiveFormat.opt(alt.ratePerSecond(window: 5), "%+.2f m/s")),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
                 }
-                .padding(.top, 4)
-                SOTextLabel("FLOOR")
-                    .font(.system(size: 12, weight: .heavy)).tracking(3)
-                    .foregroundStyle(.white.opacity(0.4))
-                    .padding(.top, 12)
-                Spacer().frame(height: 26)
-                SOLabel(text: "ASCENT · m", size: 9)
-                ProgressView(value: min(1.0, motion.relativeAltitude / 100))
-                    .progressViewStyle(.linear)
-                    .tint(SO.altAccent)
-                    .frame(maxWidth: 280)
-                    .padding(.top, 6)
-                Spacer()
-                SOTickerBar(accent: SO.altAccent, items: [
-                    .init(label: "ALT", value: String(format: "%+.1f m", motion.relativeAltitude)),
-                    .init(label: "FLR", value: "\(floor)", accent: true),
-                    .init(label: "VEL", value: "+0.4"),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
             }
         }
+        .modifier(AltSampler(motion: motion, altitude: $alt, pressure: $press))
     }
     private func digitTile(_ s: String) -> some View {
         Text(s)
-            .font(.system(size: 110, weight: .black, design: .rounded))
+            .font(.system(size: 100, weight: .black, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(SO.altAccent)
-            .frame(width: 72, height: 130)
+            .frame(width: 68, height: 120)
             .background(.black.opacity(0.5))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(SO.altAccent.opacity(0.3), lineWidth: 1))
             .cornerRadius(8)
@@ -535,21 +883,91 @@ private struct AltElevator: View {
 
 private struct AltPressure: View {
     @ObservedObject var env: EnvironmentSensorManager
+    @ObservedObject var motion: MotionSensorManager
+    @State private var alt = SOLiveSeries(capacity: 2)
+    @State private var press = SOLiveSeries(capacity: 600)
     var body: some View {
         SOVariant(sensor: "ALT", accent: SO.altAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Pressure · kPa")
-                Spacer().frame(height: 16)
-                SORadialGauge(value: min(1, env.pressure / 110),
-                              label: "kPa",
-                              valueText: String(format: "%.1f", env.pressure),
-                              accent: SO.altAccent, ticks: 18, size: 260)
-                Spacer().frame(height: 14)
-                SOLabel(text: "30 min trace", size: 9)
-                SOSpark(accent: SO.altAccent, amp: 0.3, freq: 0.4)
-                    .frame(height: 60).padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isAltimeterAvailable, icon: "barometer",
+                       title: "No altimeter", detail: soNoAltDetail, accent: SO.altAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Pressure · kPa")
+                    Spacer().frame(height: 16)
+                    // Gauge spans 80–110 kPa (sea level ≈ 101.3).
+                    SORadialGauge(value: max(0, min(1, (env.pressure - 80) / 30)),
+                                  label: "kPa",
+                                  valueText: env.pressure > 0 ? String(format: "%.2f", env.pressure) : "—",
+                                  accent: SO.altAccent, ticks: 18, size: 250)
+                    Spacer().frame(height: 14)
+                    SOLabel(text: "Pressure · this session", size: 9)
+                    SOLiveChart(values: press.values, accent: SO.altAccent, minSpan: 0.02)
+                        .frame(height: 70).padding(.horizontal, 18).padding(.top, 6)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.altAccent, items: [
+                        .init(label: "LOW",  value: SOLiveFormat.opt(press.min, "%.2f")),
+                        .init(label: "HIGH", value: SOLiveFormat.opt(press.max, "%.2f")),
+                        .init(label: "SAMPLES", value: "\(press.count)", accent: true),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
+            }
+        }
+        .modifier(AltSampler(motion: motion, altitude: $alt, pressure: $press))
+    }
+}
+
+/// Real per-day pedometer totals for the last 7 days (CMPedometer keeps 7 days).
+@MainActor
+private final class SOPedometerDays: ObservableObject {
+    struct Day: Identifiable {
+        var id: Date { start }
+        let start: Date
+        let steps: Int
+        let distance: Double?
+        let floorsUp: Int?
+    }
+    @Published private(set) var byDay: [Date: Day] = [:]
+    @Published private(set) var error: String?
+    private let pedometer = CMPedometer()
+    private var timer: Timer?
+
+    var days: [Day] { byDay.values.sorted { $0.start < $1.start } }
+    var today: Day? { byDay[Calendar.current.startOfDay(for: Date())] }
+
+    func start() {
+        refresh()
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    func refresh() {
+        guard CMPedometer.isStepCountingAvailable() else { return }
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        for offset in 0..<7 {
+            guard let start = cal.date(byAdding: .day, value: -offset, to: today),
+                  let nextDay = cal.date(byAdding: .day, value: 1, to: start) else { continue }
+            let end = offset == 0 ? Date() : nextDay
+            pedometer.queryPedometerData(from: start, to: end) { [weak self] data, error in
+                let message = error?.localizedDescription
+                let day = data.map {
+                    Day(start: start, steps: $0.numberOfSteps.intValue,
+                        distance: $0.distance?.doubleValue, floorsUp: $0.floorsAscended?.intValue)
+                }
+                Task { @MainActor in
+                    guard let self else { return }
+                    if let day { self.byDay[start] = day; self.error = nil }
+                    else if let message, offset == 0 { self.error = message }
+                }
             }
         }
     }
@@ -557,38 +975,49 @@ private struct AltPressure: View {
 
 private struct AltStairs: View {
     @ObservedObject var motion: MotionSensorManager
+    @StateObject private var days = SOPedometerDays()
     var body: some View {
+        let todayUp = days.today?.floorsUp
+        let up = todayUp ?? motion.floorsAscended
         SOVariant(sensor: "ALT", accent: SO.altAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Flights Climbed · today")
-                SOHero(text: "\(motion.floorsAscended)", size: 160, color: SO.altAccent,
-                       glow: SO.altAccent)
-                    .padding(.top, 8)
-                SOTextLabel("FLIGHTS UP")
-                    .font(.system(size: 12, weight: .heavy)).tracking(3)
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer().frame(height: 24)
-                stairs.frame(width: 280, height: 200)
-                Spacer()
-                SOTickerBar(accent: SO.altAccent, items: [
-                    .init(label: "UP",   value: "\(motion.floorsAscended)", accent: true),
-                    .init(label: "DOWN", value: "\(motion.floorsDescended)"),
-                    .init(label: "NET",  value: "\(motion.floorsAscended - motion.floorsDescended)"),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: CMPedometer.isFloorCountingAvailable(), icon: "figure.stairs",
+                       title: "No floor counting", detail: "Floor counting needs the barometer + pedometer, which this device (or the Simulator) doesn't have.",
+                       accent: SO.altAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: todayUp != nil ? "Flights Climbed · today" : "Flights Climbed · since app start")
+                    SOHero(text: "\(up)", size: 140, color: SO.altAccent, glow: SO.altAccent)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .padding(.top, 8)
+                    SOTextLabel("FLIGHTS UP")
+                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .foregroundStyle(.white.opacity(0.5))
+                    Spacer().frame(height: 20)
+                    stairs(lit: min(14, up)).frame(width: 280, height: 190)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.altAccent, items: [
+                        .init(label: "UP · APP",   value: "\(motion.floorsAscended)", accent: true),
+                        .init(label: "DOWN · APP", value: "\(motion.floorsDescended)"),
+                        .init(label: "NET",        value: "\(motion.floorsAscended - motion.floorsDescended)"),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
         }
+        .onAppear { days.start() }
+        .onDisappear { days.stop() }
     }
-    private var stairs: some View {
+    /// One lit step per flight (up to 14).
+    private func stairs(lit: Int) -> some View {
         HStack(alignment: .bottom, spacing: 4) {
             ForEach(0..<14, id: \.self) { i in
                 Rectangle()
-                    .fill(SO.altAccent.opacity(0.85 - Double(13 - i) * 0.04))
+                    .fill(i < lit ? SO.altAccent.opacity(0.85 - Double(13 - i) * 0.03) : Color.white.opacity(0.08))
                     .frame(width: 16, height: CGFloat(20 + i * 12))
             }
         }
+        .accessibilityHidden(true)
     }
 }
 
@@ -596,91 +1025,109 @@ private struct AltGeoAlt: View {
     @ObservedObject var loc: LocationSensorManager
     @ObservedObject var motion: MotionSensorManager
     @ObservedObject var env: EnvironmentSensorManager
+    @State private var alt = SOLiveSeries(capacity: 60)
+    @State private var press = SOLiveSeries(capacity: 2)
+
+    private var hAccValid: Bool { loc.showsFix && loc.horizontalAccuracy >= 0 }
 
     var body: some View {
         SOVariant(sensor: "ALT", accent: SO.altAccent) {
             VStack(spacing: 0) {
-                Spacer().frame(height: 60)
+                Spacer().frame(height: 12)
 
-                SOHero(text: String(format: "%+.1f", loc.altitude), size: 96, color: SO.altAccent,
-                       glow: SO.altAccent)
+                SOHero(text: loc.verticalValid ? String(format: "%+.1f", loc.altitude) : "—",
+                       size: 96, color: SO.altAccent, glow: SO.altAccent)
+                    .lineLimit(1).minimumScaleFactor(0.5)
                 SOTextLabel("METERS GPS")
                     .font(.system(size: 12, weight: .heavy))
                     .tracking(3)
                     .foregroundStyle(.white.opacity(0.5))
                     .padding(.top, 4)
+                if !loc.showsFix {
+                    SOLiveCaption("Waiting for a GPS fix (needs Location permission).").padding(.top, 4)
+                }
 
-                Spacer().frame(height: 28)
+                Spacer().frame(height: 22)
 
-                HStack(spacing: 24) {
-                    altColumn("GPS ALT", value: String(format: "%+.1f m", loc.altitude),
+                HStack(spacing: 20) {
+                    altColumn("GPS ALT", value: loc.verticalValid ? String(format: "%+.1f m", loc.altitude) : "—",
                               accent: true)
                     Rectangle().fill(.white.opacity(0.08)).frame(width: 1, height: 60)
-                    altColumn("BARO ALT", value: String(format: "%+.1f m", motion.relativeAltitude),
-                              accent: false)
+                    altColumn(motion.absoluteAltitude != nil ? "BARO ABS" : "BARO Δ",
+                              value: baroText, accent: false)
                 }
                 .padding(.horizontal, 24)
 
-                Spacer().frame(height: 24)
+                Spacer().frame(height: 22)
 
                 VStack(spacing: 12) {
                     SOLabel(text: "ACCURACY", size: 9)
                     HStack(spacing: 24) {
-                        accColumn("HORIZONTAL", value: max(0, loc.horizontalAccuracy))
+                        accColumn("HORIZONTAL", value: hAccValid ? loc.horizontalAccuracy : nil)
                         Rectangle().fill(.white.opacity(0.08)).frame(width: 1, height: 44)
-                        accColumn("VERTICAL", value: max(0, loc.verticalAccuracy))
+                        accColumn("VERTICAL", value: loc.verticalValid ? loc.verticalAccuracy : nil)
                     }
                     .padding(.horizontal, 24)
                 }
 
-                Spacer().frame(height: 24)
+                Spacer().frame(height: 22)
 
                 VStack(spacing: 8) {
                     SOLabel(text: "LOCATION", size: 9)
                     HStack(spacing: 16) {
-                        coordText(String(format: "%.6f° N", abs(loc.latitude)))
-                        coordText(String(format: "%.6f° E", abs(loc.longitude)))
+                        coordText(loc.showsFix ? String(format: "%.6f° %@", abs(loc.latitude), loc.latitude >= 0 ? "N" : "S") : "—")
+                        coordText(loc.showsFix ? String(format: "%.6f° %@", abs(loc.longitude), loc.longitude >= 0 ? "E" : "W") : "—")
                     }
                     .padding(.horizontal, 24)
                 }
 
-                Spacer()
+                Spacer(minLength: 12)
 
                 SOTickerBar(accent: SO.altAccent, items: [
-                    .init(label: "PRESSURE", value: String(format: "%.1f kPa", motion.pressure)),
-                    .init(label: "H.ACC",   value: accLabel(max(0, loc.horizontalAccuracy)),
-                          accent: max(0, loc.horizontalAccuracy) < 10),
+                    .init(label: "PRESSURE", value: motion.isAltimeterAvailable && motion.pressure > 0
+                          ? String(format: "%.1f kPa", motion.pressure) : "—"),
+                    .init(label: "H.ACC",   value: hAccValid ? accLabel(loc.horizontalAccuracy) : "—",
+                          accent: hAccValid && loc.horizontalAccuracy < 10),
                     .init(label: "TREND",   value: trendLabel),
                 ])
                 .padding(.horizontal, 18)
 
-                Spacer().frame(height: 110)
+                Spacer().frame(height: 12)
             }
         }
+        .modifier(AltSampler(motion: motion, altitude: $alt, pressure: $press))
+    }
+
+    private var baroText: String {
+        guard motion.isAltimeterAvailable else { return "—" }
+        if let a = motion.absoluteAltitude { return String(format: "%+.1f m", a) }
+        return String(format: "%+.1f m", motion.relativeAltitude)
     }
 
     private func altColumn(_ label: String, value: String, accent: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             SOLabel(text: label, size: 8, opacity: 0.6)
             Text(value)
-                .font(.system(size: 28, weight: .semibold, design: .monospaced))
+                .font(.system(size: 26, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundStyle(accent ? SO.altAccent : .white)
         }
     }
 
-    private func accColumn(_ label: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private func accColumn(_ label: String, value: Double?) -> some View {
+        let color = value.map(accColor) ?? .gray
+        return VStack(alignment: .leading, spacing: 4) {
             SOLabel(text: label, size: 8, opacity: 0.6)
             HStack(spacing: 6) {
                 Circle()
-                    .fill(accColor(value))
+                    .fill(color)
                     .frame(width: 8, height: 8)
-                    .shadow(color: accColor(value), radius: 4)
-                Text(String(format: "%.1f m", value))
+                    .shadow(color: color, radius: 4)
+                Text(SOLiveFormat.opt(value, "%.1f m"))
                     .font(.system(size: 20, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
-                    .foregroundStyle(accColor(value))
+                    .foregroundStyle(color)
             }
         }
     }
@@ -689,6 +1136,7 @@ private struct AltGeoAlt: View {
         Text(s)
             .font(.system(size: 17, weight: .semibold, design: .monospaced))
             .monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(.white.opacity(0.8))
     }
 
@@ -704,16 +1152,48 @@ private struct AltGeoAlt: View {
         return "POOR"
     }
 
+    /// Barometric vertical speed over the last 10 s of this session.
     private var trendLabel: String {
-        if motion.relativeAltitude > 0.5 { return "↑" }
-        if motion.relativeAltitude < -0.5 { return "↓" }
-        return "—"
+        guard motion.isAltimeterAvailable, let r = alt.ratePerSecond(window: 10, minSpan: 3) else { return "—" }
+        if r > 0.1 { return "↑" }
+        if r < -0.1 { return "↓" }
+        return "LEVEL"
     }
 }
 
 // ════════════════════════════════════════════════════════════
 // Sensor 08 — BAROMETER
 // ════════════════════════════════════════════════════════════
+
+/// Pressure tendency over the trailing 10 min of this session (kPa/h).
+private enum BaroTrend {
+    case measuring, rising, falling, steady
+    static func from(_ series: SOLiveSeries) -> (BaroTrend, Double?) {
+        guard let r = series.ratePerSecond(window: 600, minSpan: 60) else { return (.measuring, nil) }
+        let perHour = r * 3600
+        if perHour > 0.05 { return (.rising, perHour) }
+        if perHour < -0.05 { return (.falling, perHour) }
+        return (.steady, perHour)
+    }
+    var label: String {
+        switch self {
+        case .measuring: return "MEASURING"
+        case .rising: return "RISING"
+        case .falling: return "FALLING"
+        case .steady: return "STEADY"
+        }
+    }
+}
+
+private struct BaroSampler: ViewModifier {
+    @ObservedObject var env: EnvironmentSensorManager
+    @Binding var series: SOLiveSeries
+    func body(content: Content) -> some View {
+        content.onReceive(env.$pressure) { p in
+            if p > 0 { series.add(p) }
+        }
+    }
+}
 
 struct SOBaro: View {
     let variant: Int
@@ -729,42 +1209,58 @@ struct SOBaro: View {
 
 private struct BaroStation: View {
     @ObservedObject var env: EnvironmentSensorManager
+    @State private var series = SOLiveSeries(capacity: 900)
     var body: some View {
+        let (trend, perHour) = BaroTrend.from(series)
         SOVariant(sensor: "BARO", accent: SO.baroAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Weather Station · kPa")
-                SOHero(text: String(format: "%.1f", env.pressure), size: 130, color: .white)
-                    .padding(.top, 6)
-                Spacer().frame(height: 14)
-                rollingBand
-                Spacer()
-                HStack(spacing: 16) {
-                    statBlock("HIGH", "102.4 kPa", color: SO.baroAccent)
-                    statBlock("LOW",  "100.1 kPa", color: .white)
-                    statBlock("Δ24H", "+0.6 kPa",  color: SO.baroAccent)
+            SOLiveGate(available: env.isAltimeterAvailable, icon: "barometer",
+                       title: "No barometer", detail: "This device (or the Simulator) has no pressure sensor.",
+                       accent: SO.baroAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Weather Station · kPa")
+                    SOHero(text: env.pressure > 0 ? String(format: "%.2f", env.pressure) : "—", size: 110, color: .white)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .padding(.top, 6)
+                    Spacer().frame(height: 14)
+                    rollingBand(trend: trend, perHour: perHour)
+                    SOLiveCaption("Station pressure this session. Moving up or down a floor changes it too (≈0.012 kPa per metre).")
+                        .padding(.horizontal, 24).padding(.top, 6)
+                    Spacer(minLength: 12)
+                    HStack(spacing: 16) {
+                        statBlock("HIGH · SESS", SOLiveFormat.opt(series.max, "%.2f"), color: SO.baroAccent)
+                        statBlock("LOW · SESS",  SOLiveFormat.opt(series.min, "%.2f"), color: .white)
+                        statBlock("Δ · SESS", deltaText, color: SO.baroAccent)
+                    }
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
                 }
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
             }
         }
+        .modifier(BaroSampler(env: env, series: $series))
     }
-    private var rollingBand: some View {
-        ZStack(alignment: .leading) {
+    private var deltaText: String {
+        guard let a = series.firstValue, let b = series.last else { return "—" }
+        return String(format: "%+.2f", b - a)
+    }
+    private func rollingBand(trend: BaroTrend, perHour: Double?) -> some View {
+        ZStack(alignment: .topTrailing) {
             RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.05))
-                .frame(height: 100)
-            SOSpark(accent: SO.baroAccent, amp: 0.4, freq: 0.6).padding(8)
-            SOTextLabel("RISING").font(.system(size: 10, weight: .heavy)).tracking(1.5)
+            SOLiveChart(values: series.values, accent: SO.baroAccent, minSpan: 0.02).padding(8)
+            Text(perHour.map { String(format: "%@ · %+.2f/h", trend.label, $0) } ?? trend.label)
+                .font(.system(size: 10, weight: .heavy)).tracking(1.5)
                 .foregroundStyle(SO.baroAccent)
                 .padding(8)
-                .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .frame(height: 100)
         .padding(.horizontal, 18)
     }
     private func statBlock(_ l: String, _ v: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             SOLabel(text: l, size: 9)
             Text(v).font(.system(size: 16, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundStyle(color)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -772,26 +1268,43 @@ private struct BaroStation: View {
 
 private struct BaroStormGlass: View {
     @ObservedObject var env: EnvironmentSensorManager
+    @State private var series = SOLiveSeries(capacity: 900)
     var body: some View {
+        let (trend, _) = BaroTrend.from(series)
         SOVariant(sensor: "BARO", accent: SO.baroAccent, bg: .custom(
             LinearGradient(colors: [Color(red: 0.05, green: 0.08, blue: 0.18),
                                     Color(red: 0.02, green: 0.04, blue: 0.08)],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Storm Glass")
-                Spacer().frame(height: 18)
-                stormGlass.frame(width: 240, height: 360)
-                Spacer().frame(height: 14)
-                SOTextLabel("CLEAR · falling")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(SO.baroAccent)
-                Text(String(format: "%.1f kPa", env.pressure))
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .padding(.top, 4)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: env.isAltimeterAvailable, icon: "barometer",
+                       title: "No barometer", detail: "This device (or the Simulator) has no pressure sensor.",
+                       accent: SO.baroAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Storm Glass")
+                    Spacer().frame(height: 16)
+                    stormGlass.frame(width: 220, height: 320)
+                    Spacer().frame(height: 14)
+                    Text("\(trend.label) · \(outlook(trend))")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(SO.baroAccent)
+                    Text(env.pressure > 0 ? String(format: "%.2f kPa", env.pressure) : "—")
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .padding(.top, 4)
+                    SOLiveCaption("Barometric tendency rule from this session's 10-minute trend — a hint, not a forecast. Crystals are decorative.")
+                        .padding(.horizontal, 24).padding(.top, 6)
+                    Spacer(minLength: 12)
+                }
             }
+        }
+        .modifier(BaroSampler(env: env, series: $series))
+    }
+    private func outlook(_ t: BaroTrend) -> String {
+        switch t {
+        case .measuring: return "needs ~1 min"
+        case .rising: return "improving"
+        case .falling: return "worsening"
+        case .steady: return "no change"
         }
     }
     private var stormGlass: some View {
@@ -807,47 +1320,60 @@ private struct BaroStormGlass: View {
                     Circle()
                         .fill(.white.opacity(0.6))
                         .frame(width: 4, height: 4)
-                        .offset(x: CGFloat(sin(phase) * 80 + Double(i % 5 - 2) * 20),
-                                y: CGFloat(((cos(phase * 0.6) + 1) * 140) - 140))
+                        .offset(x: CGFloat(sin(phase) * 70 + Double(i % 5 - 2) * 18),
+                                y: CGFloat(((cos(phase * 0.6) + 1) * 130) - 130))
                         .blur(radius: 0.8)
                 }
             }
         }
+        .accessibilityHidden(true)
     }
 }
 
 private struct BaroElev: View {
     @ObservedObject var env: EnvironmentSensorManager
+    @State private var series = SOLiveSeries(capacity: 900)
     var body: some View {
         SOVariant(sensor: "BARO", accent: SO.baroAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Elevation Δ · barometric")
-                SOHero(text: String(format: "%+.0f", env.relativeAltitude), size: 130, color: SO.baroAccent,
-                       glow: SO.baroAccent)
-                SOTextLabel("METERS")
-                    .font(.system(size: 12, weight: .heavy)).tracking(3)
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer().frame(height: 24)
-                SOLabel(text: "PRESSURE · 30 min", size: 9).padding(.horizontal, 18)
-                SOSpark(accent: SO.baroAccent, amp: 0.3, freq: 0.5)
-                    .frame(height: 80).padding(.horizontal, 18).padding(.top, 6)
-                Spacer()
-                SOTickerBar(accent: SO.baroAccent, items: [
-                    .init(label: "P (kPa)", value: String(format: "%.2f", env.pressure)),
-                    .init(label: "ALT Δm",  value: String(format: "%+.1f", env.relativeAltitude), accent: true),
-                    .init(label: "T0",      value: "0:00"),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: env.isAltimeterAvailable, icon: "barometer",
+                       title: "No barometer", detail: "This device (or the Simulator) has no pressure sensor.",
+                       accent: SO.baroAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Elevation Δ · barometric")
+                    SOHero(text: String(format: "%+.1f", env.relativeAltitude), size: 120, color: SO.baroAccent,
+                           glow: SO.baroAccent)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    SOTextLabel("METERS")
+                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .foregroundStyle(.white.opacity(0.5))
+                    Spacer().frame(height: 22)
+                    SOLabel(text: "Pressure · this session", size: 9).padding(.horizontal, 18)
+                    SOLiveChart(values: series.values, accent: SO.baroAccent, minSpan: 0.02)
+                        .frame(height: 80).padding(.horizontal, 18).padding(.top, 6)
+                    Spacer(minLength: 12)
+                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                        SOTickerBar(accent: SO.baroAccent, items: [
+                            .init(label: "P (kPa)", value: env.pressure > 0 ? String(format: "%.2f", env.pressure) : "—"),
+                            .init(label: "ALT Δm",  value: String(format: "%+.1f", env.relativeAltitude), accent: true),
+                            .init(label: "SESSION", value: SOLiveFormat.clock(ctx.date.timeIntervalSince(series.startedAt))),
+                        ])
+                    }
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
         }
+        .modifier(BaroSampler(env: env, series: $series))
     }
 }
 
 // ════════════════════════════════════════════════════════════
 // Sensor 09 — PEDOMETER
 // ════════════════════════════════════════════════════════════
+
+private let soNoPedDetail = "Step counting isn't available on this device or the Simulator (or Motion & Fitness access is off)."
+private let soStepGoal = 10_000
 
 struct SOPed: View {
     let variant: Int
@@ -864,26 +1390,36 @@ struct SOPed: View {
 
 private struct PedBig: View {
     @ObservedObject var motion: MotionSensorManager
+    @StateObject private var days = SOPedometerDays()
     var body: some View {
+        let today = days.today
+        let steps = today?.steps ?? motion.steps
+        let distance = today?.distance ?? motion.distance
         SOVariant(sensor: "STEPS", accent: SO.pedAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Steps · today")
-                Spacer().frame(height: 6)
-                SOHero(text: "\(motion.steps)", size: 160, color: .white,
-                       glow: SO.pedAccent.opacity(0.6))
-                SOTextLabel("OF 10,000 GOAL")
-                    .font(.system(size: 12, weight: .heavy)).tracking(3)
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer().frame(height: 24)
-                progressArc
-                    .frame(width: 280, height: 280)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isPedometerAvailable, icon: "figure.walk",
+                       title: "No pedometer", detail: soNoPedDetail, accent: SO.pedAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: today != nil ? "Steps · today" : "Steps · since app start")
+                    Spacer().frame(height: 6)
+                    SOHero(text: "\(steps)", size: 140, color: .white,
+                           glow: SO.pedAccent.opacity(0.6))
+                        .lineLimit(1).minimumScaleFactor(0.4)
+                    SOTextLabel("OF 10,000 GOAL")
+                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .foregroundStyle(.white.opacity(0.5))
+                    Spacer().frame(height: 22)
+                    progressArc(steps: steps, distance: distance)
+                        .frame(width: 260, height: 260)
+                    Spacer(minLength: 12)
+                }
             }
         }
+        .onAppear { days.start() }
+        .onDisappear { days.stop() }
     }
-    private var progressArc: some View {
-        let progress = min(1.0, Double(motion.steps) / 10000)
+    private func progressArc(steps: Int, distance: Double) -> some View {
+        let progress = min(1.0, Double(steps) / Double(soStepGoal))
         return ZStack {
             Circle().strokeBorder(.white.opacity(0.06), lineWidth: 14)
             Circle()
@@ -893,8 +1429,9 @@ private struct PedBig: View {
                 .shadow(color: SO.pedAccent, radius: 12)
             VStack(spacing: 4) {
                 SOLabel(text: "DISTANCE", size: 9)
-                Text(String(format: "%.2f km", motion.distance / 1000))
+                Text(String(format: "%.2f km", distance / 1000))
                     .font(.system(size: 22, weight: .semibold, design: .monospaced))
+                    .monospacedDigit()
                     .foregroundStyle(.white)
             }
         }
@@ -904,67 +1441,112 @@ private struct PedBig: View {
 private struct PedPace: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
+        // CMPedometerData.currentCadence is steps/s; currentPace is s/m.
+        let spm = motion.currentCadence.map { $0 * 60 }
         SOVariant(sensor: "STEPS", accent: SO.pedAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Pace · steps/min")
-                Spacer().frame(height: 12)
-                SORadialGauge(value: min(1, motion.cadence / 200),
-                              label: "cadence",
-                              valueText: String(format: "%.0f", motion.cadence * 60),
-                              accent: SO.pedAccent, ticks: 16, size: 240)
-                Spacer().frame(height: 14)
-                Text(motion.isWalking ? "WALKING" : "STILL")
-                    .font(.system(size: 14, weight: .heavy)).tracking(2)
-                    .foregroundStyle(motion.isWalking ? SO.pedAccent : .white.opacity(0.4))
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Capsule().fill((motion.isWalking ? SO.pedAccent : Color.white).opacity(0.15)))
-                Spacer()
-                SOTickerBar(accent: SO.pedAccent, items: [
-                    .init(label: "STEPS", value: "\(motion.steps)"),
-                    .init(label: "DIST",  value: String(format: "%.2f km", motion.distance / 1000), accent: true),
-                    .init(label: "PACE",  value: String(format: "%.1f m/s", motion.pace)),
-                ])
-                .padding(.horizontal, 18)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isPedometerAvailable, icon: "figure.walk",
+                       title: "No pedometer", detail: soNoPedDetail, accent: SO.pedAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Pace · steps/min")
+                    Spacer().frame(height: 12)
+                    SORadialGauge(value: min(1, (spm ?? 0) / 200),
+                                  label: "cadence",
+                                  valueText: SOLiveFormat.opt(spm, "%.0f"),
+                                  accent: SO.pedAccent, ticks: 16, size: 240)
+                    Spacer().frame(height: 14)
+                    Text(motion.isWalking || motion.isRunning ? (motion.isRunning ? "RUNNING" : "WALKING") : "NOT WALKING")
+                        .font(.system(size: 14, weight: .heavy)).tracking(2)
+                        .foregroundStyle(motion.isWalking || motion.isRunning ? SO.pedAccent : .white.opacity(0.4))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Capsule().fill((motion.isWalking || motion.isRunning ? SO.pedAccent : Color.white).opacity(0.15)))
+                    SOLiveCaption("Cadence and pace are reported by iOS only while you are moving.")
+                        .padding(.horizontal, 24).padding(.top, 8)
+                    Spacer(minLength: 12)
+                    SOTickerBar(accent: SO.pedAccent, items: [
+                        .init(label: "STEPS · APP", value: "\(motion.steps)"),
+                        .init(label: "DIST",  value: String(format: "%.2f km", motion.distance / 1000), accent: true),
+                        .init(label: "PACE",  value: paceText),
+                    ])
+                    .padding(.horizontal, 18)
+                    Spacer().frame(height: 12)
+                }
             }
         }
+    }
+    /// s/m → min:ss per km.
+    private var paceText: String {
+        guard let p = motion.currentPace, p > 0 else { return "—" }
+        let secPerKm = Int((p * 1000).rounded())
+        return String(format: "%d:%02d/km", secPerKm / 60, secPerKm % 60)
     }
 }
 
 private struct PedStreak: View {
     @ObservedObject var motion: MotionSensorManager
+    @StateObject private var days = SOPedometerDays()
+    private static let weekday: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("EEEEE")
+        return f
+    }()
+
     var body: some View {
+        let list = days.days
         SOVariant(sensor: "STEPS", accent: SO.pedAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "7-Day Streak")
-                SOHero(text: "5", size: 160, color: SO.pedAccent, glow: SO.pedAccent)
-                SOTextLabel("DAYS HIT GOAL")
-                    .font(.system(size: 12, weight: .heavy)).tracking(3)
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer().frame(height: 18)
-                weekChart.frame(height: 140).padding(.horizontal, 18)
-                Spacer()
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isPedometerAvailable, icon: "figure.walk",
+                       title: "No pedometer", detail: soNoPedDetail, accent: SO.pedAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "7-Day Streak")
+                    SOHero(text: list.isEmpty ? "—" : "\(streak(list))", size: 140, color: SO.pedAccent, glow: SO.pedAccent)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    SOTextLabel("DAYS HIT GOAL")
+                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .foregroundStyle(.white.opacity(0.5))
+                    Spacer().frame(height: 18)
+                    weekChart(list).frame(height: 140).padding(.horizontal, 18)
+                    SOLiveCaption(days.error.map { "Pedometer history unavailable: \($0)" }
+                                  ?? "Daily totals from Core Motion's 7-day pedometer history. Goal: 10,000 steps.")
+                        .padding(.horizontal, 24).padding(.top, 8)
+                    Spacer(minLength: 12)
+                }
             }
         }
+        .onAppear { days.start() }
+        .onDisappear { days.stop() }
     }
-    private var weekChart: some View {
-        let vals: [Double] = [7800, 11200, 9500, 12100, 8400, 13800, Double(motion.steps)]
-        let goal = 10000.0
+    /// Consecutive goal days ending today (or yesterday if today isn't done yet).
+    private func streak(_ list: [SOPedometerDays.Day]) -> Int {
+        var newestFirst = Array(list.reversed())
+        if let first = newestFirst.first, first.steps < soStepGoal,
+           Calendar.current.isDateInToday(first.start) {
+            newestFirst.removeFirst()
+        }
+        var n = 0
+        for d in newestFirst {
+            if d.steps >= soStepGoal { n += 1 } else { break }
+        }
+        return n
+    }
+    private func weekChart(_ list: [SOPedometerDays.Day]) -> some View {
+        let peak = Double(max(soStepGoal, list.map(\.steps).max() ?? 0))
         return HStack(alignment: .bottom, spacing: 8) {
-            ForEach(Array(vals.enumerated()), id: \.offset) { i, v in
+            ForEach(list) { d in
                 VStack(spacing: 4) {
-                    Spacer()
-                    let h = min(120, v / 13800 * 120)
+                    Spacer(minLength: 0)
                     Capsule()
-                        .fill(v >= goal ? SO.pedAccent : Color.white.opacity(0.18))
-                        .frame(height: max(4, h))
-                    Text(["M","T","W","T","F","S","S"][i])
+                        .fill(d.steps >= soStepGoal ? SO.pedAccent : Color.white.opacity(0.18))
+                        .frame(height: max(4, Double(d.steps) / peak * 110))
+                    Text(Self.weekday.string(from: d.start))
                         .font(.system(size: 9, weight: .heavy))
                         .foregroundStyle(.white.opacity(0.4))
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(Self.weekday.string(from: d.start)): \(d.steps) steps")
+            }
+            if list.isEmpty {
+                SOLiveCaption("Loading pedometer history…").frame(maxWidth: .infinity)
             }
         }
     }
@@ -972,36 +1554,108 @@ private struct PedStreak: View {
 
 private struct PedStairmaster: View {
     @ObservedObject var motion: MotionSensorManager
+    @StateObject private var days = SOPedometerDays()
     var body: some View {
+        let todayUp = days.today?.floorsUp
+        let up = todayUp ?? motion.floorsAscended
         SOVariant(sensor: "STEPS", accent: SO.pedAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Stairs · ascended")
-                SOHero(text: "\(motion.floorsAscended)", size: 160, color: .white)
-                SOTextLabel("FLIGHTS")
-                    .font(.system(size: 12, weight: .heavy)).tracking(3)
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer().frame(height: 30)
-                stairs.frame(width: 280, height: 220)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: CMPedometer.isFloorCountingAvailable(), icon: "figure.stairs",
+                       title: "No floor counting", detail: "Floor counting needs the barometer + pedometer, which this device (or the Simulator) doesn't have.",
+                       accent: SO.pedAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: todayUp != nil ? "Stairs · ascended today" : "Stairs · ascended since app start")
+                    SOHero(text: "\(up)", size: 140, color: .white)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    SOTextLabel("FLIGHTS")
+                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .foregroundStyle(.white.opacity(0.5))
+                    Spacer().frame(height: 24)
+                    stairs(lit: min(10, up)).frame(width: 280, height: 220)
+                    SOLiveCaption("One lit step per flight (≈3 m climbed).")
+                        .padding(.top, 6)
+                    Spacer(minLength: 12)
+                }
             }
         }
+        .onAppear { days.start() }
+        .onDisappear { days.stop() }
     }
-    private var stairs: some View {
+    private func stairs(lit: Int) -> some View {
         HStack(alignment: .bottom, spacing: 6) {
             ForEach(0..<10, id: \.self) { i in
                 Rectangle()
-                    .fill(SO.pedAccent.opacity(0.85 - Double(9 - i) * 0.05))
+                    .fill(i < lit ? SO.pedAccent.opacity(0.85 - Double(9 - i) * 0.04) : Color.white.opacity(0.08))
                     .frame(width: 22, height: CGFloat(40 + i * 18))
-                    .shadow(color: SO.pedAccent.opacity(0.4), radius: 8)
+                    .shadow(color: i < lit ? SO.pedAccent.opacity(0.4) : .clear, radius: 8)
             }
         }
+        .accessibilityHidden(true)
     }
 }
 
 // ════════════════════════════════════════════════════════════
 // Sensor 10 — ACTIVITY
 // ════════════════════════════════════════════════════════════
+
+private let soNoActivityDetail = "Motion activity isn't available on this device or the Simulator (or Motion & Fitness access is off)."
+
+/// One continuous activity span reconstructed from the system's activity history.
+private struct SOActivitySpan: Identifiable {
+    var id: Date { start }
+    let start: Date
+    let end: Date
+    let kind: String
+    let confidence: Int
+    var duration: TimeInterval { end.timeIntervalSince(start) }
+}
+
+private enum SOActivityKind {
+    static let kinds = ["stationary", "walking", "running", "cycling", "automotive", "unknown"]
+
+    static func primary(_ types: [String]) -> String {
+        for k in ["automotive", "cycling", "running", "walking", "stationary"] where types.contains(k) { return k }
+        return "unknown"
+    }
+
+    static func color(_ k: String) -> Color {
+        switch k {
+        case "walking": return SO.activityAccent
+        case "running": return .orange
+        case "cycling": return .yellow
+        case "automotive": return .blue
+        case "stationary": return .gray
+        default: return .white.opacity(0.25)
+        }
+    }
+
+    static func short(_ k: String) -> String {
+        switch k {
+        case "walking": return "WALK"
+        case "running": return "RUN"
+        case "cycling": return "CYCLE"
+        case "automotive": return "AUTO"
+        case "stationary": return "STAT"
+        default: return "UNK"
+        }
+    }
+
+    static func spans(_ history: [MotionSensorManager.ActivitySegment], now: Date) -> [SOActivitySpan] {
+        let asc = history.sorted { $0.startDate < $1.startDate }
+        var out: [SOActivitySpan] = []
+        for (i, s) in asc.enumerated() {
+            let end = i + 1 < asc.count ? asc[i + 1].startDate : now
+            guard end > s.startDate else { continue }
+            out.append(SOActivitySpan(start: s.startDate, end: end, kind: primary(s.types), confidence: s.confidence))
+        }
+        return out
+    }
+
+    static func duration(_ t: TimeInterval) -> String {
+        let m = Int(t / 60)
+        return m >= 60 ? "\(m / 60)h \(m % 60)m" : "\(m)m"
+    }
+}
 
 struct SOActivity: View {
     let variant: Int
@@ -1020,27 +1674,42 @@ private struct ActBadge: View {
     @EnvironmentObject private var locManager: LocalizationManager
     var body: some View {
         SOVariant(sensor: "ACTIVITY", accent: SO.activityAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Current Activity")
-                Spacer().frame(height: 14)
-                Image(systemName: iconFor(motion.activityState))
-                    .font(.system(size: 200, weight: .light))
-                    .foregroundStyle(SO.activityAccent)
-                    .shadow(color: SO.activityAccent, radius: 24)
-                Text(localizedActivityState.uppercased())
-                    .font(.system(size: 36, weight: .heavy)).tracking(4)
-                    .foregroundStyle(.white)
-                    .padding(.top, 14)
-                SOTextLabel("HIGH CONFIDENCE")
-                    .font(.system(size: 11, weight: .heavy)).tracking(3)
-                    .foregroundStyle(SO.activityAccent)
-                    .padding(.horizontal, 12).padding(.vertical, 4)
-                    .background(Capsule().fill(SO.activityAccent.opacity(0.15)))
-                    .padding(.top, 6)
-                Spacer().frame(height: 110)
+            SOLiveGate(available: motion.isActivityAvailable, icon: "figure.walk.motion",
+                       title: "No motion activity", detail: soNoActivityDetail, accent: SO.activityAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Current Activity")
+                    Spacer().frame(height: 14)
+                    Image(systemName: iconFor(motion.activityState))
+                        .font(.system(size: 180, weight: .light))
+                        .foregroundStyle(SO.activityAccent)
+                        .shadow(color: SO.activityAccent, radius: 24)
+                        .accessibilityHidden(true)
+                    Text(localizedActivityState.uppercased())
+                        .font(.system(size: 34, weight: .heavy)).tracking(4)
+                        .lineLimit(2).minimumScaleFactor(0.5)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.white)
+                        .padding(.top, 14)
+                    Text(confidenceText)
+                        .font(.system(size: 11, weight: .heavy)).tracking(3)
+                        .foregroundStyle(SO.activityAccent)
+                        .padding(.horizontal, 12).padding(.vertical, 4)
+                        .background(Capsule().fill(SO.activityAccent.opacity(0.15)))
+                        .padding(.top, 6)
+                    if let start = motion.activityStartDate {
+                        SOLiveCaption("Since \(SOLiveFormat.timeHM.string(from: start)) · confidence as reported by Core Motion")
+                            .padding(.top, 8)
+                    }
+                    Spacer(minLength: 12)
+                }
             }
         }
+    }
+    private var confidenceText: String {
+        motion.activityConfidence < 0
+            ? "WAITING FOR FIRST UPDATE"
+            : "\(MotionSensorManager.confidenceName(motion.activityConfidence).uppercased()) CONFIDENCE"
     }
     private var localizedActivityState: String {
         motion.activityState
@@ -1064,53 +1733,75 @@ private struct ActBadge: View {
 private struct ActLifeLog: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
+        let now = Date()
+        let spans = SOActivityKind.spans(motion.activityHistory, now: now)
         SOVariant(sensor: "ACTIVITY", accent: SO.activityAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Life Log · today")
-                Spacer().frame(height: 18)
-                timeline
-                    .frame(height: 320)
-                    .padding(.horizontal, 18)
-                Spacer()
-                HStack(spacing: 14) {
-                    legend("STAT", .gray)
-                    legend("WALK", SO.activityAccent)
-                    legend("RUN",  .orange)
-                    legend("AUTO", .blue)
+            SOLiveGate(available: motion.isActivityAvailable, icon: "figure.walk.motion",
+                       title: "No motion activity", detail: soNoActivityDetail, accent: SO.activityAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Life Log · last 24 h")
+                    Spacer().frame(height: 14)
+                    dayBand(spans, now: now).frame(height: 34).padding(.horizontal, 18)
+                    HStack {
+                        SOLabel(text: "-24 h", size: 8)
+                        Spacer()
+                        SOLabel(text: "now", size: 8)
+                    }
+                    .padding(.horizontal, 18).padding(.top, 4)
+                    Spacer().frame(height: 14)
+                    if let err = motion.activityHistoryError {
+                        SOLiveCaption("Activity history unavailable: \(err)").padding(.horizontal, 24)
+                    } else if spans.isEmpty {
+                        SOLiveCaption(motion.isLoadingActivityHistory ? "Loading activity history…" : "No activity recorded in the last 24 h.")
+                            .padding(.horizontal, 24)
+                    } else {
+                        recentList(spans)
+                            .padding(.horizontal, 18)
+                    }
+                    Spacer(minLength: 10)
+                    HStack(spacing: 12) {
+                        ForEach(["stationary", "walking", "running", "automotive"], id: \.self) { k in
+                            legend(SOActivityKind.short(k), SOActivityKind.color(k))
+                        }
+                    }
+                    Spacer().frame(height: 12)
                 }
-                Spacer().frame(height: 110)
             }
         }
+        .onAppear { motion.refreshActivityHistory() }
     }
-    private var timeline: some View {
-        let segments: [(start: Double, end: Double, color: Color, label: String)] = [
-            (0,    6,  .gray,             "STAT"),
-            (6,    8,  SO.activityAccent, "WALK"),
-            (8,   10,  .blue,             "AUTO"),
-            (10,  12,  .orange,           "RUN"),
-            (12,  14,  SO.activityAccent, "WALK"),
-            (14,  18,  .gray,             "STAT"),
-            (18,  20,  SO.activityAccent, "WALK"),
-            (20,  24,  .gray,             "STAT"),
-        ]
-        return VStack(spacing: 4) {
-            ForEach(Array(segments.enumerated()), id: \.offset) { _, seg in
+    private func dayBand(_ spans: [SOActivitySpan], now: Date) -> some View {
+        Canvas { ctx, size in
+            let start = now.addingTimeInterval(-24 * 3600)
+            ctx.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 6),
+                     with: .color(.white.opacity(0.05)))
+            for s in spans where s.end > start {
+                let a = max(0, s.start.timeIntervalSince(start)) / (24 * 3600)
+                let b = min(1, s.end.timeIntervalSince(start) / (24 * 3600))
+                guard b > a else { continue }
+                let rect = CGRect(x: size.width * a, y: 0, width: max(1, size.width * (b - a)), height: size.height)
+                ctx.fill(Path(rect), with: .color(SOActivityKind.color(s.kind)))
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .accessibilityHidden(true)
+    }
+    private func recentList(_ spans: [SOActivitySpan]) -> some View {
+        VStack(spacing: 6) {
+            ForEach(Array(spans.suffix(8).reversed())) { s in
                 HStack(spacing: 10) {
-                    Text(String(format: "%02.0f:00", seg.start))
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    Text(SOLiveFormat.timeHM.string(from: s.start))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.5))
-                        .frame(width: 36, alignment: .trailing)
-                    GeometryReader { geo in
-                        Capsule().fill(seg.color)
-                            .frame(width: geo.size.width * (seg.end - seg.start) / 4)
-                            .shadow(color: seg.color.opacity(0.5), radius: 4)
-                    }
-                    .frame(height: 8)
-                    Text(seg.label)
-                        .font(.system(size: 9, weight: .heavy))
-                        .foregroundStyle(seg.color)
-                        .frame(width: 36, alignment: .leading)
+                    Capsule().fill(SOActivityKind.color(s.kind)).frame(width: 18, height: 6)
+                    Text(SOActivityKind.short(s.kind))
+                        .font(.system(size: 11, weight: .heavy))
+                        .foregroundStyle(SOActivityKind.color(s.kind))
+                    Spacer()
+                    Text(SOActivityKind.duration(s.duration))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white)
                 }
             }
         }
@@ -1126,25 +1817,46 @@ private struct ActLifeLog: View {
 private struct ActConfidence: View {
     @ObservedObject var motion: MotionSensorManager
     var body: some View {
+        let spans = SOActivityKind.spans(motion.activityHistory, now: Date())
+        let total = spans.reduce(0) { $0 + $1.duration }
+        let share: [String: Double] = Dictionary(grouping: spans, by: \.kind)
+            .mapValues { $0.reduce(0) { $0 + $1.duration } / max(1, total) }
         SOVariant(sensor: "ACTIVITY", accent: SO.activityAccent) {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 80)
-                SOLabel(text: "Confidence Breakdown")
-                Spacer().frame(height: 24)
-                VStack(spacing: 18) {
-                    confBar("STATIONARY",  0.18, color: .gray)
-                    confBar("WALKING",     0.62, color: SO.activityAccent, accent: true)
-                    confBar("RUNNING",     0.08, color: .orange)
-                    confBar("AUTOMOTIVE",  0.12, color: .blue)
+            SOLiveGate(available: motion.isActivityAvailable, icon: "figure.walk.motion",
+                       title: "No motion activity", detail: soNoActivityDetail, accent: SO.activityAccent) {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    SOLabel(text: "Time Share · last 24 h")
+                    Spacer().frame(height: 20)
+                    VStack(spacing: 16) {
+                        ForEach(["stationary", "walking", "running", "cycling", "automotive"], id: \.self) { k in
+                            confBar(SOActivityKind.short(k), share[k] ?? 0, color: SOActivityKind.color(k),
+                                    accent: k == SOActivityKind.primary(currentTypes))
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    SOLiveCaption(spans.isEmpty
+                                  ? (motion.isLoadingActivityHistory ? "Loading activity history…" : "No activity history yet.")
+                                  : "Share of the \(SOActivityKind.duration(total)) covered by Core Motion's history. iOS reports one confidence level, not per-class probabilities.")
+                        .padding(.horizontal, 24).padding(.top, 12)
+                    Spacer(minLength: 12)
+                    Text("NOW: \(SOActivityKind.short(SOActivityKind.primary(currentTypes))) · \(MotionSensorManager.confidenceName(motion.activityConfidence).uppercased())")
+                        .font(.system(size: 13, weight: .heavy)).tracking(3)
+                        .foregroundStyle(SO.activityAccent)
+                    Spacer().frame(height: 12)
                 }
-                .padding(.horizontal, 18)
-                Spacer()
-                SOTextLabel("WINNER: WALKING")
-                    .font(.system(size: 13, weight: .heavy)).tracking(3)
-                    .foregroundStyle(SO.activityAccent)
-                Spacer().frame(height: 110)
             }
         }
+        .onAppear { motion.refreshActivityHistory() }
+    }
+    private var currentTypes: [String] {
+        var t: [String] = []
+        if motion.isStationary { t.append("stationary") }
+        if motion.isWalking { t.append("walking") }
+        if motion.isRunning { t.append("running") }
+        if motion.isCycling { t.append("cycling") }
+        if motion.isAutomotive { t.append("automotive") }
+        return t
     }
     private func confBar(_ l: String, _ v: Double, color: Color, accent: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -1152,8 +1864,9 @@ private struct ActConfidence: View {
                 Text(l).font(.system(size: 11, weight: .heavy)).tracking(1)
                     .foregroundStyle(color)
                 Spacer()
-                Text("\(Int(v * 100))%")
+                Text("\(Int((v * 100).rounded()))%")
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .monospacedDigit()
                     .foregroundStyle(.white)
             }
             GeometryReader { geo in
@@ -1164,7 +1877,8 @@ private struct ActConfidence: View {
                         .shadow(color: accent ? color : .clear, radius: 8)
                 }
             }
-            .frame(height: 14)
+            .frame(height: 12)
         }
+        .accessibilityElement(children: .combine)
     }
 }
