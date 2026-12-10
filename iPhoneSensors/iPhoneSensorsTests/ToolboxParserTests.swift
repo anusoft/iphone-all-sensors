@@ -455,4 +455,26 @@ final class DepthKitTests: XCTestCase {
         XCTAssertLessThan(s.validFraction, 1); XCTAssertGreaterThan(s.validFraction, 0.8)
         XCTAssertEqual(DepthDemo.rgb(width: 4, height: 3).count, 36)
     }
+
+    func testDecimationKeepsAspectAndScalesIntrinsics() {
+        let big = DepthDemo.grid(width: 640, height: 480)
+        let small = big.decimated(maxEdge: 256)
+        XCTAssertLessThanOrEqual(max(small.width, small.height), 256)
+        XCTAssertEqual(Double(small.width) / Double(small.height), 640.0 / 480.0, accuracy: 0.02)
+        XCTAssertEqual(small.intrinsics?.cx ?? 0, Double(small.width) / 2, accuracy: 0.6)
+        XCTAssertEqual(DepthDemo.grid(width: 160, height: 120).decimated(maxEdge: 256).width, 160, "small maps are untouched")
+    }
+
+    func testLiveFrameBuilderEasesRangeAndReportsCenter() {
+        let g = DepthDemo.grid(width: 320, height: 240)
+        let first = DepthLive.build(g, settings: DepthRenderSettings(), previousRange: nil)
+        XCTAssertNotNil(first.image)
+        XCTAssertLessThanOrEqual(max(first.grid.width, first.grid.height), DepthLive.displayEdge)
+        XCTAssertNotNil(first.center)
+        let eased = DepthLive.build(g, settings: DepthRenderSettings(), previousRange: (near: 0, far: 10))
+        XCTAssertGreaterThan(eased.near, 0); XCTAssertLessThan(eased.far, 10)
+        var fixed = DepthRenderSettings(); fixed.autoRange = false; fixed.near = 1; fixed.far = 2
+        let f = DepthLive.build(g, settings: fixed, previousRange: nil)
+        XCTAssertEqual(f.near, 1); XCTAssertEqual(f.far, 2)
+    }
 }

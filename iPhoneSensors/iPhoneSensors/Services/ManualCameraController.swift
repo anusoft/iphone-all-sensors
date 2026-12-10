@@ -258,11 +258,15 @@ final class ManualCameraController: NSObject, ObservableObject {
     @Published var depthExport: DepthExportResult?
     @Published var depthExporting = false
     @Published var depthExportError: String?
-    @Published var depthStyle: DepthStyle = .heat
+    @Published var depthStyle: DepthStyle = .heat { didSet { pushDepthRender() } }
     @Published var depthOpacity = 0.65
-    @Published var depthAutoRange = true
-    @Published var depthNear: Float = 0.2
-    @Published var depthFar: Float = 4
+    @Published var depthAutoRange = true { didSet { pushDepthRender() } }
+    @Published var depthNear: Float = 0.2 { didSet { pushDepthRender() } }
+    @Published var depthFar: Float = 4 { didSet { pushDepthRender() } }
+    var depthRenderSettings: DepthRenderSettings {
+        DepthRenderSettings(style: depthStyle, autoRange: depthAutoRange, near: depthNear, far: depthFar)
+    }
+    private func pushDepthRender() { engine.setDepthRender(depthRenderSettings) }
     private(set) var depthDemoActive = false
     private var depthDemoTask: Task<Void, Never>?
 
@@ -490,20 +494,10 @@ final class ManualCameraController: NSObject, ObservableObject {
 
     func selectDepthFormat(_ index: Int) { engine.selectDepthFormat(index: index) }
 
-    /// Colours and publishes one upright depth frame.
-    func receiveDepth(_ grid: DepthGrid) {
+    /// Publishes one prepared frame (colouring happened on the depth queue).
+    func receiveDepthFrame(_ frame: DepthLiveFrame) {
         guard options.depthStream else { return }
-        var range: (near: Float, far: Float)
-        if depthAutoRange {
-            let target = DepthColor.autoRange(grid)
-            if let prev = depthLive {   // ease toward the new range so colours don't flicker
-                range = (prev.near + (target.near - prev.near) * 0.3, prev.far + (target.far - prev.far) * 0.3)
-            } else { range = target }
-        } else {
-            range = (depthNear, max(depthFar, depthNear + 0.1))
-        }
-        depthLive = DepthLiveFrame(grid: grid, image: DepthColor.image(grid, style: depthStyle, near: range.near, far: range.far),
-                                   near: range.near, far: range.far)
+        depthLive = frame
     }
 
     /// `photo == true`: the last photo's depth map (+ the photo itself); otherwise the current stream frame.
@@ -565,14 +559,25 @@ final class ManualCameraController: NSObject, ObservableObject {
         status = .live
         options.depthStream = true
         depthStatus = "Demo · synthetic scene (no camera)"
-        depthFormats = [MCDepthFormatInfo(id: 0, title: "160×120", detail: "Synthetic · 10 fps", active: true)]
-        lastDepthCapture = DepthCapture(grid: DepthDemo.grid(), rgb: DepthDemo.rgb(width: 160, height: 120), photoData: nil,
+        // `--depth-demo-large` mimics a TrueDepth-sized (640×480) map for performance checks.
+        let large = ProcessInfo.processInfo.arguments.contains("--depth-demo-large")
+        let (dw, dh) = large ? (640, 480) : (160, 120)
+        depthFormats = [MCDepthFormatInfo(id: 0, title: "\(dw)×\(dh)", detail: "Synthetic · 10 fps", active: true)]
+        lastDepthCapture = DepthCapture(grid: DepthDemo.grid(width: dw, height: dh), rgb: DepthDemo.rgb(width: dw, height: dh), photoData: nil,
                                         photoExtension: "heic", label: DepthExporter.label(prefix: "photo"), capturedAt: Date())
         depthDemoTask?.cancel()
         depthDemoTask = Task { @MainActor [weak self] in
             var phase = 0.0
+            var previous: (near: Float, far: Float)?
             while !Task.isCancelled {
-                self?.receiveDepth(DepthDemo.grid(phase: phase))
+                guard let self else { return }
+                let settings = self.depthRenderSettings, prev = previous, ph = phase
+                // Same path as the camera: build + colour off the main thread, publish on it.
+                let frame = await Task.detached(priority: .utility) {
+                    DepthLive.build(DepthDemo.grid(width: dw, height: dh, phase: ph), settings: settings, previousRange: prev)
+                }.value
+                previous = (frame.near, frame.far)
+                self.receiveDepthFrame(frame)
                 phase += 0.15
                 try? await Task.sleep(for: .milliseconds(100))
             }
@@ -693,6 +698,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
     private let depthQueue = DispatchQueue(label: "com.1moby.allsensors.manualcamera.depth", qos: .userInitiated)
     private let depthShared = MCDepthShared()
     private var lastDepthPost: CFTimeInterval = 0          // depthQueue only
+    private var lastLiveRange: (near: Float, far: Float)?  // depthQueue only
     private let latestDepthLock = NSLock()
     private var latestDepthData: AVDepthData?
     private var configured = false
@@ -1017,6 +1023,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 photoOutput.isAppleProRAWEnabled = options.raw == .proRAW
             }
             if photoOutput.isDepthDataDeliverySupported {
+                if options.depth { ensureDepthCompatibleZoom(device) }
                 photoOutput.isDepthDataDeliveryEnabled = options.depth
             }
             if photoOutput.isPortraitEffectsMatteDeliverySupported {
@@ -1089,6 +1096,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
     private func applyDepthStream(device: AVCaptureDevice, format: AVCaptureDevice.Format) {
         let supported = !format.supportedDepthDataFormats.isEmpty
         depthShared.update(mirrored: device.position == .front, source: Self.depthSourceName(device))
+        if options.depthStream, supported { ensureDepthCompatibleZoom(device) }
         func detach() {
             if session.outputs.contains(depthOutput) { session.removeOutput(depthOutput) }
             latestDepthLock.lock(); latestDepthData = nil; latestDepthLock.unlock()
@@ -1123,6 +1131,8 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
     }
 
     /// Chooses a depth map format for the active video format (must be one of its supported formats).
+    func setDepthRender(_ settings: DepthRenderSettings) { depthShared.update(render: settings) }
+
     func selectDepthFormat(index: Int) {
         withDevice("depth format") { d in
             let list = d.activeFormat.supportedDepthDataFormats
@@ -1325,9 +1335,46 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
 
     // MARK: Zoom / torch / image pipeline
 
+    /// While depth is being delivered (depth stream attached, or photo depth enabled) virtual
+    /// devices only accept the zoom ranges in `supportedVideoZoomRangesForDepthDataDelivery`;
+    /// any other value raises an (uncatchable) exception unless the format allows zoom outside them.
+    /// Returns the nearest allowed zoom factor.
+    func depthSafeZoom(_ z: CGFloat, _ d: AVCaptureDevice, assumeDepth: Bool = false) -> CGFloat {
+        let depthActive = assumeDepth || session.outputs.contains(depthOutput) || photoOutput.isDepthDataDeliveryEnabled
+        guard depthActive else { return z }
+        let f = d.activeFormat
+        var ranges: [ClosedRange<CGFloat>] = []
+        if #available(iOS 17.2, *) {
+            guard !f.zoomFactorsOutsideOfVideoZoomRangesForDepthDeliverySupported else { return z }
+            ranges = f.supportedVideoZoomRangesForDepthDataDelivery
+        } else {
+            // iOS 17.0–17.1: a list of discrete factors.
+            ranges = f.supportedVideoZoomFactorsForDepthDataDelivery.map { $0...$0 }
+        }
+        guard !ranges.isEmpty else { return z }
+        var best = z, bestDistance = CGFloat.greatestFiniteMagnitude
+        for r in ranges {
+            let c = min(max(z, r.lowerBound), r.upperBound)
+            if abs(c - z) < bestDistance { best = c; bestDistance = abs(c - z) }
+        }
+        return best
+    }
+
+    /// Called when depth delivery is about to be enabled: the current zoom must already be allowed.
+    private func ensureDepthCompatibleZoom(_ device: AVCaptureDevice) {
+        let current = device.videoZoomFactor
+        let safe = depthSafeZoom(current, device, assumeDepth: true)
+        guard abs(safe - current) > 0.0001, (try? device.lockForConfiguration()) != nil else { return }
+        if device.isRampingVideoZoom { device.cancelVideoZoomRamp() }
+        device.videoZoomFactor = max(device.minAvailableVideoZoomFactor, min(device.maxAvailableVideoZoomFactor, safe))
+        device.unlockForConfiguration()
+        log("Zoom moved to \(String(format: "%.2f", Double(safe)))× — the nearest zoom this camera allows while delivering depth")
+    }
+
     func setZoom(_ z: Double, ramp: Bool) {
-        quick { d in
-            let v = CGFloat(max(Double(d.minAvailableVideoZoomFactor), min(Double(d.maxAvailableVideoZoomFactor), z)))
+        quick { [self] d in
+            let clamped = CGFloat(max(Double(d.minAvailableVideoZoomFactor), min(Double(d.maxAvailableVideoZoomFactor), z)))
+            let v = depthSafeZoom(clamped, d)
             if ramp { d.ramp(toVideoZoomFactor: v, withRate: 4) } else {
                 if d.isRampingVideoZoom { d.cancelVideoZoomRamp() }
                 d.videoZoomFactor = v
@@ -1541,7 +1588,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 if abs(device.videoZoomFactor - 1) > 0.0001 {
                     guard (try? device.lockForConfiguration()) != nil else { return "Could not reset zoom for Bayer RAW" }
                     if device.isRampingVideoZoom { device.cancelVideoZoomRamp() }
-                    device.videoZoomFactor = 1
+                    device.videoZoomFactor = depthSafeZoom(1, device)
                     device.unlockForConfiguration()
                 }
             }
@@ -2469,10 +2516,11 @@ enum MCPhotoSaver {
 
 /// Rotation / mirroring / source name shared between the session queue and the depth queue.
 final class MCDepthShared: @unchecked Sendable {
-    struct Snapshot { var angle: CGFloat; var mirrored: Bool; var source: String }
+    struct Snapshot { var angle: CGFloat; var mirrored: Bool; var source: String; var render: DepthRenderSettings }
     private let lock = NSLock()
-    private var value = Snapshot(angle: 90, mirrored: false, source: "Depth camera")
+    private var value = Snapshot(angle: 90, mirrored: false, source: "Depth camera", render: DepthRenderSettings())
     func update(angle: CGFloat) { lock.lock(); value.angle = angle; lock.unlock() }
+    func update(render: DepthRenderSettings) { lock.lock(); value.render = render; lock.unlock() }
     func update(mirrored: Bool, source: String) { lock.lock(); value.mirrored = mirrored; value.source = source; lock.unlock() }
     func snapshot() -> Snapshot { lock.lock(); defer { lock.unlock() }; return value }
 }
@@ -2486,7 +2534,10 @@ extension ManualCameraEngine: AVCaptureDepthDataOutputDelegate {
         let shared = depthShared.snapshot()
         guard let grid = DepthGrid.make(from: depthData, source: shared.source) else { return }
         // Software rotation (no connection setters): matches the preview, mirrored for selfie cameras.
+        // Orientation, decimation and colouring all happen here, off the main thread.
         let upright = grid.oriented(DepthOrientation.exif(angle: shared.angle, mirrored: shared.mirrored))
-        post { $0.receiveDepth(upright) }
+        let frame = DepthLive.build(upright, settings: shared.render, previousRange: lastLiveRange)
+        lastLiveRange = (frame.near, frame.far)
+        post { $0.receiveDepthFrame(frame) }
     }
 }

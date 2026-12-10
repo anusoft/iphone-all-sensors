@@ -191,11 +191,11 @@ struct CameraToolboxView: View {
     private func depthJSON() -> [String: Any] {
         var d: [String: Any] = ["status": cam.depthStatus, "style": cam.depthStyle.rawValue,
                                 "formats": cam.depthFormats.map { "\($0.title) · \($0.detail)\($0.active ? " (active)" : "")" }]
-        if let g = cam.depthLive?.grid {
-            let st = g.stats
+        if let live = cam.depthLive {
+            let g = live.grid, st = live.stats
             d["frame"] = ["width": g.width, "height": g.height, "source": g.source, "mapType": g.sourceType, "accuracy": g.accuracy,
                           "filtered": g.filtered, "minMeters": st.minM, "maxMeters": st.maxM, "validFraction": st.validFraction,
-                          "centerMeters": g.value(atNormalizedX: 0.5, y: 0.5).map { Double($0) } as Any]
+                          "centerMeters": live.center.map { Double($0) as Any } ?? NSNull()]
         }
         return d
     }
@@ -1264,7 +1264,7 @@ private struct CamDepthLegend: View {
     }
 
     var body: some View {
-        let center = frame.grid.value(atNormalizedX: 0.5, y: 0.5)
+        let center = frame.center
         VStack(alignment: .trailing, spacing: 3) {
             Text("Center \(DepthFmt.m(center))")
                 .font(TB.mono(11, .bold)).foregroundStyle(.white)
@@ -1339,10 +1339,10 @@ private struct CamDepthTab: View {
             }
         }
 
-        if let g = cam.depthLive?.grid {
-            let st = g.stats
+        if let live = cam.depthLive {
+            let g = live.grid, st = live.stats
             TBPanel(title: "Depth readout", icon: "ruler", accent: TB.camera) {
-                TBRow(label: "Center", value: DepthFmt.m(g.value(atNormalizedX: 0.5, y: 0.5)))
+                TBRow(label: "Center", value: DepthFmt.m(live.center))
                 TBRow(label: "Nearest", value: DepthFmt.m(st.minM))
                 TBRow(label: "Farthest", value: DepthFmt.m(st.maxM))
                 TBRow(label: "Valid pixels", value: String(format: "%.0f%%", st.validFraction * 100))

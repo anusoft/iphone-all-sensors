@@ -62,7 +62,12 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
 
 - **Toolbox** (`Views/Toolbox/`, engines in `Services/`): Network (`NetworkTools.swift`),
   Bluetooth (`BluetoothToolbox.swift`), NFC (`NFCToolbox.swift`), Manual Camera
-  (`ManualCameraController.swift`), On-device AI (`OnDeviceAI.swift`). Shared UI kit:
+  (`ManualCameraController.swift`), On-device AI (`OnDeviceAI.swift`).
+  Manual Camera **Depth tab** (LiDAR/TrueDepth overlay, tap-to-measure, export of 16-bit mm PNG /
+  float32 .bin / colour PNG / PLY / JSON via ShareLink from `Caches/DepthExports`): pure pipeline in
+  `Services/DepthKit.swift` (unit-tested), live stream opt-in (`MCOptions.depthStream`). Launch args
+  `--depth-demo` (synthetic frames, no hardware) and `--depth-demo-large` (640×480). Zoom is clamped to
+  `supportedVideoZoomRangesForDepthDataDelivery` while depth is delivered. Never run on real hardware yet. Shared UI kit:
   `ToolboxComponents.swift` (`TBPage`, `TBPanel`, …). Launch arg `--toolbox <id|hub>`;
   deep link `allsensors://1moby.allsensors/toolbox/<id>`.
 - **AR Sensor Suite**: 10 cockpit displays (`ARSensorSuite.swift` + `ARDisplays.swift`),

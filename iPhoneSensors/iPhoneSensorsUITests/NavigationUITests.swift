@@ -311,11 +311,25 @@ final class NavigationUITests: XCTestCase {
         for _ in 0..<10 where !(frameButton.exists && frameButton.isHittable) { drag(from: CGVector(dx: 0.5, dy: 0.92), to: CGVector(dx: 0.5, dy: 0.6)) }
         XCTAssertTrue(frameButton.exists, "export button reachable")
         frameButton.tap()
+        sleep(2); shot("depth_after_export_tap")
         let summary = element("camera.depth.summary")
         XCTAssertTrue(summary.waitForExistence(timeout: 10), "frame export finished")
         XCTAssertTrue(summary.label.contains("files"), summary.label)
-        XCTAssertTrue(element("camera.depth.share").waitForExistence(timeout: 5), "share sheet entry")
+        let share = element("camera.depth.share")
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "share sheet entry")
         shot("depth_export_frame")
+        // The share sheet is the user's only route to the files — open it for real.
+        for _ in 0..<2 { drag(from: CGVector(dx: 0.5, dy: 0.92), to: CGVector(dx: 0.5, dy: 0.62)) }   // bring it fully on screen
+        sleep(1)
+        share.tap()
+        let sheetShown = app.otherElements["ActivityListView"].waitForExistence(timeout: 8)
+            || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
+            || app.buttons["Copy"].waitForExistence(timeout: 2)
+            || app.buttons["Close"].waitForExistence(timeout: 2)
+        shot("depth_share_sheet")
+        XCTAssertTrue(sheetShown, "the system share sheet opened")
+        if app.buttons["Close"].exists { app.buttons["Close"].tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap() }
+        sleep(1)
 
         let photoButton = element("camera.depth.exportPhoto")
         for _ in 0..<10 where !(photoButton.exists && photoButton.isHittable) { drag(from: CGVector(dx: 0.5, dy: 0.6), to: CGVector(dx: 0.5, dy: 0.92)) }

@@ -73,6 +73,23 @@ struct DepthGrid {
         return v > 0 ? v : nil
     }
 
+    /// Nearest-neighbour decimation so the long edge is at most `maxEdge` (no-op when already small).
+    func decimated(maxEdge: Int) -> DepthGrid {
+        let long = max(width, height)
+        guard maxEdge > 0, long > maxEdge else { return self }
+        let step = Int((Double(long) / Double(maxEdge)).rounded(.up))
+        let nw = max(1, width / step), nh = max(1, height / step)
+        var out = [Float](repeating: 0, count: nw * nh)
+        for y in 0..<nh { for x in 0..<nw { out[y * nw + x] = meters[min(height - 1, y * step) * width + min(width - 1, x * step)] } }
+        var g = self
+        g.width = nw; g.height = nh; g.meters = out
+        if let k = intrinsics {
+            let sx = Double(nw) / Double(width), sy = Double(nh) / Double(height)
+            g.intrinsics = DepthIntrinsics(fx: k.fx * sx, fy: k.fy * sy, cx: k.cx * sx, cy: k.cy * sy)
+        }
+        return g
+    }
+
     // MARK: Orientation
 
     /// Applies an EXIF orientation (1–8) — the same convention ImageIO uses — to the map and
@@ -405,12 +422,42 @@ struct DepthCapture {
     var capturedAt: Date
 }
 
-/// One streamed frame prepared for display.
+struct DepthRenderSettings: Equatable {
+    var style: DepthStyle = .heat
+    var autoRange = true
+    var near: Float = 0.2
+    var far: Float = 4
+}
+
+/// One streamed frame prepared for display (built off the main thread).
 struct DepthLiveFrame {
+    /// Display-resolution grid (≤ 256 px on the long edge) — for the legend, readout and tap probe.
+    /// Exports always use the full-resolution map, never this one.
     var grid: DepthGrid
     var image: CGImage?
     var near: Float
     var far: Float
+    var stats: DepthStats
+    var center: Float?
+}
+
+enum DepthLive {
+    static let displayEdge = 256
+
+    static func build(_ full: DepthGrid, settings: DepthRenderSettings, previousRange: (near: Float, far: Float)?) -> DepthLiveFrame {
+        let g = full.decimated(maxEdge: displayEdge)
+        var range: (near: Float, far: Float)
+        if settings.autoRange {
+            let target = DepthColor.autoRange(g)
+            if let prev = previousRange {   // ease toward the new range so colours don't flicker
+                range = (prev.near + (target.near - prev.near) * 0.3, prev.far + (target.far - prev.far) * 0.3)
+            } else { range = target }
+        } else {
+            range = (settings.near, max(settings.far, settings.near + 0.1))
+        }
+        return DepthLiveFrame(grid: g, image: DepthColor.image(g, style: settings.style, near: range.near, far: range.far),
+                              near: range.near, far: range.far, stats: g.stats, center: g.value(atNormalizedX: 0.5, y: 0.5))
+    }
 }
 
 // MARK: - Export bundle
