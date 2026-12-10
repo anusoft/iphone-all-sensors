@@ -1290,7 +1290,7 @@ private struct CamAudio: View {
     @ViewBuilder private var peakLine: some View {
         if mic.running {
             HStack(spacing: 8) {
-                SOFormattedLabel(format: "Peak %@",
+                SOFormattedLabel(format: "Peak level %@",
                                  value: mic.sessionPeak.map { String(format: "%.0f dB", $0) } ?? "—",
                                  size: 8.5, opacity: 0.85)
                 ConnHint("Tap meters to reset peak")

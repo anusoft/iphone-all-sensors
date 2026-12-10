@@ -1166,7 +1166,7 @@ private struct AltPressure: View {
                        title: "No altimeter", detail: soNoAltDetail, accent: SO.altAccent) {
                 VStack(spacing: 0) {
                     Spacer().frame(height: 12)
-                    SOLabel(text: "Pressure · \(unit.symbol)")
+                    SOLabel(text: unit == .kPa ? "Pressure · kPa" : unit == .hPa ? "Pressure · hPa" : "Pressure · inHg")
                     Spacer().frame(height: 16)
                     // Gauge spans 80–110 kPa (sea level ≈ 101.3).
                     SORadialGauge(value: max(0, min(1, (env.pressure - 80) / 30)),
@@ -1548,7 +1548,7 @@ private struct BaroStation: View {
                        accent: SO.baroAccent) {
                 VStack(spacing: 0) {
                     Spacer().frame(height: 12)
-                    SOLabel(text: "Weather Station · \(unit.symbol)")
+                    SOLabel(text: unit == .kPa ? "Weather Station · kPa" : unit == .hPa ? "Weather Station · hPa" : "Weather Station · inHg")
                     SOHero(text: env.pressure > 0 ? unit.text(env.pressure) : "—", size: 110, color: .white)
                         .lineLimit(1).minimumScaleFactor(0.5)
                         .overlay(alignment: .bottom) { EnvHint("TAP TO CHANGE UNITS") }
