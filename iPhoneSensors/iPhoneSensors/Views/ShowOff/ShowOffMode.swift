@@ -168,6 +168,9 @@ struct ShowOffMode: View {
                             .tracking(2.2)
                             .foregroundStyle(.white.opacity(0.85))
                     }
+                    // Dark backing keeps the chrome legible over full-bleed maps.
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(.black.opacity(0.38), in: Capsule())
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(String(format: locManager.t("showoff.accessibility.sensorSwipe"), sensor.localizedTitle(language: language)))
                     .accessibilityIdentifier("showoff.title")
@@ -180,8 +183,8 @@ struct ShowOffMode: View {
                     }
                     .accessibilityLabel(locManager.t("showoff.accessibility.showAllSensors"))
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 12)
+                .padding(.horizontal, 10)
+                .padding(.top, 8)
 
                 Spacer()
 
@@ -209,8 +212,10 @@ struct ShowOffMode: View {
                     }
                     .font(.system(size: 9, weight: .heavy).width(.condensed))
                     .tracking(1.0)
-                    .foregroundStyle(.white.opacity(0.4))
-                    .padding(.bottom, 6)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .padding(.horizontal, 10).padding(.vertical, 3)
+                    .background(.black.opacity(0.38), in: Capsule())
+                    .padding(.bottom, 4)
                     .accessibilityHidden(true)
                 }
 
@@ -277,9 +282,12 @@ struct ShowOffMode: View {
         Image(systemName: icon)
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(.white.opacity(0.9))
-            .frame(width: 32, height: 32)
+            .frame(width: 36, height: 36)
+            .background(.black.opacity(0.38), in: Circle())
             .background(.ultraThinMaterial, in: Circle())
             .overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+            .frame(width: 44, height: 44)   // full-size tap target
+            .contentShape(Rectangle())
     }
 
     // MARK: Navigation drag

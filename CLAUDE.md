@@ -79,6 +79,20 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
   geocoding to Apple ("Look up place" tap, or the opt-in "Auto" toggle,
   `geo.autoPlaceLookup`, default off).
   Keep App Privacy / "on-device" marketing copy consistent with this list.
+- **Root navigation**: five tabs in `App/ContentView.swift` (`AppTab`: Sensors, Toolbox,
+  System, Health, Logger) — never add a sixth (iOS then creates a "More" list that nests a
+  second navigation bar). Environment and Diagnostics live under System via `SystemHubView`
+  + `.systemSectionBar()`. Tool pages hide the tab bar. Use destination-based
+  `NavigationLink { }`, not value links + `navigationDestination` (those failed to resolve
+  when pushed from a lazy container).
+- **Show-Off gestures**: one container drag in `ShowOffMode.swift`, decided by the pure
+  `SOSwipeResolver` (left/right = screen, up/down = sensor). Anything the user drags,
+  scrolls, pinches or scrubs MUST carry `.soInteractive()` so a drag starting on it never
+  navigates. Tappables use `SOPressStyle` / `.soTappable` + `SOHaptics`. Content is disabled
+  while a swipe is in progress, so swipes never fire taps.
+- **UI tests** (real taps/swipes; there is no Simulator.app on this Mac):
+  `xcodebuild -project iPhoneSensors/iPhoneSensors.xcodeproj -scheme iPhoneSensorsUITests
+  -destination 'id=<udid>' test`; set `TEST_RUNNER_UITEST_SHOTS=<dir>` to save screenshots.
 - Plan & platform limits: `docs/plans/2026-12-09-sensors-toolbox-overhaul.md`.
 
 ## Other docs
