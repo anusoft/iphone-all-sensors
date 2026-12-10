@@ -140,6 +140,7 @@ struct SystemInfoView: View {
             }
             .systemSectionBar()
             .appBackground()
+            .copyPageMenu(title: locManager.t("sensor.systemInfo"))
             .navigationTitle(locManager.t("sensor.systemInfo"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -222,6 +223,7 @@ struct DiagnosticView: View {
             }
             .systemSectionBar()
             .appBackground()
+            .copyPageMenu(title: locManager.t("diagnostic.title"))
             .navigationTitle(locManager.t("diagnostic.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

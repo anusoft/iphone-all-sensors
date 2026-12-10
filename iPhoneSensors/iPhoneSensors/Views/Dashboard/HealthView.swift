@@ -13,6 +13,7 @@ struct HealthView: View {
                     .responsivePage()
             }
             .appBackground()
+            .copyPageMenu(title: locManager.t("sensor.health"))
             .navigationTitle(locManager.t("sensor.health"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {

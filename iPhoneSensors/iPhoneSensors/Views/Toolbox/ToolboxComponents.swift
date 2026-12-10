@@ -74,7 +74,7 @@ struct TBPanel<Content: View>: View {
                     }
                 }
             }
-            Group { content }
+            VStack(alignment: .leading, spacing: 10) { content }
                 .onPreferenceChange(CopySectionsKey.self) { sections in
                     copyBox.sections = sections
                     let has = sections.contains { !$0.items.isEmpty }

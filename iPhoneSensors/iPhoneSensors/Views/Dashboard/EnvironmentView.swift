@@ -91,6 +91,7 @@ struct EnvironmentView: View {
             }
             .systemSectionBar()
             .appBackground()
+            .copyPageMenu(title: locManager.t("sensor.environment"))
             .navigationTitle(locManager.t("sensor.environment"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

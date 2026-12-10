@@ -432,14 +432,9 @@ enum CopyFormat {
     static func json(title: String, api: String?, sections: [CopySection]) -> String {
         var out: [String: Any] = ["page": title]
         if let api { out["api"] = api }
+        // Ordered arrays (TBJSON sorts dictionary keys, which would scramble rows and log lines).
         out["sections"] = merged(sections).map { s -> [String: Any] in
-            var fields: [String: String] = [:]
-            for item in s.items {
-                var key = item.label, n = 2
-                while fields[key] != nil { key = "\(item.label) (\(n))"; n += 1 }
-                fields[key] = item.value
-            }
-            return ["title": s.title ?? "", "fields": fields]
+            ["title": s.title ?? "", "fields": s.items.map { ["label": $0.label, "value": $0.value] }]
         }
         return TBJSON.string(out)
     }
@@ -480,10 +475,12 @@ struct CopyMenu: View {
                 Clipboard.copy(payload().json, what: "raw JSON")
             } label: { Label(cl("copy.json"), systemImage: "curlybraces") }
 
-            Button {
-                let p = payload()
-                Clipboard.copy(p.api ?? title, what: "API name")
-            } label: { Label(cl("copy.api"), systemImage: "chevron.left.forwardslash.chevron.right") }
+            if api != nil || sensorID != nil {
+                Button {
+                    let p = payload()
+                    Clipboard.copy(p.api ?? title, what: "API name")
+                } label: { Label(cl("copy.api"), systemImage: "chevron.left.forwardslash.chevron.right") }
+            }
 
             Button {
                 let p = payload()
@@ -503,5 +500,27 @@ struct CopyMenu: View {
         }
         .accessibilityLabel(cl("copy.menu"))
         .accessibilityIdentifier("copy.menu")
+    }
+}
+
+/// Adds the page-level copy menu (top-right) + toast to any page built from `DataRow`s.
+struct CopyPageModifier: ViewModifier {
+    let title: String
+    var api: String? = nil
+    @State private var box = CopyBox()
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(CopySectionsKey.self) { box.sections = $0 }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { CopyMenu(box: box, title: title, api: api) }
+            }
+            .copyToast()
+    }
+}
+
+extension View {
+    func copyPageMenu(title: String, api: String? = nil) -> some View {
+        modifier(CopyPageModifier(title: title, api: api))
     }
 }

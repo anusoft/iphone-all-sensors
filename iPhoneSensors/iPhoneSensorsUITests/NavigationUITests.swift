@@ -244,4 +244,46 @@ final class NavigationUITests: XCTestCase {
         copyViaMenu("Copy raw JSON")
         shot("copy_sensor_page")
     }
+
+    /// Drives every copy action with pauses so a host-side `simctl pbpaste` loop can record
+    /// what actually lands on the pasteboard (run with CLIPBOARD_TRAIL=1 only).
+    func testCopyClipboardTrail() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CLIPBOARD_TRAIL"] != nil)
+        func menuItem(_ name: String) {
+            let menu = app.buttons["copy.menu"].firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 10))
+            menu.tap()
+            let item = app.buttons[name].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), name)
+            item.tap(); sleep(3)
+        }
+        func longPressRow(_ prefix: String, choose: String) {
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), prefix)
+            row.press(forDuration: 1.2)
+            let item = app.buttons[choose].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), choose)
+            item.tap(); sleep(3)
+        }
+        let items = ["Copy displayed data", "Copy raw JSON", "Copy API name", "Copy everything"]
+
+        launch(["--toolbox", "network"])
+        for i in items { menuItem(i) }
+        let panel = app.buttons["Copy Overview data"].firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 10)); panel.tap(); sleep(3)
+        longPressRow("Link quality", choose: "Copy value")
+        longPressRow("Link quality", choose: "Copy label & value")
+        app.terminate()
+
+        launch(["--toolbox", "camera"])
+        for i in items { menuItem(i) }
+        app.terminate()
+
+        launch()
+        let page = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Thermal State'")).firstMatch
+        for _ in 0..<8 where !page.exists || !page.isHittable { app.swipeUp() }
+        page.tap()
+        for i in items { menuItem(i) }
+        longPressRow("Low Power Mode", choose: "Copy value")
+    }
 }
