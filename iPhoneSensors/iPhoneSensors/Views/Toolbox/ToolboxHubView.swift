@@ -33,7 +33,7 @@ struct ToolboxItem: Identifiable, Hashable {
 
 struct ToolboxHubView: View {
     var body: some View {
-        TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current)) {
+        TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current), showsCopy: false) {
             ForEach(ToolboxItem.all) { item in
                 // Direct destination links (value-based links failed to resolve their
                 // destination when the hub was pushed from a lazy container).

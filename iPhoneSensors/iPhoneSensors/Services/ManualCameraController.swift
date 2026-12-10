@@ -461,17 +461,23 @@ final class ManualCameraController: NSObject, ObservableObject {
 
     // MARK: Private
 
+    /// Setting an unsupported angle on a connection raises an exception, so check first.
+    private static func applyPreviewRotation(_ angle: CGFloat, to layer: AVCaptureVideoPreviewLayer?) {
+        guard let conn = layer?.connection, conn.isVideoRotationAngleSupported(angle) else { return }
+        conn.videoRotationAngle = angle
+    }
+
     private func rebuildRotationCoordinator() {
         rotationObservation = nil
         rotationCoordinator = nil
         guard let device = engine.currentDeviceForUI else { return }
         let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
         rotationCoordinator = coordinator
-        previewLayer?.connection?.videoRotationAngle = coordinator.videoRotationAngleForHorizonLevelPreview
+        Self.applyPreviewRotation(coordinator.videoRotationAngleForHorizonLevelPreview, to: previewLayer)
         rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { [weak self] c, _ in
             let angle = c.videoRotationAngleForHorizonLevelPreview
             Task { @MainActor [weak self] in
-                self?.previewLayer?.connection?.videoRotationAngle = angle
+                Self.applyPreviewRotation(angle, to: self?.previewLayer)
                 // Analysis frames follow the *preview* angle so zebra/peaking line up on screen.
                 self?.engine.setAnalysisRotation(angle)
             }
@@ -1494,7 +1500,8 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
     }
 
     private func sample() {
-        guard let d = deviceInput?.device else { return }
+        // Only read live values from a running session on a connected device.
+        guard session.isRunning, let d = deviceInput?.device, d.isConnected else { return }
         var s = MCLive()
         s.iso = d.iso
         s.duration = d.exposureDuration.seconds
@@ -1502,9 +1509,17 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         s.offset = d.exposureTargetOffset
         s.lensPosition = d.lensPosition
         s.zoom = Double(d.videoZoomFactor)
-        let tt = d.temperatureAndTintValues(for: d.deviceWhiteBalanceGains)
-        s.temperature = tt.temperature
-        s.tint = tt.tint
+        // `temperatureAndTintValues(for:)` raises an Objective-C exception (an instant crash,
+        // uncatchable from Swift) when any gain is outside 1…maxWhiteBalanceGain. The raw gains
+        // read back from the device can be 0 / out of range in the first frames after the
+        // session starts or while white balance is converging, so clamp before converting.
+        let rawGains = d.deviceWhiteBalanceGains
+        let maxGain = d.maxWhiteBalanceGain
+        if maxGain >= 1, maxGain.isFinite {
+            let tt = d.temperatureAndTintValues(for: Self.clamp(rawGains, max: maxGain))
+            if tt.temperature.isFinite { s.temperature = tt.temperature }
+            if tt.tint.isFinite { s.tint = tt.tint }
+        }
         s.aperture = d.lensAperture
         s.fov = d.activeFormat.videoFieldOfView
         if #available(iOS 26.0, *) { s.focal35 = d.nominalFocalLengthIn35mmFilm }

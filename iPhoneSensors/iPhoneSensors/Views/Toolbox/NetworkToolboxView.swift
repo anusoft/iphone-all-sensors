@@ -123,7 +123,7 @@ private struct NetworkToolboxContent: View {
     @State private var httpMethod = "HEAD"
 
     var body: some View {
-        TBPage(title: "Network Toolbox") {
+        TBPage(title: "Network Toolbox", api: "Network.framework · NWPathMonitor · NWConnection · URLSession") {
             overviewPanel
             vpnPanel
             surveyorPanel

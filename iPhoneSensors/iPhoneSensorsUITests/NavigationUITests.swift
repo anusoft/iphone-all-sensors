@@ -197,4 +197,51 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "closing returns to the Dashboard")
         XCTAssertTrue(app.tabBars.firstMatch.exists || UIDevice.current.userInterfaceIdiom == .pad)
     }
+
+    // MARK: Copy
+
+    /// Opens the page copy menu and picks `item` (the "Copied" toast is checked in screenshots).
+    private func copyViaMenu(_ item: String) {
+        let menu = app.buttons["copy.menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "page has a copy menu")
+        menu.tap()
+        let entry = app.buttons[item].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "\(item) is offered")
+        entry.tap()
+    }
+
+    func testToolboxPagesCanCopyDataJSONAndAPI() {
+        for id in ["network", "bluetooth", "nfc", "camera"] {
+            launch(["--toolbox", id])
+            let menu = app.buttons["copy.menu"].firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 10), "\(id) page has a copy menu")
+            for item in ["Copy displayed data", "Copy raw JSON", "Copy API name", "Copy everything"] {
+                menu.tap()
+                XCTAssertTrue(app.buttons[item].firstMatch.waitForExistence(timeout: 5), "\(id): \(item)")
+                if item == "Copy raw JSON" {
+                    app.buttons[item].firstMatch.tap()
+                    usleep(300_000); shot("copy_toast_\(id)")
+                } else {
+                    // Dismiss the menu without choosing.
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+                }
+                sleep(1)
+            }
+            app.terminate()
+        }
+    }
+
+    func testSensorPageCanCopyDisplayedDataAndRawJSON() {
+        launch()
+        let page = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Thermal State'")).firstMatch
+        for _ in 0..<8 where !page.exists || !page.isHittable { app.swipeUp() }
+        shot("copy_dashboard_scrolled")
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        page.tap()
+        sleep(2); shot("copy_sensor_opened")
+        copyViaMenu("Copy displayed data")
+        sleep(2)
+        copyViaMenu("Copy raw JSON")
+        shot("copy_sensor_page")
+    }
 }

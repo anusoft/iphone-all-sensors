@@ -20,7 +20,7 @@ struct AIToolboxView: View {
     @State private var caps: [AICapability] = []
 
     var body: some View {
-        TBPage(title: "On-Device AI") {
+        TBPage(title: "On-Device AI", api: "Speech · Vision · NaturalLanguage · Translation · FoundationModels") {
             TBLimitNote(text: "Every tool here runs locally on this device's Neural Engine / CPU. No audio, image or text leaves the device. Some models are system downloads that you start explicitly.",
                         icon: "lock.iphone")
             ForEach(AITool.allCases) { tool in
@@ -467,7 +467,7 @@ private struct SpeechToTextToolView: View {
     @State private var speechState = AIPermissions.speech
 
     var body: some View {
-        TBPage(title: "Speech-to-Text") {
+        TBPage(title: "Speech-to-Text", api: "Speech · SpeechAnalyzer · SFSpeechRecognizer") {
             backendPanel
             localePanel
             livePanel
@@ -601,7 +601,7 @@ private struct TextToSpeechToolView: View {
     """
 
     var body: some View {
-        TBPage(title: "Text-to-Speech") {
+        TBPage(title: "Text-to-Speech", api: "AVFoundation · AVSpeechSynthesizer") {
             inputPanel
             voicePanel
             controlsPanel
@@ -726,7 +726,7 @@ private struct OCRToolView: View {
     @State private var scanned: [String] = []
 
     var body: some View {
-        TBPage(title: "OCR · Live Text") {
+        TBPage(title: "OCR · Live Text", api: "VisionKit · DataScannerViewController · ImageAnalyzer · Vision.VNRecognizeTextRequest") {
             scannerPanel
             TBPanel(title: "Image", icon: "photo", accent: TB.ai) {
                 AIImageInput(image: $image)
@@ -997,7 +997,7 @@ private struct VisionLabToolView: View {
     @State private var showMaskOnly = false
 
     var body: some View {
-        TBPage(title: "Vision Lab") {
+        TBPage(title: "Vision Lab", api: "Vision · VNClassifyImageRequest · VNGenerateForegroundInstanceMaskRequest") {
             TBPanel(title: "Image", icon: "photo", accent: TB.ai) {
                 AIImageInput(image: $image)
                 if let image {
@@ -1099,7 +1099,7 @@ private struct NaturalLanguageToolView: View {
     private var language: NLLanguage { NLLab.dominantLanguage(text) ?? .english }
 
     var body: some View {
-        TBPage(title: "Natural Language") {
+        TBPage(title: "Natural Language", api: "NaturalLanguage · NLTagger · NLLanguageRecognizer · NLEmbedding") {
             TBPanel(title: "Input", icon: "text.alignleft", accent: TB.ai) {
                 AITextEditor(text: $text)
                 TBButton(title: "Analyze", icon: "wand.and.stars", accent: TB.ai) { analyze() }
@@ -1262,7 +1262,7 @@ private struct NaturalLanguageToolView: View {
 
 private struct TranslationToolView: View {
     var body: some View {
-        TBPage(title: "Translation") {
+        TBPage(title: "Translation", api: "Translation · TranslationSession · LanguageAvailability") {
             #if canImport(Translation)
             if #available(iOS 18, *) {
                 TranslationSessionPanel()
@@ -1416,7 +1416,7 @@ private struct LLMToolView: View {
     @EnvironmentObject private var sensorManager: SensorManager
 
     var body: some View {
-        TBPage(title: "Apple Intelligence") {
+        TBPage(title: "Apple Intelligence", api: "FoundationModels · LanguageModelSession · SystemLanguageModel") {
             #if canImport(FoundationModels)
             if #available(iOS 26, *) {
                 LLMPanel(snapshot: AISensorSnapshot.make(sensorManager))
@@ -1626,7 +1626,7 @@ private struct SoundClassifierToolView: View {
     @State private var micState = AIPermissions.microphone
 
     var body: some View {
-        TBPage(title: "Sound Classification") {
+        TBPage(title: "Sound Classification", api: "SoundAnalysis · SNClassifySoundRequest · SNAudioStreamAnalyzer") {
             TBPanel(title: "Live classifier", icon: "ear.badge.waveform", accent: TB.ai,
                     trailing: engine.isRunning ? "LISTENING" : "\(engine.knownCount) classes") {
                 AILevelMeter(level: engine.level)
@@ -1679,7 +1679,7 @@ private struct AICapabilitiesView: View {
     @State private var loading = true
 
     var body: some View {
-        TBPage(title: "AI Capabilities") {
+        TBPage(title: "AI Capabilities", api: "FoundationModels.SystemLanguageModel.availability · Speech · Vision · NaturalLanguage") {
             TBPanel(title: "Device", icon: "iphone", accent: TB.ai) {
                 TBRow(label: "Model", value: UIDevice.current.model)
                 TBRow(label: "iOS", value: UIDevice.current.systemVersion)

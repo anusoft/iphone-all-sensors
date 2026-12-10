@@ -35,7 +35,7 @@ struct BluetoothToolboxView: View {
     @State private var detail: BTSheetID?
 
     var body: some View {
-        TBPage(title: "Bluetooth Toolbox") {
+        TBPage(title: "Bluetooth Toolbox", api: "CoreBluetooth · CBCentralManager") {
             BTStatusHeader(bt: bt)
             BTSectionBar(selection: $section)
             sectionContent

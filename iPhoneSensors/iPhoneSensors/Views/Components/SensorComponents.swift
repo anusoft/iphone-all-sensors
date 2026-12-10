@@ -340,8 +340,10 @@ struct DataRow: View {
                 .fontWeight(.medium)
                 .monospacedDigit()
                 .foregroundStyle(colorScheme == .dark ? .white.opacity(0.9) : .primary)
+                .textSelection(.enabled)
         }
         .padding(.vertical, 4)
+        .copyable(label: label, value: value)
     }
 }
 

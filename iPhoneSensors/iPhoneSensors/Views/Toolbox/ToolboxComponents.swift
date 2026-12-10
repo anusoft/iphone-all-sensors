@@ -33,6 +33,9 @@ struct TBPanel<Content: View>: View {
     var trailing: String? = nil
     @ViewBuilder var content: Content
 
+    @State private var hasCopyable = false
+    @State private var copyBox = CopyBox()
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let title {
@@ -55,9 +58,32 @@ struct TBPanel<Content: View>: View {
                             .foregroundStyle(TB.dim)
                             .lineLimit(1)
                     }
+                    if hasCopyable {
+                        Button {
+                            Clipboard.copy(CopyFormat.text(copyBox.sections), what: title)
+                        } label: {
+                            Image(systemName: "doc.on.doc")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(accent.opacity(0.9))
+                                .frame(width: 44, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.vertical, -10)
+                        .accessibilityLabel(String(format: cl("copy.section"), title))
+                    }
                 }
             }
-            content
+            Group { content }
+                .onPreferenceChange(CopySectionsKey.self) { sections in
+                    copyBox.sections = sections
+                    let has = sections.contains { !$0.items.isEmpty }
+                    if has != hasCopyable { hasCopyable = has }
+                }
+                .transformPreference(CopySectionsKey.self) { value in
+                    let items = value.flatMap(\.items)
+                    value = items.isEmpty ? [] : [CopySection(title: title, items: items)]
+                }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -90,6 +116,7 @@ struct TBRow: View {
                 .textSelection(.enabled)
         }
         .accessibilityElement(children: .combine)
+        .copyable(label: label, value: value)
     }
 }
 
@@ -155,6 +182,13 @@ struct TBConsole: View {
                 .padding(10)
             }
             .frame(minHeight: minHeight, maxHeight: 320)
+            .contextMenu {
+                Button { Clipboard.copy(lines.joined(separator: "\n"), what: "console output") } label: {
+                    Label(cl("copy.console"), systemImage: "doc.on.doc")
+                }
+            }
+            .preference(key: CopySectionsKey.self,
+                        value: lines.isEmpty ? [] : [CopySection(title: "Console", items: lines.map { CopyItem(label: "line", value: $0) })])
             .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(accent.opacity(0.25), lineWidth: 0.6))
             .onChange(of: lines.count) { _, n in
@@ -216,7 +250,13 @@ struct TBField: View {
 /// Page scaffold: dark background + scrolling column + inline title.
 struct TBPage<Content: View>: View {
     let title: String
+    /// Apple framework / class the page is built on — offered by the copy menu.
+    var api: String? = nil
+    /// Hub / menu pages with no data of their own turn the copy menu off.
+    var showsCopy: Bool = true
     @ViewBuilder var content: Content
+
+    @State private var copyBox = CopyBox()
 
     var body: some View {
         ScrollView {
@@ -225,6 +265,15 @@ struct TBPage<Content: View>: View {
                 .frame(maxWidth: 820)
                 .frame(maxWidth: .infinity)
         }
+        .onPreferenceChange(CopySectionsKey.self) { copyBox.sections = $0 }
+        .toolbar {
+            if showsCopy {
+                ToolbarItem(placement: .topBarTrailing) {
+                    CopyMenu(box: copyBox, title: title, api: api, accent: TB.network)
+                }
+            }
+        }
+        .copyToast()
         // Force dark for controls inside the page (segmented pickers, toggles…)
         // and for the navigation bar: `preferredColorScheme` alone doesn't reach
         // a page pushed onto a light-mode NavigationStack.

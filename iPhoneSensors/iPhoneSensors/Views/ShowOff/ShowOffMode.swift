@@ -711,17 +711,26 @@ struct ShowOffEntryButton: View {
 struct ShowOffEntryModifier: ViewModifier {
     let sensorID: String
     let accent: Color
+    @State private var copyBox = CopyBox()
+
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 ShowOffEntryButton(sensorID: sensorID, accent: accent)
                 SDKInspectorButton(sensorID: sensorID, accent: accent)
+                CopyMenu(box: copyBox,
+                         title: SOSensors.all.first { $0.id == sensorID }?.title ?? "Sensor \(sensorID)",
+                         sensorID: sensorID, accent: accent)
+                    .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(accent.opacity(0.45), lineWidth: 1))
             }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 4)
             content
+                .onPreferenceChange(CopySectionsKey.self) { copyBox.sections = $0 }
         }
+        .copyToast()
     }
 }
 

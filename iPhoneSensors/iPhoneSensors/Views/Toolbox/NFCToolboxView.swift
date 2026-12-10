@@ -30,7 +30,7 @@ struct NFCToolboxView: View {
     private let accent = TB.nfc
 
     var body: some View {
-        TBPage(title: "NFC Toolbox") {
+        TBPage(title: "NFC Toolbox", api: "CoreNFC · NFCNDEFReaderSession · NFCTagReaderSession") {
             statusPanel
             if !nfc.isReadingAvailable {
                 TBLimitNote(text: nfc.unavailableReason + " All NFC actions are disabled; History and Capabilities still work.",

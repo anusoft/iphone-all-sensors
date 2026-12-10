@@ -18,6 +18,7 @@ struct CameraToolboxView: View {
     @State private var tapTarget: TapTarget = .both
     @State private var reticle: CGPoint?
     @State private var flashOverlay = false
+    @State private var copyBox = CopyBox()
 
     var body: some View {
         GeometryReader { geo in
@@ -40,6 +41,14 @@ struct CameraToolboxView: View {
         .toolbarBackground(TB.bg, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                CopyMenu(box: copyBox, title: "Manual Camera",
+                         api: "AVFoundation · AVCaptureSession · AVCaptureDevice · AVCapturePhotoOutput",
+                         accent: TB.camera, rawJSON: { rawCameraJSON() })
+            }
+        }
+        .copyToast()
         .environment(\.colorScheme, .dark)
         .onAppear { cam.start() }
         .onDisappear { cam.stop() }
@@ -160,8 +169,31 @@ struct CameraToolboxView: View {
                 }
                 .padding(12)
             }
+            .onPreferenceChange(CopySectionsKey.self) { copyBox.sections = $0 }
         }
         .background(TB.bg)
+    }
+
+    /// Raw state of the camera engine as JSON (live values, limits, SDK info) for the copy menu.
+    private func rawCameraJSON() -> String {
+        func fields(_ value: Any) -> [String: String] {
+            var out: [String: String] = [:]
+            for child in Mirror(reflecting: value).children {
+                if let label = child.label { out[label] = "\(child.value)" }
+            }
+            return out
+        }
+        let root: [String: Any] = [
+            "api": "AVFoundation · AVCaptureSession · AVCaptureDevice · AVCapturePhotoOutput",
+            "status": "\(cam.status)",
+            "live": fields(cam.live),
+            "limits": fields(cam.limits),
+            "options": fields(cam.options),
+            "info": cam.infoSections.map { sec -> [String: Any] in
+                ["section": sec.id, "rows": sec.rows.map { ["label": $0.0, "value": $0.1] }]
+            },
+        ]
+        return TBJSON.string(root)
     }
 
     @ViewBuilder private var tabContent: some View {
