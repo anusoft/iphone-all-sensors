@@ -344,7 +344,8 @@ private struct GPSHud: View {
                     Spacer(minLength: 16)
                     // Tap the read-out to cycle km/h → m/s → mph (same real reading).
                     VStack(spacing: 0) {
-                        SOLabel(text: "Ground Speed · \(unit.label)", opacity: 0.55)
+                        SOLabel(text: unit == .kmh ? "Ground Speed · km/h" : unit == .ms ? "Ground Speed · m/s" : "Ground Speed · mph",
+                                opacity: 0.55)
                         SOHero(text: loc.speedValid ? unit.text(loc.speed) : "—", size: 140, color: .white)
                             .minimumScaleFactor(0.5)
                             .lineLimit(1)
@@ -2365,10 +2366,10 @@ private struct AccelGForce: View {
                     Spacer().frame(height: 10)
                     // Tap the value: g ↔ m/s².
                     VStack(spacing: 0) {
-                        SOLabel(text: session.mag.max.map {
-                            metric ? String(format: "PEAK %.1f m/s² · session", $0 * k)
-                                   : String(format: "PEAK %.2f G · session", $0)
-                        } ?? "PEAK — · session", size: 9)
+                        SOFormattedLabel(format: "PEAK %@ · session", value: session.mag.max.map {
+                            metric ? String(format: "%.1f m/s²", $0 * k)
+                                   : String(format: "%.2f G", $0)
+                        } ?? "—", size: 9)
                         (Text(String(format: metric ? "%.1f" : "%.2f", mag * k))
                             .font(.system(size: 60, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white)
@@ -2847,7 +2848,7 @@ private struct GyroSpin: View {
                        title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
                 VStack(spacing: 0) {
                     Spacer().frame(height: 12)
-                    SOLabel(text: "Spin Rate · \(unit.label)")
+                    SOLabel(text: unit == .rad ? "Spin Rate · rad/s" : unit == .deg ? "Spin Rate · °/s" : "Spin Rate · rpm")
                     Spacer().frame(height: 16)
                     // Tap the gauge: rad/s → °/s → rpm.
                     SORadialGauge(value: min(1.0, mag / 5.0),
@@ -2861,8 +2862,9 @@ private struct GyroSpin: View {
                         }
                         .accessibilityHint("Changes the rotation-rate unit")
                     // Tap the peak: restart the session peak.
-                    SOLabel(text: peak.max.map { String(format: "PEAK \(unit.format) %@ · session", $0 * unit.factor, unit.label) }
-                            ?? "PEAK — · session", size: 9)
+                    SOFormattedLabel(format: "PEAK %@ · session",
+                                     value: peak.max.map { String(format: "\(unit.format) %@", $0 * unit.factor, unit.label) } ?? "—",
+                                     size: 9)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                         .soTappable(haptic: false) {
