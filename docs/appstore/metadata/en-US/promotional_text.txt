@@ -1,1 +1,1 @@
-74 full-screen sensor visualisations in Show-Off Mode. Live IMU, GPS, barometer, magnetometer. CSV/JSON export. HealthKit-aware. No analytics. Everything stays on device.
+New: Manual Camera depth view for LiDAR and TrueDepth with tap-to-measure and depth-map export. Copy any value as text, JSON or API name. 74 Show-Off visualisations.

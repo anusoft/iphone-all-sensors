@@ -1,28 +1,37 @@
 All Sensors est un utilitaire ciblé pour voir – vraiment voir – ce que rapporte chaque capteur de votre iPhone ou iPad, en temps réel.
 
-Vingt et un capteurs, un tableau de bord épuré :
+Vingt et un capteurs, un tableau de bord épuré, plus une Toolbox d'outils caméra, réseau, Bluetooth et NFC :
 
-• Mouvement : accéléromètre, gyroscope, magnétomètre, dispositif de mouvement (IMU fusionné), podomètre, altimètre, classificateur d'activité de mouvement.
-• Localisation : coordonnées GPS, vitesse, altitude, cap (vrai et magnétique), pression barométrique
-• Système : niveau de batterie et état de charge, état thermique, cœurs et charge du processeur, pression de la mémoire, utilisation du stockage, luminosité de l'écran.
-• Connectivité : type de réseau Wi-Fi, opérateur cellulaire et technologie radio, état Bluetooth et périphériques découverts
-• Matériel : capacités de la caméra, énumération des objectifs, niveaux audio du microphone, estimation de la lumière ambiante, proximité, niveau de la torche.
+• Mouvement : accéléromètre, gyroscope, magnétomètre, mouvement de l'appareil (IMU fusionné), podomètre, altimètre, classificateur d'activité de mouvement
+• Localisation : coordonnées GPS, vitesse, altitude, cap (vrai et magnétique), pression barométrique
+• Système : batterie et charge, état thermique, processeur, mémoire, stockage, luminosité de l'écran
+• Connectivité : type de réseau Wi-Fi, opérateur cellulaire et technologie radio, Bluetooth et périphériques découverts
+• Matériel : caméra et objectifs, niveaux audio du micro, lumière ambiante, proximité, lampe torche
 
-Chaque capteur possède son propre écran de détail avec des graphiques à trois axes, des jauges, des lectures de valeurs brutes et un calcul de magnitude en direct. Appuyez sur n'importe quel capteur pour voir ce qui est réellement lu par les API iOS sous-jacentes (CMMotionManager, CLLocationManager, CMAltimeter, CMPedometer, CMMotionActivityManager, CBCentralManager, NWPathMonitor, AVCaptureDevice, ProcessInfo, UIDevice, HKHealthStore).
+Chaque capteur a son écran de détail : graphiques à trois axes, jauges, valeurs brutes, magnitude en direct. Touchez un capteur pour voir ce que lisent réellement les API iOS (CMMotionManager, CLLocationManager, CBCentralManager, AVCaptureDevice, HKHealthStore, etc.).
 
-▼ Mode vitrine
-Appuyez sur la bannière Show-Off sur n'importe quel écran de détail du capteur et l'appareil se transforme. Le capteur occupe le plein écran avec une visualisation théâtrale : HUD de vol, roses des vents, puits de gravité, oscilloscopes, jauges, phares. Il existe 74 visualisations uniques à fond perdu sur 21 capteurs. Faites glisser votre doigt horizontalement pour changer de capteur, faites glisser votre doigt verticalement pour faire défiler les variantes, appuyez sur l'icône de la grille pour accéder à l'un d'entre eux. C'est un excellent moyen de démontrer ce que fait votre téléphone en ce moment à un ami, à un cours ou à vous-même.
+▼ Show-Off Mode
+Appuyez sur la bannière Show-Off sur l'écran de détail d'un capteur et l'appareil se transforme. Le capteur occupe tout l'écran avec une visualisation théâtrale : HUD de vol, roses des vents, puits de gravité, oscilloscopes, phares. Il y a 74 visualisations uniques en plein écran réparties sur 21 capteurs. Balayez horizontalement pour changer de capteur, verticalement pour parcourir les variantes ; l'icône de grille permet d'accéder à n'importe laquelle.
 
 ▼ Enregistreur
-Un véritable enregistreur. Choisissez n'importe quel sous-ensemble de capteurs, définissez une fréquence d'échantillonnage (60 Hz jusqu'à 1 Hz, par capteur), appuyez sur l'enregistrement, promenez-vous. Lorsque vous vous arrêtez, votre session apparaît dans un navigateur avec une chronologie, une répartition capteur par capteur et une exportation en un seul clic au format CSV ou JSON pour une analyse dans Numbers, Excel, Python, R ou tout ce que vous utilisez. Les journaux sont stockés dans une base de données SQLite locale sous le dossier Documents de votre application ; rien n'est téléchargé.
+Un vrai enregistreur. Choisissez des capteurs, réglez la fréquence (de 60 Hz à 1 Hz, par capteur), lancez l'enregistrement et promenez-vous. À l'arrêt, votre session apparaît avec chronologie, détail par capteur et export en un toucher vers CSV ou JSON pour l'analyser dans Numbers, Excel, Python ou R. Les journaux sont stockés dans une base SQLite locale dans le dossier Documents de votre app ; rien n'est envoyé.
 
-▼ Kit Santé
-L'onglet Santé affiche les mesures HealthKit telles que la fréquence cardiaque, l'oxygène dans le sang, la fréquence respiratoire, les pas, l'énergie, la distance, les mesures corporelles et les valeurs de profil lorsque vous accordez l'accès en lecture. L'application n'écrit pas sur HealthKit.
+▼ Toolbox
+Un second onglet d'outils pratiques :
+• Manual Camera — ISO, vitesse d'obturation, mise au point, balance des blancs, zoom, RAW, histogramme et focus peaking, plus une vue Depth pour LiDAR et TrueDepth : superposition de profondeur en couleur en direct, mesure d'un toucher et export de la carte de profondeur (PNG 16 bits, float32, nuage de points PLY, JSON) avec votre photo.
+• Outils réseau, Bluetooth et NFC — interfaces et routes, ping, DNS et ports lancés à la demande, scanner Bluetooth et lecteur de tags NFC.
+• IA sur l'appareil sur les appareils compatibles, et une AR Sensor Suite avec 10 affichages de style cockpit.
 
-▼ Siri et raccourcis
-"Obtenir la lecture du capteur", "Démarrer l'enregistrement du capteur", "Arrêter l'enregistrement du capteur" et "Exporter les données du capteur" sont câblés en tant qu'intentions d'application. Ajoutez-les à un raccourci, demandez à Siri, automatisez à partir des modes Focus.
+▼ Copiez et exportez tout
+Chaque valeur, section ou page peut être copiée en texte, en JSON brut ou avec le nom de l'API iOS — pratique pour rapports de bugs, notebooks et tableurs.
+
+▼ HealthKit
+L'onglet Santé affiche des mesures HealthKit telles que la fréquence cardiaque, l'oxygène dans le sang, la fréquence respiratoire, les pas, l'énergie, la distance, les mesures corporelles et les valeurs de profil lorsque vous accordez l'accès en lecture. L'app n'écrit pas dans HealthKit.
+
+▼ Siri et Raccourcis
+« Obtenir la lecture du capteur », « Démarrer l'enregistrement du capteur », « Arrêter l'enregistrement du capteur » et « Exporter les données du capteur » sont intégrés sous forme d'App Intents. Ajoutez-les à un raccourci, demandez à Siri ou automatisez via les modes de concentration.
 
 ▼ Confidentialité
-Chaque lecture reste sur votre appareil. Il n'y a pas de SDK d'analyse, pas de SDK publicitaire, pas de rapporteur de crash, pas de backend distant. L'application n'effectue aucune demande réseau sortante, à l'exception d'un seul ping facultatif vers 1.1.1.1 lorsque vous demandez au capteur réseau de tester la connectivité.
+Les lectures restent sur votre appareil. Ni SDK d'analyse ou publicitaire, ni rapport de plantage, ni compte, ni backend distant. Le seul trafic réseau est celui que vous lancez : toucher Exécuter ou Démarrer dans les outils réseau (ping, traceroute, DNS, HTTP et ports), chercher votre IP publique, ou toucher « Look up place » pour nommer votre position via le géocodeur d'Apple (réglage Auto facultatif, désactivé par défaut).
 
-Conçu pour les développeurs, les fabricants, les étudiants, les amateurs de matériel informatique, les géocacheurs, les observateurs météo et tous ceux qui se sont déjà demandé ce que leur téléphone sait réellement de lui-même.
+Pour développeurs, makers, étudiants, géocacheurs et passionnés de matériel ou de météo.

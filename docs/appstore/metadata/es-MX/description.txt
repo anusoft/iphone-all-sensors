@@ -1,28 +1,37 @@
-All Sensors es una utilidad enfocada en ver (ver realmente) lo que informa cada sensor de su iPhone o iPad, en tiempo real.
+All Sensors es una utilidad para ver, realmente ver, lo que informa cada sensor de su iPhone o iPad en tiempo real.
 
-Veintiún sensores, un tablero limpio:
+Veintiún sensores, un tablero limpio, además de un Toolbox con herramientas de cámara, red, Bluetooth y NFC:
 
 • Movimiento: acelerómetro, giroscopio, magnetómetro, movimiento del dispositivo (IMU fusionada), podómetro, altímetro, clasificador de actividad de movimiento
 • Ubicación: coordenadas GPS, velocidad, altitud, rumbo (verdadero y magnético), presión barométrica
-• Sistema: nivel de batería y estado de carga, estado térmico, núcleos de CPU y carga, presión de memoria, uso de almacenamiento, brillo de pantalla
-• Conectividad: tipo de red Wi-Fi, operador de telefonía celular y tecnología de radio, estado de Bluetooth y periféricos descubiertos
-• Hardware: capacidades de la cámara, enumeración de lentes, niveles de audio del micrófono, estimación de luz ambiental, proximidad, nivel de antorcha
+• Sistema: nivel de batería y estado de carga, estado térmico, CPU, presión de memoria, almacenamiento, brillo de pantalla
+• Conectividad: tipo de red Wi-Fi, operador de telefonía celular y tecnología de radio, Bluetooth y periféricos descubiertos
+• Hardware: cámara y lentes, niveles de audio del micrófono, luz ambiental, proximidad, linterna
 
-Cada sensor tiene su propia pantalla detallada con gráficos de tres ejes, medidores, lecturas de valores brutos y un cálculo de magnitud en vivo. Acceda a cualquier sensor para ver qué leen realmente las API de iOS subyacentes (CMMotionManager, CLLocationManager, CMAltimeter, CMPedometer, CMMotionActivityManager, CBCentralManager, NWPathMonitor, AVCaptureDevice, ProcessInfo, UIDevice, HKHealthStore).
+Cada sensor tiene su pantalla de detalle con gráficos de tres ejes, medidores, valores brutos y magnitud en vivo. Toque cualquier sensor para ver qué leen realmente las API de iOS (CMMotionManager, CLLocationManager, CBCentralManager, AVCaptureDevice, HKHealthStore y más).
 
-▼ Modo de alarde
-Toque el banner Show-Off en cualquier pantalla de detalles del sensor y el dispositivo se transformará. El sensor ocupa toda la pantalla con una visualización teatral: HUD de vuelo, rosas de los vientos, pozos de gravedad, osciloscopios, medidores, faros. Hay 74 visualizaciones únicas de sangrado completo en 21 sensores. Desliza el dedo horizontalmente para cambiar de sensor, deslízalo verticalmente para alternar variantes, toca el ícono de cuadrícula para saltar a cualquiera de ellos. Es una excelente manera de demostrarle a un amigo, a una clase o a usted mismo lo que su teléfono está haciendo en este momento.
+▼ Show-Off Mode
+Toque el banner de Show-Off en la pantalla de detalle de cualquier sensor y el dispositivo se transforma. El sensor ocupa toda la pantalla con una visualización teatral: HUD de vuelo, rosas de los vientos, pozos de gravedad, osciloscopios, faros. Hay 74 visualizaciones únicas a pantalla completa en 21 sensores. Deslice horizontalmente para cambiar de sensor, verticalmente para alternar variantes; el ícono de cuadrícula salta a cualquiera. Ideal para presumir lo que hace su teléfono.
 
 ▼ Registrador
-Una verdadera grabadora. Elija cualquier subconjunto de sensores, establezca una frecuencia de muestreo (60 Hz hasta 1 Hz, por sensor), toque grabar y camine. Cuando se detiene, su sesión aparece en un navegador con una línea de tiempo, un desglose sensor por sensor y una exportación con un solo toque a CSV o JSON para su análisis en Numbers, Excel, Python, R o lo que sea que use. Los registros se almacenan en una base de datos SQLite local en la carpeta Documentos de su aplicación; no se sube nada.
+Una verdadera grabadora. Elija sensores, defina la frecuencia de muestreo (de 60 Hz a 1 Hz, por sensor), toque grabar y camine. Al detenerse, su sesión aparece con línea de tiempo, desglose por sensor y exportación con un toque a CSV o JSON para analizarla en Numbers, Excel, Python o R. Los registros se almacenan en una base de datos SQLite local dentro de la carpeta Documentos de su app; no se sube nada.
 
-▼ Kit de salud
-La pestaña Salud muestra métricas de HealthKit como frecuencia cardíaca, oxígeno en sangre, frecuencia respiratoria, pasos, energía, distancia, medidas corporales y valores de perfil cuando otorga acceso de lectura. La aplicación no escribe en HealthKit.
+▼ Toolbox
+Una segunda pestaña de herramientas prácticas basadas en los mismos sensores:
+• Manual Camera: ISO, obturador, enfoque, balance de blancos, zoom, RAW, histograma y focus peaking, más una vista Depth para LiDAR y TrueDepth: superposición de profundidad en color en vivo, medición con un toque y exportación del mapa de profundidad (PNG de 16 bits, float32, nube de puntos PLY, JSON) junto con su foto.
+• Herramientas de red, Bluetooth y NFC: detalles de interfaz y ruta, ping, DNS y puertos que usted ejecuta cuando quiera, escáner Bluetooth y lector de etiquetas NFC.
+• IA en el dispositivo en equipos compatibles y una AR Sensor Suite con 10 pantallas estilo cabina.
 
-▼ Siri y atajos
-"Obtener lectura del sensor", "Iniciar grabación del sensor", "Detener grabación del sensor" y "Exportar datos del sensor" están conectados como intenciones de la aplicación. Agréguelos a un acceso directo, pregúntele a Siri, automatice desde los modos de enfoque.
+▼ Copie y exporte todo
+Cada valor, sección o página se puede copiar como texto, JSON sin procesar o con el nombre de la API de iOS; útil para reportes de errores y hojas de cálculo.
+
+▼ HealthKit
+La pestaña Salud muestra métricas de HealthKit como frecuencia cardiaca, oxígeno en sangre, frecuencia respiratoria, pasos, energía, distancia, medidas corporales y valores de perfil cuando otorga acceso de lectura. La app no escribe en HealthKit.
+
+▼ Siri y Atajos
+"Obtener lectura del sensor", "Iniciar grabación del sensor", "Detener grabación del sensor" y "Exportar datos del sensor" están integrados como App Intents. Agréguelos a un atajo, pídaselos a Siri o automatícelos desde los modos de concentración.
 
 ▼ Privacidad
-Cada lectura permanece en su dispositivo. No hay SDK de análisis, ni SDK de anuncios, ni informe de fallos, ni backend remoto. La aplicación no realiza solicitudes de red salientes, excepto un único ping opcional a 1.1.1.1 cuando le pide al sensor de red que pruebe la conectividad.
+Las lecturas permanecen en su dispositivo. No hay SDK de analíticas ni de anuncios, ni reporte de fallos, ni cuenta, ni backend remoto. El único tráfico de red es el que usted inicia: tocar Ejecutar o Iniciar en las herramientas de red (ping, traceroute, DNS, HTTP y puertos), consultar su IP pública, o tocar "Look up place" para nombrar su ubicación con el geocodificador de Apple (ajuste Auto opcional, desactivado por defecto).
 
-Diseñado para desarrolladores, creadores, estudiantes, aficionados al hardware, geocachers, observadores del clima y cualquiera que alguna vez se haya preguntado qué sabe realmente su teléfono sobre sí mismo.
+Para desarrolladores, creadores, estudiantes, aficionados al hardware, geocachers y curiosos del clima.

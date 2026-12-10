@@ -1,10 +1,10 @@
-First public release.
+What's new in 1.2
 
-• 21 device sensors with per-sensor detail screens
-• Show-Off Mode — 74 full-bleed visualisations across all sensors. Tap the gradient banner on any sensor to enter; horizontal swipe switches sensor, vertical swipe cycles variant.
-• Logger — multi-sensor recording with per-sensor sample rate; export to CSV or JSON
-• HealthKit integration (read-only)
-• Siri Shortcuts: "Get Sensor Reading", "Start/Stop Sensor Recording", "Export Sensor Data"
-• Built for iPhone and iPad; supports portrait and landscape
+• Toolbox tab: Manual Camera, Network, Bluetooth and NFC tools, and on-device AI where supported
+• Manual Camera depth view: live LiDAR / TrueDepth overlay, tap-to-measure distance, and export of depth maps (16-bit PNG, float32, point cloud PLY, JSON)
+• Copy any value, section or whole page as text, raw JSON or the iOS API name — on every sensor and tool
+• AR Sensor Suite with 10 cockpit-style displays
+• Faster, simpler navigation with five direct tabs; Show-Off Mode swipes no longer fight maps and charts, and every control responds instantly
+• Manual Camera stability fix
 
-If you find a sensor reading that looks wrong, please tell us — we want this to be the most honest sensor explorer on the App Store.
+Found a reading that looks wrong? Tell us — we want this to be the most honest sensor explorer on the App Store.

@@ -1,10 +1,10 @@
-Primeiro lançamento público.
+Novidades da versão 1.2
 
-• 21 sensores de dispositivos com telas de detalhes por sensor
-• Modo Show-Off — 74 visualizações completas em todos os sensores. Toque no banner gradiente em qualquer sensor para entrar; sensor de interruptores de furto horizontal, variante de ciclos de furto vertical.
-• Logger — gravação multisensor com taxa de amostragem por sensor; exportar para CSV ou JSON
-• Integração com HealthKit (somente leitura)
-• Atalhos da Siri: "Obter leitura do sensor", "Iniciar/parar gravação do sensor", "Exportar dados do sensor"
-• Desenvolvido para iPhone e iPad; suporta retrato e paisagem
+• Aba Toolbox: Manual Camera, ferramentas de rede, Bluetooth e NFC e IA no dispositivo onde houver suporte
+• Visão de profundidade da Manual Camera: sobreposição LiDAR / TrueDepth ao vivo, medição de distância com um toque e exportação de mapas de profundidade (PNG de 16 bits, float32, nuvem de pontos PLY, JSON)
+• Copie qualquer valor, seção ou página inteira como texto, JSON bruto ou nome da API do iOS — em todos os sensores e ferramentas
+• AR Sensor Suite com 10 displays em estilo de cockpit
+• Navegação mais rápida e simples com cinco abas diretas; os gestos do Show-Off Mode não brigam mais com mapas e gráficos, e todos os controles respondem instantaneamente
+• Correção de estabilidade da Manual Camera
 
-Se você encontrar uma leitura de sensor que pareça errada, informe-nos – queremos que este seja o explorador de sensores mais honesto da App Store.
+Encontrou uma leitura que parece errada? Conte para nós — queremos que este seja o explorador de sensores mais honesto da App Store.

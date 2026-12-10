@@ -1,1 +1,1 @@
-sensor,accelerometer,gyroscope,gps,compass,altimeter,barometer,magnetometer,pedometer,imu,logger,csv
+sensor,accelerometer,gyroscope,gps,compass,barometer,magnetometer,lidar,depth,camera,bluetooth,nfc

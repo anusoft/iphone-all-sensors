@@ -1,1 +1,1 @@
-O modo Show-Off possui 74 sensores visuais em tela cheia. IMU ao vivo, GPS, barômetro, HealthKit, exportação CSV/JSON, sem análises. Os dados permanecem no dispositivo.
+Novo: profundidade na Manual Camera para LiDAR e TrueDepth, com medição por toque e exportação. Copie qualquer valor como texto, JSON ou API. 74 visuais Show-Off.

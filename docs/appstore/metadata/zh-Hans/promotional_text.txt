@@ -1,1 +1,1 @@
-炫耀模式有 74 个全屏传感器视觉效果。实时 IMU、GPS、气压计、HealthKit、CSV/JSON 导出，无分析。数据保留在设备上。
+新增：Manual Camera 深度视图，支持 LiDAR 和 TrueDepth，可点按测量并导出深度图。可将任意数值复制为文本、JSON 或 API 名称。74 种 Show-Off 可视化效果。

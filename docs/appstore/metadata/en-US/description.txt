@@ -1,6 +1,6 @@
 All Sensors is a focused utility for seeing — really seeing — what every sensor on your iPhone or iPad reports, in real time.
 
-Twenty-one sensors, one clean dashboard:
+Twenty-one sensors, one clean dashboard — plus a Toolbox of camera, network, Bluetooth and NFC tools:
 
 • Motion: accelerometer, gyroscope, magnetometer, device motion (fused IMU), pedometer, altimeter, motion activity classifier
 • Location: GPS coordinates, speed, altitude, heading (true & magnetic), barometric pressure
@@ -16,6 +16,15 @@ Tap the Show-Off banner on any sensor detail screen and the device transforms. T
 ▼ Logger
 A real recorder. Pick any subset of sensors, set a sample rate (60 Hz down to 1 Hz, per sensor), tap record, walk around. When you stop, your session shows up in a browser with timeline, sensor-by-sensor breakdown, and one-tap export to CSV or JSON for analysis in Numbers, Excel, Python, R, or whatever you use. Logs are stored in a local SQLite database under your app's Documents folder; nothing is uploaded.
 
+▼ Toolbox
+A second tab of hands-on tools built on the same sensors:
+• Manual Camera — ISO, shutter, focus, white balance, zoom, RAW, histogram and focus peaking, plus a Depth view for LiDAR and TrueDepth cameras: a live colour depth overlay, tap-to-measure distance, and export of the depth map (16-bit PNG, float32, point cloud PLY, JSON) alongside your photo.
+• Network, Bluetooth and NFC tools — interface and route details, ping, DNS and port checks you run on demand, a Bluetooth scanner, and an NFC tag reader.
+• On-device AI on supported devices, and an AR Sensor Suite with 10 cockpit-style displays.
+
+▼ Copy & export anything
+Every value, section or whole page can be copied as text, as raw JSON, or with the underlying iOS API name — handy for bug reports, notebooks and spreadsheets.
+
 ▼ HealthKit
 The Health tab shows HealthKit metrics such as heart rate, blood oxygen, respiratory rate, steps, energy, distance, body measurements, and profile values when you grant read access. The app does not write to HealthKit.
 
@@ -23,6 +32,6 @@ The Health tab shows HealthKit metrics such as heart rate, blood oxygen, respira
 "Get Sensor Reading", "Start Sensor Recording", "Stop Sensor Recording", and "Export Sensor Data" are wired as App Intents. Add them to a Shortcut, ask Siri, automate from Focus modes.
 
 ▼ Privacy
-Every reading stays on your device. There is no analytics SDK, no ad SDK, no crash reporter, no remote backend. The app makes no outbound network requests except a single optional ping to 1.1.1.1 when you ask the Network sensor to test connectivity.
+Readings stay on your device. There is no analytics SDK, no ad SDK, no crash reporter, no account and no remote backend. The only network traffic is what you start yourself: tapping Run or Start in the Network tools (ping, traceroute, DNS, HTTP and port checks), looking up your public IP, or tapping "Look up place" to name your location with Apple's geocoder (an optional Auto setting is off by default).
 
 Built for developers, makers, students, hardware hobbyists, geocachers, weather watchers, and anyone who's ever wondered what their phone really knows about itself.

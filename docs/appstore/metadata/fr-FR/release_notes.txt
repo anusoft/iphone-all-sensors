@@ -1,10 +1,10 @@
-Première sortie publique.
+Nouveautés de la version 1.2
 
-• 21 capteurs d'appareil avec écrans de détail par capteur
-• Mode Show-Off — 74 visualisations à fond perdu sur tous les capteurs. Appuyez sur la bannière dégradée sur n'importe quel capteur pour entrer ; Capteur de commutateurs à balayage horizontal, variante de cycles de balayage vertical.
-• Logger — enregistrement multicapteur avec fréquence d'échantillonnage par capteur ; exporter vers CSV ou JSON
-• Intégration HealthKit (lecture seule)
-• Raccourcis Siri : "Obtenir la lecture du capteur", "Démarrer/arrêter l'enregistrement du capteur", "Exporter les données du capteur"
-• Conçu pour iPhone et iPad ; prend en charge le portrait et le paysage
+• Onglet Toolbox : Manual Camera, outils réseau, Bluetooth et NFC, et IA sur l'appareil lorsque c'est pris en charge
+• Vue profondeur de Manual Camera : superposition LiDAR / TrueDepth en direct, mesure de distance d'un toucher et export des cartes de profondeur (PNG 16 bits, float32, nuage de points PLY, JSON)
+• Copiez n'importe quelle valeur, section ou page entière en texte, JSON brut ou nom de l'API iOS — sur chaque capteur et chaque outil
+• AR Sensor Suite avec 10 affichages de style cockpit
+• Navigation plus rapide et plus simple avec cinq onglets directs ; les balayages du Show-Off Mode ne gênent plus les cartes et les graphiques, et chaque commande réagit instantanément
+• Correction de stabilité de Manual Camera
 
-Si vous trouvez une lecture de capteur qui semble fausse, dites-le-nous – nous voulons que ce soit l’explorateur de capteurs le plus honnête de l’App Store.
+Une lecture vous semble incorrecte ? Dites-le-nous — nous voulons que ce soit l'explorateur de capteurs le plus honnête de l'App Store.

@@ -1,1 +1,1 @@
-74 visuels de capteurs, GPS en direct, IMU, baromètre et HealthKit, exportation CSV/JSON, aucune analyse. Les données restent sur l'appareil.
+Nouveau : vue profondeur de Manual Camera pour LiDAR et TrueDepth, mesure d'un toucher et export. Copiez toute valeur en texte, JSON ou nom d'API. 74 visuels Show-Off.

@@ -13,13 +13,15 @@ Other features worth noting:
 
 • Logger tab (record icon, last tab): records sensor samples to a local SQLite, exports to CSV/JSON via the share sheet. Sessions live entirely on device under the app's sandbox.
 • Health tab: reads from HealthKit (if granted) for vitals, activity, body measurements, and profile values shown in the Health tab. Read-only; the app does not write to HealthKit.
+• Toolbox tab (second tab): Manual Camera (including a Depth view; LiDAR/TrueDepth only appear on devices that have them), Network, Bluetooth and NFC tools, and on-device AI where the device supports it. Camera, Bluetooth, NFC and Local Network are requested only when you open the matching tool.
+• Copy: long-press or use the copy button on any value, section or page to copy it as text, raw JSON or the iOS API name.
 • Siri Shortcuts: "Get Sensor Reading", "Start Sensor Recording", "Stop Sensor Recording", "Export Sensor Data" are wired as App Intents.
 
 Permissions:
 The app requests Location, Motion, Camera, Microphone, Bluetooth, Local Network, and HealthKit (read). Each permission is gated to the screens that need it. The app continues to function even if a permission is denied — that sensor's detail just shows "Unavailable" with a deep-link to iOS Settings.
 
 Network:
-The app makes ZERO outbound network requests in normal use. The Network sensor's "Throughput" variant has a button to ping 1.1.1.1 (Cloudflare); that is user-initiated, returns a status code, and is not logged or transmitted further.
+The app makes no network requests in the background and has no analytics or remote backend. Off-device traffic only happens after an explicit tap: the Network tools in the Toolbox tab (ping, traceroute, DNS/DoH, HTTP and port checks, and the 1.1.1.1 probes) run only after tapping Run/Start; the public-IP lookup uses Cloudflare trace and ipwho.is; and "Look up place" on the GPS screen reverse-geocodes with Apple (an opt-in "Auto" toggle is off by default). Nothing is logged or transmitted elsewhere.
 
 Why this isn't another sensor-app clone:
 Show-Off Mode contains 74 unique full-screen visualizations across the 21 sensors — flight HUDs, compass roses, gravity wells, oscilloscopes, fuel gauges, lighthouses, etc. — designed as a single visual system. We could not find another sensor app on the store with a comparable presentation layer.
