@@ -790,6 +790,7 @@ private struct GPSTrack: View {
                     accuracyBadgeColor: SO.gpsAccent
                 )
                 .ignoresSafeArea()
+                .soInteractive()   // the map owns pans / pinches
 
                 VStack {
                     Spacer()
@@ -949,6 +950,7 @@ private struct GPSMap: View {
                     accent: SO.gpsAccent
                 )
                 .ignoresSafeArea()
+                .soInteractive()   // the map owns pans / pinches
 
                 // Apple-Maps-style control buttons on the trailing edge.
                 HStack {
@@ -1066,6 +1068,7 @@ private struct GPSMap: View {
                     toggleRow("ZOOM LIMIT", $zoomLimit)
                 }
             }
+            .soInteractive()
             .frame(maxHeight: 280)
         }
         .padding(20)

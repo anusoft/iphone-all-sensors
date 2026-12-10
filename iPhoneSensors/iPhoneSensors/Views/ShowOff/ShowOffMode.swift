@@ -104,6 +104,10 @@ struct ShowOffMode: View {
     @State private var variantIdx: [String: Int] = [:]
     @State private var showIndex = false
     @State private var showTutorial = false
+    @State private var dragOffset: CGSize = .zero
+    @State private var dragBlocked = false
+    @State private var lastMove: SOSwipeAction = .none
+    @State private var regions = SORegionBox()
     @AppStorage("hasSeenShowOffTutorial") private var hasSeenShowOffTutorial = false
 
     var body: some View {
@@ -115,24 +119,29 @@ struct ShowOffMode: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            // Paged show-off screen swipe (horizontal) over the current sensor's variants.
-            // Vertical drag switches sensors — swipe up = next sensor, down = previous.
-            TabView(selection: variantBinding(for: sensor)) {
-                ForEach(sensor.variants.indices, id: \.self) { vIdx in
-                    SOPage(sensor: sensor, variant: vIdx)
-                        .tag(vIdx)
-                        .simultaneousGesture(
-                            DragGesture(minimumDistance: 24)
-                                .onEnded { value in
-                                    handleVerticalSwipe(value)
-                                }
-                        )
-                }
+            // One screen at a time (neighbours are not kept alive, so their timers and
+            // engines stop). A single container drag navigates: left/right = show-off
+            // screen, up/down = sensor. Drags that start on an element marked
+            // `.soInteractive()` (map, list, slider…) are left to that element.
+            GeometryReader { geo in
+                SOPage(sensor: sensor, variant: activeVariant)
+                    .id("\(sensor.id)-\(activeVariant)")
+                    .transition(pageTransition)
+                    .offset(dragOffset)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .backgroundPreferenceValue(SOInteractiveRegionsKey.self) { anchors in
+                        // Resolve once per layout pass into a plain box (no state
+                        // write, so no re-render loop).
+                        let rects = anchors.map { geo[$0] }
+                        Color.clear.onAppear { regions.rects = rects }
+                            .onChange(of: rects) { _, new in regions.rects = new }
+                    }
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(navigationDrag(sensor: sensor, size: geo.size))
             }
-            .id(sensor.id)
-            .tabViewStyle(.page(indexDisplayMode: .never))
             .environment(\.soChromeInsets, insets)
             .ignoresSafeArea()
+            .clipped()
 
             // Floating chrome (close, sensor name, index button) + bottom pills.
             VStack(spacing: 0) {
@@ -156,6 +165,8 @@ struct ShowOffMode: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(String(format: locManager.t("showoff.accessibility.sensorSwipe"), sensor.localizedTitle(language: language)))
+                    .accessibilityIdentifier("showoff.title")
+                    .accessibilityValue(sensor.id)
 
                     Spacer()
 
@@ -203,7 +214,7 @@ struct ShowOffMode: View {
                     active: activeVariant,
                     accent: sensor.accent
                 ) { newIdx in
-                    variantIdx[sensor.id] = newIdx
+                    selectVariant(newIdx, sensor: sensor)
                 }
                 .padding(.horizontal, 10)
                 .padding(.bottom, 16)
@@ -240,6 +251,7 @@ struct ShowOffMode: View {
             SOSensorIndex(currentID: sensor.id) { newID in
                 showIndex = false
                 if let i = SOSensors.all.firstIndex(where: { $0.id == newID }) {
+                    lastMove = .none
                     sensorIdx = i
                 }
             }
@@ -265,23 +277,72 @@ struct ShowOffMode: View {
             .overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
     }
 
-    // Maps the current sensor to its stored show-off screen (variant) index,
-    // so horizontal TabView paging reads/writes the right slot.
-    private func variantBinding(for s: SOSensorEntry) -> Binding<Int> {
-        Binding(
-            get: { variantIdx[s.id] ?? 0 },
-            set: { variantIdx[s.id] = $0 }
-        )
+    // MARK: Navigation drag
+
+    /// Slide direction matches the last move so the page follows the finger.
+    private var pageTransition: AnyTransition {
+        switch lastMove {
+        case .variant(let d):
+            return .asymmetric(insertion: .move(edge: d > 0 ? .trailing : .leading),
+                               removal: .move(edge: d > 0 ? .leading : .trailing))
+        case .sensor(let d):
+            return .asymmetric(insertion: .move(edge: d > 0 ? .bottom : .top),
+                               removal: .move(edge: d > 0 ? .top : .bottom))
+        case .none:
+            return .opacity
+        }
     }
 
-    // Vertical swipe = sensor switch. Up = next sensor, down = previous.
-    // Reject swipes that look horizontal so the TabView's screen paging keeps working.
-    private func handleVerticalSwipe(_ value: DragGesture.Value) {
-        let dx = abs(value.translation.width)
-        let dy = value.translation.height
-        guard abs(dy) > 50, abs(dy) > dx * 1.3 else { return }
+    private func navigationDrag(sensor: SOSensorEntry, size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                if value.translation == .zero || (dragOffset == .zero && !dragBlocked) {
+                    dragBlocked = SOSwipeResolver.isBlocked(start: value.startLocation, regions: regions.rects)
+                }
+                guard !dragBlocked, let axis = SOSwipeResolver.axis(for: value.translation) else { return }
+                // Follow the finger on the locked axis, with resistance at the ends.
+                switch axis {
+                case .horizontal:
+                    let v = variantIdx[sensor.id] ?? 0
+                    let atEnd = (value.translation.width > 0 && v == 0) ||
+                                (value.translation.width < 0 && v == sensor.variants.count - 1)
+                    dragOffset = CGSize(width: value.translation.width * (atEnd ? 0.25 : 1), height: 0)
+                case .vertical:
+                    let atEnd = (value.translation.height > 0 && sensorIdx == 0) ||
+                                (value.translation.height < 0 && sensorIdx == SOSensors.all.count - 1)
+                    dragOffset = CGSize(width: 0, height: value.translation.height * (atEnd ? 0.25 : 0.6))
+                }
+            }
+            .onEnded { value in
+                let action = dragBlocked ? SOSwipeAction.none : SOSwipeResolver.resolve(
+                    start: value.startLocation, translation: value.translation,
+                    predicted: value.predictedEndTranslation, regions: regions.rects)
+                dragBlocked = false
+                switch action {
+                case .variant(let d): stepVariant(d, sensor: sensor)
+                case .sensor(let d): step(d)
+                case .none: break
+                }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { dragOffset = .zero }
+            }
+    }
 
-        step(dy < 0 ? 1 : -1)
+    /// Move to the previous (-1) or next (+1) show-off screen of `sensor`, clamped.
+    private func stepVariant(_ delta: Int, sensor: SOSensorEntry) {
+        let current = variantIdx[sensor.id] ?? 0
+        let next = min(max(current + delta, 0), sensor.variants.count - 1)
+        guard next != current else { return }
+        selectVariant(next, sensor: sensor)
+    }
+
+    private func selectVariant(_ index: Int, sensor: SOSensorEntry) {
+        let current = variantIdx[sensor.id] ?? 0
+        guard index != current else { return }
+        SOHaptics.tick()
+        lastMove = .variant(index > current ? 1 : -1)
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
+            variantIdx[sensor.id] = index
+        }
     }
 
     /// Move to the previous (-1) or next (+1) sensor, clamped.
@@ -289,11 +350,18 @@ struct ShowOffMode: View {
         let next = min(max(sensorIdx + delta, 0), SOSensors.all.count - 1)
         guard next != sensorIdx else { return }
 
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        withAnimation(.easeInOut(duration: 0.25)) {
+        SOHaptics.tap()
+        lastMove = .sensor(delta)
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
             sensorIdx = next
         }
     }
+}
+
+/// Mutable box for the interactive-region frames: read by the navigation drag,
+/// written during layout, never observed (so updating it costs no re-render).
+final class SORegionBox {
+    var rects: [CGRect] = []
 }
 
 // MARK: - One sensor's page (resolves to a specific variant view)

@@ -164,6 +164,43 @@ final class ToolboxParserTests: XCTestCase {
         XCTAssertEqual(BTDecode.distance(rssi: -59, powerAt1m: -59), 1, accuracy: 0.01)
     }
 
+    // MARK: Show-Off navigation swipes
+
+    func testSwipeResolverNavigatesOnClearAxisDrags() {
+        let p = CGPoint(x: 200, y: 400)
+        func r(_ w: CGFloat, _ h: CGFloat, regions: [CGRect] = []) -> SOSwipeAction {
+            SOSwipeResolver.resolve(start: p, translation: CGSize(width: w, height: h),
+                                    predicted: CGSize(width: w, height: h), regions: regions)
+        }
+        XCTAssertEqual(r(-120, 10), .variant(1))
+        XCTAssertEqual(r(120, -10), .variant(-1))
+        XCTAssertEqual(r(8, -130), .sensor(1))
+        XCTAssertEqual(r(-8, 130), .sensor(-1))
+        XCTAssertEqual(r(-30, 4), .none, "too short")
+        XCTAssertEqual(r(-90, 85), .none, "diagonal is ambiguous")
+    }
+
+    func testSwipeResolverCountsFlicksButNotReversals() {
+        let p = CGPoint(x: 200, y: 400)
+        let flick = SOSwipeResolver.resolve(start: p, translation: CGSize(width: -30, height: 2),
+                                            predicted: CGSize(width: -300, height: 5), regions: [])
+        XCTAssertEqual(flick, .variant(1))
+        let reversed = SOSwipeResolver.resolve(start: p, translation: CGSize(width: -30, height: 2),
+                                               predicted: CGSize(width: 300, height: 5), regions: [])
+        XCTAssertEqual(reversed, .none)
+    }
+
+    func testSwipeStartingInsideInteractiveRegionNeverNavigates() {
+        let map = CGRect(x: 0, y: 100, width: 400, height: 500)
+        let inside = SOSwipeResolver.resolve(start: CGPoint(x: 200, y: 300), translation: CGSize(width: -200, height: 0),
+                                             predicted: CGSize(width: -400, height: 0), regions: [map])
+        XCTAssertEqual(inside, .none)
+        let outside = SOSwipeResolver.resolve(start: CGPoint(x: 200, y: 700), translation: CGSize(width: -200, height: 0),
+                                              predicted: CGSize(width: -400, height: 0), regions: [map])
+        XCTAssertEqual(outside, .variant(1))
+        XCTAssertNil(SOSwipeResolver.axis(for: CGSize(width: 5, height: 5)))
+    }
+
     // MARK: JSON sanitizer
 
     func testTBJSONSanitizesNonJSONLeaves() {

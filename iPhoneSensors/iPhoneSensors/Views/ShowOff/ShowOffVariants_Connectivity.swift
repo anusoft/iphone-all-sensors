@@ -198,6 +198,7 @@ private struct BtList: View {
                         }
                         .padding(.horizontal, 18)
                     }
+                    .soInteractive()
                 }
                 SOLiveCaption("iOS hides MAC addresses; the ID is a per-app identifier. RSSI is the value at discovery.")
                     .padding(.horizontal, 24).padding(.top, 6)

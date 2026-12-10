@@ -44,6 +44,7 @@ struct ToolboxHubView: View {
                     ToolboxRow(item: item)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("toolbox.row.\(item.id)")
             }
             TBLimitNote(text: "Everything runs on this device. Network tools only contact a host when you tap Run.",
                         icon: "lock.iphone")
@@ -130,6 +131,7 @@ struct DashboardToolboxButton: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("dashboard.toolbox")
     }
 }
 

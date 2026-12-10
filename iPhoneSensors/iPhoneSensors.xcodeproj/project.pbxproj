@@ -141,10 +141,18 @@
 		A10086 /* SDKInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20086 /* SDKInspectorView.swift */; };
 		A10087 /* ToolboxHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20087 /* ToolboxHubView.swift */; };
 		A10088 /* ToolboxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20088 /* ToolboxComponents.swift */; };
+		A10090 /* NavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20090 /* NavigationUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		4BC5D129F222D58D722F83A2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A40001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A70001;
+			remoteInfo = iPhoneSensors;
+		};
+		A50091 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A40001 /* Project object */;
 			proxyType = 1;
@@ -290,6 +298,8 @@
 		A20086 /* SDKInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SDKInspectorView.swift; sourceTree = "<group>"; };
 		A20087 /* ToolboxHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxHubView.swift; sourceTree = "<group>"; };
 		A20088 /* ToolboxComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxComponents.swift; sourceTree = "<group>"; };
+		A20090 /* NavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationUITests.swift; sourceTree = "<group>"; };
+		A30090 /* iPhoneSensorsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iPhoneSensorsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -307,6 +317,13 @@
 			files = (
 				76A1F144BBE63C97784D8237 /* Foundation.framework in Frameworks */,
 				E28DA5368CC3698585BA9582 /* GRDB in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A80092 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -400,6 +417,7 @@
 				A60011 /* Products */,
 				E78B278E88A0D101AF6BBDE0 /* Frameworks */,
 				57E98C255E8C202B9D8B722B /* iPhoneSensorsTests */,
+				A60090 /* iPhoneSensorsUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -551,6 +569,7 @@
 			children = (
 				A30001 /* iPhoneSensors.app */,
 				F5ED6A2C38BDA9102677340C /* iPhoneSensorsTests.xctest */,
+				A30090 /* iPhoneSensorsUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -619,6 +638,14 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		A60090 /* iPhoneSensorsUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A20090 /* NavigationUITests.swift */,
+			);
+			path = iPhoneSensorsUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -663,6 +690,23 @@
 			productReference = F5ED6A2C38BDA9102677340C /* iPhoneSensorsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		A70090 /* iPhoneSensorsUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90090 /* Build configuration list for PBXNativeTarget "iPhoneSensorsUITests" */;
+			buildPhases = (
+				A80091 /* Sources */,
+				A80092 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A50090 /* PBXTargetDependency */,
+			);
+			name = iPhoneSensorsUITests;
+			productName = iPhoneSensorsUITests;
+			productReference = A30090 /* iPhoneSensorsUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -702,6 +746,7 @@
 			targets = (
 				A70001 /* iPhoneSensors */,
 				DED310FE3586A185A1FE1539 /* iPhoneSensorsTests */,
+				A70090 /* iPhoneSensorsUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -869,6 +914,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A80091 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10090 /* NavigationUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -877,6 +930,12 @@
 			name = iPhoneSensors;
 			target = A70001 /* iPhoneSensors */;
 			targetProxy = 4BC5D129F222D58D722F83A2 /* PBXContainerItemProxy */;
+		};
+		A50090 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = iPhoneSensors;
+			target = A70001 /* iPhoneSensors */;
+			targetProxy = A50091 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1127,6 +1186,38 @@
 			};
 			name = Debug;
 		};
+		A90091 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = D62Y8JVXB9;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensorsUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = iPhoneSensors;
+			};
+			name = Release;
+		};
+		A90092 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = D62Y8JVXB9;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensorsUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = iPhoneSensors;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1153,6 +1244,15 @@
 			buildConfigurations = (
 				A90006 /* Debug */,
 				A90007 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A90090 /* Build configuration list for PBXNativeTarget "iPhoneSensorsUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A90091 /* Release */,
+				A90092 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

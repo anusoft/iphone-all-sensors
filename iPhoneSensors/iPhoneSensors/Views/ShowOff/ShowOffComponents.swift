@@ -320,7 +320,6 @@ struct SOPills: View {
         HStack(spacing: 2) {
             ForEach(Array(variants.enumerated()), id: \.offset) { i, v in
                 Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onSelect(i)
                 } label: {
                     Text(v.uppercased())
@@ -338,8 +337,10 @@ struct SOPills: View {
                         .shadow(color: i == active ? accent.opacity(0.6) : .clear, radius: 12)
                         .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SOPressStyle())
                 .id(i)
+                .accessibilityIdentifier("showoff.pill.\(i)")
+                .accessibilityAddTraits(i == active ? .isSelected : [])
             }
         }
         .padding(4)
@@ -709,5 +710,107 @@ extension EnvironmentValues {
     var soChromeInsets: SOChromeInsets {
         get { self[SOChromeInsetsKey.self] }
         set { self[SOChromeInsetsKey.self] = newValue }
+    }
+}
+
+// MARK: - Navigation swipes vs. interactive content
+//
+// Show-Off Mode navigates with one container-level drag (left/right = screen,
+// up/down = sensor). Anything a variant lets the user drag, scroll or pinch itself
+// (a map, a scrolling list, a slider, a scrub area) marks its frame with
+// `.soInteractive()`; a drag that *starts* inside such a frame belongs to that
+// element and never changes the screen or sensor.
+
+enum SOSwipeAction: Equatable {
+    case none
+    /// ±1 show-off screen of the current sensor (swipe left = +1).
+    case variant(Int)
+    /// ±1 sensor (swipe up = +1).
+    case sensor(Int)
+}
+
+enum SOSwipeAxis { case horizontal, vertical }
+
+enum SOSwipeResolver {
+    static let lockDistance: CGFloat = 14
+    static let commitDistance: CGFloat = 64
+    static let flickDistance: CGFloat = 160
+    /// The dominant axis must beat the other by this factor to count.
+    static let dominance: CGFloat = 1.25
+
+    static func isBlocked(start: CGPoint, regions: [CGRect]) -> Bool {
+        regions.contains { $0.contains(start) }
+    }
+
+    /// Axis the drag has committed to, or nil while it is still ambiguous.
+    static func axis(for translation: CGSize) -> SOSwipeAxis? {
+        let dx = abs(translation.width), dy = abs(translation.height)
+        guard max(dx, dy) >= lockDistance else { return nil }
+        if dx > dy * dominance { return .horizontal }
+        if dy > dx * dominance { return .vertical }
+        return nil
+    }
+
+    /// What a finished drag means. `predicted` is the gesture's predicted end
+    /// translation, so a short fast flick counts as well as a long slow drag.
+    static func resolve(start: CGPoint, translation: CGSize, predicted: CGSize, regions: [CGRect]) -> SOSwipeAction {
+        guard !isBlocked(start: start, regions: regions), let axis = axis(for: translation) else { return .none }
+        switch axis {
+        case .horizontal:
+            let d = translation.width, p = predicted.width
+            guard abs(d) >= commitDistance || (abs(p) >= flickDistance && p * d > 0) else { return .none }
+            return .variant(d < 0 ? 1 : -1)
+        case .vertical:
+            let d = translation.height, p = predicted.height
+            guard abs(d) >= commitDistance || (abs(p) >= flickDistance && p * d > 0) else { return .none }
+            return .sensor(d < 0 ? 1 : -1)
+        }
+    }
+}
+
+/// Frames (in the Show-Off container's space) of elements that own their touches.
+struct SOInteractiveRegionsKey: PreferenceKey {
+    static var defaultValue: [Anchor<CGRect>] = []
+    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
+        value.append(contentsOf: nextValue())
+    }
+}
+
+extension View {
+    /// Marks an element that handles its own drags / scrolls / pinches, so a touch
+    /// starting on it is never treated as a Show-Off navigation swipe.
+    func soInteractive() -> some View {
+        anchorPreference(key: SOInteractiveRegionsKey.self, value: .bounds) { [$0] }
+    }
+}
+
+// MARK: - Touch feedback
+
+enum SOHaptics {
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func tick() { UISelectionFeedbackGenerator().selectionChanged() }
+    static func thud() { UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
+}
+
+/// Press feedback for any tappable Show-Off element: dips and dims while held.
+struct SOPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.95
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .brightness(configuration.isPressed ? 0.12 : 0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// Makes a non-button element react to touch: press dip + haptic, then `action`.
+    /// Use for dials, gauges and tiles that should acknowledge a tap.
+    func soTappable(haptic: Bool = true, action: @escaping () -> Void) -> some View {
+        Button {
+            if haptic { SOHaptics.tap() }
+            action()
+        } label: { self }
+        .buttonStyle(SOPressStyle())
     }
 }
