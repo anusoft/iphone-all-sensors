@@ -106,6 +106,7 @@ struct ShowOffMode: View {
     @State private var showTutorial = false
     @State private var dragOffset: CGSize = .zero
     @State private var dragBlocked = false
+    @State private var isNavigating = false
     @State private var lastMove: SOSwipeAction = .none
     @State private var regions = SORegionBox()
     @AppStorage("hasSeenShowOffTutorial") private var hasSeenShowOffTutorial = false
@@ -129,6 +130,10 @@ struct ShowOffMode: View {
                     .transition(pageTransition)
                     .offset(dragOffset)
                     .frame(width: geo.size.width, height: geo.size.height)
+                    // Once a drag has become a navigation swipe, the screen's own
+                    // controls stop receiving it, so lifting the finger over a
+                    // tappable gauge doesn't also fire its tap.
+                    .disabled(isNavigating)
                     .backgroundPreferenceValue(SOInteractiveRegionsKey.self) { anchors in
                         // Resolve once per layout pass into a plain box (no state
                         // write, so no re-render loop).
@@ -300,6 +305,7 @@ struct ShowOffMode: View {
                     dragBlocked = SOSwipeResolver.isBlocked(start: value.startLocation, regions: regions.rects)
                 }
                 guard !dragBlocked, let axis = SOSwipeResolver.axis(for: value.translation) else { return }
+                if !isNavigating { isNavigating = true }
                 // Follow the finger on the locked axis, with resistance at the ends.
                 switch axis {
                 case .horizontal:
@@ -318,6 +324,9 @@ struct ShowOffMode: View {
                     start: value.startLocation, translation: value.translation,
                     predicted: value.predictedEndTranslation, regions: regions.rects)
                 dragBlocked = false
+                // Re-enable content on the next runloop turn, after the lift has
+                // been delivered.
+                DispatchQueue.main.async { isNavigating = false }
                 switch action {
                 case .variant(let d): stepVariant(d, sensor: sensor)
                 case .sensor(let d): step(d)

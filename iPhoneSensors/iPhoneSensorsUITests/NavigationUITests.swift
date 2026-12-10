@@ -118,9 +118,10 @@ final class NavigationUITests: XCTestCase {
         sleep(3)
         let start = sensorID
         shot("map_before")
-        drag(from: CGVector(dx: 0.7, dy: 0.45), to: CGVector(dx: 0.25, dy: 0.45))
-        drag(from: CGVector(dx: 0.5, dy: 0.6), to: CGVector(dx: 0.5, dy: 0.3))
-        drag(from: CGVector(dx: 0.3, dy: 0.4), to: CGVector(dx: 0.6, dy: 0.6))
+        // All three start on the map itself, above the bottom sheet.
+        drag(from: CGVector(dx: 0.7, dy: 0.3), to: CGVector(dx: 0.25, dy: 0.3))
+        drag(from: CGVector(dx: 0.5, dy: 0.35), to: CGVector(dx: 0.5, dy: 0.15))
+        drag(from: CGVector(dx: 0.3, dy: 0.2), to: CGVector(dx: 0.6, dy: 0.35))
         sleep(2)
         shot("map_after")
         XCTAssertEqual(selectedPill(), 6, "dragging the map must not change screen")
@@ -129,5 +130,29 @@ final class NavigationUITests: XCTestCase {
         app.buttons["showoff.pill.0"].firstMatch.tap()
         sleep(1)
         XCTAssertEqual(selectedPill(), 0)
+    }
+
+    func testSwipeAcrossTappableArtDoesNotTriggerItsTap() {
+        // Disk (13) first screen: the wheel is one big tappable that cycles the
+        // centre metric USED -> PURGEABLE -> FREE.
+        launch(["--showoff", "13", "0"])
+        XCTAssertTrue(app.buttons["showoff.pill.0"].waitForExistence(timeout: 15))
+        let used = app.staticTexts["USED"].firstMatch
+        XCTAssertTrue(used.waitForExistence(timeout: 5))
+        // Swipe right on the wheel: there is no previous screen, so it bounces back
+        // and the same screen stays up. The wheel's tap must not have fired.
+        drag(from: CGVector(dx: 0.35, dy: 0.4), to: CGVector(dx: 0.7, dy: 0.4))
+        sleep(1)
+        XCTAssertEqual(selectedPill(), 0)
+        XCTAssertTrue(used.exists, "a swipe over a tappable must not trigger its tap")
+        // Same for a short drag that never becomes a swipe.
+        drag(from: CGVector(dx: 0.42, dy: 0.4), to: CGVector(dx: 0.5, dy: 0.42))
+        sleep(1)
+        XCTAssertTrue(used.exists, "a short drag over a tappable must not trigger its tap")
+        // A real tap still works.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)).tap()
+        sleep(1)
+        XCTAssertFalse(used.exists, "tapping the wheel should change the metric")
+        shot("disk_wheel_tapped")
     }
 }
