@@ -36,7 +36,10 @@ final class NavigationUITests: XCTestCase {
 
     // MARK: Toolbox
 
-    func testToolsTabOpensEveryTool() {
+    func testToolsTabOpensEveryTool() throws {
+        // iPadOS shows the same five tabs in a top bar that XCUITest does not expose
+        // as a tab bar; this flow is asserted on iPhone.
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad)
         launch()
         let bar = app.tabBars.firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 15))
@@ -59,7 +62,10 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["toolbox.row.network"].waitForExistence(timeout: 5))
     }
 
-    func testEveryTabHasExactlyOneNavigationBar() {
+    func testEveryTabHasExactlyOneNavigationBar() throws {
+        // iPadOS shows the same five tabs in a top bar that XCUITest does not expose
+        // as a tab bar; this flow is asserted on iPhone.
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad)
         launch()
         let bar = app.tabBars.firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 15))
@@ -141,16 +147,19 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(used.waitForExistence(timeout: 5))
         // Swipe right on the wheel: there is no previous screen, so it bounces back
         // and the same screen stays up. The wheel's tap must not have fired.
-        drag(from: CGVector(dx: 0.35, dy: 0.4), to: CGVector(dx: 0.7, dy: 0.4))
+        // Coordinates are relative to the wheel's centre label, so this works on
+        // iPhone and on the scaled iPad canvas.
+        let centre = used.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        centre.withOffset(CGVector(dx: -40, dy: -20)).press(forDuration: 0.05, thenDragTo: centre.withOffset(CGVector(dx: 130, dy: -20)))
         sleep(1)
         XCTAssertEqual(selectedPill(), 0)
         XCTAssertTrue(used.exists, "a swipe over a tappable must not trigger its tap")
         // Same for a short drag that never becomes a swipe.
-        drag(from: CGVector(dx: 0.42, dy: 0.4), to: CGVector(dx: 0.5, dy: 0.42))
+        centre.withOffset(CGVector(dx: -15, dy: -20)).press(forDuration: 0.05, thenDragTo: centre.withOffset(CGVector(dx: 20, dy: -12)))
         sleep(1)
         XCTAssertTrue(used.exists, "a short drag over a tappable must not trigger its tap")
         // A real tap still works.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)).tap()
+        centre.withOffset(CGVector(dx: 0, dy: -20)).tap()
         sleep(1)
         XCTAssertFalse(used.exists, "tapping the wheel should change the metric")
         shot("disk_wheel_tapped")
