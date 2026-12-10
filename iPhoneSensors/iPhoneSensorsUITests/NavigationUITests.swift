@@ -58,6 +58,8 @@ final class NavigationUITests: XCTestCase {
             XCTAssertFalse(bar.isHittable, "tab bar is hidden inside a tool")
             shot("toolbox_\(id)")
             app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.buttons["toolbox.row.network"].waitForExistence(timeout: 5))
+            XCTAssertTrue(bar.isHittable, "tab bar returns after leaving a tool")
         }
         XCTAssertTrue(app.buttons["toolbox.row.network"].waitForExistence(timeout: 5))
     }
@@ -132,6 +134,13 @@ final class NavigationUITests: XCTestCase {
         shot("map_after")
         XCTAssertEqual(selectedPill(), 6, "dragging the map must not change screen")
         XCTAssertEqual(sensorID, start, "dragging the map must not change sensor")
+        // A horizontal swipe on the bottom sheet (not the map) does change screen.
+        drag(from: CGVector(dx: 0.3, dy: 0.72), to: CGVector(dx: 0.8, dy: 0.72))
+        sleep(1)
+        XCTAssertEqual(selectedPill(), 5, "swiping the info sheet navigates")
+        XCTAssertEqual(sensorID, start)
+        app.buttons["showoff.pill.6"].firstMatch.tap()
+        sleep(1)
         // Pills still navigate away from the map.
         app.buttons["showoff.pill.0"].firstMatch.tap()
         sleep(1)
@@ -163,5 +172,29 @@ final class NavigationUITests: XCTestCase {
         sleep(1)
         XCTAssertFalse(used.exists, "tapping the wheel should change the metric")
         shot("disk_wheel_tapped")
+    }
+
+    func testShowOffFromDashboardAndBack() {
+        // The real entry path: Dashboard button -> full-screen Show-Off -> close.
+        launch()
+        let entry = app.buttons["dashboard.showoff"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 15))
+        entry.tap()
+        XCTAssertTrue(app.buttons["showoff.pill.0"].waitForExistence(timeout: 8))
+        let first = sensorID
+        drag(from: CGVector(dx: 0.5, dy: 0.6), to: CGVector(dx: 0.5, dy: 0.3))   // next sensor
+        sleep(1)
+        XCTAssertNotEqual(sensorID, first)
+        // After a swipe the screen must still take taps (not left disabled).
+        app.buttons["showoff.pill.1"].firstMatch.tap()
+        sleep(1)
+        XCTAssertEqual(selectedPill(), 1)
+        // Right rail steps back to the first sensor.
+        app.buttons["showoff.rail.previous"].firstMatch.tap()
+        sleep(1)
+        XCTAssertEqual(sensorID, first)
+        app.buttons["showoff.close"].firstMatch.tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "closing returns to the Dashboard")
+        XCTAssertTrue(app.tabBars.firstMatch.exists || UIDevice.current.userInterfaceIdiom == .pad)
     }
 }

@@ -107,6 +107,10 @@ struct ShowOffMode: View {
     @State private var dragOffset: CGSize = .zero
     @State private var dragBlocked = false
     @State private var isNavigating = false
+    /// True while a finger is down. Resets by itself even when the system cancels
+    /// the touch (home-indicator swipe, second finger, alert), where `onEnded`
+    /// never runs — used to clear the per-drag flags so a screen can't stay disabled.
+    @GestureState private var dragActive = false
     @State private var lastMove: SOSwipeAction = .none
     @State private var regions = SORegionBox()
     @AppStorage("hasSeenShowOffTutorial") private var hasSeenShowOffTutorial = false
@@ -143,6 +147,17 @@ struct ShowOffMode: View {
                     }
                     .contentShape(Rectangle())
                     .simultaneousGesture(navigationDrag(sensor: sensor, size: geo.size))
+                    .onChange(of: dragActive) { _, active in
+                        guard !active else { return }
+                        // Runs for finished and cancelled drags alike.
+                        DispatchQueue.main.async {
+                            isNavigating = false
+                            dragBlocked = false
+                            if dragOffset != .zero {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { dragOffset = .zero }
+                            }
+                        }
+                    }
             }
             // Laid out inside the safe area (chrome insets are measured from it);
             // only SOVariant's background bleeds to the screen edges.
@@ -155,6 +170,7 @@ struct ShowOffMode: View {
                         chip(icon: "xmark")
                     }
                     .accessibilityLabel(locManager.t("showoff.accessibility.close"))
+                    .accessibilityIdentifier("showoff.close")
 
                     Spacer()
 
@@ -308,6 +324,7 @@ struct ShowOffMode: View {
 
     private func navigationDrag(sensor: SOSensorEntry, size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 10)
+            .updating($dragActive) { _, active, _ in active = true }
             .onChanged { value in
                 if value.translation == .zero || (dragOffset == .zero && !dragBlocked) {
                     dragBlocked = SOSwipeResolver.isBlocked(start: value.startLocation, regions: regions.rects)
@@ -487,6 +504,7 @@ struct SOSensorRail: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.3)
+        .accessibilityIdentifier(iconFirst ? "showoff.rail.previous" : "showoff.rail.next")
         .accessibilityLabel(label.map { String(format: iconFirst ? Translations.get("showoff.rail.previous", language: .current) : Translations.get("showoff.rail.next", language: .current), $0) } ?? "")
     }
 
@@ -775,6 +793,7 @@ struct DashboardShowOffButton: View {
             .shadow(color: accent.opacity(0.28), radius: 14, x: 0, y: 7)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("dashboard.showoff")
         .accessibilityLabel(locManager.t("showoff.button.title"))
         .accessibilityHint(locManager.t("showoff.button.subtitle"))
         .fullScreenCover(isPresented: $present) {
