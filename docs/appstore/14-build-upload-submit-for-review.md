@@ -231,3 +231,14 @@ Used for 1.2 (4) on 2026-12-09. Stop after upload; do not run `attach-build`/`su
 - Add a tester: `POST /v1/betaTesters` with email + `betaGroups` relationship (adding an
   existing tester record to an internal group returns 409), then
   `POST /v1/betaTesterInvitations` (app + betaTester) to send the email.
+
+## 2026-12-10: 1.2 (9) submitted
+
+- A new marketing version needs a new App Store version record first
+  (`POST /v1/appStoreVersions`, versionString `1.2`); it copies localizations but not new text, so push
+  description / promo / whatsNew / reviewer notes for every locale (keywords max 100 chars).
+- A new version creates a second appInfo; the age-rating declaration id equals the **editable** appInfo id.
+  Apple added a required `socialMedia` age-rating attribute (set `false`); `asc.py age-rating-4plus` now
+  sends it and targets the editable appInfo. A `409 ... associatedErrors` on adding the review item names the
+  missing attribute.
+- Result: build 9 attached, submission `7d4aa683-6974-46aa-9154-f483206076f6` -> `WAITING_FOR_REVIEW`.
