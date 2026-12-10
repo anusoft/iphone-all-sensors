@@ -62,6 +62,200 @@ fileprivate extension LocationSensorManager {
     }
 }
 
+// MARK: - Motion-file touch helpers (private to this file)
+
+/// Speed units the GPS screens can cycle through (all converted from the real m/s reading).
+private enum SOSpeedUnit: Int, CaseIterable {
+    case kmh, ms, mph
+    var label: String {
+        switch self {
+        case .kmh: return "km/h"
+        case .ms:  return "m/s"
+        case .mph: return "mph"
+        }
+    }
+    var factor: Double {
+        switch self {
+        case .kmh: return 3.6
+        case .ms:  return 1
+        case .mph: return 2.2369362921
+        }
+    }
+    var next: SOSpeedUnit { SOSpeedUnit(rawValue: (rawValue + 1) % Self.allCases.count) ?? .kmh }
+    func text(_ metresPerSecond: Double) -> String {
+        String(format: self == .ms ? "%.1f" : "%.0f", metresPerSecond * factor)
+    }
+}
+
+/// Metres → "12.3 m" or "40.4 ft".
+private func soLength(_ metres: Double, imperial: Bool, digits: Int = 1) -> String {
+    imperial ? String(format: "%.\(digits)f ft", metres * 3.280839895)
+             : String(format: "%.\(digits)f m", metres)
+}
+
+private let soUnitsHint = "TAP TO CHANGE UNITS"
+
+/// ≥44 pt capsule action with press feedback (reset / cycle actions in this file).
+private struct SOMotionChip: View {
+    let title: String
+    var icon: String? = nil
+    let accent: Color
+    var haptic: () -> Void = SOHaptics.tap
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            haptic()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)) }
+                SOTextLabel(title)
+                    .font(.system(size: 11, weight: .heavy).width(.condensed))
+                    .tracking(1.2)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(Color.white.opacity(0.08)))
+            .overlay(Capsule().strokeBorder(accent.opacity(0.5), lineWidth: 0.5))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(SOPressStyle())
+        .accessibilityLabel(title)
+    }
+}
+
+// MARK: - GPS map screens: full-bleed scaffold, buttons, gesture watcher
+
+/// Layout shared by the two live-map screens (used instead of `SOVariant`, whose
+/// padding + clipping is what left black bands around the map).
+///
+/// * the map is truly full-bleed: it fills the page and runs past the safe area,
+///   under the status bar, the chrome and the home indicator;
+/// * buttons and the bottom sheet are padded by `soChromeInsets`, so the sheet
+///   ends above the pills + "previous / next screen" hint row;
+/// * only the map area *above* the sheet is marked `.soInteractive()`, so pans and
+///   pinches there belong to the map while a swipe on the sheet still changes screen.
+private struct GPSMapScaffold<MapContent: View, Controls: View, Sheet: View>: View {
+    @Environment(\.soChromeInsets) private var chrome
+    @ViewBuilder var map: () -> MapContent
+    @ViewBuilder var controls: () -> Controls
+    @ViewBuilder var sheet: () -> Sheet
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            map().ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                ZStack(alignment: .topTrailing) {
+                    // The map's own touch region: from the top of the page down to
+                    // the sheet, edge to edge. Never hit-tested itself.
+                    Color.clear
+                        .padding(.top, -chrome.top)
+                        .padding(.horizontal, -chrome.side)
+                        .soInteractive()
+                        .allowsHitTesting(false)
+                    controls()
+                        .padding(.top, 8)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                sheet()
+                    .background {
+                        // Touches beside / below the sheet (around the pills) must
+                        // not pan the map while they navigate.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .padding(.horizontal, -chrome.side)
+                            .padding(.bottom, -chrome.bottom)
+                    }
+            }
+            .padding(.top, chrome.top)
+            .padding(.bottom, chrome.bottom)
+            .padding(.horizontal, chrome.side)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Round 44 pt map control with press feedback.
+private struct GPSMapButton: View {
+    let icon: String
+    var active = false
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            SOHaptics.tap()
+            action()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(active ? .black : .white)
+                .frame(width: 44, height: 44)
+                .background {
+                    if active { Circle().fill(SO.gpsAccent) }
+                    else { Circle().fill(.ultraThinMaterial) }
+                }
+                .overlay(Circle().strokeBorder(.white.opacity(0.15), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
+                .contentShape(Circle())
+        }
+        .buttonStyle(SOPressStyle(scale: 0.88))
+        .accessibilityLabel(label)
+    }
+}
+
+/// Watches the user's own gestures on an `MKMapView` without taking them over
+/// (MapKit keeps panning / zooming / rotating as usual).
+private final class SOMapGestureWatcher: NSObject, UIGestureRecognizerDelegate {
+    /// A one-finger pan started: the user is moving the map away from the fix.
+    var onPanBegan: () -> Void = {}
+    /// A pinch or rotation started (`true`) / finished (`false`).
+    var onTwoFinger: (Bool) -> Void = { _ in }
+    private var twoFingerCount = 0
+
+    func attach(to map: MKMapView) {
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
+        pan.maximumNumberOfTouches = 1
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handleTwoFinger(_:)))
+        let rotate = UIRotationGestureRecognizer(target: self, action: #selector(handleTwoFinger(_:)))
+        for g in [pan, pinch, rotate] as [UIGestureRecognizer] {
+            g.delegate = self
+            g.cancelsTouchesInView = false
+            map.addGestureRecognizer(g)
+        }
+    }
+
+    @objc private func handlePan(_ g: UIPanGestureRecognizer) {
+        if g.state == .began { onPanBegan() }
+    }
+
+    @objc private func handleTwoFinger(_ g: UIGestureRecognizer) {
+        switch g.state {
+        case .began:
+            twoFingerCount += 1
+            if twoFingerCount == 1 { onTwoFinger(true) }
+        case .ended, .cancelled, .failed:
+            // `.failed` never follows `.began`, so the count stays balanced.
+            if g.state != .failed {
+                twoFingerCount = max(0, twoFingerCount - 1)
+                if twoFingerCount == 0 { onTwoFinger(false) }
+            }
+        default: break
+        }
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
+    }
+}
+
 /// Shows `content` once a fix exists, the acquiring state otherwise.
 private struct GPSGate<Content: View>: View {
     @ObservedObject var loc: LocationSensorManager
@@ -135,6 +329,7 @@ private struct GPSHeadingTape: View {
 
 private struct GPSHud: View {
     @ObservedObject var loc: LocationSensorManager
+    @State private var unit: SOSpeedUnit = .kmh
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
             GPSGate(loc: loc) {
@@ -147,14 +342,23 @@ private struct GPSHud: View {
                     }
                     .padding(.horizontal, 20)
                     Spacer(minLength: 16)
-                    SOLabel(text: "Ground Speed · km/h", opacity: 0.55)
-                    SOHero(text: loc.soSpeedKph, size: 140, color: .white)
-                        .minimumScaleFactor(0.5)
-                        .lineLimit(1)
-                        .padding(.top, 8)
-                    SOMono(text: loc.speedValid && loc.speedAccuracy >= 0
-                           ? String(format: "±%.1f km/h", loc.speedAccuracy * 3.6) : "SPEED ACCURACY —",
-                           size: 11, color: .white.opacity(0.5))
+                    // Tap the read-out to cycle km/h → m/s → mph (same real reading).
+                    VStack(spacing: 0) {
+                        SOLabel(text: "Ground Speed · \(unit.label)", opacity: 0.55)
+                        SOHero(text: loc.speedValid ? unit.text(loc.speed) : "—", size: 140, color: .white)
+                            .minimumScaleFactor(0.5)
+                            .lineLimit(1)
+                            .padding(.top, 8)
+                        SOMono(text: loc.speedValid && loc.speedAccuracy >= 0
+                               ? String(format: "±%.1f %@", loc.speedAccuracy * unit.factor, unit.label) : "SPEED ACCURACY —",
+                               size: 11, color: .white.opacity(0.5))
+                        SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
+                            .padding(.top, 8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .soTappable { unit = unit.next }
+                    .accessibilityHint("Changes the speed unit")
                     Spacer(minLength: 20)
                     GPSHeadingTape(heading: tapeHeading, reference: tapeReference)
                         .padding(.horizontal, 18)
@@ -231,7 +435,7 @@ private struct GPSMinMax: View {
                 .padding(.horizontal, 18).padding(.top, 8)
             Spacer(minLength: 16)
             Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                SOHaptics.thud()
                 intel.resetStats()
             } label: {
                 SOTextLabel("RESET")
@@ -242,8 +446,9 @@ private struct GPSMinMax: View {
                     .frame(minHeight: 44)
                     .background(Capsule().fill(.white.opacity(0.08)))
                     .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+                    .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SOPressStyle())
             .accessibilityLabel("Reset session statistics")
             .frame(maxWidth: .infinity)
             .padding(.bottom, 12)
@@ -297,6 +502,7 @@ private struct GPSMinMax: View {
 private struct GPSAltimap: View {
     @ObservedObject var loc: LocationSensorManager
     @ObservedObject private var intel = GeoIntelService.shared
+    @State private var imperial = false
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent, bg: .custom(
             LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.20),
@@ -378,20 +584,28 @@ private struct GPSAltimap: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     infoRow("LAT",      String(format: "%.6f", loc.latitude))
                     infoRow("LON",      String(format: "%.6f", loc.longitude))
-                    infoRow("ALT · MSL", loc.soAlt1)
-                    infoRow("ALT · WGS84", loc.soEllipsoidal)
-                    infoRow("SPEED",    loc.soSpeedMS)
+                    infoRow("ALT · MSL", loc.verticalValid ? soLength(loc.altitude, imperial: imperial) : "—")
+                    infoRow("ALT · WGS84", loc.verticalValid ? soLength(loc.ellipsoidalAltitude, imperial: imperial) : "—")
+                    infoRow("SPEED",    imperial
+                            ? (loc.speedValid ? String(format: "%.1f mph", loc.speed * SOSpeedUnit.mph.factor) : "—")
+                            : loc.soSpeedMS)
                     infoRow("FLOOR",    loc.soFloor)
-                    infoRow("H.ACC",    loc.soHAcc)
-                    infoRow("V.ACC",    loc.soVAcc)
+                    infoRow("H.ACC",    loc.showsFix ? soLength(loc.horizontalAccuracy, imperial: imperial) : "—")
+                    infoRow("V.ACC",    loc.verticalValid ? soLength(loc.verticalAccuracy, imperial: imperial) : "—")
                 }
+                SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
+                    .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
+            .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 14)
             .background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(Color.black.opacity(0.85))
                     .overlay(.ultraThinMaterial.opacity(0.6))
             )
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            // Tap the sheet: metric ↔ imperial for the same real readings.
+            .soTappable { imperial.toggle() }
+            .accessibilityHint("Switches between metric and imperial units")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -409,6 +623,10 @@ private struct GPSAltimap: View {
 private struct GPSCoords: View {
     @ObservedObject var loc: LocationSensorManager
     @State private var useDMS = false
+    @State private var copied = false
+    @State private var copyReset: Task<Void, Never>?
+    /// One formatter for the screen (was allocated on every body pass).
+    private static let iso8601 = ISO8601DateFormatter()
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
             GPSGate(loc: loc) {
@@ -417,26 +635,36 @@ private struct GPSCoords: View {
                     VStack(spacing: 0) {
                         Spacer().frame(height: 24)
                         SOLabel(text: useDMS ? "COORDINATES · DMS" : "COORDINATES · DD")
-                        if useDMS {
-                            dmsLine(GeoIntelService.dms(loc.latitude, isLatitude: true))
-                            dmsLine(GeoIntelService.dms(loc.longitude, isLatitude: false)).padding(.top, 8)
-                        } else {
-                            coordLine(String(format: "%.6f", loc.latitude))
-                            coordLine(String(format: "%.6f", loc.longitude)).padding(.top, 8)
+                        // Tap the coordinates to copy them (in the format shown).
+                        VStack(spacing: 0) {
+                            if useDMS {
+                                dmsLine(GeoIntelService.dms(loc.latitude, isLatitude: true))
+                                dmsLine(GeoIntelService.dms(loc.longitude, isLatitude: false)).padding(.top, 8)
+                            } else {
+                                coordLine(String(format: "%.6f", loc.latitude))
+                                coordLine(String(format: "%.6f", loc.longitude)).padding(.top, 8)
+                            }
+                            SOLabel(text: copied ? "COPIED" : "TAP COORDINATES TO COPY", size: 8,
+                                    opacity: copied ? 0.9 : 0.4)
+                                .padding(.top, 8)
                         }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                        .soTappable(haptic: false) { copyCoordinates() }
+                        .accessibilityHint("Copies the coordinates")
                         HStack(spacing: 4) {
                             format("DD",  active: !useDMS) { useDMS = false }
                             format("DMS", active: useDMS) { useDMS = true }
                         }
                         .padding(4)
                         .background(Capsule().fill(.black.opacity(0.4)))
-                        .padding(.top, 26)
+                        .padding(.top, 14)
                         SOMono(text: String(format: "±%.1f m · %@", loc.horizontalAccuracy, loc.soSourceShort),
                                size: 12, color: .white.opacity(0.55))
                             .padding(.top, 14)
                         Spacer()
                         SOLabel(text: "FIX · ISO 8601", size: 9)
-                        Text(ISO8601DateFormatter().string(from: loc.timestamp))
+                        Text(Self.iso8601.string(from: loc.timestamp))
                             .font(.system(size: 13, weight: .semibold, design: .monospaced))
                             .foregroundStyle(.white.opacity(0.7))
                             .padding(.top, 4)
@@ -451,6 +679,23 @@ private struct GPSCoords: View {
                     .padding(.horizontal, 18)
                 }
             }
+        }
+        .onDisappear { cancelCopyReset() }
+    }
+    private func cancelCopyReset() {
+        copyReset?.cancel()
+        copyReset = nil
+    }
+    private func copyCoordinates() {
+        UIPasteboard.general.string = useDMS
+            ? "\(GeoIntelService.dms(loc.latitude, isLatitude: true)) \(GeoIntelService.dms(loc.longitude, isLatitude: false))"
+            : String(format: "%.6f, %.6f", loc.latitude, loc.longitude)
+        SOHaptics.thud()
+        copied = true
+        copyReset?.cancel()
+        copyReset = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if !Task.isCancelled { copied = false }
         }
     }
     private var graticule: some View {
@@ -485,16 +730,19 @@ private struct GPSCoords: View {
             .minimumScaleFactor(0.4)
     }
     private func format(_ t: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            if !active { SOHaptics.tick() }
+            action()
+        } label: {
             Text(t)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(active ? .white : .white.opacity(0.5))
                 .padding(.horizontal, 16)
-                .frame(minHeight: 44)
+                .frame(minWidth: 44, minHeight: 44)
                 .background(active ? Capsule().fill(SO.gpsAccent) : Capsule().fill(Color.clear))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SOPressStyle())
         .accessibilityLabel(t == "DD" ? "Decimal degrees" : "Degrees minutes seconds")
         .accessibilityAddTraits(active ? .isSelected : [])
     }
@@ -504,20 +752,26 @@ private struct GPSCoords: View {
 /// (Formerly a "satellite lock" mock — iOS exposes no satellite data.)
 private struct GPSOrbit: View {
     @ObservedObject var loc: LocationSensorManager
+    @State private var imperial = false
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
             GPSGate(loc: loc) {
                 VStack(spacing: 0) {
                     Spacer().frame(height: 16)
                     SOLabel(text: "Horizontal Accuracy")
-                    Text(String(format: "%.1f", loc.horizontalAccuracy))
+                    Text(String(format: "%.1f", loc.horizontalAccuracy * (imperial ? 3.280839895 : 1)))
                         .font(.system(size: 56, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(SO.gpsAccent)
-                    + Text("m").font(.system(size: 22, weight: .semibold, design: .rounded))
+                    + Text(imperial ? "ft" : "m").font(.system(size: 22, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.6))
                     Spacer(minLength: 8)
+                    // Tap the rings: metres ↔ feet (value + ring labels).
                     rings
+                        .contentShape(Circle())
+                        .soTappable { imperial.toggle() }
+                        .accessibilityHint("Switches between metres and feet")
+                    SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
                     Spacer(minLength: 8)
                     SOTickerBar(accent: SO.gpsAccent, items: [
                         .init(label: "SOURCE", value: loc.soSourceShort),
@@ -552,7 +806,8 @@ private struct GPSOrbit: View {
     private var rings: some View {
         SOTick { t in
             ZStack {
-                ForEach([(280, "100 m"), (200, "30 m"), (120, "10 m")], id: \.0) { d, label in
+                ForEach(imperial ? [(280, "328 ft"), (200, "98 ft"), (120, "33 ft")]
+                                 : [(280, "100 m"), (200, "30 m"), (120, "10 m")], id: \.0) { d, label in
                     Circle()
                         .strokeBorder(SO.gpsAccent.opacity(0.3), style: .init(lineWidth: 1, dash: [3, 4]))
                         .frame(width: CGFloat(d), height: CGFloat(d))
@@ -590,11 +845,16 @@ private struct GPSOrbit: View {
 
 private struct GPSTrackMapView: UIViewRepresentable {
     var coordinate: CLLocationCoordinate2D
-    var course: Double
+    /// Direction the camera faces while following: course over ground when
+    /// moving, compass heading otherwise, nil when neither is known.
+    var heading: Double?
     var horizontalAccuracy: Double
     var trackCoordinates: [CLLocationCoordinate2D]
     var trackColor: UIColor
-    var accuracyBadgeColor: Color
+    /// Bumped by the "recenter on me" button.
+    var recenterToken: Int
+    /// True while the camera follows the fix; false once the user pans away.
+    @Binding var following: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -611,97 +871,143 @@ private struct GPSTrackMapView: UIViewRepresentable {
         mapView.isScrollEnabled = true
         mapView.showsCompass = false
         mapView.showsScale = true
-        mapView.setUserTrackingMode(.followWithHeading, animated: true)
-        context.coordinator.mapView = mapView
-        context.coordinator.setupGestureRecognizer()
+        context.coordinator.attach(to: mapView)
         return mapView
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
+        let binding = $following
+        context.coordinator.onFollowingChange = { value in
+            if binding.wrappedValue != value { binding.wrappedValue = value }
+        }
         context.coordinator.updateMap(
             mapView,
             coordinate: coordinate,
-            course: course,
+            heading: heading,
             horizontalAccuracy: horizontalAccuracy,
             trackCoordinates: trackCoordinates,
-            trackColor: trackColor
+            trackColor: trackColor,
+            recenterToken: recenterToken
         )
     }
 
-    class Coordinator: NSObject, MKMapViewDelegate {
-        weak var mapView: MKMapView?
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        var onFollowingChange: (Bool) -> Void = { _ in }
+        var trackColor: UIColor = .red
+
+        private let gestures = SOMapGestureWatcher()
         private var trackPolyline: MKPolyline?
         private var accuracyCircle: MKCircle?
         private var currentAnnotation: MKPointAnnotation?
-        private var recenterTimer: Timer?
-        private var isUserPanning = false
-        var trackColor: UIColor = .red
 
-        func setupGestureRecognizer() {
-            guard let mv = mapView else { return }
-            let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan))
-            pan.delegate = self
-            mv.addGestureRecognizer(pan)
+        /// The camera follows the fix until the user pans; only the recenter
+        /// button resumes it (no timer snaps the map back).
+        private var following = true
+        private var twoFingerActive = false
+        private var didCenter = false
+        private var lastToken = 0
+        private var lastCoordinate: CLLocationCoordinate2D?
+        private var lastAccuracy = -1.0
+        private var lastCameraHeading: Double?
+        private var lastTrackCount = 0
+        private var lastTrackEnd: CLLocationCoordinate2D?
+
+        func attach(to mapView: MKMapView) {
+            gestures.onPanBegan = { [weak self] in self?.setFollowing(false) }
+            gestures.onTwoFinger = { [weak self] active in self?.twoFingerActive = active }
+            gestures.attach(to: mapView)
         }
 
-        @objc private func handlePan(_ g: UIPanGestureRecognizer) {
-            switch g.state {
-            case .began:
-                isUserPanning = true
-                recenterTimer?.invalidate()
-            case .ended, .cancelled:
-                recenterTimer?.invalidate()
-                recenterTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
-                    self?.isUserPanning = false
-                    self?.mapView?.setUserTrackingMode(.followWithHeading, animated: true)
-                }
-            default: break
-            }
+        private func setFollowing(_ value: Bool) {
+            guard following != value else { return }
+            following = value
+            let notify = onFollowingChange
+            DispatchQueue.main.async { notify(value) }
+        }
+
+        private static func same(_ a: CLLocationCoordinate2D?, _ b: CLLocationCoordinate2D?) -> Bool {
+            a?.latitude == b?.latitude && a?.longitude == b?.longitude
         }
 
         func updateMap(
             _ mapView: MKMapView,
             coordinate: CLLocationCoordinate2D,
-            course: Double,
+            heading: Double?,
             horizontalAccuracy: Double,
             trackCoordinates: [CLLocationCoordinate2D],
-            trackColor: UIColor
+            trackColor: UIColor,
+            recenterToken: Int
         ) {
             self.trackColor = trackColor
+
+            var forceCamera = false
+            if recenterToken != lastToken {
+                lastToken = recenterToken
+                setFollowing(true)
+                forceCamera = true
+            }
+
+            // The track is session data: redraw only when it actually changed
+            // (this runs on every heading / fix publish).
+            if trackCoordinates.count != lastTrackCount || !Self.same(trackCoordinates.last, lastTrackEnd) {
+                lastTrackCount = trackCoordinates.count
+                lastTrackEnd = trackCoordinates.last
+                if let old = trackPolyline { mapView.removeOverlay(old); trackPolyline = nil }
+                if trackCoordinates.count >= 2 {
+                    let polyline = MKPolyline(coordinates: trackCoordinates, count: trackCoordinates.count)
+                    polyline.title = "track"
+                    mapView.addOverlay(polyline)
+                    trackPolyline = polyline
+                }
+            }
+
             // No fix yet → (0,0). Don't fly the camera to "null island".
             guard CLLocationCoordinate2DIsValid(coordinate),
                   coordinate.latitude != 0 || coordinate.longitude != 0 else { return }
 
-            if currentAnnotation == nil {
-                let ann = MKPointAnnotation()
-                ann.coordinate = coordinate
-                mapView.addAnnotation(ann)
-                currentAnnotation = ann
-            } else {
-                UIView.animate(withDuration: 0.3) {
-                    self.currentAnnotation?.coordinate = coordinate
+            let moved = !Self.same(coordinate, lastCoordinate)
+            if moved {
+                if let ann = currentAnnotation {
+                    UIView.animate(withDuration: 0.3) { ann.coordinate = coordinate }
+                } else {
+                    let ann = MKPointAnnotation()
+                    ann.coordinate = coordinate
+                    mapView.addAnnotation(ann)
+                    currentAnnotation = ann
                 }
             }
 
-            if let old = accuracyCircle { mapView.removeOverlay(old) }
-            let circle = MKCircle(center: coordinate, radius: max(0, horizontalAccuracy))
-            mapView.addOverlay(circle)
-            accuracyCircle = circle
-
-            if !isUserPanning, course >= 0 {
-                mapView.setCamera(
-                    MKMapCamera(lookingAtCenter: coordinate, fromDistance: 500, pitch: 60, heading: course),
-                    animated: true
-                )
+            if moved || abs(horizontalAccuracy - lastAccuracy) >= 0.5 {
+                if let old = accuracyCircle { mapView.removeOverlay(old) }
+                let circle = MKCircle(center: coordinate, radius: max(0, horizontalAccuracy))
+                mapView.addOverlay(circle)
+                accuracyCircle = circle
+                lastAccuracy = horizontalAccuracy
             }
+            lastCoordinate = coordinate
 
-            if trackCoordinates.count >= 2 {
-                if let old = trackPolyline { mapView.removeOverlay(old) }
-                let polyline = MKPolyline(coordinates: trackCoordinates, count: trackCoordinates.count)
-                polyline.title = "track"
-                mapView.addOverlay(polyline)
-                trackPolyline = polyline
+            // Follow camera. Keeps the user's zoom (distance is read back from the
+            // camera), never runs while they are pinching / rotating, and stops
+            // completely once they pan away.
+            guard following, !twoFingerActive else { return }
+            var turned = false
+            if let heading {
+                if let last = lastCameraHeading {
+                    let delta = abs((heading - last + 540).truncatingRemainder(dividingBy: 360) - 180)
+                    turned = delta >= 3
+                } else {
+                    turned = true
+                }
             }
+            guard forceCamera || moved || turned || !didCenter else { return }
+            let distance = didCenter ? min(max(mapView.camera.centerCoordinateDistance, 120), 20_000) : 500
+            let cameraHeading = heading ?? mapView.camera.heading
+            mapView.setCamera(
+                MKMapCamera(lookingAtCenter: coordinate, fromDistance: distance, pitch: 60, heading: cameraHeading),
+                animated: didCenter
+            )
+            if heading != nil { lastCameraHeading = cameraHeading }
+            didCenter = true
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
@@ -766,53 +1072,55 @@ private struct GPSTrackMapView: UIViewRepresentable {
     }
 }
 
-extension GPSTrackMapView.Coordinator: UIGestureRecognizerDelegate {
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        true
-    }
-}
-
 private struct GPSTrack: View {
     @ObservedObject var loc: LocationSensorManager
     @State private var track: [CLLocationCoordinate2D] = []
     @State private var lastCoord: CLLocationCoordinate2D?
+    @State private var following = true
+    @State private var recenterToken = 0
 
     var body: some View {
-        SOVariant(sensor: "GPS", accent: SO.gpsAccent, bg: .none) {
-            ZStack {
-                GPSTrackMapView(
-                    coordinate: validCoord,
-                    course: loc.course,
-                    horizontalAccuracy: max(0, loc.horizontalAccuracy),
-                    trackCoordinates: track,
-                    trackColor: UIColor(SO.gpsAccent),
-                    accuracyBadgeColor: SO.gpsAccent
-                )
-                .ignoresSafeArea()
-                .soInteractive()   // the map owns pans / pinches
-
-                VStack {
-                    Spacer()
-                    if loc.showsFix {
-                        infoSheet
-                    } else {
-                        GPSAcquiringSheet(loc: loc)
-                    }
+        GPSMapScaffold {
+            GPSTrackMapView(
+                coordinate: validCoord,
+                heading: loc.courseValid ? loc.course : (loc.headingValid ? loc.bestHeading : nil),
+                horizontalAccuracy: max(0, loc.horizontalAccuracy),
+                trackCoordinates: track,
+                trackColor: UIColor(SO.gpsAccent),
+                recenterToken: recenterToken,
+                following: $following
+            )
+        } controls: {
+            VStack(spacing: 10) {
+                GPSMapButton(icon: following ? "location.fill" : "location", active: following,
+                             label: "Recenter on my location") {
+                    recenterToken += 1
                 }
-            }
-            .onChange(of: coordKey) { _, _ in
-                let coord = validCoord
-                guard loc.showsFix, coord.latitude != 0 || coord.longitude != 0 else { return }
-                if let last = lastCoord {
-                    let l1 = CLLocation(latitude: last.latitude, longitude: last.longitude)
-                    let l2 = CLLocation(latitude: coord.latitude, longitude: coord.longitude)
-                    guard l2.distance(from: l1) > 0.5 else { return }
+                GPSMapButton(icon: "trash", label: "Clear recorded track") {
+                    track.removeAll()
+                    lastCoord = nil
                 }
-                track.append(coord)
-                lastCoord = coord
-                if track.count > 500 { track.removeFirst(track.count - 500) }
+                .opacity(track.isEmpty ? 0.45 : 1)
+                .disabled(track.isEmpty)
             }
+        } sheet: {
+            if loc.showsFix {
+                infoSheet
+            } else {
+                GPSAcquiringSheet(loc: loc)
+            }
+        }
+        .onChange(of: coordKey) { _, _ in
+            let coord = validCoord
+            guard loc.showsFix, coord.latitude != 0 || coord.longitude != 0 else { return }
+            if let last = lastCoord {
+                let l1 = CLLocation(latitude: last.latitude, longitude: last.longitude)
+                let l2 = CLLocation(latitude: coord.latitude, longitude: coord.longitude)
+                guard l2.distance(from: l1) > 0.5 else { return }
+            }
+            track.append(coord)
+            lastCoord = coord
+            if track.count > 500 { track.removeFirst(track.count - 500) }
         }
     }
 
@@ -842,7 +1150,7 @@ private struct GPSTrack: View {
                 infoRow("H.ACC", accBadge)
             }
         }
-        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
+        .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 16)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.85))
@@ -919,6 +1227,8 @@ private struct GPSMap: View {
     @AppStorage("gpsmap.flyover")    private var flyover     = false
 
     @State private var showPanel = false
+    @State private var following = true
+    @State private var recenterToken = 0
     @State private var lookAround: SOLookAroundItem?
     @State private var lookAroundBusy = false
     @State private var lookAroundUnavailable = false
@@ -940,60 +1250,57 @@ private struct GPSMap: View {
     }
 
     var body: some View {
-        SOVariant(sensor: "GPS", accent: SO.gpsAccent, bg: .none) {
-            ZStack(alignment: .bottom) {
-                GPSShowcaseMapView(
-                    coordinate: validCoord,
-                    course: loc.course,
-                    horizontalAccuracy: max(0, loc.horizontalAccuracy),
-                    config: config,
-                    accent: SO.gpsAccent
-                )
-                .ignoresSafeArea()
-                .soInteractive()   // the map owns pans / pinches
-
+        GPSMapScaffold {
+            GPSShowcaseMapView(
+                coordinate: validCoord,
+                course: loc.course,
+                horizontalAccuracy: max(0, loc.horizontalAccuracy),
+                config: config,
+                accent: SO.gpsAccent,
+                recenterToken: recenterToken,
+                following: $following
+            )
+        } controls: {
+            ZStack(alignment: .top) {
                 // Apple-Maps-style control buttons on the trailing edge.
-                HStack {
-                    Spacer()
-                    VStack(spacing: 10) {
-                        mapButton(icon: "slider.horizontal.3", active: showPanel) {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                                showPanel.toggle()
-                            }
-                        }
-                        mapButton(icon: lookAroundBusy ? "hourglass" : "binoculars.fill", active: false) {
-                            requestLookAround()
+                VStack(spacing: 10) {
+                    GPSMapButton(icon: following ? "location.fill" : "location", active: following,
+                                 label: "Recenter on my location") {
+                        recenterToken += 1
+                    }
+                    GPSMapButton(icon: "slider.horizontal.3", active: showPanel, label: "Map options") {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            showPanel.toggle()
                         }
                     }
-                    .padding(.trailing, 14)
+                    GPSMapButton(icon: lookAroundBusy ? "hourglass" : "binoculars.fill", label: "Look Around") {
+                        requestLookAround()
+                    }
+                    .disabled(lookAroundBusy)
                 }
-                .padding(.top, 8)   // SOVariant already clears the top chrome
-                .frame(maxHeight: .infinity, alignment: .top)
+                .frame(maxWidth: .infinity, alignment: .trailing)
 
                 if lookAroundUnavailable {
-                    VStack {
-                        SOTextLabel("LOOK AROUND UNAVAILABLE HERE")
-                            .font(.system(size: 11, weight: .heavy).width(.condensed))
-                            .tracking(1)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 16).padding(.vertical, 10)
-                            .background(Capsule().fill(.black.opacity(0.8)))
-                        Spacer()
-                    }
-                    .padding(.top, 110)
-                    .transition(.opacity)
+                    SOTextLabel("LOOK AROUND UNAVAILABLE HERE")
+                        .font(.system(size: 11, weight: .heavy).width(.condensed))
+                        .tracking(1)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(Capsule().fill(.black.opacity(0.8)))
+                        .padding(.trailing, 54)
+                        .transition(.opacity)
                 }
-
-                if showPanel {
-                    controlPanel
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else if loc.showsFix {
-                    infoSheet
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else {
-                    GPSAcquiringSheet(loc: loc)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+            }
+        } sheet: {
+            if showPanel {
+                controlPanel
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if loc.showsFix {
+                infoSheet
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                GPSAcquiringSheet(loc: loc)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .fullScreenCover(item: $lookAround) { item in
@@ -1006,25 +1313,6 @@ private struct GPSMap: View {
     }
 
     // MARK: Controls
-
-    private func mapButton(icon: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            action()
-        } label: {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(active ? .black : .white)
-                .frame(width: 44, height: 44)
-                .background {
-                    if active { Circle().fill(SO.gpsAccent) }
-                    else { Circle().fill(.ultraThinMaterial) }
-                }
-                .overlay(Circle().strokeBorder(.white.opacity(0.15), lineWidth: 0.5))
-                .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
-        }
-        .buttonStyle(.plain)
-    }
 
     private var styleBinding: Binding<SOMapStyleKind> {
         Binding(get: { SOMapStyleKind(rawValue: styleRaw) ?? .standard },
@@ -1041,14 +1329,19 @@ private struct GPSMap: View {
                 SOLabel(text: "MAP OPTIONS", size: 9)
                 Spacer()
                 Button {
+                    SOHaptics.tap()
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { showPanel = false }
                 } label: {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.white.opacity(0.6))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SOPressStyle())
+                .accessibilityLabel("Close map options")
             }
+            .frame(height: 28)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -1068,11 +1361,10 @@ private struct GPSMap: View {
                     toggleRow("ZOOM LIMIT", $zoomLimit)
                 }
             }
-            .soInteractive()
             .frame(maxHeight: 280)
+            .soInteractive()   // the list scrolls; swipes on it never change screen
         }
-        .padding(20)
-        .padding(.bottom, 90)
+        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
         .frame(maxWidth: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -1088,6 +1380,7 @@ private struct GPSMap: View {
                 ForEach(options) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
+            .onChange(of: selection.wrappedValue) { _, _ in SOHaptics.tick() }
         }
     }
 
@@ -1099,6 +1392,8 @@ private struct GPSMap: View {
                 .foregroundStyle(.white)
         }
         .tint(SO.gpsAccent)
+        .frame(minHeight: 44)
+        .onChange(of: value.wrappedValue) { _, _ in SOHaptics.tick() }
     }
 
     // MARK: Look Around
@@ -1155,7 +1450,7 @@ private struct GPSMap: View {
                 mapInfoRow("H.ACC", accBadge)
             }
         }
-        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
+        .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 16)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.85))
@@ -1264,8 +1559,16 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
     var horizontalAccuracy: Double
     var config: SOMapConfig
     var accent: Color
+    /// Bumped by the "recenter on me" button.
+    var recenterToken: Int
+    /// True while the camera follows the user (or orbits them in flyover).
+    @Binding var following: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator() }
+
+    static func dismantleUIView(_ map: MKMapView, coordinator: Coordinator) {
+        coordinator.teardown()
+    }
 
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
@@ -1277,16 +1580,22 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
         map.isScrollEnabled = true
         context.coordinator.accent = UIColor(accent)
         context.coordinator.map = map
+        context.coordinator.attachGestures(to: map)
         return map
     }
 
     func updateUIView(_ map: MKMapView, context: Context) {
         context.coordinator.accent = UIColor(accent)
+        let binding = $following
+        context.coordinator.onFollowingChange = { value in
+            if binding.wrappedValue != value { binding.wrappedValue = value }
+        }
         context.coordinator.update(map,
                                    coordinate: coordinate,
                                    course: course,
                                    accuracy: horizontalAccuracy,
-                                   config: config)
+                                   config: config,
+                                   recenterToken: recenterToken)
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
@@ -1296,17 +1605,64 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
         private var didInitialCenter = false
         private var flyoverTimer: Timer?
         private var flyoverHeading: Double = 0
+        /// The user grabbed the map during a flyover: the orbit waits for a recenter tap.
+        private var flyoverPaused = false
+        private let gestures = SOMapGestureWatcher()
+        private var lastToken = 0
+        private var reportedFollowing: Bool?
+        var onFollowingChange: (Bool) -> Void = { _ in }
 
         deinit { flyoverTimer?.invalidate() }
+
+        func teardown() { stopFlyover() }
+
+        func attachGestures(to map: MKMapView) {
+            // MapKit itself drops `userTrackingMode` to `.none` when the user pans
+            // (reported through `didChange mode`); the flyover orbit is ours to pause.
+            gestures.onPanBegan = { [weak self] in
+                guard let self, self.flyoverTimer != nil else { return }
+                self.flyoverPaused = true
+                self.report(false)
+            }
+            gestures.attach(to: map)
+        }
+
+        private func report(_ value: Bool) {
+            guard reportedFollowing != value else { return }
+            reportedFollowing = value
+            let notify = onFollowingChange
+            DispatchQueue.main.async { notify(value) }
+        }
+
+        func mapView(_ mapView: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+            guard flyoverTimer == nil else { return }
+            report(mode != .none)
+        }
+
+        /// "Recenter on me": resume the orbit / the configured tracking mode, or
+        /// centre once when camera tracking is set to Off.
+        private func recenter(_ map: MKMapView, coordinate: CLLocationCoordinate2D, valid: Bool, config c: SOMapConfig) {
+            if c.flyover {
+                flyoverPaused = false
+                report(true)
+            } else if c.tracking != .off {
+                map.setUserTrackingMode(c.trackingMode, animated: true)
+                report(true)
+            } else if valid {
+                map.setCenter(coordinate, animated: true)
+            }
+        }
 
         func update(_ map: MKMapView,
                     coordinate: CLLocationCoordinate2D,
                     course: Double,
                     accuracy: Double,
-                    config c: SOMapConfig) {
+                    config c: SOMapConfig,
+                    recenterToken: Int) {
             self.map = map
             let valid = CLLocationCoordinate2DIsValid(coordinate) &&
                         (coordinate.latitude != 0 || coordinate.longitude != 0)
+            if reportedFollowing == nil { report(c.flyover || c.tracking != .off) }
 
             if applied?.displayEquals(c) != true {
                 applyDisplay(map, c)
@@ -1315,14 +1671,17 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
             if c.flyover {
                 if flyoverTimer == nil {
                     startFlyover(map, around: valid ? coordinate : map.centerCoordinate)
+                    report(true)
                 }
             } else {
                 if flyoverTimer != nil {
                     stopFlyover()
                     map.setUserTrackingMode(c.trackingMode, animated: true)
+                    report(c.tracking != .off)
                 }
                 if applied?.tracking != c.tracking {
                     map.setUserTrackingMode(c.trackingMode, animated: true)
+                    report(c.tracking != .off)
                 }
                 if c.tracking == .off, valid {
                     let pitchChanged = applied?.pitch3D != c.pitch3D
@@ -1344,6 +1703,11 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
                         didInitialCenter = true
                     }
                 }
+            }
+
+            if recenterToken != lastToken {
+                lastToken = recenterToken
+                recenter(map, coordinate: coordinate, valid: valid, config: c)
             }
 
             applied = c
@@ -1384,8 +1748,9 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
         private func startFlyover(_ map: MKMapView, around coord: CLLocationCoordinate2D) {
             map.setUserTrackingMode(.none, animated: false)
             flyoverHeading = map.camera.heading
+            flyoverPaused = false
             flyoverTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self, weak map] _ in
-                guard let self, let map else { return }
+                guard let self, let map, !self.flyoverPaused else { return }
                 self.flyoverHeading = (self.flyoverHeading + 0.25).truncatingRemainder(dividingBy: 360)
                 let cam = MKMapCamera(lookingAtCenter: coord,
                                       fromDistance: 900,
@@ -1398,6 +1763,7 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
         private func stopFlyover() {
             flyoverTimer?.invalidate()
             flyoverTimer = nil
+            flyoverPaused = false
         }
     }
 }
@@ -1416,14 +1782,19 @@ private struct SOLookAroundSheet: View {
         ZStack(alignment: .topTrailing) {
             SOLookAroundContainer(scene: scene)
                 .ignoresSafeArea()
-            Button { dismiss() } label: {
+            Button {
+                SOHaptics.tap()
+                dismiss()
+            } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 44, height: 44)
                     .background(.ultraThinMaterial, in: Circle())
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SOPressStyle())
+            .accessibilityLabel("Close Look Around")
             .padding(.top, 16)
             .padding(.trailing, 16)
         }
@@ -1513,6 +1884,7 @@ private struct HeadingRose: View {
                 let deg = showTrue ? loc.trueHeading : loc.magneticHeading
                 VStack(spacing: 0) {
                     Spacer().frame(height: 12)
+                    // Tap the rose: true ↔ magnetic north (same as the switch below).
                     ZStack {
                         SOCompassRose(heading: deg, accent: SO.headingAccent, size: 300)
                         VStack(spacing: 4) {
@@ -1527,6 +1899,15 @@ private struct HeadingRose: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
+                    .contentShape(Circle())
+                    .soTappable(haptic: false) {
+                        guard loc.trueHeadingValid else { return }
+                        SOHaptics.tick()
+                        useTrue = !showTrue
+                    }
+                    .accessibilityHint("Switches between true and magnetic north")
+                    SOLabel(text: loc.trueHeadingValid ? "TAP DIAL · TRUE / MAGNETIC" : "MAGNETIC NORTH", size: 8, opacity: 0.4)
+                        .padding(.top, 4)
                     Spacer(minLength: 12)
                     HStack(spacing: 10) {
                         HStack(spacing: 4) {
@@ -1551,17 +1932,20 @@ private struct HeadingRose: View {
         return cal.level >= 3 ? "CLHeading · magnetometer + location" : cal.hint
     }
     private func toggle(_ s: String, active: Bool, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            if !active { SOHaptics.tick() }
+            action()
+        } label: {
             Text(s)
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 44)
+                .frame(minWidth: 44, minHeight: 44)
                 .background(active ? Capsule().fill(SO.headingAccent) : Capsule().fill(Color.clear))
                 .foregroundStyle(active ? .white : .white.opacity(enabled ? 0.5 : 0.25))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SOPressStyle())
         .disabled(!enabled)
         .accessibilityLabel(s == "TRUE" ? "True north" : "Magnetic north")
         .accessibilityAddTraits(active ? .isSelected : [])
@@ -1570,6 +1954,8 @@ private struct HeadingRose: View {
 
 private struct HeadingRadar: View {
     @ObservedObject var loc: LocationSensorManager
+    /// Bearing the user pinned by tapping the scope (a real heading sample).
+    @State private var pinned: Double?
     private let scope = Color(red: 0x22/255.0, green: 0xc5/255.0, blue: 0x5e/255.0)
     var body: some View {
         SOVariant(sensor: "HEADING", accent: scope, bg: .custom(
@@ -1586,9 +1972,17 @@ private struct HeadingRadar: View {
                         .padding(.top, 4)
                     Spacer(minLength: 16)
                     radar
-                    Spacer(minLength: 16)
+                        .contentShape(Circle())
+                        .soTappable(haptic: false) {
+                            SOHaptics.thud()
+                            pinned = pinned == nil ? loc.bestHeading : nil
+                        }
+                        .accessibilityLabel(pinned == nil ? "Pin the current bearing" : "Clear the pinned bearing")
+                    SOLabel(text: pinned == nil ? "TAP SCOPE TO PIN A BEARING" : "PINNED · TAP TO CLEAR", size: 8, opacity: 0.5)
+                    Spacer(minLength: 12)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
+                            Text(pinText)
                             Text("BRG: \(Int(loc.bestHeading.rounded()) % 360)° \(loc.trueHeadingValid ? "TRUE" : "MAG")")
                             Text(loc.headingAccuracy >= 0 ? "ACC: ±\(Int(loc.headingAccuracy.rounded()))°" : "ACC: —")
                             Text(loc.courseValid ? "COG: \(Int(loc.course.rounded()))°" : "COG: — (not moving)")
@@ -1601,6 +1995,12 @@ private struct HeadingRadar: View {
                 }
             }
         }
+    }
+    /// Signed turn (−180…180°) from the current heading to the pinned bearing.
+    private var pinText: String {
+        guard let pinned else { return "PIN: —" }
+        let delta = (pinned - loc.bestHeading + 540).truncatingRemainder(dividingBy: 360) - 180
+        return String(format: "PIN: %d° · TURN %+.0f°", Int(pinned.rounded()) % 360, delta)
     }
     /// Scope rotates with the device: N marker always points at real north;
     /// the hollow marker is course over ground when moving.
@@ -1636,10 +2036,16 @@ private struct HeadingRadar: View {
                         .offset(y: -100)
                         .rotationEffect(.degrees(loc.course - loc.bestHeading))
                 }
+                if let pinned {
+                    Triangle().fill(Color.white)
+                        .frame(width: 12, height: 12)
+                        .rotationEffect(.degrees(180))
+                        .offset(y: -122)
+                        .rotationEffect(.degrees(pinned - loc.bestHeading))
+                }
             }
             .frame(width: 300, height: 300)
         }
-        .accessibilityHidden(true)
     }
 }
 
@@ -1737,37 +2143,57 @@ private struct HeadingBearing: View {
             .shadow(color: SO.headingAccent, radius: 16)
     }
     private func chip(_ t: Target, active: Bool, enabled: Bool) -> some View {
-        Button { target = t } label: {
+        Button {
+            if !active { SOHaptics.tick() }
+            target = t
+        } label: {
             Text(t.rawValue)
                 .font(.system(size: 9.5, weight: .heavy)).tracking(1)
                 .padding(.horizontal, 12)
-                .frame(minHeight: 44)
+                .frame(minWidth: 44, minHeight: 44)
                 .background(Capsule().fill(active ? SO.headingAccent : Color.white.opacity(0.06)))
                 .foregroundStyle(active ? .white : .white.opacity(enabled ? 0.6 : 0.25))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SOPressStyle())
         .disabled(!enabled)
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 
 private struct HeadingDual: View {
+    /// A frozen pair of real readings (tap the dials to hold / release).
+    private struct Hold { let magnetic: Double; let trueNorth: Double; let trueValid: Bool }
     @ObservedObject var loc: LocationSensorManager
     @ObservedObject private var intel = GeoIntelService.shared
+    @State private var hold: Hold?
     var body: some View {
         SOVariant(sensor: "HEADING", accent: SO.headingAccent) {
             HeadingGate(loc: loc) {
-                let decl = GeoIntelService.declination(trueHeading: loc.trueHeading, magneticHeading: loc.magneticHeading)
+                let magnetic = hold?.magnetic ?? loc.magneticHeading
+                let trueNorth = hold?.trueNorth ?? loc.trueHeading
+                let trueValid = hold?.trueValid ?? loc.trueHeadingValid
+                let decl = GeoIntelService.declination(trueHeading: trueNorth, magneticHeading: magnetic)
                 VStack(spacing: 0) {
                     Spacer().frame(height: 16)
                     HStack(spacing: 30) {
-                        halfArc("MAGNETIC", deg: loc.magneticHeading,
+                        halfArc("MAGNETIC", deg: magnetic,
                                 color: Color(red: 0.38, green: 0.64, blue: 0.98))
-                        halfArc("TRUE", deg: loc.trueHeadingValid ? loc.trueHeading : nil,
+                        halfArc("TRUE", deg: trueValid ? trueNorth : nil,
                                 color: Color(red: 0.97, green: 0.44, blue: 0.44))
                     }
-                    Spacer(minLength: 24)
+                    .contentShape(Rectangle())
+                    .soTappable(haptic: false) {
+                        SOHaptics.thud()
+                        hold = hold == nil
+                            ? Hold(magnetic: loc.magneticHeading, trueNorth: loc.trueHeading, trueValid: loc.trueHeadingValid)
+                            : nil
+                    }
+                    .accessibilityHint(hold == nil ? "Holds the current readings" : "Releases the held readings")
+                    SOLabel(text: hold == nil ? "TAP DIALS TO HOLD" : "HOLD · TAP TO RELEASE", size: 8,
+                            opacity: hold == nil ? 0.4 : 0.9)
+                        .padding(.top, 8)
+                    Spacer(minLength: 16)
                     SOLabel(text: "MAGNETIC DECLINATION", size: 9)
                     declinationBar(decl).padding(.horizontal, 18).padding(.top, 10)
                     Spacer().frame(height: 20)
@@ -1915,8 +2341,12 @@ struct SOAccel: View {
 private struct AccelGForce: View {
     @ObservedObject var motion: MotionSensorManager
     @State private var session = AccelSession()
+    /// Hero read-out in m/s² instead of g (1 g = 9.80665 m/s²).
+    @State private var metric = false
     var body: some View {
         let mag = (motion.accX * motion.accX + motion.accY * motion.accY + motion.accZ * motion.accZ).squareRoot()
+        let k = metric ? 9.80665 : 1.0
+        let unit = metric ? "m/s²" : "g"
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
             SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
                        title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
@@ -1924,17 +2354,35 @@ private struct AccelGForce: View {
                     Spacer().frame(height: 12)
                     SOLabel(text: "G-Force · Lateral")
                     Spacer().frame(height: 16)
+                    // Tap the dial: restart the session peak / RMS.
                     gBall.frame(width: 270, height: 270)
-                    Spacer().frame(height: 14)
-                    SOLabel(text: session.mag.max.map { String(format: "PEAK %.2f G · session", $0) } ?? "PEAK — · session", size: 9)
-                    (Text(String(format: "%.2f", mag))
-                        .font(.system(size: 60, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
-                    + Text("g").font(.system(size: 24, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5)))
-                        .monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                    Spacer(minLength: 12)
+                        .contentShape(Circle())
+                        .soTappable(haptic: false) {
+                            SOHaptics.thud()
+                            session = AccelSession()
+                        }
+                        .accessibilityLabel("Reset session peak")
+                    Spacer().frame(height: 10)
+                    // Tap the value: g ↔ m/s².
+                    VStack(spacing: 0) {
+                        SOLabel(text: session.mag.max.map {
+                            metric ? String(format: "PEAK %.1f m/s² · session", $0 * k)
+                                   : String(format: "PEAK %.2f G · session", $0)
+                        } ?? "PEAK — · session", size: 9)
+                        (Text(String(format: metric ? "%.1f" : "%.2f", mag * k))
+                            .font(.system(size: 60, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                        + Text(unit).font(.system(size: 24, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.5)))
+                            .monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.5)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .soTappable { metric.toggle() }
+                    .accessibilityHint("Switches between g and metres per second squared")
+                    SOLabel(text: "TAP DIAL TO RESET PEAK · TAP VALUE FOR UNITS", size: 8, opacity: 0.4)
+                    Spacer(minLength: 10)
                     SOTickerBar(accent: SO.accelAccent, items: [
                         .init(label: "MAG", value: String(format: "%.2f g", mag)),
                         .init(label: "MAX", value: SOLiveFormat.opt(session.mag.max, "%.2f g"), accent: true),
@@ -1975,8 +2423,14 @@ private struct AccelGForce: View {
 
 private struct AccelLevel: View {
     @ObservedObject var motion: MotionSensorManager
+    /// Gravity components captured when the user tapped the vial ("zero here").
+    private struct Zero { let x: Double; let y: Double }
+    @State private var zero: Zero?
     /// Tilt of an axis from horizontal, from the gravity component it carries.
     private func tilt(_ g: Double) -> Double { asin(max(-1, min(1, g))) * 180 / .pi }
+    /// Gravity components relative to the pinned zero (raw when none is pinned).
+    private var relX: Double { motion.accX - (zero?.x ?? 0) }
+    private var relY: Double { motion.accY - (zero?.y ?? 0) }
     var body: some View {
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
             SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
@@ -1985,15 +2439,25 @@ private struct AccelLevel: View {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Spirit Level · Tilt")
                     Spacer().frame(height: 14)
+                    // Tap the vial: take the current attitude as zero (tap again to clear).
                     vial
-                    Spacer().frame(height: 24)
+                        .contentShape(Circle())
+                        .soTappable(haptic: false) {
+                            SOHaptics.thud()
+                            zero = zero == nil ? Zero(x: motion.accX, y: motion.accY) : nil
+                        }
+                        .accessibilityLabel(zero == nil ? "Zero the level here" : "Clear the level zero")
+                    SOLabel(text: zero == nil ? "TAP VIAL TO ZERO" : "ZEROED · TAP TO CLEAR", size: 8,
+                            opacity: zero == nil ? 0.4 : 0.9)
+                        .padding(.top, 8)
+                    Spacer().frame(height: 14)
                     HStack {
-                        tiltCol("X TILT", value: tilt(motion.accX))
+                        tiltCol("X TILT", value: tilt(motion.accX) - (zero.map { tilt($0.x) } ?? 0))
                         Spacer()
-                        tiltCol("Y TILT", value: tilt(motion.accY))
+                        tiltCol("Y TILT", value: tilt(motion.accY) - (zero.map { tilt($0.y) } ?? 0))
                     }
                     .padding(.horizontal, 40)
-                    Spacer().frame(height: 22)
+                    Spacer().frame(height: 18)
                     SOLabel(text: "HORIZONTAL · X-AXIS", size: 9).padding(.horizontal, 18)
                     horizontalVial.frame(height: 32)
                         .padding(.horizontal, 18).padding(.top, 8)
@@ -2017,14 +2481,13 @@ private struct AccelLevel: View {
             Circle().strokeBorder(.white.opacity(0.18), style: .init(lineWidth: 1, dash: [3, 4]))
                 .frame(width: 68, height: 68)
             // bubble floats to the high side
-            let bx = max(-1, min(1, -motion.accX)) * 70
-            let by = max(-1, min(1, motion.accY)) * 70
+            let bx = max(-1, min(1, -relX)) * 70
+            let by = max(-1, min(1, relY)) * 70
             Circle().fill(.white.opacity(0.2))
                 .frame(width: 60, height: 60)
                 .overlay(Circle().fill(.white.opacity(0.5)).frame(width: 24, height: 24).offset(x: -8, y: -8))
                 .offset(x: CGFloat(bx), y: CGFloat(by))
         }
-        .accessibilityHidden(true)
     }
     private func tiltCol(_ l: String, value: Double) -> some View {
         VStack(spacing: 4) {
@@ -2047,7 +2510,7 @@ private struct AccelLevel: View {
             Rectangle().fill(.white.opacity(0.18)).frame(width: 1)
             Circle().fill(.white.opacity(0.25)).frame(width: 24, height: 24)
                 .overlay(Circle().strokeBorder(.white, lineWidth: 1))
-                .offset(x: CGFloat(max(-1, min(1, -motion.accX)) * 80))
+                .offset(x: CGFloat(max(-1, min(1, -relX)) * 80))
         }
         .accessibilityHidden(true)
     }
@@ -2056,6 +2519,8 @@ private struct AccelLevel: View {
 private struct AccelScope: View {
     @ObservedObject var motion: MotionSensorManager
     @State private var session = AccelSession()
+    /// Traces frozen by a tap (incoming samples are dropped while paused).
+    @State private var paused = false
     var body: some View {
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
             SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
@@ -2064,9 +2529,21 @@ private struct AccelScope: View {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Triple-Axis · Oscilloscope")
                     Spacer().frame(height: 12)
-                    trace("X", session.x, value: motion.accX, color: .red)
-                    trace("Y", session.y, value: motion.accY, color: .green)
-                    trace("Z", session.z, value: motion.accZ, color: SO.accelAccent)
+                    // Tap the traces: freeze / resume (to read a transient).
+                    VStack(spacing: 0) {
+                        trace("X", session.x, value: session.x.last ?? motion.accX, color: .red)
+                        trace("Y", session.y, value: session.y.last ?? motion.accY, color: .green)
+                        trace("Z", session.z, value: session.z.last ?? motion.accZ, color: SO.accelAccent)
+                    }
+                    .contentShape(Rectangle())
+                    .soTappable(haptic: false) {
+                        SOHaptics.thud()
+                        paused.toggle()
+                    }
+                    .accessibilityLabel(paused ? "Resume traces" : "Pause traces")
+                    SOLabel(text: paused ? "PAUSED · TAP TO RESUME" : "TAP TRACES TO PAUSE", size: 8,
+                            opacity: paused ? 0.9 : 0.4)
+                        .padding(.bottom, 4)
                     SOLiveCaption("Last \(session.x.capacity) real samples per axis (g).")
                     Spacer(minLength: 12)
                     SOTickerBar(accent: SO.accelAccent, items: [
@@ -2079,7 +2556,9 @@ private struct AccelScope: View {
                 }
             }
         }
-        .accelSamples(motion) { x, y, z, t in session.add(x: x, y: y, z: z, at: t) }
+        .accelSamples(motion) { x, y, z, t in
+            if !paused { session.add(x: x, y: y, z: z, at: t) }
+        }
     }
     private func trace(_ axis: String, _ series: SOLiveSeries, value: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -2103,7 +2582,8 @@ private struct AccelScope: View {
 
 private struct AccelShake: View {
     @ObservedObject var motion: MotionSensorManager
-    private let threshold = 1.6
+    private static let thresholds: [Double] = [1.2, 1.6, 2.0, 2.5]
+    @State private var threshold = 1.6
     @State private var events = 0
     @State private var above = false
     @State private var lastEvent = Date.distantPast
@@ -2133,7 +2613,25 @@ private struct AccelShake: View {
                         .padding(.horizontal, 18).padding(.top, 8)
                     SOLiveCaption("A shake event = |a| crossing \(String(format: "%.1f", threshold)) g, counted since this screen opened.")
                         .padding(.horizontal, 24).padding(.top, 8)
-                    Spacer(minLength: 12)
+                    Spacer(minLength: 10)
+                    HStack(spacing: 10) {
+                        SOMotionChip(title: String(format: "THRESHOLD %.1f g", threshold), icon: "slider.horizontal.3",
+                                     accent: SO.accelAccent, haptic: SOHaptics.tick) {
+                            let all = Self.thresholds
+                            let i = all.firstIndex(of: threshold) ?? 0
+                            threshold = all[(i + 1) % all.count]
+                            above = false
+                        }
+                        SOMotionChip(title: "RESET", icon: "arrow.counterclockwise",
+                                     accent: SO.accelAccent, haptic: SOHaptics.thud) {
+                            events = 0
+                            bins = []
+                            binMax = 0
+                            binStart = Date()
+                            lastEvent = .distantPast
+                        }
+                    }
+                    Spacer().frame(height: 10)
                     SOTickerBar(accent: SO.accelAccent, items: [
                         .init(label: "THRESH", value: String(format: "%.2f g", threshold)),
                         .init(label: "CURR",   value: String(format: "%.2f g", mag), accent: shaking),
@@ -2193,7 +2691,17 @@ struct SOGyro: View {
 }
 
 private struct GyroCockpit: View {
+    /// Attitude captured when the user tapped the horizon ("this is level").
+    private struct Zero { let pitch: Double; let roll: Double; let yaw: Double }
     @ObservedObject var motion: MotionSensorManager
+    @State private var zero: Zero?
+    /// Wraps a relative angle back into −π…π.
+    private func wrapped(_ d: Double) -> Double {
+        d > .pi ? d - 2 * .pi : (d < -.pi ? d + 2 * .pi : d)
+    }
+    private var pitch: Double { motion.pitch - (zero?.pitch ?? 0) }
+    private var roll: Double { wrapped(motion.roll - (zero?.roll ?? 0)) }
+    private var yaw: Double { wrapped(motion.yaw - (zero?.yaw ?? 0)) }
     var body: some View {
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
             SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
@@ -2202,14 +2710,24 @@ private struct GyroCockpit: View {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Attitude Indicator")
                     Spacer().frame(height: 24)
+                    // Tap the horizon: take the current attitude as zero (tap again to clear).
                     horizon.frame(width: 260, height: 260)
-                    Spacer().frame(height: 24)
+                        .contentShape(Circle())
+                        .soTappable(haptic: false) {
+                            SOHaptics.thud()
+                            zero = zero == nil ? Zero(pitch: motion.pitch, roll: motion.roll, yaw: motion.yaw) : nil
+                        }
+                        .accessibilityLabel(zero == nil ? "Zero the attitude here" : "Clear the attitude zero")
+                    SOLabel(text: zero == nil ? "TAP HORIZON TO ZERO" : "ZEROED · TAP TO CLEAR", size: 8,
+                            opacity: zero == nil ? 0.4 : 0.9)
+                        .padding(.top, 8)
+                    Spacer().frame(height: 16)
                     HStack {
-                        metric("PITCH", value: motion.pitch * 180 / .pi)
+                        metric("PITCH", value: pitch * 180 / .pi)
                         Spacer()
-                        metric("ROLL",  value: motion.roll * 180 / .pi)
+                        metric("ROLL",  value: roll * 180 / .pi)
                         Spacer()
-                        metric("YAW",   value: motion.yaw * 180 / .pi)
+                        metric("YAW",   value: yaw * 180 / .pi)
                     }
                     .padding(.horizontal, 28)
                     Spacer(minLength: 12)
@@ -2227,8 +2745,8 @@ private struct GyroCockpit: View {
                                               Color(red: 0.55, green: 0.40, blue: 0.20)],
                                      startPoint: .top, endPoint: .bottom))
                 .clipShape(Circle())
-                .rotationEffect(.degrees(motion.roll * 180 / .pi))
-                .offset(y: CGFloat(motion.pitch) * 60)
+                .rotationEffect(.degrees(roll * 180 / .pi))
+                .offset(y: CGFloat(pitch) * 60)
                 .clipShape(Circle())
             // pitch ladder (10° steps)
             ForEach([-30, -20, -10, 10, 20, 30], id: \.self) { p in
@@ -2241,7 +2759,6 @@ private struct GyroCockpit: View {
             Rectangle().fill(.white).frame(width: 60, height: 2)
             Circle().fill(.white).frame(width: 6, height: 6)
         }
-        .accessibilityHidden(true)
     }
     private func metric(_ l: String, value: Double) -> some View {
         VStack(spacing: 2) {
@@ -2256,6 +2773,10 @@ private struct GyroCockpit: View {
 
 private struct GyroGimbal: View {
     @ObservedObject var motion: MotionSensorManager
+    @State private var radians = false
+    private func angle(_ rad: Double) -> String {
+        radians ? String(format: "%.2f rad", rad) : String(format: "%.0f°", rad * 180 / .pi)
+    }
     var body: some View {
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
             SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
@@ -2264,12 +2785,18 @@ private struct GyroGimbal: View {
                     Spacer().frame(height: 12)
                     SOLabel(text: "3-Axis Gimbal")
                     Spacer().frame(height: 30)
+                    // Tap the gimbal: degrees ↔ radians.
                     gimbal.frame(width: 280, height: 280)
+                        .contentShape(Circle())
+                        .soTappable { radians.toggle() }
+                        .accessibilityLabel("Switch between degrees and radians")
+                    SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
+                        .padding(.top, 6)
                     Spacer(minLength: 12)
                     SOTickerBar(accent: SO.gyroAccent, items: [
-                        .init(label: "ROLL",  value: String(format: "%.0f°", motion.roll * 180 / .pi)),
-                        .init(label: "PITCH", value: String(format: "%.0f°", motion.pitch * 180 / .pi)),
-                        .init(label: "YAW",   value: String(format: "%.0f°", motion.yaw * 180 / .pi), accent: true),
+                        .init(label: "ROLL",  value: angle(motion.roll)),
+                        .init(label: "PITCH", value: angle(motion.pitch)),
+                        .init(label: "YAW",   value: angle(motion.yaw), accent: true),
                     ])
                     .padding(.horizontal, 18)
                     Spacer().frame(height: 12)
@@ -2297,13 +2824,22 @@ private struct GyroGimbal: View {
             }
             Circle().fill(.white).frame(width: 8, height: 8)
         }
-        .accessibilityHidden(true)
     }
 }
 
 private struct GyroSpin: View {
+    /// Rotation-rate units, all converted from the real rad/s reading.
+    private enum Unit: Int, CaseIterable {
+        case rad, deg, rpm
+        var label: String { ["rad/s", "°/s", "rpm"][rawValue] }
+        var factor: Double { [1, 180 / .pi, 60 / (2 * .pi)][rawValue] }
+        var format: String { ["%.2f", "%.0f", "%.1f"][rawValue] }
+        var signed: String { ["%+.2f", "%+.0f", "%+.1f"][rawValue] }
+        var next: Unit { Unit(rawValue: (rawValue + 1) % Self.allCases.count) ?? .rad }
+    }
     @ObservedObject var motion: MotionSensorManager
     @State private var peak = SOLiveSeries(capacity: 2)
+    @State private var unit: Unit = .rad
     var body: some View {
         let mag = (motion.rotX * motion.rotX + motion.rotY * motion.rotY + motion.rotZ * motion.rotZ).squareRoot()
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
@@ -2311,21 +2847,37 @@ private struct GyroSpin: View {
                        title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
                 VStack(spacing: 0) {
                     Spacer().frame(height: 12)
-                    SOLabel(text: "Spin Rate · rad/s")
+                    SOLabel(text: "Spin Rate · \(unit.label)")
                     Spacer().frame(height: 16)
+                    // Tap the gauge: rad/s → °/s → rpm.
                     SORadialGauge(value: min(1.0, mag / 5.0),
                                   label: "rotation rate",
-                                  valueText: String(format: "%.2f", mag),
+                                  valueText: String(format: unit.format, mag * unit.factor),
                                   accent: SO.gyroAccent, ticks: 14, size: 240)
-                    SOLabel(text: peak.max.map { String(format: "PEAK %.2f rad/s · session", $0) } ?? "PEAK — · session", size: 9)
-                        .padding(.top, 6)
-                    Spacer().frame(height: 18)
+                        .contentShape(Circle())
+                        .soTappable(haptic: false) {
+                            SOHaptics.tick()
+                            unit = unit.next
+                        }
+                        .accessibilityHint("Changes the rotation-rate unit")
+                    // Tap the peak: restart the session peak.
+                    SOLabel(text: peak.max.map { String(format: "PEAK \(unit.format) %@ · session", $0 * unit.factor, unit.label) }
+                            ?? "PEAK — · session", size: 9)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .soTappable(haptic: false) {
+                            SOHaptics.thud()
+                            peak.reset()
+                        }
+                        .accessibilityHint("Resets the session peak")
+                    SOLabel(text: "TAP GAUGE FOR UNITS · TAP PEAK TO RESET", size: 8, opacity: 0.4)
+                    Spacer().frame(height: 12)
                     axisStrip
                     Spacer(minLength: 12)
                     SOTickerBar(accent: SO.gyroAccent, items: [
-                        .init(label: "X",   value: String(format: "%+.2f", motion.rotX)),
-                        .init(label: "Y",   value: String(format: "%+.2f", motion.rotY)),
-                        .init(label: "Z",   value: String(format: "%+.2f", motion.rotZ), accent: true),
+                        .init(label: "X",   value: String(format: unit.signed, motion.rotX * unit.factor)),
+                        .init(label: "Y",   value: String(format: unit.signed, motion.rotY * unit.factor)),
+                        .init(label: "Z",   value: String(format: unit.signed, motion.rotZ * unit.factor), accent: true),
                     ])
                     .padding(.horizontal, 18)
                     Spacer().frame(height: 12)
@@ -2393,7 +2945,8 @@ private struct GyroIntegrator: View {
                     SOLiveCaption("∫|ω| dt (0.02 rad/s noise deadband) since this screen opened; rings turn with the integrated X / Y / Z angle.")
                         .padding(.horizontal, 24).padding(.top, 8)
                     Spacer(minLength: 10)
-                    SOLiveButton(title: "Reset", icon: "arrow.counterclockwise", accent: SO.gyroAccent) {
+                    SOMotionChip(title: "RESET", icon: "arrow.counterclockwise",
+                                 accent: SO.gyroAccent, haptic: SOHaptics.thud) {
                         angle = [0, 0, 0]; travel = [0, 0, 0]; total = 0; lastT = nil
                     }
                     Spacer().frame(height: 10)
