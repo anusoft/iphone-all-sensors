@@ -31,6 +31,13 @@ struct MCDeviceInfo: Identifiable, Hashable {
     let switchingBehavior: String
 }
 
+struct MCDepthFormatInfo: Identifiable, Hashable {
+    let id: Int                 // index into activeFormat.supportedDepthDataFormats
+    let title: String           // "640×480"
+    let detail: String          // "Disparity 16-bit (1/m) · 30 fps"
+    let active: Bool
+}
+
 struct MCFormatInfo: Identifiable, Hashable {
     let id: Int                 // index into device.formats
     let title: String           // "4032×3024 · 1–30 fps"
@@ -187,6 +194,11 @@ struct MCOptions: Equatable {
     var quality: AVCapturePhotoOutput.QualityPrioritization = .balanced
     var flash: AVCaptureDevice.FlashMode = .off
     var depth = false
+    /// Live depth stream (AVCaptureDepthDataOutput) for the overlay + frame export. Off by default:
+    /// with it off the capture session graph is exactly what it was before depth support.
+    var depthStream = false
+    /// true = system hole-filling (smooth, good for effects); false = raw map with holes (computer vision).
+    var depthFiltered = true
     var matte = false
     var constantColor = false
     var zeroShutterLag = true
@@ -237,6 +249,23 @@ final class ManualCameraController: NSObject, ObservableObject {
     @Published var pitchDegrees: Double = 0
     @Published var micDenied = false
 
+    // Depth (TrueDepth / LiDAR / dual-camera). Kept out of `live`, `limits` and `options` on purpose:
+    // `live` is compared 10×/s and all three are dumped by the copy menu's raw JSON.
+    @Published var depthLive: DepthLiveFrame?
+    @Published var depthStatus = "Off"
+    @Published var depthFormats: [MCDepthFormatInfo] = []
+    @Published var lastDepthCapture: DepthCapture?
+    @Published var depthExport: DepthExportResult?
+    @Published var depthExporting = false
+    @Published var depthExportError: String?
+    @Published var depthStyle: DepthStyle = .heat
+    @Published var depthOpacity = 0.65
+    @Published var depthAutoRange = true
+    @Published var depthNear: Float = 0.2
+    @Published var depthFar: Float = 4
+    private(set) var depthDemoActive = false
+    private var depthDemoTask: Task<Void, Never>?
+
     // Manual state mirrored by the UI (what the user asked for).
     @Published var exposureManual = false
     @Published var priority: MCExposurePriority = .manual
@@ -265,6 +294,11 @@ final class ManualCameraController: NSObject, ObservableObject {
 
     func start() {
         guard status != .starting, status != .live else { return }
+        if ProcessInfo.processInfo.arguments.contains("--depth-demo") {   // simulator / UI tests: synthetic depth, no camera
+            infoSections = ManualCameraEngine.sdkFeatureSections()
+            startDepthDemo()
+            return
+        }
         // Static SDK/capability info is useful even without a camera (Simulator).
         infoSections = ManualCameraEngine.sdkFeatureSections()
         // Discovery needs no permission: with no hardware, say so without a permission prompt.
@@ -296,6 +330,7 @@ final class ManualCameraController: NSObject, ObservableObject {
     }
 
     func stop() {
+        depthDemoTask?.cancel(); depthDemoTask = nil
         engine.stopSession()
         motion.stopDeviceMotionUpdates()
         if status == .live || status == .starting { status = .idle }
@@ -451,6 +486,99 @@ final class ManualCameraController: NSObject, ObservableObject {
 
     func refreshInfo() { engine.rebuildSnapshot() }
 
+    // MARK: Depth
+
+    func selectDepthFormat(_ index: Int) { engine.selectDepthFormat(index: index) }
+
+    /// Colours and publishes one upright depth frame.
+    func receiveDepth(_ grid: DepthGrid) {
+        guard options.depthStream else { return }
+        var range: (near: Float, far: Float)
+        if depthAutoRange {
+            let target = DepthColor.autoRange(grid)
+            if let prev = depthLive {   // ease toward the new range so colours don't flicker
+                range = (prev.near + (target.near - prev.near) * 0.3, prev.far + (target.far - prev.far) * 0.3)
+            } else { range = target }
+        } else {
+            range = (depthNear, max(depthFar, depthNear + 0.1))
+        }
+        depthLive = DepthLiveFrame(grid: grid, image: DepthColor.image(grid, style: depthStyle, near: range.near, far: range.far),
+                                   near: range.near, far: range.far)
+    }
+
+    /// `photo == true`: the last photo's depth map (+ the photo itself); otherwise the current stream frame.
+    func exportDepth(photo: Bool) {
+        guard !depthExporting else { return }
+        depthExportError = nil
+        if photo {
+            guard let cap = lastDepthCapture else {
+                depthExportError = "No photo depth yet — turn on “Depth data delivery”, then take a photo with a depth camera."
+                return
+            }
+            runDepthExport(grid: cap.grid, rgb: cap.rgb, photoData: cap.photoData, ext: cap.photoExtension, label: cap.label)
+            return
+        }
+        let label = DepthExporter.label(prefix: "frame")
+        if depthDemoActive {
+            guard let g = depthLive?.grid else { depthExportError = "No depth frame yet."; return }
+            runDepthExport(grid: g, rgb: nil, photoData: nil, ext: "heic", label: label)
+            return
+        }
+        depthExporting = true
+        engine.currentDepthForExport { [weak self] grid in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.depthExporting = false
+                guard let grid else {
+                    self.depthExportError = "No depth frame yet — turn on “Live depth” on a LiDAR / TrueDepth / dual camera."
+                    return
+                }
+                self.runDepthExport(grid: grid, rgb: nil, photoData: nil, ext: "heic", label: label)
+            }
+        }
+    }
+
+    private func runDepthExport(grid: DepthGrid, rgb: [UInt8]?, photoData: Data?, ext: String, label: String) {
+        depthExporting = true
+        let style = depthStyle
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let outcome: Result<DepthExportResult, Error> = Result {
+                try DepthExporter.export(grid, rgb: rgb, photoData: photoData, photoExtension: ext, label: label, style: style)
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.depthExporting = false
+                switch outcome {
+                case .success(let r):
+                    self.depthExport = r
+                    self.appendLog("Depth export: \(r.summary)")
+                case .failure(let e):
+                    self.depthExportError = "Export failed: \(e.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    /// Synthetic scene so the depth UI, overlay and exports can be exercised without hardware.
+    private func startDepthDemo() {
+        depthDemoActive = true
+        status = .live
+        options.depthStream = true
+        depthStatus = "Demo · synthetic scene (no camera)"
+        depthFormats = [MCDepthFormatInfo(id: 0, title: "160×120", detail: "Synthetic · 10 fps", active: true)]
+        lastDepthCapture = DepthCapture(grid: DepthDemo.grid(), rgb: DepthDemo.rgb(width: 160, height: 120), photoData: nil,
+                                        photoExtension: "heic", label: DepthExporter.label(prefix: "photo"), capturedAt: Date())
+        depthDemoTask?.cancel()
+        depthDemoTask = Task { @MainActor [weak self] in
+            var phase = 0.0
+            while !Task.isCancelled {
+                self?.receiveDepth(DepthDemo.grid(phase: phase))
+                phase += 0.15
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
     func captureDropped(uniqueID: Int64, reason: String) {
         capturing = false
         lastMessage = reason
@@ -529,6 +657,7 @@ final class ManualCameraController: NSObject, ObservableObject {
         notificationTokens.append(nc.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: engine.session, queue: .main) { [weak self] note in
             let err = (note.userInfo?[AVCaptureSessionErrorKey] as? NSError)?.localizedDescription ?? "Unknown runtime error"
             Task { @MainActor [weak self] in
+                guard self?.depthDemoActive != true else { return }   // demo mode has no real session to fail
                 self?.status = .failed(err)
                 self?.appendLog("Runtime error: \(err)")
                 self?.engine.restartAfterError()
@@ -559,6 +688,13 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
     private let photoOutput = AVCapturePhotoOutput()
     private let movieOutput = AVCaptureMovieFileOutput()
     private let dataOutput = AVCaptureVideoDataOutput()
+    // Depth (TrueDepth / LiDAR / dual-camera) — only attached while `options.depthStream` is on.
+    private let depthOutput = AVCaptureDepthDataOutput()
+    private let depthQueue = DispatchQueue(label: "com.1moby.allsensors.manualcamera.depth", qos: .userInitiated)
+    private let depthShared = MCDepthShared()
+    private var lastDepthPost: CFTimeInterval = 0          // depthQueue only
+    private let latestDepthLock = NSLock()
+    private var latestDepthData: AVDepthData?
     private var configured = false
     private var options = MCOptions()
     private var mode: MCMode = .photo
@@ -804,6 +940,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 || o.responsive != options.responsive || o.fastCapture != options.fastCapture
                 || o.deferred != options.deferred || o.maxDimIndex != options.maxDimIndex
                 || o.movieCodec != options.movieCodec || o.stabilization != options.stabilization
+                || o.depthStream != options.depthStream || o.depthFiltered != options.depthFiltered
             options = o
             guard configured, needsReconfig else { return }
             reapplyOutputs()
@@ -824,6 +961,11 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                         // Some devices can't run a movie output next to a video data output:
                         // drop the analysis output (histogram pauses) rather than lose recording.
                         session.removeOutput(dataOutput)
+                    }
+                    if !session.canAddOutput(movieOutput), session.outputs.contains(depthOutput) {
+                        // Recording wins over the depth overlay on cameras that can't do both.
+                        session.removeOutput(depthOutput)
+                        post { $0.depthStatus = "Depth overlay paused: this camera can't stream depth while recording video"; $0.depthLive = nil }
                     }
                     if session.canAddOutput(movieOutput) { session.addOutput(movieOutput) }
                 }
@@ -917,9 +1059,93 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 conn.isVideoMirrored = device.position == .front   // match the preview layer's mirroring
             }
         }
+
+        applyDepthStream(device: device, format: format)
+    }
+
+    // MARK: Depth stream
+
+    static func depthSourceName(_ d: AVCaptureDevice) -> String {
+        switch d.deviceType {
+        case .builtInLiDARDepthCamera: return "LiDAR"
+        case .builtInTrueDepthCamera: return "TrueDepth"
+        case .builtInDualCamera, .builtInDualWideCamera, .builtInTripleCamera: return "Dual-camera disparity"
+        default: return d.localizedName
+        }
+    }
+
+    static func depthTypeName(_ sub: FourCharCode) -> String {
+        switch sub {
+        case kCVPixelFormatType_DepthFloat32: return "Depth 32-bit (m)"
+        case kCVPixelFormatType_DepthFloat16: return "Depth 16-bit (m)"
+        case kCVPixelFormatType_DisparityFloat32: return "Disparity 32-bit (1/m)"
+        case kCVPixelFormatType_DisparityFloat16: return "Disparity 16-bit (1/m)"
+        default: return fourCC(sub)
+        }
+    }
+
+    /// Adds / removes the depth output so the session graph only changes when the user asks.
+    /// Runs inside begin/commitConfiguration (via `applyOutputConfiguration`).
+    private func applyDepthStream(device: AVCaptureDevice, format: AVCaptureDevice.Format) {
+        let supported = !format.supportedDepthDataFormats.isEmpty
+        depthShared.update(mirrored: device.position == .front, source: Self.depthSourceName(device))
+        func detach() {
+            if session.outputs.contains(depthOutput) { session.removeOutput(depthOutput) }
+            latestDepthLock.lock(); latestDepthData = nil; latestDepthLock.unlock()
+        }
+        guard options.depthStream else {
+            detach()
+            post { $0.depthStatus = supported ? "Off" : "This camera has no depth sensor"; $0.depthLive = nil }
+            return
+        }
+        guard supported else {
+            detach()
+            post { $0.depthStatus = "This camera has no depth sensor — pick LiDAR, TrueDepth or a dual / triple camera"; $0.depthLive = nil }
+            return
+        }
+        if !session.outputs.contains(depthOutput) {
+            guard session.canAddOutput(depthOutput) else {
+                post { $0.depthStatus = "Depth can't run next to the current outputs on this camera (try Photo mode)"; $0.depthLive = nil }
+                return
+            }
+            session.addOutput(depthOutput)
+            depthOutput.alwaysDiscardsLateDepthData = true
+            depthOutput.setDelegate(self, callbackQueue: depthQueue)
+        }
+        depthOutput.isFilteringEnabled = options.depthFiltered
+        let source = Self.depthSourceName(device)
+        var text = "Waiting for depth frames · \(source)"
+        if let active = device.activeDepthDataFormat {
+            let dims = CMVideoFormatDescriptionGetDimensions(active.formatDescription)
+            text = "Live · \(source) · \(dims.width)×\(dims.height) · \(Self.depthTypeName(CMFormatDescriptionGetMediaSubType(active.formatDescription)))"
+        }
+        post { $0.depthStatus = text }
+    }
+
+    /// Chooses a depth map format for the active video format (must be one of its supported formats).
+    func selectDepthFormat(index: Int) {
+        withDevice("depth format") { d in
+            let list = d.activeFormat.supportedDepthDataFormats
+            guard list.indices.contains(index) else { return }
+            d.activeDepthDataFormat = list[index]
+        } after: { [self] in
+            reapplyOutputs()
+            rebuildSnapshotOnQueue()
+        }
+    }
+
+    /// Latest streamed depth frame, upright (EXIF orientation of the current rotation, not mirrored).
+    func currentDepthForExport(_ done: @escaping (DepthGrid?) -> Void) {
+        depthQueue.async { [self] in
+            latestDepthLock.lock(); let data = latestDepthData; latestDepthLock.unlock()
+            let shared = depthShared.snapshot()
+            guard let data, let grid = DepthGrid.make(from: data, source: shared.source) else { done(nil); return }
+            done(grid.oriented(DepthOrientation.exif(angle: shared.angle, mirrored: false)))
+        }
     }
 
     func setAnalysisRotation(_ angle: CGFloat) {
+        depthShared.update(angle: angle)
         queue.async { [self] in
             analysisAngle = angle
             if let conn = dataOutput.connection(with: .video), conn.isVideoRotationAngleSupported(angle) {
@@ -1282,6 +1508,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
 
         if photoOutput.isDepthDataDeliveryEnabled && !isBayer && !(settings is AVCapturePhotoBracketSettings) {
             settings.isDepthDataDeliveryEnabled = true
+            settings.isDepthDataFiltered = o.depthFiltered
             if photoOutput.isPortraitEffectsMatteDeliveryEnabled { settings.isPortraitEffectsMatteDeliveryEnabled = true }
         }
         if #available(iOS 18.0, *) {
@@ -1358,13 +1585,15 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             if let rotation, let conn = photoOutput.connection(with: .video), conn.isVideoRotationAngleSupported(rotation) {
                 conn.videoRotationAngle = rotation
             }
-            let processor = MCPhotoProcessor(settings: settings) { [weak self] proc, message in
+            let depthSource = deviceInput.map { Self.depthSourceName($0.device) } ?? "Depth camera"
+            let processor = MCPhotoProcessor(settings: settings, depthSource: depthSource) { [weak self] proc, message, depth in
                 guard let self else { return }
                 self.queue.async { self.inFlight[proc.uniqueID] = nil }
                 self.log(message)
                 self.post { c in
                     c.capturing = false
                     c.lastMessage = message
+                    if let depth { c.lastDepthCapture = depth }
                 }
             }
             inFlight[settings.uniqueID] = processor
@@ -1678,7 +1907,16 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         let sections = Self.sdkFeatureSections() + Self.deviceSections(d) + Self.outputSections(photo: photoOutput, movie: session.outputs.contains(movieOutput) ? movieOutput : nil, session: session)
         let deviceInfos = discovered.map(deviceInfo)
         let limits = l
+        let activeDepth = d.activeDepthDataFormat
+        let depthFormats = f.supportedDepthDataFormats.enumerated().map { i, df -> MCDepthFormatInfo in
+            let dims = CMVideoFormatDescriptionGetDimensions(df.formatDescription)
+            let fps = df.videoSupportedFrameRateRanges.map(\.maxFrameRate).max() ?? 0
+            return MCDepthFormatInfo(id: i, title: "\(dims.width)×\(dims.height)",
+                                     detail: "\(Self.depthTypeName(CMFormatDescriptionGetMediaSubType(df.formatDescription))) · \(String(format: "%.0f", fps)) fps",
+                                     active: activeDepth == df)
+        }
         post { c in
+            c.depthFormats = depthFormats
             c.limits = limits
             c.formats = formats
             c.infoSections = sections
@@ -2117,17 +2355,31 @@ final class MCPhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecke
     private var raw: Data?
     private var proxy: Data?
     private var errors: [String] = []
-    private let completion: (MCPhotoProcessor, String) -> Void
+    private let depthRequested: Bool
+    private let depthSource: String
+    private var depthData: AVDepthData?
+    private var depthOrientation = 1
+    private let completion: (MCPhotoProcessor, String, DepthCapture?) -> Void
 
-    init(settings: AVCapturePhotoSettings, completion: @escaping (MCPhotoProcessor, String) -> Void) {
+    init(settings: AVCapturePhotoSettings, depthSource: String, completion: @escaping (MCPhotoProcessor, String, DepthCapture?) -> Void) {
         self.uniqueID = settings.uniqueID
+        self.depthRequested = settings.isDepthDataDeliveryEnabled
+        self.depthSource = depthSource
         self.completion = completion
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         if let error { errors.append(error.localizedDescription); return }
         guard let data = photo.fileDataRepresentation() else { return }
-        if photo.isRawPhoto { raw = data } else { processed.append(data) }
+        if photo.isRawPhoto { raw = data } else {
+            processed.append(data)
+            // Keep the first processed photo's depth map; its EXIF orientation says how the (sensor-
+            // oriented) map must be rotated to match the upright image.
+            if depthData == nil, let dd = photo.depthData {
+                depthData = dd
+                depthOrientation = (photo.metadata[kCGImagePropertyOrientation as String] as? NSNumber)?.intValue ?? 1
+            }
+        }
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishCapturingDeferredPhotoProxy deferredPhotoProxy: AVCaptureDeferredPhotoProxy?, error: Error?) {
@@ -2140,11 +2392,23 @@ final class MCPhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecke
         let dims = resolvedSettings.photoDimensions
         let summary = "\(dims.width)×\(dims.height)"
         if processed.isEmpty && raw == nil && proxy == nil {
-            completion(self, "Capture failed: \(errors.first ?? "no image data")")
+            completion(self, "Capture failed: \(errors.first ?? "no image data")", nil)
             return
         }
+        var capture: DepthCapture?
+        var depthNote = ""
+        if let dd = depthData, let first = processed.first, var grid = DepthGrid.make(from: dd, source: depthSource) {
+            grid = grid.oriented(depthOrientation)
+            let rgb = DepthEncode.rgbSample(fromImageData: first, width: grid.width, height: grid.height)
+            let isHEIC = first.count > 12 && first.subdata(in: 4..<8) == Data("ftyp".utf8)
+            capture = DepthCapture(grid: grid, rgb: rgb, photoData: first, photoExtension: isHEIC ? "heic" : "jpg",
+                                   label: DepthExporter.label(prefix: "photo"), capturedAt: Date())
+            depthNote = " · depth \(grid.width)×\(grid.height) ready to export"
+        } else if depthRequested {
+            depthNote = proxy != nil ? " · no depth (deferred photos carry none)" : " · no depth data came back with this shot"
+        }
         MCPhotoSaver.savePhotos(processed: processed, raw: raw, proxy: proxy) { [self] message in
-            completion(self, "\(summary) — \(message)")
+            completion(self, "\(summary) — \(message)\(depthNote)", capture)
         }
     }
 }
@@ -2197,5 +2461,32 @@ enum MCPhotoSaver {
             try? FileManager.default.removeItem(at: url)
             done("Recorded, but Photos add access is denied — not saved")
         })
+    }
+}
+
+
+// MARK: - Depth stream delegate
+
+/// Rotation / mirroring / source name shared between the session queue and the depth queue.
+final class MCDepthShared: @unchecked Sendable {
+    struct Snapshot { var angle: CGFloat; var mirrored: Bool; var source: String }
+    private let lock = NSLock()
+    private var value = Snapshot(angle: 90, mirrored: false, source: "Depth camera")
+    func update(angle: CGFloat) { lock.lock(); value.angle = angle; lock.unlock() }
+    func update(mirrored: Bool, source: String) { lock.lock(); value.mirrored = mirrored; value.source = source; lock.unlock() }
+    func snapshot() -> Snapshot { lock.lock(); defer { lock.unlock() }; return value }
+}
+
+extension ManualCameraEngine: AVCaptureDepthDataOutputDelegate {
+    func depthDataOutput(_ output: AVCaptureDepthDataOutput, didOutput depthData: AVDepthData, timestamp: CMTime, connection: AVCaptureConnection) {
+        latestDepthLock.lock(); latestDepthData = depthData; latestDepthLock.unlock()
+        let now = CACurrentMediaTime()
+        guard now - lastDepthPost >= 0.1 else { return }   // ~10 fps is plenty for a visualization
+        lastDepthPost = now
+        let shared = depthShared.snapshot()
+        guard let grid = DepthGrid.make(from: depthData, source: shared.source) else { return }
+        // Software rotation (no connection setters): matches the preview, mirrored for selfie cameras.
+        let upright = grid.oriented(DepthOrientation.exif(angle: shared.angle, mirrored: shared.mirrored))
+        post { $0.receiveDepth(upright) }
     }
 }

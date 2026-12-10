@@ -1,6 +1,8 @@
 import XCTest
 import CoreLocation
 import UIKit
+import ImageIO
+import UniformTypeIdentifiers
 @testable import iPhoneSensors
 
 /// Pure-logic tests for the Toolbox engines, GPS fix state and deep links.
@@ -208,5 +210,249 @@ final class ToolboxParserTests: XCTestCase {
         XCTAssertTrue(s.contains("\"DEAD\""))
         XCTAssertTrue(s.contains("nan"))
         XCTAssertTrue(s.contains("null"))
+    }
+}
+
+// MARK: - Depth kit (no camera needed)
+
+final class DepthKitTests: XCTestCase {
+
+    private func grid2x3() -> DepthGrid {
+        var g = DepthGrid(width: 2, height: 3, meters: [1, 2, 3, 4, 5, 6])
+        g.intrinsics = DepthIntrinsics(fx: 100, fy: 120, cx: 1.0, cy: 1.6)
+        return g
+    }
+
+    /// Back-projects pixel (x,y) with the grid's own intrinsics (pixel-centre convention).
+    private func point(_ g: DepthGrid, x: Int, y: Int) -> (Double, Double, Double) {
+        let k = g.intrinsics!, z = Double(g.meters[y * g.width + x])
+        return ((Double(x) + 0.5 - k.cx) * z / k.fx, (Double(y) + 0.5 - k.cy) * z / k.fy, z)
+    }
+
+    func testOrientationMovesPixelsAndKeepsGeometryConsistent() {
+        let g = grid2x3()
+        // (X, Y) of a source point maps to this under each EXIF orientation of the upright image.
+        let expected: [Int: (Double, Double) -> (Double, Double)] = [
+            2: { (-$0, $1) }, 3: { (-$0, -$1) }, 4: { ($0, -$1) },
+            5: { ($1, $0) }, 6: { (-$1, $0) }, 7: { (-$1, -$0) }, 8: { ($1, -$0) },
+        ]
+        for exif in 2...8 {
+            let o = g.oriented(exif)
+            XCTAssertEqual(o.count, g.count)
+            XCTAssertEqual(o.orientation, exif)
+            XCTAssertEqual(Set(o.meters), Set(g.meters), "no samples lost for \(exif)")
+            // Find where each source sample went by value (all distinct) and compare 3D points.
+            for y in 0..<g.height { for x in 0..<g.width {
+                let src = point(g, x: x, y: y)
+                let idx = o.meters.firstIndex(of: g.meters[y * g.width + x])!
+                let dst = point(o, x: idx % o.width, y: idx / o.width)
+                let e = expected[exif]!(src.0, src.1)
+                XCTAssertEqual(dst.0, e.0, accuracy: 1e-5, "X for orientation \(exif)")
+                XCTAssertEqual(dst.1, e.1, accuracy: 1e-5, "Y for orientation \(exif)")
+                XCTAssertEqual(dst.2, src.2, accuracy: 1e-6)
+            } }
+        }
+        XCTAssertEqual(g.oriented(6).width, 3)
+        XCTAssertEqual(g.oriented(1).meters, g.meters)
+    }
+
+    func testOrientationAngleMappingAndComposition() {
+        XCTAssertEqual(DepthOrientation.exif(angle: 0, mirrored: false), 1)
+        XCTAssertEqual(DepthOrientation.exif(angle: 90, mirrored: false), 6)
+        XCTAssertEqual(DepthOrientation.exif(angle: 180, mirrored: false), 3)
+        XCTAssertEqual(DepthOrientation.exif(angle: 270, mirrored: false), 8)
+        XCTAssertEqual(DepthOrientation.exif(angle: 90, mirrored: true), 5)
+        XCTAssertEqual(DepthOrientation.exif(angle: -90, mirrored: false), 8)
+        XCTAssertEqual(DepthOrientation.compose(6, 6), 3)
+        XCTAssertEqual(DepthOrientation.compose(6, 8), 1)
+        XCTAssertEqual(DepthOrientation.compose(1, 5), 5)
+        let g = grid2x3()
+        XCTAssertEqual(g.oriented(6).oriented(6).meters, g.oriented(3).meters)
+    }
+
+    func testPixelBufferConversionDepthAndDisparity() throws {
+        func buffer(_ type: OSType, _ w: Int, _ h: Int, fill: (Int, Int) -> Float) throws -> CVPixelBuffer {
+            var pb: CVPixelBuffer?
+            XCTAssertEqual(CVPixelBufferCreate(nil, w, h, type, nil, &pb), kCVReturnSuccess)
+            let buf = try XCTUnwrap(pb)
+            CVPixelBufferLockBaseAddress(buf, [])
+            let base = CVPixelBufferGetBaseAddress(buf)!, rb = CVPixelBufferGetBytesPerRow(buf)
+            for y in 0..<h { for x in 0..<w {
+                let v = fill(x, y)
+                let p = base.advanced(by: y * rb)
+                if type == kCVPixelFormatType_DepthFloat32 || type == kCVPixelFormatType_DisparityFloat32 {
+                    p.assumingMemoryBound(to: Float.self)[x] = v
+                } else {
+                    #if arch(arm64)
+                    p.assumingMemoryBound(to: Float16.self)[x] = Float16(v)
+                    #endif
+                }
+            } }
+            CVPixelBufferUnlockBaseAddress(buf, [])
+            return buf
+        }
+        let depth = try DepthGrid.make(pixelBuffer: buffer(kCVPixelFormatType_DepthFloat32, 4, 2) { x, y in x == 0 ? .nan : Float(x + y) }, formatType: kCVPixelFormatType_DepthFloat32)
+        XCTAssertEqual(depth?.width, 4)
+        XCTAssertEqual(depth?.meters[0], 0, "NaN is an invalid pixel")
+        XCTAssertEqual(depth?.meters[1], 1)
+        XCTAssertEqual(depth?.wasDisparity, false)
+
+        let disp = try DepthGrid.make(pixelBuffer: buffer(kCVPixelFormatType_DisparityFloat32, 2, 2) { x, _ in x == 0 ? 0 : 0.5 }, formatType: kCVPixelFormatType_DisparityFloat32)
+        XCTAssertEqual(disp?.meters, [0, 2, 0, 2], "disparity 0.5 /m is 2 m; 0 is invalid")
+        XCTAssertEqual(disp?.wasDisparity, true)
+        XCTAssertEqual(disp?.sourceType, "DisparityFloat32")
+
+        #if arch(arm64)
+        let half = try DepthGrid.make(pixelBuffer: buffer(kCVPixelFormatType_DisparityFloat16, 2, 1) { _, _ in 0.25 }, formatType: kCVPixelFormatType_DisparityFloat16)
+        XCTAssertEqual(half?.meters.first ?? 0, 4, accuracy: 0.01)
+        #endif
+        XCTAssertNil(DepthGrid.make(pixelBuffer: try buffer(kCVPixelFormatType_DepthFloat32, 1, 1) { _, _ in 1 }, formatType: kCVPixelFormatType_32BGRA))
+    }
+
+    func testStatsAndProbe() {
+        let g = DepthGrid(width: 2, height: 2, meters: [0, 1, 2, 3])
+        let s = g.stats
+        XCTAssertEqual(s.minM, 1); XCTAssertEqual(s.maxM, 3); XCTAssertEqual(s.meanM, 2)
+        XCTAssertEqual(s.validFraction, 0.75, accuracy: 1e-9)
+        XCTAssertNil(g.value(atNormalizedX: 0.1, y: 0.1), "hole")
+        XCTAssertEqual(g.value(atNormalizedX: 0.9, y: 0.9), 3)
+        XCTAssertEqual(g.value(atNormalizedX: 5, y: -2), 1, "clamped to the nearest edge pixel (top-right)")
+        XCTAssertEqual(DepthGrid(width: 1, height: 1, meters: [0]).stats, DepthStats())
+    }
+
+    func testColorMappingNearIsWarmAndHolesTransparent() {
+        let g = DepthGrid(width: 3, height: 1, meters: [0, 1, 5])
+        let heat = DepthColor.rgba(g, style: .heat, near: 1, far: 5)
+        XCTAssertEqual(heat[3], 0, "invalid pixel is transparent")
+        XCTAssertEqual(heat[7], 255)
+        XCTAssertGreaterThan(Int(heat[4]), Int(heat[6]), "near is red-ish")
+        XCTAssertGreaterThan(Int(heat[10]), Int(heat[8]), "far is blue-ish")
+        let gray = DepthColor.rgba(g, style: .gray, near: 1, far: 5)
+        XCTAssertEqual(gray[4], 255, "near is white")
+        XCTAssertEqual(gray[8], 0, "far is black")
+        XCTAssertNotNil(DepthColor.image(g, style: .bands, near: 1, far: 5))
+        let r = DepthColor.autoRange(DepthDemo.grid())
+        XCTAssertLessThan(r.near, r.far)
+        XCTAssertEqual(DepthColor.autoRange(DepthGrid(width: 1, height: 1, meters: [0])).far, 0.1, accuracy: 1e-6)
+    }
+
+    private func decodeGray16(_ data: Data) throws -> (w: Int, h: Int, values: [UInt16]) {
+        let src = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+        let img = try XCTUnwrap(CGImageSourceCreateImageAtIndex(src, 0, nil))
+        XCTAssertEqual(img.bitsPerComponent, 16, "PNG keeps 16 bits")
+        var vals = [UInt16](repeating: 0, count: img.width * img.height)
+        try vals.withUnsafeMutableBytes { buf in
+            let ctx = try XCTUnwrap(CGContext(data: buf.baseAddress, width: img.width, height: img.height, bitsPerComponent: 16,
+                                              bytesPerRow: img.width * 2, space: CGColorSpaceCreateDeviceGray(),
+                                              bitmapInfo: CGImageAlphaInfo.none.rawValue | CGBitmapInfo.byteOrder16Little.rawValue))
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: img.width, height: img.height))
+        }
+        return (img.width, img.height, vals)
+    }
+
+    func testPNG16RoundTripInMillimeters() throws {
+        let g = DepthGrid(width: 3, height: 2, meters: [0, 0.5, 1.234, 2, 10, 70])
+        let decoded = try decodeGray16(try XCTUnwrap(DepthEncode.png16Millimeters(g)))
+        XCTAssertEqual(decoded.w, 3); XCTAssertEqual(decoded.h, 2)
+        XCTAssertEqual(decoded.values, [0, 500, 1234, 2000, 10000, 65535], "mm, 0 = invalid, clamped at 65.535 m")
+    }
+
+    func testFloat32BinaryRoundTrip() {
+        let g = DepthGrid(width: 2, height: 2, meters: [0, 1.5, 2.25, 8])
+        let d = DepthEncode.float32Meters(g)
+        XCTAssertEqual(d.count, 16)
+        let back = (0..<4).map { i in Float(bitPattern: UInt32(littleEndian: d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: i * 4, as: UInt32.self) })) }
+        XCTAssertEqual(back, g.meters)
+    }
+
+    func testPLYHeaderCountAndFirstPoint() throws {
+        var g = DepthGrid(width: 2, height: 2, meters: [0, 2, 2, 2])
+        g.intrinsics = DepthIntrinsics(fx: 1, fy: 1, cx: 1, cy: 1)
+        let ply = try XCTUnwrap(DepthEncode.plyPointCloud(g, rgb: nil))
+        let text = String(decoding: ply.prefix(200), as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("ply\nformat binary_little_endian 1.0"))
+        XCTAssertTrue(text.contains("element vertex 3"))
+        let headerEnd = try XCTUnwrap(ply.range(of: Data("end_header\n".utf8))).upperBound
+        XCTAssertEqual(ply.count - headerEnd, 3 * 12)
+        func f(_ i: Int) -> Float { Float(bitPattern: UInt32(littleEndian: ply.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: headerEnd + i * 4, as: UInt32.self) })) }
+        // First valid pixel is (x=1, y=0), z=2: x = (1+0.5-1)*2/1 = 1, y = (0+0.5-1)*2/1 = -1
+        XCTAssertEqual(f(0), 1, accuracy: 1e-6); XCTAssertEqual(f(1), -1, accuracy: 1e-6); XCTAssertEqual(f(2), 2, accuracy: 1e-6)
+
+        let colored = try XCTUnwrap(DepthEncode.plyPointCloud(g, rgb: [UInt8](repeating: 200, count: 12)))
+        XCTAssertTrue(String(decoding: colored.prefix(300), as: UTF8.self).contains("property uchar red"))
+        g.intrinsics = nil
+        XCTAssertNil(DepthEncode.plyPointCloud(g, rgb: nil), "no calibration → no point cloud")
+    }
+
+    func testRGBSampleFromEncodedPhotoIsUprightAndSized() throws {
+        // A 40×20 image: left half red, right half blue, saved with EXIF orientation 6 (rotate CW).
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: 40, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
+        ctx.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 20, y: 0, width: 20, height: 20))
+        let img = try XCTUnwrap(ctx.makeImage())
+        let data = NSMutableData()
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(dest, img, [kCGImagePropertyOrientation: 6] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+        // Upright result is 20 wide × 40 tall: red on top, blue at the bottom.
+        let rgb = try XCTUnwrap(DepthEncode.rgbSample(fromImageData: data as Data, width: 20, height: 40))
+        XCTAssertEqual(rgb.count, 20 * 40 * 3)
+        let top = Int(rgb[(2 * 20 + 10) * 3]), bottom = Int(rgb[(37 * 20 + 10) * 3 + 2])
+        XCTAssertGreaterThan(top, 150, "top is red")
+        XCTAssertGreaterThan(bottom, 150, "bottom is blue")
+        XCTAssertNil(DepthEncode.rgbSample(fromImageData: Data([1, 2, 3]), width: 4, height: 4))
+    }
+
+    func testExportBundleWritesDecodableFiles() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("depth-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let grid = DepthDemo.grid(width: 64, height: 48).oriented(6)
+        let rgb = DepthDemo.rgb(width: grid.width, height: grid.height)
+        let result = try DepthExporter.export(grid, rgb: rgb, photoData: Data("photo".utf8), label: "T1", root: root)
+        let names = Set(result.files.map(\.lastPathComponent))
+        for n in ["T1_depth16_mm.png", "T1_depth_f32_m.bin", "T1_depth_color.png", "T1_pointcloud.ply", "T1_photo.heic", "T1_depth.json"] {
+            XCTAssertTrue(names.contains(n), "missing \(n)")
+        }
+        let png = try decodeGray16(Data(contentsOf: result.folder.appendingPathComponent("T1_depth16_mm.png")))
+        XCTAssertEqual(png.w, 48); XCTAssertEqual(png.h, 64, "exported upright (rotated)")
+        XCTAssertEqual(png.values.filter { $0 == 0 }.count, grid.meters.filter { $0 == 0 }.count)
+        XCTAssertEqual(try Data(contentsOf: result.folder.appendingPathComponent("T1_depth_f32_m.bin")).count, grid.count * 4)
+
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: result.folder.appendingPathComponent("T1_depth.json"))) as? [String: Any]
+        XCTAssertEqual(json?["width"] as? Int, 48)
+        XCTAssertEqual(json?["exifOrientationApplied"] as? Int, 6)
+        XCTAssertEqual(json?["accuracy"] as? String, "absolute")
+        XCTAssertEqual(json?["invalidPixelValue"] as? Int, 0)
+        XCTAssertNotNil(json?["intrinsics"])
+        XCTAssertTrue(result.summary.contains("48×64"))
+
+        // Without calibration the point cloud is skipped and the JSON says why.
+        var noCal = grid; noCal.intrinsics = nil
+        let r2 = try DepthExporter.export(noCal, rgb: nil, photoData: nil, label: "T2", root: root)
+        XCTAssertFalse(r2.files.contains { $0.lastPathComponent.hasSuffix(".ply") })
+        let j2 = try JSONSerialization.jsonObject(with: Data(contentsOf: r2.folder.appendingPathComponent("T2_depth.json"))) as? [String: Any]
+        XCTAssertTrue(((j2?["pointCloud"] as? [String: Any])?["status"] as? String ?? "").contains("no calibration"))
+    }
+
+    func testPruneKeepsNewestFolders() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("depth-prune-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        for i in 0..<5 {
+            let dir = root.appendingPathComponent("e\(i)")
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: Double(i) * 10)], ofItemAtPath: dir.path)
+        }
+        DepthExporter.prune(root: root, keeping: 2)
+        let left = Set(try FileManager.default.contentsOfDirectory(atPath: root.path))
+        XCTAssertEqual(left, ["e4", "e3"])
+    }
+
+    func testDemoSceneHasDepthRangeAndHoles() {
+        let g = DepthDemo.grid()
+        let s = g.stats
+        XCTAssertLessThan(s.minM, 0.9); XCTAssertGreaterThan(s.maxM, 3)
+        XCTAssertLessThan(s.validFraction, 1); XCTAssertGreaterThan(s.validFraction, 0.8)
+        XCTAssertEqual(DepthDemo.rgb(width: 4, height: 3).count, 36)
     }
 }

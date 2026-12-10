@@ -132,6 +132,7 @@
 		A10077 /* BluetoothToolbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20077 /* BluetoothToolbox.swift */; };
 		A10078 /* BluetoothToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20078 /* BluetoothToolboxView.swift */; };
 		A10079 /* NFCToolbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20079 /* NFCToolbox.swift */; };
+		A10091 /* DepthKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20091 /* DepthKit.swift */; };
 		A10080 /* NFCToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20080 /* NFCToolboxView.swift */; };
 		A10081 /* ManualCameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20081 /* ManualCameraController.swift */; };
 		A10082 /* CameraToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20082 /* CameraToolboxView.swift */; };
@@ -289,6 +290,7 @@
 		A20077 /* BluetoothToolbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothToolbox.swift; sourceTree = "<group>"; };
 		A20078 /* BluetoothToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothToolboxView.swift; sourceTree = "<group>"; };
 		A20079 /* NFCToolbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCToolbox.swift; sourceTree = "<group>"; };
+		A20091 /* DepthKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DepthKit.swift; sourceTree = "<group>"; };
 		A20080 /* NFCToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCToolboxView.swift; sourceTree = "<group>"; };
 		A20081 /* ManualCameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualCameraController.swift; sourceTree = "<group>"; };
 		A20082 /* CameraToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraToolboxView.swift; sourceTree = "<group>"; };
@@ -526,6 +528,7 @@
 				A20075 /* NetworkTools.swift */,
 				A20077 /* BluetoothToolbox.swift */,
 				A20079 /* NFCToolbox.swift */,
+				A20091 /* DepthKit.swift */,
 				A20081 /* ManualCameraController.swift */,
 				A20083 /* OnDeviceAI.swift */,
 				A20085 /* SDKSnapshot.swift */,
@@ -838,6 +841,7 @@
 				A10077 /* BluetoothToolbox.swift in Sources */,
 				A10078 /* BluetoothToolboxView.swift in Sources */,
 				A10079 /* NFCToolbox.swift in Sources */,
+				A10091 /* DepthKit.swift in Sources */,
 				A10080 /* NFCToolboxView.swift in Sources */,
 				A10081 /* ManualCameraController.swift in Sources */,
 				A10082 /* CameraToolboxView.swift in Sources */,

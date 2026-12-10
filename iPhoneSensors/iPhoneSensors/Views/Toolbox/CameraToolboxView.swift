@@ -19,6 +19,7 @@ struct CameraToolboxView: View {
     @State private var reticle: CGPoint?
     @State private var flashOverlay = false
     @State private var copyBox = CopyBox()
+    @State private var depthProbe: CGPoint?
 
     var body: some View {
         GeometryReader { geo in
@@ -50,7 +51,10 @@ struct CameraToolboxView: View {
         }
         .copyToast()
         .environment(\.colorScheme, .dark)
-        .onAppear { cam.start() }
+        .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("--depth-demo") { tab = .depth }
+            cam.start()
+        }
         .onDisappear { cam.stop() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { cam.stop() }
@@ -88,6 +92,10 @@ struct CameraToolboxView: View {
                         CamAnalysisOverlay(analysis: cam.analysis, zebra: overlays.zebra, peaking: overlays.peaking)
                             .allowsHitTesting(false)
                     }
+                    if cam.options.depthStream, let frame = cam.depthLive {
+                        CamDepthOverlay(frame: frame, opacity: cam.depthOpacity, probe: depthProbe)
+                            .allowsHitTesting(false)
+                    }
                     if overlays.grid { CamGrid().allowsHitTesting(false) }
                     if overlays.level { CamLevel(roll: cam.rollDegrees).allowsHitTesting(false) }
                     if let reticle {
@@ -109,6 +117,11 @@ struct CameraToolboxView: View {
                         .padding(10)
                     }
                     .allowsHitTesting(false)
+                }
+                if showsPreview, cam.options.depthStream, let frame = cam.depthLive {
+                    CamDepthLegend(frame: frame, style: cam.depthStyle, status: cam.depthStatus)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
                 statusOverlay
                 if flashOverlay { Color.white.opacity(0.6).allowsHitTesting(false) }
@@ -148,6 +161,7 @@ struct CameraToolboxView: View {
     }
 
     private func handleTap(_ location: CGPoint) {
+        if cam.options.depthStream { depthProbe = location }
         guard let layer = cam.previewLayer else { return }
         let p = layer.captureDevicePointConverted(fromLayerPoint: location)
         cam.tapPOI(devicePoint: p, focus: tapTarget != .exposure, expose: tapTarget != .focus)
@@ -174,6 +188,18 @@ struct CameraToolboxView: View {
         .background(TB.bg)
     }
 
+    private func depthJSON() -> [String: Any] {
+        var d: [String: Any] = ["status": cam.depthStatus, "style": cam.depthStyle.rawValue,
+                                "formats": cam.depthFormats.map { "\($0.title) · \($0.detail)\($0.active ? " (active)" : "")" }]
+        if let g = cam.depthLive?.grid {
+            let st = g.stats
+            d["frame"] = ["width": g.width, "height": g.height, "source": g.source, "mapType": g.sourceType, "accuracy": g.accuracy,
+                          "filtered": g.filtered, "minMeters": st.minM, "maxMeters": st.maxM, "validFraction": st.validFraction,
+                          "centerMeters": g.value(atNormalizedX: 0.5, y: 0.5).map { Double($0) } as Any]
+        }
+        return d
+    }
+
     /// Raw state of the camera engine as JSON (live values, limits, SDK info) for the copy menu.
     private func rawCameraJSON() -> String {
         func fields(_ value: Any) -> [String: String] {
@@ -189,6 +215,7 @@ struct CameraToolboxView: View {
             "live": fields(cam.live),
             "limits": fields(cam.limits),
             "options": fields(cam.options),
+            "depth": depthJSON(),
             "info": cam.infoSections.map { sec -> [String: Any] in
                 ["section": sec.id, "rows": sec.rows.map { ["label": $0.0, "value": $0.1] }]
             },
@@ -204,6 +231,7 @@ struct CameraToolboxView: View {
         case .color: CamColorTab(cam: cam)
         case .image: CamImageTab(cam: cam)
         case .format: CamFormatTab(cam: cam)
+        case .depth: CamDepthTab(cam: cam)
         case .photo: CamPhotoTab(cam: cam)
         case .video: CamVideoTab(cam: cam)
         case .control: CamControlTab(cam: cam)
@@ -217,7 +245,7 @@ struct CameraToolboxView: View {
 
 private enum CamTab: String, CaseIterable, Identifiable {
     case lens = "Lens", exposure = "Exposure", focus = "Focus", color = "Color", image = "Image"
-    case format = "Format", photo = "Photo", video = "Video", control = "Camera Control"
+    case format = "Format", depth = "Depth", photo = "Photo", video = "Video", control = "Camera Control"
     case overlays = "Overlays", info = "Info"
     var id: String { rawValue }
     var icon: String {
@@ -228,6 +256,7 @@ private enum CamTab: String, CaseIterable, Identifiable {
         case .color: return "thermometer.sun"
         case .image: return "camera.filters"
         case .format: return "rectangle.stack"
+        case .depth: return "cube.transparent"
         case .photo: return "photo"
         case .video: return "video"
         case .control: return "button.horizontal.top.press"
@@ -1154,6 +1183,231 @@ private struct CamInfoTab: View {
         TBPanel(title: "Log", icon: "text.alignleft", accent: TB.camera) {
             TBConsole(lines: cam.log.isEmpty ? ["No events yet"] : cam.log, accent: TB.camera, minHeight: 100)
             TBButton(title: "Refresh capabilities", icon: "arrow.clockwise", accent: TB.camera) { cam.refreshInfo() }
+        }
+    }
+}
+
+
+// MARK: - Depth (TrueDepth / LiDAR / dual-camera)
+
+private enum DepthFmt {
+    static func m(_ v: Float?) -> String {
+        guard let v, v.isFinite, v > 0 else { return "—" }
+        return v < 10 ? String(format: "%.2f m", v) : String(format: "%.1f m", v)
+    }
+}
+
+/// Aspect-fill mapping of a view point into the depth grid (same fit the preview layer uses).
+private func depthValue(_ grid: DepthGrid, at p: CGPoint, in size: CGSize) -> Float? {
+    guard grid.width > 0, grid.height > 0, size.width > 0, size.height > 0 else { return nil }
+    let scale = max(size.width / CGFloat(grid.width), size.height / CGFloat(grid.height))
+    let ox = (size.width - CGFloat(grid.width) * scale) / 2, oy = (size.height - CGFloat(grid.height) * scale) / 2
+    let nx = (p.x - ox) / (CGFloat(grid.width) * scale), ny = (p.y - oy) / (CGFloat(grid.height) * scale)
+    guard (0...1).contains(nx), (0...1).contains(ny) else { return nil }
+    return grid.value(atNormalizedX: Double(nx), y: Double(ny))
+}
+
+/// Colourised depth map blended over the preview, plus a tap-to-measure probe.
+private struct CamDepthOverlay: View {
+    let frame: DepthLiveFrame
+    let opacity: Double
+    let probe: CGPoint?
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .topLeading) {
+                if let img = frame.image {
+                    Image(decorative: img, scale: 1)
+                        .resizable()
+                        .interpolation(.low)
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                        .opacity(opacity)
+                }
+                if let p = probe {
+                    let d = depthValue(frame.grid, at: p, in: geo.size)
+                    ZStack {
+                        Circle().strokeBorder(.white, lineWidth: 2).frame(width: 22, height: 22)
+                        Circle().fill(.white).frame(width: 4, height: 4)
+                    }
+                    .shadow(color: .black.opacity(0.6), radius: 2)
+                    .position(p)
+                    Text(DepthFmt.m(d))
+                        .font(TB.mono(13, .bold))
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(.black.opacity(0.7), in: Capsule())
+                        .foregroundStyle(.white)
+                        .position(x: min(max(p.x, 40), geo.size.width - 40), y: max(p.y - 24, 14))
+                }
+            }
+        }
+    }
+}
+
+private struct CamDepthLegend: View {
+    let frame: DepthLiveFrame
+    let style: DepthStyle
+    let status: String
+
+    private var gradient: LinearGradient {
+        let stops: [Color] = (0...10).map { i in
+            let t = 1 - Float(i) / 10                       // left = near
+            switch style {
+            case .gray: return Color(white: Double(t))
+            default:
+                let c = DepthColor.turbo(0.05 + 0.9 * t)
+                return Color(red: Double(c.0), green: Double(c.1), blue: Double(c.2))
+            }
+        }
+        return LinearGradient(colors: stops, startPoint: .leading, endPoint: .trailing)
+    }
+
+    var body: some View {
+        let center = frame.grid.value(atNormalizedX: 0.5, y: 0.5)
+        VStack(alignment: .trailing, spacing: 3) {
+            Text("Center \(DepthFmt.m(center))")
+                .font(TB.mono(11, .bold)).foregroundStyle(.white)
+            RoundedRectangle(cornerRadius: 3).fill(gradient).frame(width: 110, height: 8)
+            HStack {
+                Text(DepthFmt.m(frame.near)); Spacer(minLength: 8); Text(DepthFmt.m(frame.far))
+            }
+            .font(TB.mono(9)).foregroundStyle(.white.opacity(0.9)).frame(width: 110)
+            Text("\(frame.grid.source) · \(frame.grid.accuracy)")
+                .font(TB.mono(9)).foregroundStyle(.white.opacity(0.7))
+        }
+        .padding(8)
+        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Depth legend. Center \(DepthFmt.m(center)). Range \(DepthFmt.m(frame.near)) to \(DepthFmt.m(frame.far)). \(frame.grid.source), \(frame.grid.accuracy) accuracy.")
+        .accessibilityIdentifier("camera.depth.legend")
+    }
+}
+
+private struct CamDepthTab: View {
+    @ObservedObject var cam: ManualCameraController
+
+    private static let depthTypes: Set<String> = ["LiDAR Depth", "TrueDepth", "Dual (virtual)", "Dual Wide (virtual)", "Triple (virtual)"]
+
+    var body: some View {
+        let depthDevices = cam.devices.filter { Self.depthTypes.contains($0.typeName) }
+        let streamOn = cam.options.depthStream
+
+        TBPanel(title: "Depth camera", icon: "cube.transparent", accent: TB.camera) {
+            TBRow(label: "Status", value: cam.depthStatus)
+            if depthDevices.isEmpty && !cam.depthDemoActive {
+                TBLimitNote(text: "No LiDAR, TrueDepth or dual-camera depth source was found. LiDAR is on iPhone / iPad Pro models that include it, TrueDepth on devices with Face ID.", icon: "camera.metering.unknown")
+            }
+            ForEach(depthDevices) { d in
+                Button { cam.selectDevice(d.id) } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(d.typeName).font(.subheadline.weight(.bold))
+                            Text("\(d.position) · \(d.name)").font(.caption).foregroundStyle(TB.dim)
+                        }
+                        Spacer()
+                        if d.id == cam.selectedDeviceID { TBPill(text: "Active", color: TB.camera) }
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            TBLimitNote(text: "LiDAR and TrueDepth are separate camera devices — pick one, then turn on the overlay. Dual-camera disparity is usually relative (ordering only); the legend and export JSON state each frame’s accuracy.", icon: "info.circle")
+        }
+
+        TBPanel(title: "Live depth", icon: "eye", accent: TB.camera) {
+            CamToggle(title: "Show depth overlay", isOn: streamOn, enabled: !cam.depthFormats.isEmpty,
+                      note: cam.depthFormats.isEmpty ? "The active camera has no depth sensor" : "Streams the depth map next to the video (off = capture graph unchanged)") {
+                cam.options.depthStream = $0
+                if !$0 { cam.depthLive = nil }
+            }
+            .accessibilityIdentifier("camera.depth.toggle")
+            Text("Colour map").font(.footnote).foregroundStyle(TB.dim)
+            CamChips(items: DepthStyle.allCases, selected: cam.depthStyle, label: { $0.rawValue }) { cam.depthStyle = $0 }
+            CamSlider(title: "Overlay opacity", value: cam.depthOpacity, range: 0.1...1, display: { "\(Int($0 * 100))%" }) { cam.depthOpacity = $0 }
+            CamToggle(title: "Auto range", isOn: cam.depthAutoRange, enabled: true,
+                      note: "Colours span the 2nd–98th percentile of what the sensor sees") { cam.depthAutoRange = $0 }
+            if !cam.depthAutoRange {
+                CamSlider(title: "Near", value: Double(cam.depthNear), range: 0...8, display: { String(format: "%.1f m", $0) }) { cam.depthNear = Float($0) }
+                CamSlider(title: "Far", value: Double(cam.depthFar), range: 0.5...20, display: { String(format: "%.1f m", $0) }) { cam.depthFar = Float($0) }
+            }
+            CamToggle(title: "Filtered (hole-filled)", isOn: cam.options.depthFiltered, enabled: true,
+                      note: "Off keeps holes as “no measurement” — best for computer vision and point clouds") { cam.options.depthFiltered = $0 }
+            if streamOn {
+                Text("Tap the preview to measure the distance at that point.").font(.caption).foregroundStyle(TB.dim)
+            }
+        }
+
+        if let g = cam.depthLive?.grid {
+            let st = g.stats
+            TBPanel(title: "Depth readout", icon: "ruler", accent: TB.camera) {
+                TBRow(label: "Center", value: DepthFmt.m(g.value(atNormalizedX: 0.5, y: 0.5)))
+                TBRow(label: "Nearest", value: DepthFmt.m(st.minM))
+                TBRow(label: "Farthest", value: DepthFmt.m(st.maxM))
+                TBRow(label: "Valid pixels", value: String(format: "%.0f%%", st.validFraction * 100))
+                TBRow(label: "Map size", value: "\(g.width)×\(g.height)")
+                TBRow(label: "Source", value: g.source)
+                TBRow(label: "Map type", value: g.sourceType + (g.wasDisparity ? " → converted to meters" : ""))
+                TBRow(label: "Accuracy", value: g.accuracy == "absolute" ? "absolute (metric)" : "relative (ordering only)")
+                TBRow(label: "Filtered", value: g.filtered ? "yes (holes filled)" : "no (holes = 0)")
+                if let q = g.qualityHigh { TBRow(label: "Quality", value: q ? "high" : "low") }
+                if let k = g.intrinsics {
+                    TBRow(label: "Focal length (px)", value: String(format: "%.1f × %.1f", k.fx, k.fy))
+                } else {
+                    TBRow(label: "Calibration", value: "not provided")
+                }
+            }
+        }
+
+        if !cam.depthFormats.isEmpty {
+            TBPanel(title: "Depth map format", icon: "square.grid.3x3", accent: TB.camera) {
+                CamChips(items: cam.depthFormats.map(\.id), selected: cam.depthFormats.first(where: \.active)?.id,
+                         label: { id in cam.depthFormats.first { $0.id == id }?.title ?? "#\(id)" }) { cam.selectDepthFormat($0) }
+                if let a = cam.depthFormats.first(where: \.active) { TBRow(label: "Active", value: a.detail) }
+                TBLimitNote(text: "Available maps depend on the active video format. Disparity maps are converted to meters on export.", icon: "info.circle")
+            }
+        }
+
+        TBPanel(title: "Photo depth", icon: "photo", accent: TB.camera) {
+            CamToggle(title: "Capture depth with photos", isOn: cam.options.depth, enabled: cam.limits.depth,
+                      note: cam.limits.depth ? "Embedded in the HEIC/JPEG saved to Photos, and exportable below" : "Needs a LiDAR / TrueDepth / dual camera") { cam.options.depth = $0 }
+            if let c = cam.lastDepthCapture {
+                TBRow(label: "Last photo depth", value: "\(c.grid.width)×\(c.grid.height) · \(c.grid.source)")
+            } else {
+                TBRow(label: "Last photo depth", value: "none yet")
+            }
+            TBLimitNote(text: "Depth isn’t delivered with RAW, exposure-bracketed or deferred photos — the status line says so after a shot.", icon: "exclamationmark.triangle")
+        }
+
+        TBPanel(title: "Export depth", icon: "square.and.arrow.up", accent: TB.camera) {
+            TBButton(title: "Export last photo’s depth", icon: "photo.on.rectangle", accent: TB.camera, busy: cam.depthExporting) {
+                cam.exportDepth(photo: true)
+            }
+            .accessibilityIdentifier("camera.depth.exportPhoto")
+            TBButton(title: "Export current depth frame", icon: "cube.transparent", accent: TB.camera, busy: cam.depthExporting) {
+                cam.exportDepth(photo: false)
+            }
+            .accessibilityIdentifier("camera.depth.exportFrame")
+            if let e = cam.depthExportError {
+                Text(e).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("camera.depth.error")
+            }
+            if let r = cam.depthExport {
+                Text(r.summary).font(TB.mono(11, .bold)).foregroundStyle(TB.camera)
+                    .accessibilityIdentifier("camera.depth.summary")
+                ForEach(r.files, id: \.self) { f in
+                    Text(f.lastPathComponent).font(TB.mono(10)).foregroundStyle(.white.opacity(0.8)).textSelection(.enabled)
+                }
+                ShareLink(items: r.files) {
+                    Label("Share \(r.files.count) files…", systemImage: "square.and.arrow.up")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .tint(TB.camera)
+                .accessibilityIdentifier("camera.depth.share")
+            }
+            TBLimitNote(text: "Each export writes: a 16-bit PNG in millimeters (0 = no measurement), a float32 .bin in meters, a colour PNG, a PLY point cloud (when the camera provides calibration), a JSON file with units, accuracy, intrinsics and orientation — and, for photos, the photo with its embedded depth. Maps are rotated to match the upright image.", icon: "doc.text")
+            TBLimitNote(text: "Recorded video has no depth track. Use the overlay while filming, and export single frames.", icon: "video")
         }
     }
 }

@@ -286,4 +286,41 @@ final class NavigationUITests: XCTestCase {
         for i in items { menuItem(i) }
         longPressRow("Low Power Mode", choose: "Copy value")
     }
+
+    // MARK: Depth
+
+    func testDepthDemoShowsOverlayProbeAndExportsFiles() {
+        // `--depth-demo` feeds a synthetic depth scene through the real publish/export path (the
+        // simulator has no LiDAR / TrueDepth camera).
+        launch(["--toolbox", "camera", "--depth-demo"])
+        func element(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+
+        let legend = element("camera.depth.legend")
+        XCTAssertTrue(legend.waitForExistence(timeout: 15), "depth legend is shown over the preview")
+        XCTAssertTrue(legend.label.contains("Center"), legend.label)
+        XCTAssertTrue(legend.label.contains("absolute"), legend.label)
+        sleep(1); shot("depth_overlay")
+
+        // Tap-to-measure: tapping the preview puts a distance label on screen.
+        let preview = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        preview.tap()
+        sleep(1); shot("depth_probe")
+
+        // Scroll the Depth tab down to the export buttons.
+        let frameButton = element("camera.depth.exportFrame")
+        for _ in 0..<10 where !(frameButton.exists && frameButton.isHittable) { drag(from: CGVector(dx: 0.5, dy: 0.92), to: CGVector(dx: 0.5, dy: 0.6)) }
+        XCTAssertTrue(frameButton.exists, "export button reachable")
+        frameButton.tap()
+        let summary = element("camera.depth.summary")
+        XCTAssertTrue(summary.waitForExistence(timeout: 10), "frame export finished")
+        XCTAssertTrue(summary.label.contains("files"), summary.label)
+        XCTAssertTrue(element("camera.depth.share").waitForExistence(timeout: 5), "share sheet entry")
+        shot("depth_export_frame")
+
+        let photoButton = element("camera.depth.exportPhoto")
+        for _ in 0..<10 where !(photoButton.exists && photoButton.isHittable) { drag(from: CGVector(dx: 0.5, dy: 0.6), to: CGVector(dx: 0.5, dy: 0.92)) }
+        photoButton.tap()
+        sleep(2)
+        shot("depth_export_photo")
+    }
 }
