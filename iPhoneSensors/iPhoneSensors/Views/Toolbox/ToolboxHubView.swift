@@ -35,11 +35,12 @@ struct ToolboxHubView: View {
     var body: some View {
         TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current)) {
             ForEach(ToolboxItem.all) { item in
-                // Direct destination links: the hub is pushed from a link inside the
-                // Dashboard's LazyVStack, where value-based links fail to resolve a
-                // `navigationDestination` registered here (yellow-triangle placeholder).
+                // Direct destination links (value-based links failed to resolve their
+                // destination when the hub was pushed from a lazy container).
                 NavigationLink {
+                    // Tools are full working screens: give them the whole height.
                     ToolboxHubView.destination(for: item.id)
+                        .toolbar(.hidden, for: .tabBar)
                 } label: {
                     ToolboxRow(item: item)
                 }
@@ -92,46 +93,6 @@ private struct ToolboxRow: View {
         .background(TB.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(item.accent.opacity(0.22), lineWidth: 0.7))
         .contentShape(Rectangle())
-    }
-}
-
-/// Dashboard card that pushes the Toolbox hub (Dashboard is already inside a NavigationStack).
-struct DashboardToolboxButton: View {
-    @EnvironmentObject private var locManager: LocalizationManager
-
-    var body: some View {
-        NavigationLink {
-            ToolboxHubView()
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "wrench.and.screwdriver.fill")
-                    .font(.title3.weight(.bold))
-                    .frame(width: 46, height: 46)
-                    .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(locManager.t("toolbox.hub.toolbox"))
-                        .font(.headline.weight(.heavy))
-                    Text(locManager.t("toolbox.hub.networkBluetoothNfcCameraOnDevice"))
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(2)
-                        .opacity(0.86)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.forward")
-                    .font(.headline.weight(.bold))
-                    .opacity(0.74)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 82)
-            .background(
-                LinearGradient(colors: [Color(red: 0.05, green: 0.45, blue: 0.75), Color(red: 0.10, green: 0.75, blue: 0.62)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-            )
-            .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("dashboard.toolbox")
     }
 }
 

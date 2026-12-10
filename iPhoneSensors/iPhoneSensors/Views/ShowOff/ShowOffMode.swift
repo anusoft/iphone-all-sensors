@@ -139,9 +139,9 @@ struct ShowOffMode: View {
                     .contentShape(Rectangle())
                     .simultaneousGesture(navigationDrag(sensor: sensor, size: geo.size))
             }
+            // Laid out inside the safe area (chrome insets are measured from it);
+            // only SOVariant's background bleeds to the screen edges.
             .environment(\.soChromeInsets, insets)
-            .ignoresSafeArea()
-            .clipped()
 
             // Floating chrome (close, sensor name, index button) + bottom pills.
             VStack(spacing: 0) {

@@ -89,9 +89,10 @@ struct EnvironmentView: View {
                 }
                 .responsivePage()
             }
+            .systemSectionBar()
             .appBackground()
             .navigationTitle(locManager.t("sensor.environment"))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     SettingsToolbarButton()

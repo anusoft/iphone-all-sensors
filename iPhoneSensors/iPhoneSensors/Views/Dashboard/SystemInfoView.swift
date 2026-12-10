@@ -138,9 +138,10 @@ struct SystemInfoView: View {
                 }
                 .responsivePage()
             }
+            .systemSectionBar()
             .appBackground()
             .navigationTitle(locManager.t("sensor.systemInfo"))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     SettingsToolbarButton()
@@ -219,9 +220,10 @@ struct DiagnosticView: View {
                 }
                 .responsivePage()
             }
+            .systemSectionBar()
             .appBackground()
             .navigationTitle(locManager.t("diagnostic.title"))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     SettingsToolbarButton()

@@ -25,7 +25,7 @@ struct ContentView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var selectedTab = 0
+    @ObservedObject private var tabRouter = AppTabRouter.shared
     @AppStorage("hasCompletedPermissionFlow") private var hasCompletedPermissionFlow = false
     @ObservedObject private var toolboxRouter = ToolboxRouter.shared
 
@@ -115,43 +115,30 @@ struct ContentView: View {
         }
     }
 
+    // Five direct tabs — no system "More" overflow (which nested a second
+    // navigation bar over Health and Logger). Environment and Diagnostics live
+    // under System behind a pinned section switcher.
     private var mainTabs: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: $tabRouter.selected) {
             DashboardView()
-                .tabItem {
-                    Label(locManager.t("tab.sensors"), systemImage: "sensor.tag.radiowaves.forward")
-                }
-                .tag(0)
+                .tabItem { Label(locManager.t("tab.sensors"), systemImage: "sensor.tag.radiowaves.forward") }
+                .tag(AppTab.sensors)
 
-            SystemInfoView()
-                .tabItem {
-                    Label(locManager.t("tab.system"), systemImage: "iphone.gen3")
-                }
-                .tag(1)
+            NavigationStack { ToolboxHubView() }
+                .tabItem { Label(locManager.t("toolbox.hub.toolbox"), systemImage: "wrench.and.screwdriver") }
+                .tag(AppTab.tools)
 
-            EnvironmentView()
-                .tabItem {
-                    Label(locManager.t("tab.environment"), systemImage: "leaf")
-                }
-                .tag(2)
-
-            DiagnosticView()
-                .tabItem {
-                    Label(locManager.t("diagnostic.title"), systemImage: "stethoscope")
-                }
-                .tag(3)
+            SystemHubView()
+                .tabItem { Label(locManager.t("tab.system"), systemImage: "iphone.gen3") }
+                .tag(AppTab.system)
 
             HealthView()
-                .tabItem {
-                    Label(locManager.t("tab.health"), systemImage: "heart.text.square")
-                }
-                .tag(4)
+                .tabItem { Label(locManager.t("tab.health"), systemImage: "heart.text.square") }
+                .tag(AppTab.health)
 
             LoggerOverviewView()
-                .tabItem {
-                    Label(locManager.t("tab.logger"), systemImage: "record.circle")
-                }
-                .tag(5)
+                .tabItem { Label(locManager.t("tab.logger"), systemImage: "record.circle") }
+                .tag(AppTab.logger)
         }
         .tint(.blue)
         // iPad scale-up: enlarge all (semantic-font) text on regular width so the
@@ -164,4 +151,88 @@ struct ContentView: View {
                            : Color.white.opacity(0.3),
                            for: .tabBar)
     }
+}
+
+// MARK: - App tabs
+
+enum AppTab: Hashable {
+    case sensors, tools, system, health, logger
+}
+
+/// Lets any view switch the root tab (e.g. a dashboard shortcut).
+@MainActor
+final class AppTabRouter: ObservableObject {
+    static let shared = AppTabRouter()
+    @Published var selected: AppTab = .sensors
+}
+
+// MARK: - System tab: Device · Environment · Diagnostics
+
+enum SystemSection: String, CaseIterable, Identifiable {
+    case device, environment, diagnostics
+    var id: String { rawValue }
+    var titleKey: String {
+        switch self {
+        case .device: return "tab.system"
+        case .environment: return "tab.environment"
+        case .diagnostics: return "diagnostic.title"
+        }
+    }
+}
+
+private struct SystemSectionKey: EnvironmentKey {
+    static let defaultValue: Binding<SystemSection>? = nil
+}
+
+extension EnvironmentValues {
+    var systemSection: Binding<SystemSection>? {
+        get { self[SystemSectionKey.self] }
+        set { self[SystemSectionKey.self] = newValue }
+    }
+}
+
+/// One tab, three pages. Only the selected page exists, so the other two do no work.
+struct SystemHubView: View {
+    @AppStorage("system.section") private var section: SystemSection = .device
+
+    var body: some View {
+        Group {
+            switch section {
+            case .device: SystemInfoView()
+            case .environment: EnvironmentView()
+            case .diagnostics: DiagnosticView()
+            }
+        }
+        .environment(\.systemSection, $section)
+    }
+}
+
+/// Pinned segmented switcher shown under the navigation bar of each System page.
+private struct SystemSectionBar: ViewModifier {
+    @Environment(\.systemSection) private var section
+    @EnvironmentObject private var locManager: LocalizationManager
+
+    func body(content: Content) -> some View {
+        if let section {
+            content.safeAreaInset(edge: .top, spacing: 0) {
+                Picker("", selection: section) {
+                    ForEach(SystemSection.allCases) { s in
+                        Text(locManager.t(s.titleKey)).tag(s)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.bar)
+                .accessibilityIdentifier("system.sections")
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// Adds the System tab's section switcher when the page is hosted by `SystemHubView`.
+    func systemSectionBar() -> some View { modifier(SystemSectionBar()) }
 }

@@ -36,27 +36,51 @@ final class NavigationUITests: XCTestCase {
 
     // MARK: Toolbox
 
-    func testToolboxHubOpensEveryToolFromDashboard() {
+    func testToolsTabOpensEveryTool() {
         launch()
-        let hub = app.buttons["dashboard.toolbox"]
-        XCTAssertTrue(hub.waitForExistence(timeout: 15))
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 15))
+        XCTAssertEqual(bar.buttons.count, 5, "five direct tabs, no More overflow")
+        bar.buttons.element(boundBy: 1).tap()
         for id in ["network", "bluetooth", "nfc", "camera", "ai"] {
-            hub.tap()
             let row = app.buttons["toolbox.row.\(id)"]
             XCTAssertTrue(row.waitForExistence(timeout: 5), "row \(id)")
             row.tap()
-            // The broken state is an untitled page with a warning triangle, so a real
-            // tool page is identified by its own (non-empty, non-hub) navigation title.
             _ = row.waitForNonExistence(timeout: 5)
             sleep(1)
+            // The broken state was an untitled page with a warning triangle.
             let title = app.navigationBars.element(boundBy: 0).identifier
             XCTAssertFalse(title.isEmpty, "tool page \(id) has no title (blank destination)")
             XCTAssertNotEqual(title, "Toolbox", "tool page \(id) did not open")
+            XCTAssertFalse(bar.isHittable, "tab bar is hidden inside a tool")
             shot("toolbox_\(id)")
             app.navigationBars.buttons.element(boundBy: 0).tap()
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(hub.waitForExistence(timeout: 5))
         }
+        XCTAssertTrue(app.buttons["toolbox.row.network"].waitForExistence(timeout: 5))
+    }
+
+    func testEveryTabHasExactlyOneNavigationBar() {
+        launch()
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 15))
+        for i in 0..<bar.buttons.count {
+            bar.buttons.element(boundBy: i).tap()
+            sleep(2)
+            XCTAssertEqual(app.navigationBars.count, 1, "tab \(i) must show one navigation bar")
+            shot("tab_\(i)")
+        }
+        // System tab: Device · Environment · Diagnostics switcher.
+        bar.buttons.element(boundBy: 2).tap()
+        let sections = app.segmentedControls["system.sections"].firstMatch
+        XCTAssertTrue(sections.waitForExistence(timeout: 5))
+        for j in 0..<3 {
+            sections.buttons.element(boundBy: j).tap()
+            sleep(1)
+            XCTAssertEqual(app.navigationBars.count, 1)
+            XCTAssertTrue(app.segmentedControls["system.sections"].firstMatch.exists)
+            shot("system_\(j)")
+        }
+        app.segmentedControls["system.sections"].firstMatch.buttons.element(boundBy: 0).tap()
     }
 
     // MARK: Show-Off gestures
