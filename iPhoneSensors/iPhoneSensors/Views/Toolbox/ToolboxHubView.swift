@@ -35,16 +35,18 @@ struct ToolboxHubView: View {
     var body: some View {
         TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current)) {
             ForEach(ToolboxItem.all) { item in
-                NavigationLink(value: item) {
+                // Direct destination links: the hub is pushed from a link inside the
+                // Dashboard's LazyVStack, where value-based links fail to resolve a
+                // `navigationDestination` registered here (yellow-triangle placeholder).
+                NavigationLink {
+                    ToolboxHubView.destination(for: item.id)
+                } label: {
                     ToolboxRow(item: item)
                 }
                 .buttonStyle(.plain)
             }
             TBLimitNote(text: "Everything runs on this device. Network tools only contact a host when you tap Run.",
                         icon: "lock.iphone")
-        }
-        .navigationDestination(for: ToolboxItem.self) { item in
-            ToolboxHubView.destination(for: item.id)
         }
     }
 
