@@ -43,9 +43,9 @@ If you need to refine the icon before launch, the design lives in `[FILL: path t
 
 ## Screenshots
 
-> **How to generate:** see [`docs/screenshots.md`](../screenshots.md) for the full guide
-> and [`screenshots/README.md`](../../screenshots/README.md) for the runnable pipeline.
-> Finished, correctly-sized images live in `screenshots/iphone-6.9/` and `screenshots/ipad-13/`.
+> **Note (2026-12-10):** the `screenshots/` pipeline and its generated images were deleted.
+> The steps below describe how they were made; see the "App Store screenshots" section of
+> the root `CLAUDE.md` for how to capture new ones.
 
 There are **two pipelines**, both depositing into those slot folders:
 

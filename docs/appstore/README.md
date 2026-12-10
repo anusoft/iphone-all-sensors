@@ -51,7 +51,7 @@ These never go in App Store Connect form fields, but you can't submit without th
 4. App Privacy: [04](04-app-privacy-labels.md), [05](05-privacy-policy.md)
 5. Upload build via Xcode or the headless flow in [14](14-build-upload-submit-for-review.md)
 6. Version 1.0 page: paste in description / keywords / promo / what's new from [02](02-description.md), [03](03-promotional-and-keywords.md)
-7. Screenshots: drag from `screenshots/iphone-6.9/` and `screenshots/ipad-13/` ([11](11-build-and-screenshots.md))
+7. Screenshots: capture fresh ones (old `screenshots/` folders were deleted 2026-12-10) ([11](11-build-and-screenshots.md))
 8. App Review Information: [07](07-review-information.md)
 9. Export compliance: [09](09-export-compliance.md)
 10. Submit for Review using [14](14-build-upload-submit-for-review.md) when automating

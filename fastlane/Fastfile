@@ -62,7 +62,7 @@ platform :ios do
         staged += 1
       end
     end
-    UI.user_error!("No screenshots staged — check screenshots/iphone-6.9 and ipad-13") if staged.zero?
+    UI.user_error!("No screenshots staged — put new captures in screenshots/iphone-6.9 and screenshots/ipad-13 first (old ones were deleted)") if staged.zero?
     UI.success("Staged #{staged} App Store screenshots into #{dest}")
   end
 end

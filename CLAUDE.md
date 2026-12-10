@@ -25,39 +25,20 @@ xcodebuild -project iPhoneSensors/iPhoneSensors.xcodeproj -scheme iPhoneSensors 
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro Max' build
 ```
 
-## Generating App Store screenshots
+## App Store screenshots
 
-**One-shot:** `./screenshots/run.sh` — auto-detects the best iPhone + iPad simulator,
-builds once, captures every hero page, composes final upload-ready images into
-`screenshots/iphone-6.9/` + `screenshots/ipad-13/`, and verifies all dimensions before
-exiting 0. (Drop `screenshots/copy/<page>.json` first for AI taglines — the only manual
-step; otherwise it uses defaults.)
-
-All screenshot tooling + final assets live in **`screenshots/`** (plural). Two pipelines,
-both writing into the per-device slot folders `screenshots/iphone-6.9/` and `screenshots/ipad-13/`:
-
-- **A · Marketing / Hero** (styled): `screenshots/capture.sh` → Vision LLM copy →
-  `screenshots/compose.py` (gradient + device frame + headline). Hero pages:
-  `iPhoneSensors/Views/Screenshots/ScreenshotHeroView.swift`, deep-linked via
-  `allsensors://1moby.allsensors/screenshots/<page>` or the `--screenshot <page>` launch arg.
-- **B · Clean / Show-Off** (undecorated): in-app `--showoff <sensorID> <variant>` captured raw.
-
-👉 **Read [`docs/screenshots.md`](docs/screenshots.md) for the how-to**, with
-[`screenshots/README.md`](screenshots/README.md) (full reference + specs),
-[`screenshots/ASSEMBLY.md`](screenshots/ASSEMBLY.md) (Frameit/ImageMagick/Pillow), and
-[`docs/appstore/11-build-and-screenshots.md`](docs/appstore/11-build-and-screenshots.md)
-(submission checklist).
-
-Gotchas: use `xcrun simctl io <udid> screenshot <file>` (no `simctl screenshot` on Xcode 26+);
-the `allsensors://` scheme can be contested by another app, so `capture.sh` defaults to the
-deterministic `--method launch`; required 6.9″ = 1320×2868, iPad 13″ = 2064×2752, all
-images in a slot share dimensions.
+The old screenshot pipeline (`screenshots/`, `screens/`, `docs/screenshots.md`) was removed
+on 2026-12-10. To make new store images, capture raw screens from the simulator
+(`xcrun simctl io <udid> screenshot <file>` with launch args `--showoff <sensorID> <variant>`,
+`--ar <n>`, `--toolbox <id>` or `--screenshot <page>` for `ScreenshotHeroView`), size them to
+6.9″ 1320×2868 / iPad 13″ 2064×2752, and drop them in `fastlane/screenshots/en-US/` for
+`fastlane screenshots`.
 
 ## App Store Connect & fastlane
 
 The app record must be **created once by hand** (the App Store Connect API has no
 create-app endpoint); the bundle id `com.1moby.allsensors` is already registered.
-Everything after — metadata + screenshots + build upload — is automated via fastlane
+Everything after — metadata + build upload — is automated via fastlane
 using the App Store Connect API key (`~/.appstoreconnect/private_keys/AuthKey_<id>.p8`;
 `ASC_KEY_ID` / `ASC_ISSUER_ID` via env, never committed). Metadata **source of truth lives
 in `docs/appstore/metadata/`** (read directly by `deliver`); lanes: `fastlane metadata` /

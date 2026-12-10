@@ -12,7 +12,7 @@ How this project authenticates to App Store Connect and pushes the listing
   resource id `USQ5NS3FGY`) — just pick it in the New App dialog.
 - **Metadata source of truth lives in `docs/`**, not in `fastlane/`. `deliver` reads
   text straight from `docs/appstore/metadata/` (see paths below). Screenshots are the
-  generated assets in `screenshots/` (see [11-build-and-screenshots.md](11-build-and-screenshots.md)).
+  images you place in `screenshots/iphone-6.9/` + `screenshots/ipad-13/` (folders deleted 2026-12-10 — recreate them with new captures first).
 
 ## Auth — App Store Connect API key (.p8)
 
