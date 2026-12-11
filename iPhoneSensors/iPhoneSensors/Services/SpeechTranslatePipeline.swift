@@ -170,6 +170,13 @@ final class SpeechTranslateEngine: ObservableObject {
     @Published private(set) var selfTest: SelfTestResult?
     @Published private(set) var fileASRMs: Double?
     @Published var errorText: String?
+    /// Interpreter mode: speak each translated sentence in the target language.
+    @Published var autoSpeak = false
+    @Published private(set) var echoDropped = 0
+    @Published private(set) var isSpeaking = false
+    let speaker = PipelineSpeaker()
+    private var speakQueue: [String] = []
+    private var speakWorker: Task<Void, Never>?
 
     let stt = SpeechToTextEngine()
     private var queue: [UUID] = []
@@ -259,6 +266,20 @@ final class SpeechTranslateEngine: ObservableObject {
         if worker == nil { worker = Task { await drain() } }
     }
 
+    private func say(_ text: String) {
+        speakQueue.append(text)
+        guard speakWorker == nil else { return }
+        speakWorker = Task { [weak self] in
+            while let self, !Task.isCancelled, !self.speakQueue.isEmpty {
+                let t = self.speakQueue.removeFirst()
+                self.isSpeaking = true
+                await self.speaker.speak(t, language: self.targetID)
+                self.isSpeaking = false
+            }
+            self?.speakWorker = nil
+        }
+    }
+
     private func drain() async {
         while !queue.isEmpty, !Task.isCancelled {
             let id = queue.removeFirst()
@@ -283,6 +304,7 @@ final class SpeechTranslateEngine: ObservableObject {
                 let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000
                 let e2e = Date().timeIntervalSince(seg.asrAt) * 1000
                 update(id) { $0.translated = out; $0.translateMs = ms; $0.endToEndMs = e2e; $0.state = .done }
+                if autoSpeak, isLive { say(out) }
                 return
             } catch let e as AITimeout.TimedOut {
                 lastError = e.localizedDescription
@@ -341,14 +363,25 @@ final class SpeechTranslateEngine: ObservableObject {
         guard readiness == .ready else { errorText = readinessMessage; return }
         stt.backend = .speechTranscriber
         stt.localeID = sourceID
-        stt.onFinal = { [weak self] t in self?.enqueue(t) }
+        echoDropped = 0
+        speaker.managesAudioSession = false
+        stt.onFinal = { [weak self] t in
+            guard let self else { return }
+            // Interpreter: whatever the mic hears while we're talking is our own voice.
+            if self.autoSpeak, self.speaker.isEchoWindow() { self.echoDropped += 1; return }
+            self.enqueue(t)
+        }
         await stt.start()
         isLive = stt.isRunning
         if let e = stt.errorText { errorText = e }
     }
 
     func stopLive() async {
+        speakWorker?.cancel(); speakWorker = nil; speakQueue = []
+        speaker.stop()
+        isSpeaking = false
         await stt.stop()
+        speaker.managesAudioSession = true
         stt.onFinal = nil
         isLive = false
     }

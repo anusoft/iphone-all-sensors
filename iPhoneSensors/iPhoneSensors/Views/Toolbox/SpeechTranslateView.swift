@@ -8,6 +8,7 @@ import Translation
 
 @available(iOS 26, *)
 struct SpeechTranslateToolView: View {
+    var interpreter = false
     @StateObject private var engine = SpeechTranslateEngine()
     @State private var micState = AIPermissions.microphone
     @State private var importing = false
@@ -16,7 +17,8 @@ struct SpeechTranslateToolView: View {
     #endif
 
     var body: some View {
-        TBPage(title: "Speech → Translate", api: "Speech · SpeechAnalyzer · Translation · TranslationSession(installedSource:target:)") {
+        TBPage(title: interpreter ? "Live interpreter" : "Speech → Translate",
+               api: "Speech · SpeechAnalyzer · Translation · TranslationSession(installedSource:target:)" + (interpreter ? " · AVSpeechSynthesizer" : "")) {
             TBLimitNote(text: "Apple's on-device speech recognizer feeds each finished sentence to Apple's on-device translator. Every step has a hard timeout and a retry, and the self-test needs no microphone. Nothing leaves the device.",
                         icon: "lock.iphone")
             languagePanel
@@ -27,7 +29,7 @@ struct SpeechTranslateToolView: View {
             resultsPanel
             AILatestProfile(tool: "pipeline")
         }
-        .task { await engine.loadOptions() }
+        .task { engine.autoSpeak = interpreter; await engine.loadOptions() }
         .onChange(of: engine.sourceID) { _, _ in Task { await engine.refreshReadiness() } }
         .onChange(of: engine.targetID) { _, _ in Task { await engine.refreshReadiness() } }
         .onDisappear { Task { await engine.stopLive() } }
@@ -117,7 +119,12 @@ struct SpeechTranslateToolView: View {
     }
 
     private var livePanel: some View {
-        TBPanel(title: "Live microphone", icon: "mic", accent: TB.ai, trailing: engine.isLive ? "LISTENING" : nil) {
+        TBPanel(title: "Live microphone", icon: "mic", accent: TB.ai, trailing: engine.isLive ? (engine.isSpeaking ? "SPEAKING" : "LISTENING") : nil) {
+            Toggle("Speak each translation (interpreter)", isOn: $engine.autoSpeak).tint(TB.ai).font(.footnote)
+            if engine.autoSpeak {
+                Text("While a translation is spoken the mic ignores what it hears, so it doesn't translate its own voice. Headphones work best.\(engine.echoDropped > 0 ? " Ignored \(engine.echoDropped) echo sentence(s)." : "")")
+                    .font(.caption2).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
+            }
             AILevelMeter(level: engine.stt.level)
             if !engine.stt.volatile.isEmpty {
                 Text(engine.stt.volatile).font(.footnote.italic()).foregroundStyle(TB.ai.opacity(0.85))

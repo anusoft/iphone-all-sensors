@@ -66,7 +66,7 @@ struct ContentView: View {
         return n - 1
     }
 
-    // Launch with `--toolbox <id>` (network|bluetooth|nfc|camera|ai|hub) to open a
+    // Launch with `--toolbox <id>` (network|bluetooth|nfc|camera|ai|pipelines|pipeline:<case>|hub) to open a
     // Toolbox directly — used for runtime verification and screenshots.
     private var toolboxArg: String? {
         let args = CommandLine.arguments

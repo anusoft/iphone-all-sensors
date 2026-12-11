@@ -80,7 +80,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return "Apple Intelligence LLM"
         case .sound: return "Sound Classification"
         case .capabilities: return "Capability Overview"
-        case .pipeline: return "Speech → Translate"
+        case .pipeline: return "AI Pipelines"
         case .models: return "Models & Voices"
         case .profiler: return "AI Profiler"
         }
@@ -97,7 +97,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return "Foundation Models chat · structured output · tools"
         case .sound: return "300+ sound classes from the microphone"
         case .capabilities: return "What's available on this device and why"
-        case .pipeline: return "On-device ASR → translation with timeouts, retries and a no-mic self-test"
+        case .pipeline: return "Chained use cases: speech/photo/text → translate → speech, summaries, document Q&A, photo description"
         case .models: return "Installed · to download · personal voices · how-to guides"
         case .profiler: return "Time · CPU · RAM for every AI run this session"
         }
@@ -114,7 +114,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return AISymbol.intelligence
         case .sound: return "ear.badge.waveform"
         case .capabilities: return "checklist"
-        case .pipeline: return "waveform.and.mic"
+        case .pipeline: return "point.3.connected.trianglepath.dotted"
         case .models: return "square.stack.3d.up"
         case .profiler: return "stopwatch"
         }
@@ -145,9 +145,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: LLMToolView()
         case .sound: SoundClassifierToolView()
         case .capabilities: AICapabilitiesView()
-        case .pipeline:
-            if #available(iOS 26, *) { SpeechTranslateToolView() }
-            else { TBPage(title: "Speech → Translate") { TBLimitNote(text: "Needs iOS 26 (SpeechAnalyzer and the view-less TranslationSession). This device runs iOS \(UIDevice.current.systemVersion).") } }
+        case .pipeline: AIPipelinesHubView()
         case .models: AIModelsView()
         case .profiler: AIProfilerView()
         }
@@ -285,7 +283,7 @@ struct AIChip: View {
     }
 }
 
-private struct AITextEditor: View {
+struct AITextEditor: View {
     @Binding var text: String
     var minHeight: CGFloat = 110
     var body: some View {
@@ -299,7 +297,7 @@ private struct AITextEditor: View {
     }
 }
 
-private struct AILabeledSlider: View {
+struct AILabeledSlider: View {
     let label: String
     @Binding var value: Float
     let range: ClosedRange<Float>
@@ -319,7 +317,7 @@ private struct AILabeledSlider: View {
 
 // MARK: Image input (PhotosPicker + camera snapshot)
 
-private struct AIImageInput: View {
+struct AIImageInput: View {
     @Binding var image: UIImage?
     @State private var pickerItem: PhotosPickerItem?
     @State private var showCamera = false
@@ -413,7 +411,7 @@ private struct AICameraPicker: UIViewControllerRepresentable {
 
 // MARK: Overlay canvas (Vision lower-left normalized → aspect-fit view rect)
 
-private struct AIOverlayImage: View {
+struct AIOverlayImage: View {
     let image: UIImage
     var overlays: [AIOverlay] = []
     var mask: UIImage?

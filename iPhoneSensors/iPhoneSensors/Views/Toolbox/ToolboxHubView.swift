@@ -95,7 +95,13 @@ struct ToolboxHubView: View {
         case "nfc": NFCToolboxView()
         case "camera": CameraToolboxView()
         case "ai": AIToolboxView()
-        default: ToolboxPlaceholder(title: id)
+        case "pipelines": AIPipelinesHubView()
+        default:
+            if id.hasPrefix("pipeline:"), let c = AIPipelineCase.all.first(where: { "pipeline:" + $0.id == id }) {
+                c.destination
+            } else {
+                ToolboxPlaceholder(title: id)
+            }
         }
     }
 }

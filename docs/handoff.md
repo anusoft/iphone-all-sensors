@@ -26,6 +26,12 @@ Needs a real device to verify: profiler CPU/RAM numbers under real model load, P
 sound-file analysis of long files, NetConn TLS/DoT/DoH on cellular, SIP/UPnP against real equipment, router probe
 (Local Network permission prompt), hop-device probe.
 
+### AI Pipelines 2026-12-11 (1.3 (10) on TestFlight has Speech → Translate only; the rest are on `main`, not uploaded)
+Hub `AIPipelinesHubView`: Speech→Translate (user-confirmed working on device), Live interpreter, Photo text→Translate,
+Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo→Describe→Speech. Unit tests `AIPipelinesTests`.
+Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
+summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
+
 ### Follow-ups
 - Translate the newer Toolbox / AR / depth strings into the app's 17 languages.
 - Health and Environment SDK refresh.

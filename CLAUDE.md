@@ -84,6 +84,11 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
 - **AI Models & Voices** (`Services/AIModelCatalog.swift`, `AIModelsView.swift`): ready / to-download / custom / unavailable,
   language-grouped voice browser (`AIVoiceBrowser`), how-to guides (`AIModelGuide`). **Sound classification** keeps every
   window (`SoundChunk`, `SoundTimeline` pure model → segments/summary/CSV) and can classify audio files (`SNAudioFileAnalyzer`).
+- **AI Pipelines** (`Services/AIPipelines.swift` + `SpeechTranslatePipeline.swift`, UI `AIPipelinesView.swift` / `SpeechTranslateView.swift`,
+  AI hub row `.pipeline` → `AIPipelinesHubView`, catalog `AIPipelineCase.all`): Speech→Translate, Live interpreter (auto-speak + echo guard),
+  Photo text→Translate (overlay), Text→Translate→Speech (+back-translation check), Read aloud, Speech→Summary, Document→Ask, Photo→Describe→Speech.
+  Every stage goes through `PipelineRun.step` (timed + profiled) and `AITimeout`; translation via `PipelineTranslator` (view-less session, retry on a
+  fresh one), TTS via `PipelineSpeaker`, LLM via `PipelineLLM`. All iOS 26. Launch arg `--toolbox pipelines` or `--toolbox pipeline:<case id>`.
 - New Swift files: `python3 Scripts/add_swift_file.py <New.swift> <SiblingInSameGroup.swift>` edits the 4 pbxproj sections.
 - **AR Sensor Suite**: 10 cockpit displays (`ARSensorSuite.swift` + `ARDisplays.swift`),
   launch arg `--ar`, HUD opacity `@AppStorage("ar.hudOpacity")` (max 0.99).
