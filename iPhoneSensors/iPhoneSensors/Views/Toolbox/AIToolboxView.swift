@@ -42,7 +42,7 @@ struct AIToolboxView: View {
 }
 
 private enum AITool: String, CaseIterable, Identifiable {
-    case stt, tts, ocr, vision, language, translation, llm, sound, capabilities
+    case stt, tts, ocr, vision, language, translation, llm, sound, capabilities, profiler
     var id: String { rawValue }
 
     var title: String {
@@ -56,6 +56,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return "Apple Intelligence LLM"
         case .sound: return "Sound Classification"
         case .capabilities: return "Capability Overview"
+        case .profiler: return "AI Profiler"
         }
     }
 
@@ -70,6 +71,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return "Foundation Models chat · structured output · tools"
         case .sound: return "300+ sound classes from the microphone"
         case .capabilities: return "What's available on this device and why"
+        case .profiler: return "Time · CPU · RAM for every AI run this session"
         }
     }
 
@@ -84,6 +86,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return AISymbol.intelligence
         case .sound: return "ear.badge.waveform"
         case .capabilities: return "checklist"
+        case .profiler: return "stopwatch"
         }
     }
 
@@ -97,7 +100,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .translation: return "Translation"
         case .llm: return "Apple Intelligence LLM"
         case .sound: return "Sound classification"
-        case .capabilities: return nil
+        case .capabilities, .profiler: return nil
         }
     }
 
@@ -112,6 +115,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: LLMToolView()
         case .sound: SoundClassifierToolView()
         case .capabilities: AICapabilitiesView()
+        case .profiler: AIProfilerView()
         }
     }
 }
@@ -471,6 +475,7 @@ private struct SpeechToTextToolView: View {
             backendPanel
             localePanel
             livePanel
+            AILatestProfile(tool: "stt")
             permissionsPanel
             TBLimitNote(text: "Recognition is forced on-device: SpeechAnalyzer models run locally, and the classic recognizer is used only when supportsOnDeviceRecognition is true (requiresOnDeviceRecognition = true). Server recognition is never used.")
         }
@@ -478,6 +483,7 @@ private struct SpeechToTextToolView: View {
         .onChange(of: engine.backend) { _, _ in Task { await engine.refreshLocales() } }
         .onChange(of: engine.localeID) { _, _ in Task { await engine.refreshAssetStatus() } }
         .onDisappear { Task { await engine.stop() } }
+        .aiProfileSession(tool: "stt", task: "Live transcription", active: engine.isRunning)
     }
 
     private var backendPanel: some View {
@@ -605,9 +611,11 @@ private struct TextToSpeechToolView: View {
             inputPanel
             voicePanel
             controlsPanel
+            AILatestProfile(tool: "tts")
             personalPanel
         }
         .onDisappear { tts.stop() }
+        .aiProfileSession(tool: "tts", task: "Speech playback", active: tts.isSpeaking)
     }
 
     private var inputPanel: some View {
@@ -806,6 +814,7 @@ private struct OCRToolView: View {
         TBPanel(title: "Results", icon: "list.bullet.rectangle", accent: TB.ai,
                 trailing: lines.isEmpty ? nil : "\(lines.count) lines · \(Int(ms)) ms") {
             AIError_(text: error)
+            AILatestProfile(tool: "ocr")
             if lines.isEmpty {
                 Text(image == nil ? "Pick a photo or take one." : (busy ? "Recognizing…" : "No text found."))
                     .font(.footnote).foregroundStyle(TB.dim)
@@ -835,7 +844,7 @@ private struct OCRToolView: View {
                     guard let cg = image?.cgImage else { return }
                     busy = true
                     defer { busy = false }
-                    do { docLines = try await OCREngine.recognizeDocument(cg) } catch { docLines = ["Error: \(error.localizedDescription)"] }
+                    do { docLines = try await AIProfiler.shared.measure(tool: "ocr", task: "Document structure") { try await OCREngine.recognizeDocument(cg) } } catch { docLines = ["Error: \(error.localizedDescription)"] }
                 }
             }
             .disabled(image == nil)
@@ -849,8 +858,10 @@ private struct OCRToolView: View {
         error = nil
         let start = CFAbsoluteTimeGetCurrent()
         do {
-            lines = try await OCREngine.recognize(cg, accurate: accurate, correction: correction, autoDetect: autoDetect,
-                                                  languages: language.isEmpty ? [] : [language])
+            lines = try await AIProfiler.shared.measure(tool: "ocr", task: accurate ? "Recognize text (accurate)" : "Recognize text (fast)") {
+                try await OCREngine.recognize(cg, accurate: accurate, correction: correction, autoDetect: autoDetect,
+                                              languages: language.isEmpty ? [] : [language])
+            }
         } catch {
             self.error = error.localizedDescription
             lines = []
@@ -1054,6 +1065,7 @@ private struct VisionLabToolView: View {
         TBPanel(title: selected.title, icon: selected.icon, accent: TB.ai,
                 trailing: results[selected].map { "\(Int($0.ms)) ms" }) {
             Text(selected.api).font(TB.mono(11)).foregroundStyle(TB.dim)
+            AILatestProfile(tool: "vision", task: selected.title)
             if !selected.isAvailableOnThisOS {
                 TBLimitNote(text: "Requires iOS \(selected.minOS); this device runs iOS \(UIDevice.current.systemVersion).")
             } else if image == nil {
@@ -1073,7 +1085,7 @@ private struct VisionLabToolView: View {
     private func run(_ t: VisionTask) async {
         guard let image, t.isAvailableOnThisOS, !running.contains(t) else { return }
         running.insert(t)
-        let r = await VisionLab.run(t, image: image)
+        let r = await AIProfiler.shared.measure(tool: "vision", task: t.title) { await VisionLab.run(t, image: image) }
         results[t] = r
         running.remove(t)
     }
@@ -1104,6 +1116,7 @@ private struct NaturalLanguageToolView: View {
                 AITextEditor(text: $text)
                 TBButton(title: "Analyze", icon: "wand.and.stars", accent: TB.ai) { analyze() }
             }
+            AILatestProfile(tool: "language")
             languagePanel
             sentimentPanel
             tokensPanel
@@ -1115,6 +1128,8 @@ private struct NaturalLanguageToolView: View {
     }
 
     private func analyze() {
+        let run = AIProfiler.shared.begin(tool: "language", task: "Analyze text")
+        defer { AIProfiler.shared.end(run) }
         hypotheses = NLLab.languageHypotheses(text)
         tokens = NLLab.tokens(text, unit: unit)
         tagged = NLLab.tag(text)
@@ -1277,6 +1292,7 @@ private struct TranslationToolView: View {
             #else
             TBLimitNote(text: "The Translation framework isn't available in this build.")
             #endif
+            AILatestProfile(tool: "translation")
             TBLimitNote(text: "Translation runs fully on-device once a language pack is installed. Missing packs are downloaded by iOS after you confirm its prompt. The simulator often can't download packs.", icon: "lock.iphone")
         }
     }
@@ -1394,6 +1410,8 @@ private struct TranslationSessionPanel: View {
     }
 
     private func run(_ session: TranslationSession) async {
+        let prof = AIProfiler.shared.begin(tool: "translation", task: "Translate text")
+        defer { AIProfiler.shared.end(prof) }
         do {
             // Both calls show the system download prompt if a language pack is missing.
             // prepareTranslation() throws unableToIdentifyLanguage when the source is nil
@@ -1498,10 +1516,12 @@ private struct LLMPanel: View {
             if llm.model.isAvailable {
                 configPanel
                 chatPanel
+                AILatestProfile(tool: "llm")
                 digestPanel
             }
         }
         .onAppear { llm.prewarm() }
+        .aiProfileSession(tool: "llm", task: "Generate response", active: llm.isResponding)
         .onDisappear { llm.stop() }
     }
 
@@ -1649,6 +1669,7 @@ private struct SoundClassifierToolView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            AILatestProfile(tool: "sound")
             TBPanel(title: "Detections (>60%)", icon: "clock", accent: TB.ai) {
                 if engine.history.isEmpty {
                     Text("Nothing yet.").font(.footnote).foregroundStyle(TB.dim)
@@ -1669,6 +1690,7 @@ private struct SoundClassifierToolView: View {
             }
         }
         .onDisappear { engine.stop() }
+        .aiProfileSession(tool: "sound", task: "Live classification", active: engine.isRunning)
     }
 }
 
