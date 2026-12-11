@@ -32,12 +32,12 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
-### Store listing 1.3 (2026-12-12, uploaded to App Store Connect version 1.3 `16178b1e…`, PREPARE_FOR_SUBMISSION, no build attached, not submitted)
+### Release 1.3 (11) — SUBMITTED for review 2026-12-12 (submission `91330508-8c60-4a95-9648-5319d6d9dd37`, WAITING_FOR_REVIEW)
 - Metadata rewritten for AEO in 15 locales (`docs/appstore/metadata/`; de-DE, it, ja, ko new). Site FAQ + JSON-LD + `docs/llms.txt`.
 - 300 screenshots (15 locales × 10 iPhone 6.9″ + 10 iPad 13″) in `fastlane/screenshots/` (gitignored, 711 MB) —
   regenerate with `Scripts/store/make_screenshots.sh`. See `docs/appstore/15-screenshots-aeo.md`.
 - Re-upload after changes: `DELIVER_APP_VERSION=1.3 fastlane store_listing` (needs `ASC_KEY_ID`/`ASC_ISSUER_ID`). Apple returned a 500 mid-upload once; deliver retried and all 30 sets verified complete and in order.
-- To ship 1.3: `asc.py attach-build --build-version 11` (TestFlight build with AI Pipelines), App Privacy check, then `asc.py submit`.
+- Build 11 attached and submitted via `asc.py`. Resolution Center replies are manual.
 - In-app Toolbox / AI Pipelines / Network strings are still English in every language (visible in localized screenshots).
 
 ### Follow-ups
