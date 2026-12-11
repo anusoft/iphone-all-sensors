@@ -113,6 +113,8 @@
 		C110A2CF7429622408EE7723 /* LoggerStatusHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D22590BF3C5489EE11E629 /* LoggerStatusHeaderView.swift */; };
 		C1A3AD6FF9DD9F8E82618779 /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 657018A9A78479B1694B4F1E /* SmokeTests.swift */; };
 		A10089 /* ToolboxParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20089 /* ToolboxParserTests.swift */; };
+		A10099 /* SoundTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20099 /* SoundTimelineTests.swift */; };
+		A10097 /* AIModelCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20097 /* AIModelCatalogTests.swift */; };
 		A10094 /* AIProfilerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20094 /* AIProfilerTests.swift */; };
 		C83340220CE29A48FE20E8CE /* LogStoragePathsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 719B516DBF49963C98554453 /* LogStoragePathsTests.swift */; };
 		CA1E96100A7910FBE22282D7 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = C792843E1C0D187A3CFB8747 /* GRDB */; };
@@ -138,8 +140,11 @@
 		A10081 /* ManualCameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20081 /* ManualCameraController.swift */; };
 		A10082 /* CameraToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20082 /* CameraToolboxView.swift */; };
 		A10083 /* OnDeviceAI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20083 /* OnDeviceAI.swift */; };
+		A10098 /* SoundTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20098 /* SoundTimeline.swift */; };
+		A10095 /* AIModelCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20095 /* AIModelCatalog.swift */; };
 		A10092 /* AIProfiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20092 /* AIProfiler.swift */; };
 		A10084 /* AIToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20084 /* AIToolboxView.swift */; };
+		A10096 /* AIModelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20096 /* AIModelsView.swift */; };
 		A10093 /* AIProfileViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20093 /* AIProfileViews.swift */; };
 		A10085 /* SDKSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20085 /* SDKSnapshot.swift */; };
 		A10086 /* SDKInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20086 /* SDKInspectorView.swift */; };
@@ -186,6 +191,8 @@
 		5B90DA5947AD3DC86360DF6A /* LoggingConfiguration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoggingConfiguration.swift; sourceTree = "<group>"; };
 		657018A9A78479B1694B4F1E /* SmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmokeTests.swift; sourceTree = "<group>"; };
 		A20089 /* ToolboxParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxParserTests.swift; sourceTree = "<group>"; };
+		A20099 /* SoundTimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundTimelineTests.swift; sourceTree = "<group>"; };
+		A20097 /* AIModelCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModelCatalogTests.swift; sourceTree = "<group>"; };
 		A20094 /* AIProfilerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProfilerTests.swift; sourceTree = "<group>"; };
 		66433F054CC0C3994CB0BBB7 /* LoggingCoordinatorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoggingCoordinatorTests.swift; sourceTree = "<group>"; };
 		68AE59DD0CC363B0DA9B9980 /* LoggingCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoggingCoordinator.swift; sourceTree = "<group>"; };
@@ -299,8 +306,11 @@
 		A20081 /* ManualCameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualCameraController.swift; sourceTree = "<group>"; };
 		A20082 /* CameraToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraToolboxView.swift; sourceTree = "<group>"; };
 		A20083 /* OnDeviceAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceAI.swift; sourceTree = "<group>"; };
+		A20098 /* SoundTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundTimeline.swift; sourceTree = "<group>"; };
+		A20095 /* AIModelCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModelCatalog.swift; sourceTree = "<group>"; };
 		A20092 /* AIProfiler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProfiler.swift; sourceTree = "<group>"; };
 		A20084 /* AIToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIToolboxView.swift; sourceTree = "<group>"; };
+		A20096 /* AIModelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModelsView.swift; sourceTree = "<group>"; };
 		A20093 /* AIProfileViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProfileViews.swift; sourceTree = "<group>"; };
 		A20085 /* SDKSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SDKSnapshot.swift; sourceTree = "<group>"; };
 		A20086 /* SDKInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SDKInspectorView.swift; sourceTree = "<group>"; };
@@ -361,6 +371,8 @@
 			children = (
 				657018A9A78479B1694B4F1E /* SmokeTests.swift */,
 				A20089 /* ToolboxParserTests.swift */,
+				A20099 /* SoundTimelineTests.swift */,
+				A20097 /* AIModelCatalogTests.swift */,
 				A20094 /* AIProfilerTests.swift */,
 				4B810314120053E09BBA210D /* HealthSensorManagerTests.swift */,
 				71F8A2FB8054F8FD6B7B6FD7 /* SensorIDTests.swift */,
@@ -538,6 +550,8 @@
 				A20091 /* DepthKit.swift */,
 				A20081 /* ManualCameraController.swift */,
 				A20083 /* OnDeviceAI.swift */,
+				A20098 /* SoundTimeline.swift */,
+				A20095 /* AIModelCatalog.swift */,
 				A20092 /* AIProfiler.swift */,
 				A20085 /* SDKSnapshot.swift */,
 				A20004 /* SensorManager.swift */,
@@ -610,6 +624,7 @@
 				A20080 /* NFCToolboxView.swift */,
 				A20082 /* CameraToolboxView.swift */,
 				A20084 /* AIToolboxView.swift */,
+				A20096 /* AIModelsView.swift */,
 				A20093 /* AIProfileViews.swift */,
 				A20087 /* ToolboxHubView.swift */,
 				A20088 /* ToolboxComponents.swift */,
@@ -855,8 +870,11 @@
 				A10081 /* ManualCameraController.swift in Sources */,
 				A10082 /* CameraToolboxView.swift in Sources */,
 				A10083 /* OnDeviceAI.swift in Sources */,
+				A10098 /* SoundTimeline.swift in Sources */,
+				A10095 /* AIModelCatalog.swift in Sources */,
 				A10092 /* AIProfiler.swift in Sources */,
 				A10084 /* AIToolboxView.swift in Sources */,
+				A10096 /* AIModelsView.swift in Sources */,
 				A10093 /* AIProfileViews.swift in Sources */,
 				A10085 /* SDKSnapshot.swift in Sources */,
 				A10086 /* SDKInspectorView.swift in Sources */,
@@ -910,6 +928,8 @@
 			files = (
 				C1A3AD6FF9DD9F8E82618779 /* SmokeTests.swift in Sources */,
 				A10089 /* ToolboxParserTests.swift in Sources */,
+				A10099 /* SoundTimelineTests.swift in Sources */,
+				A10097 /* AIModelCatalogTests.swift in Sources */,
 				A10094 /* AIProfilerTests.swift in Sources */,
 				42B8250E1D098D3ABBA7F879 /* HealthSensorManagerTests.swift in Sources */,
 				FED114EB00C8FE3AF1C9C1B2 /* SensorIDTests.swift in Sources */,
