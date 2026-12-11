@@ -242,3 +242,4 @@ Used for 1.2 (4) on 2026-12-09. Stop after upload; do not run `attach-build`/`su
   sends it and targets the editable appInfo. A `409 ... associatedErrors` on adding the review item names the
   missing attribute.
 - Result: build 9 attached, submission `7d4aa683-6974-46aa-9154-f483206076f6` -> `WAITING_FOR_REVIEW`.
+- 2026-12-11: version 1.2 is `READY_FOR_SALE`. The next upload needs a new `MARKETING_VERSION`.

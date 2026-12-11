@@ -113,7 +113,8 @@ def cmd_status(_):
 def age_declaration_id(aid):
     # Age rating moved to the app-info level; the declaration shares the appInfo id.
     _, infos = api("GET", f"/v1/apps/{aid}/appInfos")
-    iid = infos["data"][0]["id"]
+    # Use the editable appInfo (a new version creates a second one; the live one rejects edits).
+    iid = next((i["id"] for i in infos["data"] if (i["attributes"].get("appStoreState") or i["attributes"].get("state")) in EDITABLE), infos["data"][0]["id"])
     _, d = api("GET", f"/v1/appInfos/{iid}?include=ageRatingDeclaration")
     rel = d["data"]["relationships"].get("ageRatingDeclaration", {}).get("data")
     return rel["id"] if rel else None
@@ -160,6 +161,7 @@ def cmd_age(_):
         "ageAssurance": False, "userGeneratedContent": False, "lootBox": False,
         "parentalControls": False, "advertising": False,
         "healthOrWellnessTopics": False, "messagingAndChat": False,  # all booleans
+        "socialMedia": False,                  # required since 2026-12 (no social features in this app)
     }
     st, _ = api("PATCH", f"/v1/ageRatingDeclarations/{did}",
                 {"data": {"type": "ageRatingDeclarations", "id": did, "attributes": attrs}}, raw_ok=True)

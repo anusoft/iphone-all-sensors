@@ -54,7 +54,8 @@ gotchas. The helper is **`scripts/appstore/asc.py`** (`status` / `age-rating-4pl
 `content-rights` / `price-free` / `wait-build` / `encryption` / `attach-build` / `submit` /
 `raw`). App id `6776145177`, team `D62Y8JVXB9`. App Privacy is the one UI-only step that gates
 `submit` (publish "Data Not Collected"). 1.0 build 1 submitted 2026-06-03; 1.0 build 2
-resubmitted 2026-06-08 after the permission-button wording rejection fix. ⚠️ The runbook flags the
+resubmitted 2026-06-08 after the permission-button wording rejection fix. **1.2 (9) submitted 2026-12-10 and
+`READY_FOR_SALE` as of 2026-12-11.** Current state and open work: [`docs/handoff.md`](docs/handoff.md). ⚠️ The runbook flags the
 **Guideline 4.3(a) "Design–Spam"** risk for this multi-app account — lead with Show-Off Mode (74
 visualizations) + fully-on-device differentiation; Resolution Center replies are manual.
 
@@ -101,6 +102,8 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
 - Plan & platform limits: `docs/plans/2026-12-09-sensors-toolbox-overhaul.md`.
 
 ## Other docs
+
+[`docs/handoff.md`](docs/handoff.md) — **start here**: release state, open work, sister project pointer.
 
 `docs/sensors-show-off.md` (Show-Off Mode design spec), `docs/appstore/` (store metadata
 & submission), `docs/features.md` / `docs/logging.md` (feature references).

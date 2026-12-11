@@ -1,0 +1,44 @@
+# Handoff — where All Sensors stands and what to do next
+
+Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
+
+## State at handoff
+| | |
+|---|---|
+| App Store | **1.2 (9) is `READY_FOR_SALE`** (checked 2026-12-11 with `asc.py status`). Submitted 2026-12-10, submission `7d4aa683-6974-46aa-9154-f483206076f6` |
+| Repo | `main`, pushed to `origin`. Project version `1.2`, build `9` |
+| Next release | bump `MARKETING_VERSION` (1.2 is live, so an upload with 1.2 is rejected) and `CURRENT_PROJECT_VERSION` to `10` in `project.pbxproj` (both configurations) |
+| Background work | none — no agents, builds or simulators left running by this project |
+
+## Open work
+### Needs a real device (never verified on hardware)
+- **Manual Camera Depth tab** (LiDAR / TrueDepth overlay, tap-to-measure, exports) — built and unit-tested with
+  `--depth-demo` synthetic frames only.
+- Camera manual controls, RAW/ProRAW/ProRes, Camera Control; NFC read/write/lock; BLE scan/GATT/advertise/Channel
+  Sounding; traceroute ICMP time-exceeded; Wi-Fi SSID (entitlement); motion/barometer/AirPods; AR displays with a live
+  camera; iPhone SE and landscape fit.
+- Enable the NFC and Wi-Fi-info capabilities on the App ID before device builds that use them.
+
+### Follow-ups
+- Translate the newer Toolbox / AR / depth strings into the app's 17 languages.
+- Health and Environment SDK refresh.
+- Store screenshots still show pre-1.2 screens; only en-US has screenshots. The old pipeline was removed 2026-12-10 —
+  see "App Store screenshots" in `CLAUDE.md` for how to make new ones.
+- Keep App Privacy / "on-device" copy consistent with the off-device traffic list in `CLAUDE.md`.
+
+Full detail: [`plans/2026-12-09-sensors-toolbox-overhaul.md`](plans/2026-12-09-sensors-toolbox-overhaul.md).
+
+## Release commands
+Operator checklist: [`appstore/14-build-upload-submit-for-review.md`](appstore/14-build-upload-submit-for-review.md);
+API gotchas: [`appstore/13-api-publish-runbook.md`](appstore/13-api-publish-runbook.md).
+```bash
+export ASC_KEY_ID=Y7U2DJCZQK ASC_ISSUER_ID=69a6de71-ebf1-47e3-e053-5b8c7c11a4d1
+export SSL_CERT_FILE=$(python3 -c "import certifi;print(certifi.where())")
+python3 Scripts/appstore/asc.py status
+```
+Key file: `~/.appstoreconnect/private_keys/AuthKey_Y7U2DJCZQK.p8` (a copy sits in the repo root, gitignored — never commit it).
+
+## Sister project
+**Standard Camera + Lidar** — a separate iOS 27 app in `~/Projects/standard-camera-lidar` (own git repo, no remote,
+TestFlight only, ASC app id `6845567693`). It was built from a session started in this repo, but shares no code with it.
+Its handoff is `~/Projects/standard-camera-lidar/docs/15-handoff.md`.

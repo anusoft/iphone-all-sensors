@@ -66,3 +66,6 @@ $RECYCLE.BIN/
 *.p8
 fastlane/.env
 fastlane/.env.*
+
+# Python
+__pycache__/
