@@ -1,0 +1,41 @@
+All Sensors zeigt live und an einem Ort, was jeder Sensor in deinem iPhone oder iPad misst – und alles wird auf dem Gerät verarbeitet. Die App liest 21 Sensoren (Bewegung, Standort, Umgebung, System, Konnektivität, Kamera und Gesundheit), macht daraus Diagramme und 74 Vollbild-Visualisierungen, zeichnet Sitzungen als CSV, JSON oder SQLite auf und bietet eine Toolbox mit Werkzeugen für LiDAR-Tiefe, Netzwerk, Bluetooth, NFC und KI auf dem Gerät.
+
+WELCHE SENSOREN HAT MEIN IPHONE?
+Öffne den Tab „Sensoren“. Jeder Sensor zeigt, ob er vorhanden ist und was er gerade misst:
+• Bewegung: Beschleunigungssensor, Gyroskop, Magnetometer, Gerätebewegung (fusionierte IMU), Schrittzähler, Höhenmesser, Aktivität
+• Standort: GPS-Breite/-Länge, Geschwindigkeit, Höhe, Genauigkeit, geografischer und magnetischer Kurs, Luftdruck
+• System: Akku, thermischer Zustand, CPU-Kerne und -Last, Arbeitsspeicher, Speicherplatz, Bildschirmhelligkeit
+• Konnektivität und Hardware: WLAN, Mobilfunk, Bluetooth, Kameras und Objektive, Mikrofonpegel, Annäherungssensor, Taschenlampe
+Jeder Wert nennt die iOS-API dahinter (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice …).
+
+WIE TESTE ICH BESCHLEUNIGUNGSSENSOR, GYROSKOP ODER KOMPASS?
+Tippe auf den Sensor und bewege das Gerät: Drei-Achsen-Diagramme, Anzeigen, Spitzenwerte und Betrag. Der Show-Off Mode zeigt alles im Vollbild: Flug-HUD, Kompassrose, g-Kraft-Oszilloskop, künstlicher Horizont, 3D-Smartphone und mehr (74 Visualisierungen). Wische, um Sensor und Stil zu wechseln.
+
+KANN ICH MIT LIDAR ENTFERNUNGEN MESSEN?
+Ja, auf iPhone und iPad Pro mit LiDAR oder TrueDepth. Die manuelle Kamera zeigt live eine farbige Tiefenüberlagerung. Tippe auf einen Punkt, um seine Entfernung zu sehen, und exportiere die Tiefenkarte als 16-Bit-PNG, float32, PLY-Punktwolke oder JSON. Außerdem: manuelle ISO, Verschlusszeit, Fokus, Weißabgleich, RAW und Fokus-Peaking.
+
+WAS KANN DIE KI AUF DEM GERÄT?
+Unter iOS 26 verketten AI Pipelines Apples On-Device-Modelle, und jeder Schritt wird gestoppt:
+• Sprache → Übersetzung und ein Live-Dolmetscher, der jede Übersetzung vorspricht
+• Text im Foto → Übersetzung, direkt auf dem Foto
+• Text → Übersetzung → Sprache, mit Rückübersetzung zur Qualitätskontrolle
+• Vorlesen, Sprache → Zusammenfassung, Dokument → Fragen, Foto → Beschreibung
+Dazu Spracherkennung, OCR, Vision, Geräuscherkennung und Apple Intelligence, mit Profiler für Zeit, CPU und Speicher.
+
+WELCHE NETZWERK-TOOLS SIND DABEI?
+Ping, Traceroute, dig (+trace, DNSSEC), sicheres DNS (DoT/DoH-Vergleich), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, Portprüfung, Router- und Hop-Geräte-Tests, WLAN- und VPN-Details. Tools, die iOS nicht erlaubt, stehen separat – mit Begründung.
+
+WIE ZEICHNE ICH SENSORDATEN AUF UND EXPORTIERE SIE?
+Sensoren wählen, 1–60 Hz pro Sensor einstellen und auf „Aufnehmen“ tippen. Sitzungen lassen sich als CSV, JSON oder SQLite für Excel, Numbers, Python oder R exportieren. Jeden Wert kannst du als Text, rohes JSON oder API-Namen kopieren. Siri & Kurzbefehle: Messwert abrufen, Aufnahme starten/stoppen, Daten exportieren.
+
+AR-SENSOR-SUITE
+10 Cockpit-Anzeigen (Raumschiff, Kampfjet, Landefähre, Sonar und mehr), gespeist von Live-Daten aus GPS, Kompass, Barometer und Bewegungssensoren.
+
+GESUNDHEIT
+Mit deiner Erlaubnis nur lesend aus HealthKit: Herzfrequenz, Blutsauerstoff, Atemfrequenz, Schritte, Energie, Distanz. In Health wird nichts geschrieben.
+
+SIND MEINE DATEN PRIVAT?
+Ja. Messwerte, Aufnahmen und KI-Verarbeitung bleiben auf dem Gerät. Kein Konto, keine Analyse, keine Werbung, kein Tracking. Die App geht nur online, wenn du etwas auslöst: ein Netzwerk-Tool ausführen, deine öffentliche IP abfragen oder einen Ort über Apples Geocoder benennen.
+
+FÜR WEN IST DIE APP?
+Entwickler, die Bewegungs- und Standortcode testen, Maker und Studierende, Drohnen- und RC-Piloten, Wanderer und Geocacher, Wetterfans, IT- und Netzwerk-Admins und alle, die die Sensoren eines gebrauchten oder reparierten iPhones prüfen.

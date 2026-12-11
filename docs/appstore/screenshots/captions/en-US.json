@@ -1,0 +1,13 @@
+{
+  "_note": "Screenshot captions. 'title' = 2 short lines (\\n), max ~16 characters per line; 'accent' = the part of the title (exact substring) drawn in the accent colour; 'sub' = one line, max ~38 characters. {device} is replaced by iPhone or iPad.",
+  "cockpit":   {"title": "Turn your {device}\ninto a cockpit",   "accent": "cockpit",        "sub": "10 live AR flight displays"},
+  "dashboard": {"title": "Every sensor.\nOne dashboard.",       "accent": "One dashboard.", "sub": "21 sensors, live and on-device"},
+  "compass":   {"title": "74 Show-Off\nvisualizations",         "accent": "74 Show-Off",    "sub": "Compass, radar, HUD and more"},
+  "steps":     {"title": "Every step,\nbig and bold",           "accent": "big and bold",   "sub": "Steps, distance, pace and floors"},
+  "attitude":  {"title": "See motion\nin real time",            "accent": "real time",      "sub": "Gyroscope, horizon and 3D device"},
+  "cpu":       {"title": "Watch your\nprocessor work",          "accent": "processor",      "sub": "Per-core load, memory and thermal"},
+  "depth":     {"title": "Measure with\nLiDAR depth",           "accent": "LiDAR depth",    "sub": "Tap to measure, export PLY and PNG"},
+  "ai":        {"title": "On-device\nAI pipelines",             "accent": "AI pipelines",   "sub": "Translate photos, speech and text"},
+  "network":   {"title": "Pro network\ntoolbox",                "accent": "network",        "sub": "dig, DoH, netcat, WebSocket, SIP"},
+  "logger":    {"title": "Record and\nexport anything",         "accent": "export",         "sub": "CSV, JSON and SQLite, private"}
+}

@@ -1,1 +1,1 @@
-Nuevo: vista de profundidad en Manual Camera para LiDAR y TrueDepth, con medición y exportación. Copie cualquier valor como texto, JSON o API. 74 visuales Show-Off.
+Nuevo: Flujos de IA. Traduce fotos, voz y texto, escucha la traducción y resume grabaciones, todo en el dispositivo. Además: dig, DNS seguro, netcat y WebSocket.

@@ -1,10 +1,12 @@
-What's new in 1.2
+What's new in 1.3
 
-• Toolbox tab: Manual Camera, Network, Bluetooth and NFC tools, and on-device AI where supported
-• Manual Camera depth view: live LiDAR / TrueDepth overlay, tap-to-measure distance, and export of depth maps (16-bit PNG, float32, point cloud PLY, JSON)
-• Copy any value, section or whole page as text, raw JSON or the iOS API name — on every sensor and tool
-• AR Sensor Suite with 10 cockpit-style displays
-• Faster, simpler navigation with five direct tabs; Show-Off Mode swipes no longer fight maps and charts, and every control responds instantly
-• Manual Camera stability fix
-
-Found a reading that looks wrong? Tell us — we want this to be the most honest sensor explorer on the App Store.
+• AI Pipelines (iOS 26), all on-device:
+  – Speech → Translate and Live interpreter
+  – Photo text → Translate, shown on the photo
+  – Text → Translate → Speech, with a quality check
+  – Read aloud, Speech → Summary, Document → Ask, Photo → Describe
+• AI Profiler: time, CPU, memory and thermal for every AI task
+• Models & Voices: see what's ready, what needs a download, and voices by language
+• Sound classification timeline, plus audio-file input
+• Network tools: dig, secure DNS (DoT/DoH), netcat, UDP, WebSocket, SIP, router and hop-device probes
+• Toolbox lists what works on your device first

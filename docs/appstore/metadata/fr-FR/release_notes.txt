@@ -1,10 +1,12 @@
-Nouveautés de la version 1.2
+Nouveautés de la version 1.3
 
-• Onglet Toolbox : Manual Camera, outils réseau, Bluetooth et NFC, et IA sur l'appareil lorsque c'est pris en charge
-• Vue profondeur de Manual Camera : superposition LiDAR / TrueDepth en direct, mesure de distance d'un toucher et export des cartes de profondeur (PNG 16 bits, float32, nuage de points PLY, JSON)
-• Copiez n'importe quelle valeur, section ou page entière en texte, JSON brut ou nom de l'API iOS — sur chaque capteur et chaque outil
-• AR Sensor Suite avec 10 affichages de style cockpit
-• Navigation plus rapide et plus simple avec cinq onglets directs ; les balayages du Show-Off Mode ne gênent plus les cartes et les graphiques, et chaque commande réagit instantanément
-• Correction de stabilité de Manual Camera
-
-Une lecture vous semble incorrecte ? Dites-le-nous — nous voulons que ce soit l'explorateur de capteurs le plus honnête de l'App Store.
+• AI Pipelines (iOS 26), entièrement sur l'appareil :
+  – Parole → Traduction et interprète en direct
+  – Texte d'une photo → Traduction, affichée sur la photo
+  – Texte → Traduction → Parole, avec contrôle qualité
+  – Lecture à voix haute, Parole → Résumé, Document → Questions, Photo → Description
+• Profileur IA : temps, CPU, mémoire et état thermique pour chaque tâche IA
+• Modèles et voix : ce qui est prêt, ce qui doit être téléchargé, et les voix par langue
+• Chronologie de classification des sons, avec prise en charge des fichiers audio
+• Outils réseau : dig, DNS sécurisé (DoT/DoH), netcat, UDP, WebSocket, SIP, sondes du routeur et des équipements sur le trajet
+• La Toolbox affiche d'abord ce qui fonctionne sur votre appareil

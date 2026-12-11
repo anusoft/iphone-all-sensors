@@ -1,1 +1,1 @@
-Nouveau : vue profondeur de Manual Camera pour LiDAR et TrueDepth, mesure d'un toucher et export. Copiez toute valeur en texte, JSON ou nom d'API. 74 visuels Show-Off.
+Nouveau : AI Pipelines. Traduisez photos, voix et textes, écoutez le résultat et résumez vos enregistrements, sur l'appareil. Plus : dig, DNS sécurisé, netcat, WebSocket.

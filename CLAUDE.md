@@ -27,12 +27,10 @@ xcodebuild -project iPhoneSensors/iPhoneSensors.xcodeproj -scheme iPhoneSensors 
 
 ## App Store screenshots
 
-The old screenshot pipeline (`screenshots/`, `screens/`, `docs/screenshots.md`) was removed
-on 2026-12-10. To make new store images, capture raw screens from the simulator
-(`xcrun simctl io <udid> screenshot <file>` with launch args `--showoff <sensorID> <variant>`,
-`--ar <n>`, `--toolbox <id>` or `--screenshot <page>` for `ScreenshotHeroView`), size them to
-6.9″ 1320×2868 / iPad 13″ 2064×2752, and drop them in `fastlane/screenshots/en-US/` for
-`fastlane screenshots`.
+`Scripts/store/make_screenshots.sh <iphone|ipad> <udid>` captures the real app in all 15 languages (demo sensor feed
+`--demo-sensors`, simulated GPS walk), adds Codex-generated background art + localized captions, and writes
+`fastlane/screenshots/<locale>/` (6.9″ 1320×2868, iPad 13″ 2064×2752) for `fastlane screenshots`.
+👉 [`docs/appstore/15-screenshots-aeo.md`](docs/appstore/15-screenshots-aeo.md) — pipeline, captions, Codex art, AEO metadata rules.
 
 ## App Store Connect & fastlane
 

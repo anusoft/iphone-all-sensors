@@ -1,0 +1,10 @@
+cockpit=--demo-sensors --ar 6
+dashboard=--screenshot dashboard
+compass=--demo-sensors --showoff 02 0
+steps=--demo-sensors --showoff 09 0
+attitude=--demo-sensors --showoff 04 0
+cpu=--demo-sensors --showoff 15 1
+depth=--toolbox camera --depth-demo
+ai=--toolbox pipelines
+network=--toolbox network
+logger=--screenshot logger

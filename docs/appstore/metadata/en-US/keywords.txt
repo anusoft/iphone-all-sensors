@@ -1,1 +1,1 @@
-sensor,accelerometer,gyroscope,gps,compass,barometer,magnetometer,lidar,depth,camera,bluetooth,nfc
+accelerometer,gyroscope,gps,compass,barometer,magnetometer,depth,pedometer,dig,translate,ocr,logger

@@ -1,0 +1,30 @@
+# All Sensors
+
+> iOS/iPadOS app (App Store id 6776145177, free) that shows live data from 21 iPhone and iPad sensors, with 74 full-screen visualizations, an AR Sensor Suite, LiDAR depth measurement, network tools, on-device AI pipelines and CSV/JSON/SQLite logging. All processing is on-device; no account, analytics or tracking.
+
+- App Store: https://apps.apple.com/app/id6776145177
+- Privacy policy: https://anusoft.github.io/iphone-all-sensors/privacy.html
+- Support: https://anusoft.github.io/iphone-all-sensors/support.html
+
+## FAQ
+
+### What sensors does my iPhone have?
+Open All Sensors and the Sensors tab lists every sensor with whether it is present and what it reads live: accelerometer, gyroscope, magnetometer, fused device motion, pedometer, altimeter/barometer, GPS, compass heading, battery, thermal state, CPU, memory, storage, Wi-Fi, cellular, Bluetooth, cameras and lenses, microphone level, proximity and torch. Each value names the iOS API that provides it.
+
+### How do I test my iPhone accelerometer, gyroscope or compass?
+Tap the sensor in All Sensors and move the device: you get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it into a full-screen visualization such as a flight HUD, compass rose, g-force scope, artificial horizon or 3D phone (74 visualizations in total).
+
+### Can my iPhone measure distance with LiDAR?
+Yes, on iPhone and iPad Pro models with LiDAR or a TrueDepth camera. All Sensors' Manual Camera shows a live colour depth overlay; tap any point for its distance, then export the depth map as 16-bit PNG, float32, PLY point cloud or JSON.
+
+### How can I record and export iPhone sensor data to CSV?
+In the Logger tab pick the sensors, set 1 to 60 Hz per sensor and tap Record. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Siri and Shortcuts can start and stop recordings.
+
+### Can I translate photos, speech and text on-device?
+Yes, on iOS 26. All Sensors' AI Pipelines chain Apple's on-device models: Speech to Translate, a live interpreter that speaks each translation, photo text translated in place, Text to Translate to Speech, read aloud, speech summaries, document questions and photo descriptions. Every step is timed.
+
+### Which network tools does All Sensors include?
+Ping, traceroute, dig with +trace and DNSSEC, secure DNS comparison over DoT and DoH, netcat over TCP/TLS, UDP, WebSocket, SIP OPTIONS, port checks, router and hop-device probes, plus Wi-Fi and VPN details. Tools iOS does not allow are listed separately with the reason.
+
+### Does All Sensors collect my data?
+No. Sensor readings, recordings and AI processing stay on the device. There is no account, analytics, ads or tracking. The app only goes online when you run a network tool, look up your public IP, or name a place with Apple's geocoder.

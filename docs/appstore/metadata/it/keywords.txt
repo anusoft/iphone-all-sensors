@@ -1,0 +1,1 @@
+accelerometro,giroscopio,bussola,gps,barometro,magnetometro,contapassi,profondità,traduttore,ocr

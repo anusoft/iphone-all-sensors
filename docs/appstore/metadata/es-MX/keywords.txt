@@ -1,1 +1,1 @@
-sensor,acelerómetro,giroscopio,gps,brújula,altímetro,barómetro,magnetómetro,podómetro,imu,logger,csv
+acelerómetro,giroscopio,gps,brújula,barómetro,magnetómetro,podómetro,traducir,ocr,dig,medir

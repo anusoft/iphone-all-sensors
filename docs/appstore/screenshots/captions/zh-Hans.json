@@ -1,0 +1,12 @@
+{
+  "cockpit": {"title": "把{device}\n变成驾驶舱", "accent": "驾驶舱", "sub": "10 款实时 AR 飞行显示屏"},
+  "dashboard": {"title": "所有传感器\n一屏尽览", "accent": "一屏尽览", "sub": "21 个传感器，实时本机处理"},
+  "compass": {"title": "74 种炫酷\n可视化效果", "accent": "74 种炫酷", "sub": "指南针、雷达、HUD 等"},
+  "steps": {"title": "每一步\n都清晰醒目", "accent": "清晰醒目", "sub": "步数、距离、配速和楼层"},
+  "attitude": {"title": "实时看见\n设备运动", "accent": "实时", "sub": "陀螺仪、地平仪和 3D 设备"},
+  "cpu": {"title": "看处理器\n如何工作", "accent": "处理器", "sub": "每核负载、内存与散热"},
+  "depth": {"title": "用 LiDAR\n测量距离", "accent": "LiDAR", "sub": "点按测距，导出 PLY 和 PNG"},
+  "ai": {"title": "本机运行的\nAI 流水线", "accent": "AI 流水线", "sub": "翻译照片、语音和文字"},
+  "network": {"title": "专业网络\n工具箱", "accent": "网络", "sub": "dig、DoH、netcat、WebSocket、SIP"},
+  "logger": {"title": "记录并导出\n一切数据", "accent": "导出", "sub": "CSV、JSON、SQLite，保护隐私"}
+}

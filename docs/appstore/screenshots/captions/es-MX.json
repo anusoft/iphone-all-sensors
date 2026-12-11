@@ -1,0 +1,12 @@
+{
+  "cockpit": {"title": "Tu {device},\nuna cabina", "accent": "una cabina", "sub": "10 pantallas de vuelo AR en vivo"},
+  "dashboard": {"title": "Cada sensor.\nUn solo panel.", "accent": "Un solo panel.", "sub": "21 sensores en vivo, en tu equipo"},
+  "compass": {"title": "74 vistas\nShow-Off", "accent": "74 vistas", "sub": "Brújula, radar, HUD y más"},
+  "steps": {"title": "Cada paso,\nen grande", "accent": "en grande", "sub": "Pasos, distancia, ritmo y pisos"},
+  "attitude": {"title": "Movimiento\nen tiempo real", "accent": "tiempo real", "sub": "Giroscopio, horizonte y 3D"},
+  "cpu": {"title": "Mira tu\nprocesador", "accent": "procesador", "sub": "Carga por núcleo, memoria y calor"},
+  "depth": {"title": "Mide con\nLiDAR", "accent": "LiDAR", "sub": "Toca para medir, exporta PLY y PNG"},
+  "ai": {"title": "Flujos de IA\nen tu equipo", "accent": "Flujos de IA", "sub": "Traduce fotos, voz y texto"},
+  "network": {"title": "Herramientas\nde red pro", "accent": "de red", "sub": "dig, DoH, netcat, WebSocket, SIP"},
+  "logger": {"title": "Graba y\nexporta todo", "accent": "exporta", "sub": "CSV, JSON y SQLite, en privado"}
+}

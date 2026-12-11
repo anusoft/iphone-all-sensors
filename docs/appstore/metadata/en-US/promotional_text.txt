@@ -1,1 +1,1 @@
-New: Manual Camera depth view for LiDAR and TrueDepth with tap-to-measure and depth-map export. Copy any value as text, JSON or API name. 74 Show-Off visualisations.
+New: AI Pipelines. Translate photos, speech and text, hear it spoken, and summarize recordings, all on-device. Plus dig, secure DNS, netcat and WebSocket tools.

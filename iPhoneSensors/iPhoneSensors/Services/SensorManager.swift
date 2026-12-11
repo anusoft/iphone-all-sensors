@@ -12,6 +12,7 @@ class SensorManager: ObservableObject {
     let cameraManager = CameraSensorManager()
 
     @Published var isStarted = false
+    private lazy var demoFeed = DemoSensorFeed()
     @Published var isThrottled: Bool = false {
         didSet {
             guard oldValue != isThrottled else { return }
@@ -61,6 +62,7 @@ class SensorManager: ObservableObject {
         appLog("[SensorManager] ✓ Camera manager started")
 
         updateThrottleState()
+        if DemoSensorFeed.isEnabled { demoFeed.start(self) }
         appLog("[SensorManager] ✅ All sensors started")
     }
 

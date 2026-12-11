@@ -1,1 +1,1 @@
-Données de 21 capteurs
+Capteurs en direct, LiDAR & IA

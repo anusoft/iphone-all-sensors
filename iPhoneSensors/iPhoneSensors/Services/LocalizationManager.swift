@@ -108,12 +108,14 @@ enum Translations {
         if let value = showOffVariantExtras[language]?[key] { return value }
         if let value = showOffExtras[language]?[key] { return value }
         if let value = extras[language]?[key] { return value }
+        if let value = screenshotExtras[language]?[key] { return value }
         if let value = dict[key] { return value }
         if let value = arExtras[.english]?[key] { return value }
         if let value = copyKitExtras[.english]?[key] { return value }
         if let value = showOffVariantExtras[.english]?[key] { return value }
         if let value = showOffExtras[.english]?[key] { return value }
         if let value = extras[.english]?[key] { return value }
+        if let value = screenshotExtras[.english]?[key] { return value }
         if let value = english[key] { return value }
         return key
     }

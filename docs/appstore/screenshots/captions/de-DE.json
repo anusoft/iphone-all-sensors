@@ -1,0 +1,52 @@
+{
+  "cockpit": {
+    "title": "Dein {device}\nals Cockpit",
+    "accent": "Cockpit",
+    "sub": "10 AR-Fluganzeigen, live"
+  },
+  "dashboard": {
+    "title": "Jeder Sensor.\nEin Dashboard.",
+    "accent": "Ein Dashboard.",
+    "sub": "21 Sensoren, live und auf dem Gerät"
+  },
+  "compass": {
+    "title": "74 Show-Off-\nAnsichten",
+    "accent": "74 Show-Off-",
+    "sub": "Kompass, Radar, HUD und mehr"
+  },
+  "steps": {
+    "title": "Jeder Schritt,\ngroß und klar",
+    "accent": "groß und klar",
+    "sub": "Schritte, Distanz, Tempo, Etagen"
+  },
+  "attitude": {
+    "title": "Bewegung\nin Echtzeit",
+    "accent": "Echtzeit",
+    "sub": "Gyroskop, Horizont und 3D-Gerät"
+  },
+  "cpu": {
+    "title": "Sieh deinem\nProzessor zu",
+    "accent": "Prozessor",
+    "sub": "Last pro Kern, Speicher, Temperatur"
+  },
+  "depth": {
+    "title": "Messen mit\nLiDAR-Tiefe",
+    "accent": "LiDAR-Tiefe",
+    "sub": "Antippen, messen, PLY/PNG exportieren"
+  },
+  "ai": {
+    "title": "KI-Pipelines\nauf dem Gerät",
+    "accent": "KI-Pipelines",
+    "sub": "Fotos, Sprache und Text übersetzen"
+  },
+  "network": {
+    "title": "Profi-Toolbox\nfürs Netzwerk",
+    "accent": "Netzwerk",
+    "sub": "dig, DoH, netcat, WebSocket, SIP"
+  },
+  "logger": {
+    "title": "Aufzeichnen\nund exportieren",
+    "accent": "exportieren",
+    "sub": "CSV, JSON und SQLite, privat"
+  }
+}

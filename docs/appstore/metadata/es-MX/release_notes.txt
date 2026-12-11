@@ -1,10 +1,12 @@
-Novedades de la versión 1.2
+Novedades de la versión 1.3
 
-• Pestaña Toolbox: Manual Camera, herramientas de red, Bluetooth y NFC, e IA en el dispositivo donde sea compatible
-• Vista de profundidad en Manual Camera: superposición LiDAR / TrueDepth en vivo, medición de distancia con un toque y exportación de mapas de profundidad (PNG de 16 bits, float32, nube de puntos PLY, JSON)
-• Copie cualquier valor, sección o página completa como texto, JSON sin procesar o nombre de la API de iOS, en cada sensor y herramienta
-• AR Sensor Suite con 10 pantallas estilo cabina
-• Navegación más rápida y sencilla con cinco pestañas directas; los deslizamientos de Show-Off Mode ya no compiten con mapas y gráficos, y cada control responde al instante
-• Corrección de estabilidad en Manual Camera
-
-¿Encontró una lectura que parece incorrecta? Díganos: queremos que este sea el explorador de sensores más honesto de la App Store.
+• Flujos de IA (iOS 26), todo en el dispositivo:
+  – Voz → Traducción e Intérprete en vivo
+  – Texto de una foto → Traducción, mostrada sobre la foto
+  – Texto → Traducción → Voz, con verificación de calidad
+  – Leer en voz alta, Voz → Resumen, Documento → Preguntar, Foto → Describir
+• Perfilador de IA: tiempo, CPU, memoria y estado térmico de cada tarea de IA
+• Modelos y voces: qué está listo, qué necesita descarga y voces por idioma
+• Línea de tiempo de clasificación de sonidos, con entrada de archivos de audio
+• Herramientas de red: dig, DNS seguro (DoT/DoH), netcat, UDP, WebSocket, SIP, sondeo del router y de dispositivos en cada salto
+• La Caja de herramientas muestra primero lo que funciona en tu dispositivo

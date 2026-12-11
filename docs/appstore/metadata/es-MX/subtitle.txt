@@ -1,1 +1,1 @@
-Datos de 21 sensores
+Sensores en vivo, LiDAR e IA

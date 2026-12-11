@@ -1,37 +1,41 @@
-All Sensors is a focused utility for seeing — really seeing — what every sensor on your iPhone or iPad reports, in real time.
+All Sensors shows what every sensor in your iPhone or iPad is measuring, live, in one place, and everything is processed on the device. It reads 21 sensors (motion, location, environment, system, connectivity, camera and health), turns each into charts and 74 full-screen visualizations, records sessions to CSV, JSON or SQLite, and adds a Toolbox of LiDAR depth, network, Bluetooth, NFC and on-device AI tools.
 
-Twenty-one sensors, one clean dashboard — plus a Toolbox of camera, network, Bluetooth and NFC tools:
+WHAT SENSORS DOES MY IPHONE HAVE?
+Open the Sensors tab. Every sensor shows whether it is present and what it reads right now:
+• Motion: accelerometer, gyroscope, magnetometer, device motion (fused IMU), pedometer, altimeter, activity
+• Location: GPS latitude/longitude, speed, altitude, accuracy, true & magnetic heading, barometric pressure
+• System: battery, thermal state, CPU cores & load, memory, storage, screen brightness
+• Connectivity & hardware: Wi-Fi, cellular, Bluetooth, cameras & lenses, microphone level, proximity, torch
+Each value names the iOS API behind it (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
-• Motion: accelerometer, gyroscope, magnetometer, device motion (fused IMU), pedometer, altimeter, motion activity classifier
-• Location: GPS coordinates, speed, altitude, heading (true & magnetic), barometric pressure
-• System: battery level & charging state, thermal state, CPU cores & load, memory pressure, storage usage, screen brightness
-• Connectivity: Wi-Fi network type, cellular carrier & radio technology, Bluetooth state and discovered peripherals
-• Hardware: camera capabilities, lens enumeration, microphone audio levels, ambient light estimate, proximity, torch level
+HOW DO I TEST MY ACCELEROMETER, GYROSCOPE OR COMPASS?
+Tap the sensor and move the device. You get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it full screen: flight HUD, compass rose, g-force scope, artificial horizon, 3D phone and more (74 visualizations). Swipe to switch sensors and styles.
 
-Each sensor has its own detail screen with three-axis charts, gauges, raw value readouts, and a live magnitude calculation. Tap into any sensor to see what's actually being read by the underlying iOS APIs (CMMotionManager, CLLocationManager, CMAltimeter, CMPedometer, CMMotionActivityManager, CBCentralManager, NWPathMonitor, AVCaptureDevice, ProcessInfo, UIDevice, HKHealthStore).
+CAN IT MEASURE DISTANCE WITH LIDAR?
+Yes, on iPhone and iPad Pro with LiDAR or TrueDepth. Manual Camera shows a live colour depth overlay. Tap any point for its distance, then export the depth map as 16-bit PNG, float32, PLY point cloud or JSON. Also: manual ISO, shutter, focus, white balance, RAW and focus peaking.
 
-▼ Show-Off Mode
-Tap the Show-Off banner on any sensor detail screen and the device transforms. The sensor takes over the full screen with a theatrical visualization — flight HUDs, compass roses, gravity wells, oscilloscopes, gauges, lighthouses. There are 74 unique full-bleed visualizations across 21 sensors. Swipe horizontally to switch sensors, swipe vertically to cycle variants, tap the grid icon to jump to any of them. It's a great way to demo what your phone is doing right now to a friend, a class, or yourself.
+WHAT CAN THE ON-DEVICE AI DO?
+On iOS 26, AI Pipelines chain Apple's on-device models, and every step is timed:
+• Speech → Translate and a Live interpreter that speaks each translation
+• Photo text → Translate, overlaid on the photo
+• Text → Translate → Speech, with a back-translation quality check
+• Read aloud, Speech → Summary, Document → Ask, Photo → Describe
+Plus speech-to-text, OCR, Vision, sound classification and Apple Intelligence, with a profiler for time, CPU and memory.
 
-▼ Logger
-A real recorder. Pick any subset of sensors, set a sample rate (60 Hz down to 1 Hz, per sensor), tap record, walk around. When you stop, your session shows up in a browser with timeline, sensor-by-sensor breakdown, and one-tap export to CSV or JSON for analysis in Numbers, Excel, Python, R, or whatever you use. Logs are stored in a local SQLite database under your app's Documents folder; nothing is uploaded.
+WHICH NETWORK TOOLS ARE INCLUDED?
+Ping, traceroute, dig (+trace, DNSSEC), secure DNS (DoT/DoH compare), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, port checks, router and hop-device probes, Wi-Fi and VPN details. Tools that iOS doesn't allow are listed separately, with the reason.
 
-▼ Toolbox
-A second tab of hands-on tools built on the same sensors:
-• Manual Camera — ISO, shutter, focus, white balance, zoom, RAW, histogram and focus peaking, plus a Depth view for LiDAR and TrueDepth cameras: a live colour depth overlay, tap-to-measure distance, and export of the depth map (16-bit PNG, float32, point cloud PLY, JSON) alongside your photo.
-• Network, Bluetooth and NFC tools — interface and route details, ping, DNS and port checks you run on demand, a Bluetooth scanner, and an NFC tag reader.
-• On-device AI on supported devices, and an AR Sensor Suite with 10 cockpit-style displays.
+HOW DO I RECORD AND EXPORT SENSOR DATA?
+Pick sensors, set 1–60 Hz per sensor and tap Record. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Copy any value as text, raw JSON or API name. Siri & Shortcuts: Get Reading, Start/Stop Recording, Export Data.
 
-▼ Copy & export anything
-Every value, section or whole page can be copied as text, as raw JSON, or with the underlying iOS API name — handy for bug reports, notebooks and spreadsheets.
+AR SENSOR SUITE
+10 cockpit displays (spacecraft, fighter, lander, sonar and more) driven by live GPS, compass, barometer and motion.
 
-▼ HealthKit
-The Health tab shows HealthKit metrics such as heart rate, blood oxygen, respiratory rate, steps, energy, distance, body measurements, and profile values when you grant read access. The app does not write to HealthKit.
+HEALTH
+With your permission, read-only HealthKit metrics: heart rate, blood oxygen, respiratory rate, steps, energy, distance. Nothing is written to Health.
 
-▼ Siri & Shortcuts
-"Get Sensor Reading", "Start Sensor Recording", "Stop Sensor Recording", and "Export Sensor Data" are wired as App Intents. Add them to a Shortcut, ask Siri, automate from Focus modes.
+IS IT PRIVATE?
+Yes. Sensor readings, recordings and AI processing stay on the device. There is no account, no analytics, no ads and no tracking. The app only goes online when you act: running a network tool, looking up your public IP, or naming a place with Apple's geocoder.
 
-▼ Privacy
-Readings stay on your device. There is no analytics SDK, no ad SDK, no crash reporter, no account and no remote backend. The only network traffic is what you start yourself: tapping Run or Start in the Network tools (ping, traceroute, DNS, HTTP and port checks), looking up your public IP, or tapping "Look up place" to name your location with Apple's geocoder (an optional Auto setting is off by default).
-
-Built for developers, makers, students, hardware hobbyists, geocachers, weather watchers, and anyone who's ever wondered what their phone really knows about itself.
+WHO IS IT FOR?
+Developers testing motion and location code, makers and students, drone and RC pilots, hikers and geocachers, weather watchers, IT and network admins, and anyone checking a used or repaired iPhone's sensors.

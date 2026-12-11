@@ -1,0 +1,12 @@
+Novità della versione 1.3
+
+• AI Pipelines (iOS 26), tutto sul dispositivo:
+  – Voce → Traduzione e interprete dal vivo
+  – Testo in foto → Traduzione, mostrata sulla foto
+  – Testo → Traduzione → Voce, con controllo qualità
+  – Lettura ad alta voce, Voce → Riassunto, Documento → Domande, Foto → Descrizione
+• Profiler IA: tempo, CPU, memoria e stato termico per ogni attività IA
+• Modelli e voci: cosa è pronto, cosa va scaricato e voci per lingua
+• Cronologia della classificazione dei suoni, anche da file audio
+• Strumenti di rete: dig, DNS sicuro (DoT/DoH), netcat, UDP, WebSocket, SIP, sonde per router e dispositivi lungo il percorso
+• La Toolbox mostra prima ciò che funziona sul tuo dispositivo

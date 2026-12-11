@@ -49,13 +49,21 @@
 		A10001 /* iPhoneSensorsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20001 /* iPhoneSensorsApp.swift */; };
 		A10002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20002 /* ContentView.swift */; };
 		A10004 /* SensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20004 /* SensorManager.swift */; };
+		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10005 /* MotionSensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20005 /* MotionSensorManager.swift */; };
+		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10006 /* LocationSensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20006 /* LocationSensorManager.swift */; };
+		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10007 /* EnvironmentSensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20007 /* EnvironmentSensorManager.swift */; };
+		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10008 /* SystemSensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20008 /* SystemSensorManager.swift */; };
+		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10009 /* HealthSensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20009 /* HealthSensorManager.swift */; };
+		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10010 /* ConnectivitySensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20010 /* ConnectivitySensorManager.swift */; };
+		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10011 /* CameraSensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20011 /* CameraSensorManager.swift */; };
+		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10012 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20012 /* DashboardView.swift */; };
 		A10013 /* MotionDashboardCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20013 /* MotionDashboardCards.swift */; };
 		A10014 /* LocationDashboardCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20014 /* LocationDashboardCards.swift */; };
@@ -160,6 +168,7 @@
 		A10087 /* ToolboxHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20087 /* ToolboxHubView.swift */; };
 		A10088 /* ToolboxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20088 /* ToolboxComponents.swift */; };
 		A10090 /* NavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20090 /* NavigationUITests.swift */; };
+		A10109 /* ScreenshotPrimeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20109 /* ScreenshotPrimeUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -225,13 +234,21 @@
 		A20001 /* iPhoneSensorsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iPhoneSensorsApp.swift; sourceTree = "<group>"; };
 		A20002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A20004 /* SensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorManager.swift; sourceTree = "<group>"; };
+		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20005 /* MotionSensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionSensorManager.swift; sourceTree = "<group>"; };
+		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20006 /* LocationSensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSensorManager.swift; sourceTree = "<group>"; };
+		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20007 /* EnvironmentSensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentSensorManager.swift; sourceTree = "<group>"; };
+		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20008 /* SystemSensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemSensorManager.swift; sourceTree = "<group>"; };
+		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20009 /* HealthSensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthSensorManager.swift; sourceTree = "<group>"; };
+		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20010 /* ConnectivitySensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectivitySensorManager.swift; sourceTree = "<group>"; };
+		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20011 /* CameraSensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSensorManager.swift; sourceTree = "<group>"; };
+		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20012 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		A20013 /* MotionDashboardCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionDashboardCards.swift; sourceTree = "<group>"; };
 		A20014 /* LocationDashboardCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationDashboardCards.swift; sourceTree = "<group>"; };
@@ -335,6 +352,7 @@
 		A20087 /* ToolboxHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxHubView.swift; sourceTree = "<group>"; };
 		A20088 /* ToolboxComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxComponents.swift; sourceTree = "<group>"; };
 		A20090 /* NavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationUITests.swift; sourceTree = "<group>"; };
+		A20109 /* ScreenshotPrimeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPrimeUITests.swift; sourceTree = "<group>"; };
 		A30090 /* iPhoneSensorsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iPhoneSensorsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -579,6 +597,7 @@
 				A20092 /* AIProfiler.swift */,
 				A20085 /* SDKSnapshot.swift */,
 				A20004 /* SensorManager.swift */,
+				A20110 /* DemoSensorFeed.swift */,
 				A20005 /* MotionSensorManager.swift */,
 				A20006 /* LocationSensorManager.swift */,
 				A20007 /* EnvironmentSensorManager.swift */,
@@ -696,6 +715,7 @@
 			isa = PBXGroup;
 			children = (
 				A20090 /* NavigationUITests.swift */,
+				A20109 /* ScreenshotPrimeUITests.swift */,
 			);
 			path = iPhoneSensorsUITests;
 			sourceTree = "<group>";
@@ -833,6 +853,7 @@
 				A10002 /* ContentView.swift in Sources */,
 				A10068 /* ScreenshotHeroView.swift in Sources */,
 				A10004 /* SensorManager.swift in Sources */,
+				A10110 /* DemoSensorFeed.swift in Sources */,
 				A10005 /* MotionSensorManager.swift in Sources */,
 				A10006 /* LocationSensorManager.swift in Sources */,
 				A10007 /* EnvironmentSensorManager.swift in Sources */,
@@ -991,6 +1012,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10090 /* NavigationUITests.swift in Sources */,
+				A10109 /* ScreenshotPrimeUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

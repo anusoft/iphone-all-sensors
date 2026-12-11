@@ -1,10 +1,12 @@
-Novidades da versão 1.2
+Novidades da versão 1.3
 
-• Aba Toolbox: Manual Camera, ferramentas de rede, Bluetooth e NFC e IA no dispositivo onde houver suporte
-• Visão de profundidade da Manual Camera: sobreposição LiDAR / TrueDepth ao vivo, medição de distância com um toque e exportação de mapas de profundidade (PNG de 16 bits, float32, nuvem de pontos PLY, JSON)
-• Copie qualquer valor, seção ou página inteira como texto, JSON bruto ou nome da API do iOS — em todos os sensores e ferramentas
-• AR Sensor Suite com 10 displays em estilo de cockpit
-• Navegação mais rápida e simples com cinco abas diretas; os gestos do Show-Off Mode não brigam mais com mapas e gráficos, e todos os controles respondem instantaneamente
-• Correção de estabilidade da Manual Camera
-
-Encontrou uma leitura que parece errada? Conte para nós — queremos que este seja o explorador de sensores mais honesto da App Store.
+• AI Pipelines (iOS 26), tudo no aparelho:
+  – Fala → Tradução e intérprete ao vivo
+  – Texto da foto → Tradução, exibida sobre a foto
+  – Texto → Tradução → Fala, com checagem de qualidade
+  – Leitura em voz alta, Fala → Resumo, Documento → Perguntas, Foto → Descrição
+• Profiler de IA: tempo, CPU, memória e estado térmico de cada tarefa de IA
+• Modelos e vozes: veja o que está pronto, o que precisa de download e as vozes por idioma
+• Linha do tempo da classificação de sons, agora também com arquivos de áudio
+• Ferramentas de rede: dig, DNS seguro (DoT/DoH), netcat, UDP, WebSocket, SIP, sondagem do roteador e dos dispositivos no caminho
+• A Toolbox mostra primeiro o que funciona no seu aparelho

@@ -1,37 +1,41 @@
-All Sensors est un utilitaire ciblé pour voir – vraiment voir – ce que rapporte chaque capteur de votre iPhone ou iPad, en temps réel.
+All Sensors affiche en direct, au même endroit, ce que mesure chaque capteur de votre iPhone ou iPad, et tout est traité sur l'appareil. L'app lit 21 capteurs (mouvement, localisation, environnement, système, connectivité, appareil photo et santé), les transforme en graphiques et 74 visualisations plein écran, enregistre vos sessions en CSV, JSON ou SQLite, et ajoute une Toolbox : profondeur LiDAR, réseau, Bluetooth, NFC et IA sur l'appareil.
 
-Vingt et un capteurs, un tableau de bord épuré, plus une Toolbox d'outils caméra, réseau, Bluetooth et NFC :
+QUELS CAPTEURS A MON IPHONE ?
+Dans l'onglet Capteurs, chacun indique s'il est présent et ce qu'il mesure :
+• Mouvement : accéléromètre, gyroscope, magnétomètre, mouvement de l'appareil (IMU fusionnée), podomètre, altimètre, activité
+• Localisation : latitude/longitude GPS, vitesse, altitude, précision, cap vrai et magnétique, pression barométrique
+• Système : batterie, état thermique, cœurs et charge CPU, mémoire, stockage, luminosité de l'écran
+• Connectivité et matériel : Wi-Fi, cellulaire, Bluetooth, caméras et objectifs, niveau du micro, proximité, lampe torche
+Chaque valeur cite son API iOS (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
-• Mouvement : accéléromètre, gyroscope, magnétomètre, mouvement de l'appareil (IMU fusionné), podomètre, altimètre, classificateur d'activité de mouvement
-• Localisation : coordonnées GPS, vitesse, altitude, cap (vrai et magnétique), pression barométrique
-• Système : batterie et charge, état thermique, processeur, mémoire, stockage, luminosité de l'écran
-• Connectivité : type de réseau Wi-Fi, opérateur cellulaire et technologie radio, Bluetooth et périphériques découverts
-• Matériel : caméra et objectifs, niveaux audio du micro, lumière ambiante, proximité, lampe torche
+COMMENT TESTER L'ACCÉLÉROMÈTRE, LE GYROSCOPE OU LA BOUSSOLE ?
+Touchez le capteur et bougez l'appareil : graphiques sur trois axes, jauges, pics et magnitude. Le Show-Off Mode passe en plein écran : HUD de vol, rose des vents, oscilloscope de force g, horizon artificiel, téléphone en 3D etc. (74 visualisations). Balayez pour changer de capteur et de style.
 
-Chaque capteur a son écran de détail : graphiques à trois axes, jauges, valeurs brutes, magnitude en direct. Touchez un capteur pour voir ce que lisent réellement les API iOS (CMMotionManager, CLLocationManager, CBCentralManager, AVCaptureDevice, HKHealthStore, etc.).
+PEUT-ON MESURER UNE DISTANCE AVEC LE LIDAR ?
+Oui, sur iPhone et iPad Pro avec LiDAR ou TrueDepth. La caméra manuelle superpose la profondeur en couleur, en direct. Touchez un point pour connaître sa distance, puis exportez la carte de profondeur en PNG 16 bits, float32, nuage de points PLY ou JSON. Aussi : ISO, obturation, mise au point et balance des blancs manuelles, RAW, focus peaking.
 
-▼ Show-Off Mode
-Appuyez sur la bannière Show-Off sur l'écran de détail d'un capteur et l'appareil se transforme. Le capteur occupe tout l'écran avec une visualisation théâtrale : HUD de vol, roses des vents, puits de gravité, oscilloscopes, phares. Il y a 74 visualisations uniques en plein écran réparties sur 21 capteurs. Balayez horizontalement pour changer de capteur, verticalement pour parcourir les variantes ; l'icône de grille permet d'accéder à n'importe laquelle.
+QUE PEUT FAIRE L'IA SUR L'APPAREIL ?
+Sous iOS 26, les AI Pipelines enchaînent les modèles d'Apple embarqués ; chaque étape est chronométrée :
+• Parole → Traduction, et un interprète en direct qui lit chaque traduction
+• Texte d'une photo → Traduction, affichée sur la photo
+• Texte → Traduction → Parole, avec contrôle qualité par rétrotraduction
+• Lecture à voix haute, Parole → Résumé, Document → Questions, Photo → Description
+Plus : transcription vocale, OCR, Vision, classification des sons et Apple Intelligence, avec un profileur temps, CPU et mémoire.
 
-▼ Enregistreur
-Un vrai enregistreur. Choisissez des capteurs, réglez la fréquence (de 60 Hz à 1 Hz, par capteur), lancez l'enregistrement et promenez-vous. À l'arrêt, votre session apparaît avec chronologie, détail par capteur et export en un toucher vers CSV ou JSON pour l'analyser dans Numbers, Excel, Python ou R. Les journaux sont stockés dans une base SQLite locale dans le dossier Documents de votre app ; rien n'est envoyé.
+QUELS OUTILS RÉSEAU SONT INCLUS ?
+Ping, traceroute, dig (+trace, DNSSEC), DNS sécurisé (comparaison DoT/DoH), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, test de ports, sondes du routeur et des sauts, détails Wi-Fi et VPN. Les outils interdits par iOS sont listés à part, avec la raison.
 
-▼ Toolbox
-Un second onglet d'outils pratiques :
-• Manual Camera — ISO, vitesse d'obturation, mise au point, balance des blancs, zoom, RAW, histogramme et focus peaking, plus une vue Depth pour LiDAR et TrueDepth : superposition de profondeur en couleur en direct, mesure d'un toucher et export de la carte de profondeur (PNG 16 bits, float32, nuage de points PLY, JSON) avec votre photo.
-• Outils réseau, Bluetooth et NFC — interfaces et routes, ping, DNS et ports lancés à la demande, scanner Bluetooth et lecteur de tags NFC.
-• IA sur l'appareil sur les appareils compatibles, et une AR Sensor Suite avec 10 affichages de style cockpit.
+COMMENT ENREGISTRER ET EXPORTER LES DONNÉES ?
+Choisissez les capteurs, de 1 à 60 Hz chacun, puis touchez Enregistrer. Les sessions s'exportent en CSV, JSON ou SQLite pour Excel, Numbers, Python ou R. Copiez toute valeur en texte, JSON brut ou nom d'API. Siri et Raccourcis : obtenir une mesure, démarrer/arrêter l'enregistrement, exporter les données.
 
-▼ Copiez et exportez tout
-Chaque valeur, section ou page peut être copiée en texte, en JSON brut ou avec le nom de l'API iOS — pratique pour rapports de bugs, notebooks et tableurs.
+SUITE DE CAPTEURS EN RA
+10 cockpits (vaisseau spatial, avion de chasse, atterrisseur, sonar et plus) animés par le GPS, la boussole, le baromètre et le mouvement en direct.
 
-▼ HealthKit
-L'onglet Santé affiche des mesures HealthKit telles que la fréquence cardiaque, l'oxygène dans le sang, la fréquence respiratoire, les pas, l'énergie, la distance, les mesures corporelles et les valeurs de profil lorsque vous accordez l'accès en lecture. L'app n'écrit pas dans HealthKit.
+SANTÉ
+Avec votre accord, données HealthKit en lecture seule : fréquence cardiaque, oxygène sanguin, fréquence respiratoire, pas, énergie, distance. Rien n'est écrit dans Santé.
 
-▼ Siri et Raccourcis
-« Obtenir la lecture du capteur », « Démarrer l'enregistrement du capteur », « Arrêter l'enregistrement du capteur » et « Exporter les données du capteur » sont intégrés sous forme d'App Intents. Ajoutez-les à un raccourci, demandez à Siri ou automatisez via les modes de concentration.
+MES DONNÉES RESTENT-ELLES PRIVÉES ?
+Oui. Mesures, enregistrements et traitement IA restent sur l'appareil. Ni compte, ni analytics, ni publicité, ni suivi. L'app ne se connecte à Internet que lorsque vous agissez : lancer un outil réseau, afficher votre IP publique ou nommer un lieu avec le géocodeur d'Apple.
 
-▼ Confidentialité
-Les lectures restent sur votre appareil. Ni SDK d'analyse ou publicitaire, ni rapport de plantage, ni compte, ni backend distant. Le seul trafic réseau est celui que vous lancez : toucher Exécuter ou Démarrer dans les outils réseau (ping, traceroute, DNS, HTTP et ports), chercher votre IP publique, ou toucher « Look up place » pour nommer votre position via le géocodeur d'Apple (réglage Auto facultatif, désactivé par défaut).
-
-Pour développeurs, makers, étudiants, géocacheurs et passionnés de matériel ou de météo.
+C'EST POUR QUI ?
+Développeurs testant du code de mouvement et de localisation, makers et étudiants, pilotes de drones et RC, randonneurs et géocacheurs, fans de météo, admins IT et réseau, et quiconque vérifie les capteurs d'un iPhone d'occasion ou réparé.

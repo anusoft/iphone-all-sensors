@@ -1,0 +1,52 @@
+{
+  "cockpit": {
+    "title": "Votre {device}\nen cockpit",
+    "accent": "cockpit",
+    "sub": "10 écrans de vol RA en direct"
+  },
+  "dashboard": {
+    "title": "Chaque capteur.\nUn seul écran.",
+    "accent": "Un seul écran.",
+    "sub": "21 capteurs, en direct, sur l'appareil"
+  },
+  "compass": {
+    "title": "74 visuels\nShow-Off",
+    "accent": "74 visuels",
+    "sub": "Boussole, radar, HUD et plus"
+  },
+  "steps": {
+    "title": "Chaque pas,\nen grand",
+    "accent": "en grand",
+    "sub": "Pas, distance, allure et étages"
+  },
+  "attitude": {
+    "title": "Le mouvement\nen temps réel",
+    "accent": "temps réel",
+    "sub": "Gyroscope, horizon et appareil 3D"
+  },
+  "cpu": {
+    "title": "Votre processeur\nau travail",
+    "accent": "processeur",
+    "sub": "Charge par cœur, mémoire, thermique"
+  },
+  "depth": {
+    "title": "Mesurez avec\nle LiDAR",
+    "accent": "LiDAR",
+    "sub": "Touchez pour mesurer, export PLY/PNG"
+  },
+  "ai": {
+    "title": "Pipelines IA\nsur l'appareil",
+    "accent": "Pipelines IA",
+    "sub": "Traduisez photos, voix et textes"
+  },
+  "network": {
+    "title": "Boîte à outils\nréseau pro",
+    "accent": "réseau",
+    "sub": "dig, DoH, netcat, WebSocket, SIP"
+  },
+  "logger": {
+    "title": "Enregistrez,\nexportez tout",
+    "accent": "exportez",
+    "sub": "CSV, JSON et SQLite, en privé"
+  }
+}

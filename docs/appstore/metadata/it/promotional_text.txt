@@ -1,0 +1,1 @@
+Novità: AI Pipelines. Traduci foto, voce e testo, ascolta il risultato e riassumi le registrazioni, tutto sul dispositivo. In più dig, DNS sicuro, netcat e WebSocket.

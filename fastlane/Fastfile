@@ -41,28 +41,16 @@ platform :ios do
     deliver(api_key: asc_api_key, run_precheck_before_submit: false)
   end
 
-  # Copies the generated App Store screenshots into fastlane's expected
-  # <screenshots_path>/en-US folder. deliver auto-detects device class by image
-  # dimensions (iPhone 6.9" = 1320x2868, iPad 13" = 2064x2752), so we only ship
-  # the 5 marketing pages per device and skip the numbered Show-Off pipeline assets.
-  desc "Stage generated screenshots for deliver"
+  # Screenshots are generated straight into fastlane/screenshots/<locale>/ by
+  # Scripts/store/make_screenshots.sh (capture -> Codex art -> compose). deliver auto-detects the
+  # device class by size (iPhone 6.9" = 1320x2868, iPad 13" = 2064x2752). This lane only checks they exist.
+  desc "Check generated screenshots are present"
   private_lane :prepare_screenshots do
-    # Anchor to the repo root (parent of this fastlane/ dir) so paths don't depend
-    # on fastlane's working directory.
     repo = File.expand_path("..", __dir__)
-    dest = File.join(repo, "fastlane", "screenshots", "en-US")
-    FileUtils.rm_rf(dest)
-    FileUtils.mkdir_p(dest)
-    staged = 0
-    %w[iphone-6.9 ipad-13].each do |slot|
-      Dir.glob(File.join(repo, "screenshots", slot, "*.png")).sort.each do |src|
-        base = File.basename(src)
-        next if base =~ /\A\d/ # skip 01-*.png … (Show-Off clean captures)
-        FileUtils.cp(src, File.join(dest, "#{slot}-#{base}"))
-        staged += 1
-      end
-    end
-    UI.user_error!("No screenshots staged — put new captures in screenshots/iphone-6.9 and screenshots/ipad-13 first (old ones were deleted)") if staged.zero?
-    UI.success("Staged #{staged} App Store screenshots into #{dest}")
+    root = File.join(repo, "fastlane", "screenshots")
+    locales = Dir.glob(File.join(root, "*")).select { |d| File.directory?(d) }
+    count = locales.sum { |d| Dir.glob(File.join(d, "*.png")).size }
+    UI.user_error!("No screenshots in #{root} - run Scripts/store/make_screenshots.sh first") if count.zero?
+    UI.success("#{count} screenshots across #{locales.size} locales ready in #{root}")
   end
 end

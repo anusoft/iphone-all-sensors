@@ -1,0 +1,41 @@
+All Sensors mostra in tempo reale, in un unico posto, cosa misura ogni sensore del tuo iPhone o iPad, e tutto viene elaborato sul dispositivo. Legge 21 sensori (movimento, posizione, ambiente, sistema, connettività, fotocamera e salute), li trasforma in grafici e 74 visualizzazioni a schermo intero, registra sessioni in CSV, JSON o SQLite e aggiunge una Toolbox: profondità LiDAR, rete, Bluetooth, NFC e IA sul dispositivo.
+
+QUALI SENSORI HA IL MIO IPHONE?
+Apri la scheda Sensori. Ogni sensore indica se è presente e cosa rileva ora:
+• Movimento: accelerometro, giroscopio, magnetometro, movimento del dispositivo (IMU fusa), contapassi, altimetro, attività
+• Posizione: latitudine/longitudine GPS, velocità, altitudine, precisione, direzione vera e magnetica, pressione barometrica
+• Sistema: batteria, stato termico, core e carico CPU, memoria, archiviazione, luminosità dello schermo
+• Connettività e hardware: Wi-Fi, rete cellulare, Bluetooth, fotocamere e obiettivi, livello del microfono, prossimità, torcia
+Ogni valore cita la sua API iOS (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
+
+COME FACCIO A TESTARE ACCELEROMETRO, GIROSCOPIO O BUSSOLA?
+Tocca il sensore e muovi il dispositivo: grafici a tre assi, indicatori, picchi e magnitudo. La Show-Off Mode porta tutto a schermo intero: HUD di volo, rosa dei venti, oscilloscopio della forza g, orizzonte artificiale, telefono 3D e altro (74 visualizzazioni). Scorri per cambiare sensore e stile.
+
+SI PUÒ MISURARE UNA DISTANZA CON IL LIDAR?
+Sì, su iPhone e iPad Pro con LiDAR o TrueDepth. La fotocamera manuale sovrappone la profondità a colori, in tempo reale. Tocca un punto per vederne la distanza, poi esporta la mappa di profondità in PNG a 16 bit, float32, nuvola di punti PLY o JSON. Inoltre: ISO, tempo di scatto, fuoco e bilanciamento del bianco manuali, RAW, focus peaking.
+
+COSA PUÒ FARE L'IA SUL DISPOSITIVO?
+Su iOS 26, gli AI Pipelines concatenano i modelli Apple sul dispositivo; ogni passaggio è cronometrato:
+• Voce → Traduzione e un interprete dal vivo che pronuncia ogni traduzione
+• Testo in foto → Traduzione, sovrapposta alla foto
+• Testo → Traduzione → Voce, con controllo qualità tramite ritraduzione
+• Lettura ad alta voce, Voce → Riassunto, Documento → Domande, Foto → Descrizione
+In più: trascrizione vocale, OCR, Vision, classificazione dei suoni e Apple Intelligence, con profiler di tempo, CPU e memoria.
+
+QUALI STRUMENTI DI RETE SONO INCLUSI?
+Ping, traceroute, dig (+trace, DNSSEC), DNS sicuro (confronto DoT/DoH), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, verifica delle porte, sonde per router e hop, dettagli Wi-Fi e VPN. Gli strumenti non consentiti da iOS sono elencati a parte, con il motivo.
+
+COME REGISTRO ED ESPORTO I DATI DEI SENSORI?
+Scegli i sensori, imposta da 1 a 60 Hz per sensore e tocca Registra. Le sessioni si esportano in CSV, JSON o SQLite per Excel, Numbers, Python o R. Copia qualsiasi valore come testo, JSON grezzo o nome API. Siri e Comandi: Ottieni lettura, Avvia/Interrompi registrazione, Esporta dati.
+
+SUITE DI SENSORI IN AR
+10 cockpit (navicella spaziale, caccia, lander, sonar e altri) alimentati in tempo reale da GPS, bussola, barometro e sensori di movimento.
+
+SALUTE
+Con il tuo permesso, dati HealthKit in sola lettura: frequenza cardiaca, ossigeno nel sangue, frequenza respiratoria, passi, energia, distanza. Nulla viene scritto in Salute.
+
+I MIEI DATI RESTANO PRIVATI?
+Sì. Letture dei sensori, registrazioni ed elaborazione IA restano sul dispositivo. Niente account, analisi, pubblicità o tracciamento. L'app va online solo quando sei tu ad agire: eseguire uno strumento di rete, cercare il tuo IP pubblico o dare un nome a un luogo con il geocoder di Apple.
+
+A CHI È RIVOLTA?
+Sviluppatori che testano il codice di movimento e posizione, maker e studenti, piloti di droni e RC, escursionisti e geocacher, appassionati di meteo, amministratori IT e di rete, e chiunque controlli i sensori di un iPhone usato o riparato.

@@ -1,0 +1,1 @@
+Neu: AI Pipelines. Fotos, Sprache und Text übersetzen, vorlesen lassen und Aufnahmen zusammenfassen – alles auf dem Gerät. Dazu dig, sicheres DNS, netcat und WebSocket.

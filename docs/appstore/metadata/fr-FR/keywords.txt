@@ -1,1 +1,1 @@
-capteur,accéléromètre,gyroscope,gps,boussole,altimètre,baromètre,magnétomètre,podomètre,imu,logger
+accéléromètre,gyroscope,boussole,gps,baromètre,magnétomètre,podomètre,profondeur,traduction
