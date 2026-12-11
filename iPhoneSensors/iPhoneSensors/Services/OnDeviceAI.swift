@@ -1437,10 +1437,11 @@ enum NLLab {
 // MARK: - Sound classification
 
 private final class AISoundObserver: NSObject, SNResultsObserving, @unchecked Sendable {
-    let onResult: @Sendable ([(String, Double)]) -> Void
+    /// (window start s, window duration s, top-8 (label, confidence))
+    let onResult: @Sendable (Double, Double, [(String, Double)]) -> Void
     let onError: @Sendable (String) -> Void
 
-    init(onResult: @escaping @Sendable ([(String, Double)]) -> Void, onError: @escaping @Sendable (String) -> Void) {
+    init(onResult: @escaping @Sendable (Double, Double, [(String, Double)]) -> Void, onError: @escaping @Sendable (String) -> Void) {
         self.onResult = onResult
         self.onError = onError
     }
@@ -1448,7 +1449,8 @@ private final class AISoundObserver: NSObject, SNResultsObserving, @unchecked Se
     func request(_ request: SNRequest, didProduce result: SNResult) {
         guard let r = result as? SNClassificationResult else { return }
         let top = r.classifications.prefix(8).map { ($0.identifier, $0.confidence) }
-        onResult(Array(top))
+        let tr = r.timeRange
+        onResult(tr.start.seconds.isFinite ? tr.start.seconds : 0, tr.duration.seconds.isFinite ? tr.duration.seconds : 0, Array(top))
     }
 
     func request(_ request: SNRequest, didFailWithError error: Error) {
@@ -1479,6 +1481,23 @@ private final class AISoundCore: @unchecked Sendable {
     }
 }
 
+/// Owns a file analyzer; `analyze` runs on SoundAnalysis's own queue.
+private final class AISoundFileCore: @unchecked Sendable {
+    let analyzer: SNAudioFileAnalyzer
+    let observer: AISoundObserver
+    init(url: URL, request: SNClassifySoundRequest, observer: AISoundObserver) throws {
+        analyzer = try SNAudioFileAnalyzer(url: url)
+        self.observer = observer
+        try analyzer.add(request, withObserver: observer)
+    }
+    func run() async -> Bool {
+        await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            analyzer.analyze { c.resume(returning: $0) }
+        }
+    }
+    func cancel() { analyzer.cancelAnalysis() }
+}
+
 @MainActor
 final class SoundClassifierEngine: ObservableObject {
     struct Label: Identifiable { let id: String; let confidence: Double }
@@ -1490,10 +1509,19 @@ final class SoundClassifierEngine: ObservableObject {
     @Published private(set) var windowSeconds: Double = 0
     @Published private(set) var history: [String] = []
     @Published var errorText: String?
+    /// Every analysis window of the current session / file (capped), for the timeline.
+    @Published private(set) var chunks: [SoundChunk] = []
+    @Published private(set) var sourceName = "Microphone"
+    @Published private(set) var fileProgress: Double?
+    @Published private(set) var isAnalyzingFile = false
 
+    static let maxChunks = 4000
     private let mic = AIMicCapture()
     private var core: AISoundCore?
+    private var fileCore: AISoundFileCore?
     private var cancelled = false
+    private var baseTime: Double?
+    private var fileDuration: Double = 0
 
     init() {
         if let r = try? SNClassifySoundRequest(classifierIdentifier: .version1) {
@@ -1523,6 +1551,7 @@ final class SoundClassifierEngine: ObservableObject {
             guard let format = mic.inputFormat else { throw AIError.noMicrophone }
             let request = try SNClassifySoundRequest(classifierIdentifier: .version1)
             request.overlapFactor = 0.5
+            resetTimeline(source: "Microphone")
             let observer = AISoundObserver(onResult: Self.resultHandler(self), onError: Self.errorHandler(self))
             let core = try AISoundCore(format: format, request: request, observer: observer)
             self.core = core
@@ -1536,6 +1565,7 @@ final class SoundClassifierEngine: ObservableObject {
 
     func stop() {
         cancelled = true
+        cancelFile()
         mic.stop()
         core?.finish()
         core = nil
@@ -1544,11 +1574,54 @@ final class SoundClassifierEngine: ObservableObject {
         AIAudioSession.deactivate()
     }
 
-    nonisolated private static func resultHandler(_ e: SoundClassifierEngine) -> @Sendable ([(String, Double)]) -> Void {
-        { [weak e] top in
+    nonisolated private static func resultHandler(_ e: SoundClassifierEngine) -> @Sendable (Double, Double, [(String, Double)]) -> Void {
+        { [weak e] start, dur, top in
             let labels = top.map { Label(id: $0.0, confidence: $0.1) }
-            Task { @MainActor in e?.apply(labels) }
+            Task { @MainActor in e?.apply(labels, start: start, duration: dur) }
         }
+    }
+
+    func resetTimeline(source: String) {
+        chunks = []; history = []; labels = []; baseTime = nil; fileProgress = nil; sourceName = source
+    }
+
+    func clearTimeline() { resetTimeline(source: sourceName) }
+
+    /// Classify an audio file picked from Files (any format AVAudioFile can read), fully on-device.
+    func classify(fileURL url: URL) async {
+        if isRunning { stop() }
+        cancelFile()
+        errorText = nil
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        resetTimeline(source: url.lastPathComponent)
+        do {
+            let file = try AVAudioFile(forReading: url)
+            fileDuration = Double(file.length) / max(file.processingFormat.sampleRate, 1)
+            let request = try SNClassifySoundRequest(classifierIdentifier: .version1)
+            request.overlapFactor = 0.5
+            let observer = AISoundObserver(onResult: Self.resultHandler(self), onError: Self.errorHandler(self))
+            let core = try AISoundFileCore(url: url, request: request, observer: observer)
+            fileCore = core
+            baseTime = 0   // file time is absolute
+            isAnalyzingFile = true
+            fileProgress = 0
+            let ok = await AIProfiler.shared.measure(tool: "sound", task: "Analyze file (\(AIFormat.duration(fileDuration)) audio)") {
+                await core.run()
+            }
+            if !ok, fileCore != nil, errorText == nil { errorText = "Analysis was cancelled or failed." }
+            if ok { fileProgress = 1 }
+        } catch {
+            errorText = "Can't read this audio file: \(error.localizedDescription)"
+        }
+        isAnalyzingFile = false
+        fileCore = nil
+    }
+
+    func cancelFile() {
+        fileCore?.cancel()
+        fileCore = nil
+        isAnalyzingFile = false
     }
 
     nonisolated private static func errorHandler(_ e: SoundClassifierEngine) -> @Sendable (String) -> Void {
@@ -1559,7 +1632,13 @@ final class SoundClassifierEngine: ObservableObject {
         { [weak e] v in Task { @MainActor in e?.level = v } }
     }
 
-    private func apply(_ new: [Label]) {
+    private func apply(_ new: [Label], start: Double, duration: Double) {
+        if baseTime == nil { baseTime = start }
+        let rel = max(0, start - (baseTime ?? 0))
+        chunks.append(SoundChunk(start: rel, duration: duration,
+                                 scores: new.prefix(5).map { .init(label: $0.id, confidence: $0.confidence) }))
+        if chunks.count > Self.maxChunks { chunks.removeFirst(chunks.count - Self.maxChunks) }
+        if isAnalyzingFile, fileDuration > 0 { fileProgress = min(1, (rel + duration) / fileDuration) }
         labels = new
         if let top = new.first, top.confidence > 0.6 {
             let line = "\(Date().formatted(date: .omitted, time: .standard))  \(top.id.replacingOccurrences(of: "_", with: " "))  \(Int(top.confidence * 100))%"

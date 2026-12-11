@@ -1,4 +1,6 @@
 import SwiftUI
+import Charts
+import UniformTypeIdentifiers
 import PhotosUI
 import AVFoundation
 import NaturalLanguage
@@ -42,7 +44,7 @@ struct AIToolboxView: View {
 }
 
 private enum AITool: String, CaseIterable, Identifiable {
-    case stt, tts, ocr, vision, language, translation, llm, sound, capabilities, profiler
+    case stt, tts, ocr, vision, language, translation, llm, sound, capabilities, models, profiler
     var id: String { rawValue }
 
     var title: String {
@@ -56,6 +58,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return "Apple Intelligence LLM"
         case .sound: return "Sound Classification"
         case .capabilities: return "Capability Overview"
+        case .models: return "Models & Voices"
         case .profiler: return "AI Profiler"
         }
     }
@@ -71,6 +74,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return "Foundation Models chat · structured output · tools"
         case .sound: return "300+ sound classes from the microphone"
         case .capabilities: return "What's available on this device and why"
+        case .models: return "Installed · to download · personal voices · how-to guides"
         case .profiler: return "Time · CPU · RAM for every AI run this session"
         }
     }
@@ -86,6 +90,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return AISymbol.intelligence
         case .sound: return "ear.badge.waveform"
         case .capabilities: return "checklist"
+        case .models: return "square.stack.3d.up"
         case .profiler: return "stopwatch"
         }
     }
@@ -100,7 +105,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .translation: return "Translation"
         case .llm: return "Apple Intelligence LLM"
         case .sound: return "Sound classification"
-        case .capabilities, .profiler: return nil
+        case .capabilities, .models, .profiler: return nil
         }
     }
 
@@ -115,6 +120,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: LLMToolView()
         case .sound: SoundClassifierToolView()
         case .capabilities: AICapabilitiesView()
+        case .models: AIModelsView()
         case .profiler: AIProfilerView()
         }
     }
@@ -217,7 +223,7 @@ private struct AILevelMeter: View {
     }
 }
 
-private struct AIError_: View {
+struct AIError_: View {
     let text: String?
     var body: some View {
         if let text {
@@ -232,7 +238,7 @@ private struct AIError_: View {
     }
 }
 
-private struct AIChip: View {
+struct AIChip: View {
     let title: String
     let selected: Bool
     let action: () -> Void
@@ -598,8 +604,7 @@ private struct TextToSpeechToolView: View {
     @StateObject private var tts = TextToSpeechEngine()
     @State private var text = "All Sensors reads every sensor on this iPhone, completely on-device. Try a premium voice for the best quality."
     @State private var ssml = false
-    @State private var voiceFilter = ""
-
+    
     private static let ssmlSample = """
     <speak>Hello! <break time="400ms"/> This is <emphasis level="strong">SSML</emphasis>. \
     <prosody rate="slow" pitch="+20%">Slow and high,</prosody> <prosody rate="fast">then fast.</prosody> \
@@ -664,28 +669,17 @@ private struct TextToSpeechToolView: View {
             + Text(after).foregroundColor(.white)
     }
 
-    private var filteredVoices: [TextToSpeechEngine.Voice] {
-        let f = voiceFilter.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !f.isEmpty else { return tts.voices }
-        return tts.voices.filter { "\($0.name) \($0.language) \($0.quality)".lowercased().contains(f) }
-    }
-
     private var voicePanel: some View {
         TBPanel(title: "Voice", icon: "person.wave.2", accent: TB.ai, trailing: "\(tts.voices.count) installed") {
-            TBField(placeholder: "Filter (e.g. en-GB, premium)", text: $voiceFilter, keyboard: .default)
-            Picker("Voice", selection: $tts.voiceID) {
-                ForEach(filteredVoices) { v in
-                    Text("\(v.name) · \(v.language) · \(v.quality)\(v.isPersonal ? " · Personal" : "")\(v.isNovelty ? " · Novelty" : "")")
-                        .tag(v.id)
-                }
-            }
-            .pickerStyle(.menu)
-            .tint(TB.ai)
             if let v = tts.voices.first(where: { $0.id == tts.voiceID }) {
-                TBRow(label: "Quality", value: v.quality, accent: v.quality == "Default" ? nil : .green)
-                TBRow(label: "Identifier", value: v.id)
+                TBRow(label: "Selected", value: "\(v.name) · \(AIVoiceCatalog.languageName(v.language)) · \(v.quality)",
+                      accent: v.quality == "Default" ? nil : .green)
             }
-            TBLimitNote(text: "Enhanced and Premium voices are downloaded in Settings › Accessibility › Spoken Content › Voices. Apps can't download voices themselves.", icon: "arrow.down.circle")
+            AIVoiceBrowser(tts: tts)
+            NavigationLink { AIModelsView() } label: {
+                Label("Models & Voices — what's installed, what to download, how to add more", systemImage: "square.stack.3d.up")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(TB.ai).frame(minHeight: 44, alignment: .leading)
+            }
         }
     }
 
@@ -1006,6 +1000,7 @@ private struct VisionLabToolView: View {
     @State private var results: [VisionTask: VisionLabResult] = [:]
     @State private var running: Set<VisionTask> = []
     @State private var showMaskOnly = false
+    @State private var runAllProgress: (done: Int, total: Int)?
 
     var body: some View {
         TBPage(title: "Vision Lab", api: "Vision · VNClassifyImageRequest · VNGenerateForegroundInstanceMaskRequest") {
@@ -1022,6 +1017,7 @@ private struct VisionLabToolView: View {
             }
             tasksPanel
             resultPanel
+            if results.count > 1 || runAllProgress != nil { allResultsPanel }
         }
         .onChange(of: image) { _, _ in results = [:]; Task { await run(selected) } }
         .onChange(of: selected) { _, t in
@@ -1039,7 +1035,12 @@ private struct VisionLabToolView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: t.icon)
-                            Text(t.title).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(t.title).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                                if let h = Self.headline(results[t]) {
+                                    Text(h).font(.caption2).lineLimit(1).foregroundStyle(selected == t ? .black.opacity(0.7) : TB.ai)
+                                }
+                            }
                             Spacer(minLength: 0)
                             if running.contains(t) { ProgressView().controlSize(.mini) }
                             else if results[t]?.error != nil { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
@@ -1054,8 +1055,9 @@ private struct VisionLabToolView: View {
                     .buttonStyle(.plain)
                 }
             }
-            TBButton(title: "Run all", icon: "play.rectangle.on.rectangle", accent: Color.white.opacity(0.75), busy: !running.isEmpty) {
-                Task { for t in VisionTask.allCases where t.isAvailableOnThisOS { await run(t) } }
+            TBButton(title: runAllProgress.map { "Running \($0.done)/\($0.total)…" } ?? "Run all",
+                     icon: "play.rectangle.on.rectangle", accent: Color.white.opacity(0.75), busy: runAllProgress != nil) {
+                Task { await runAll() }
             }
             .disabled(image == nil)
         }
@@ -1078,6 +1080,71 @@ private struct VisionLabToolView: View {
                 }
             } else {
                 ProgressView().tint(TB.ai)
+            }
+        }
+    }
+
+    /// One-line summary shown on each task button and in the all-results list.
+    static func headline(_ r: VisionLabResult?) -> String? {
+        guard let r else { return nil }
+        if r.error != nil { return "failed" }
+        guard let first = r.lines.first else { return "no result" }
+        return first.count > 34 ? String(first.prefix(34)) + "…" : first
+    }
+
+    private func runAll() async {
+        let tasks = VisionTask.allCases.filter(\.isAvailableOnThisOS)
+        runAllProgress = (0, tasks.count)
+        for (i, t) in tasks.enumerated() {
+            await run(t)
+            runAllProgress = (i + 1, tasks.count)
+        }
+        runAllProgress = nil
+    }
+
+    private var allResultsPanel: some View {
+        let done = VisionTask.allCases.compactMap { results[$0] }
+        let failed = done.filter { $0.error != nil }.count
+        let total = done.reduce(0.0) { $0 + $1.ms }
+        return TBPanel(title: "All results", icon: "list.bullet.rectangle", accent: TB.ai,
+                       trailing: "\(done.count - failed) ok · \(failed) failed · \(Int(total)) ms") {
+            ForEach(VisionTask.allCases) { t in
+                if let r = results[t] {
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(t.api).font(TB.mono(10)).foregroundStyle(TB.dim)
+                            if let e = r.error { Text(e).font(.caption).foregroundStyle(.orange) }
+                            ForEach(Array(r.lines.enumerated()), id: \.offset) { _, l in
+                                Text(l).font(TB.mono(11)).foregroundStyle(.white).textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            if !r.overlays.isEmpty || r.mask != nil {
+                                Button("Show on image") { selected = t }.buttonStyle(.bordered).tint(TB.ai).frame(minHeight: 44)
+                            }
+                            AILatestProfile(tool: "vision", task: t.title)
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: r.error == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(r.error == nil ? .green : .orange)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(t.title).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                                Text(Self.headline(r) ?? "").font(.caption2).foregroundStyle(TB.dim).lineLimit(1)
+                            }
+                            Spacer()
+                            Text("\(Int(r.ms)) ms").font(TB.mono(10)).foregroundStyle(TB.dim)
+                        }
+                    }
+                    .tint(TB.ai)
+                } else if !t.isAvailableOnThisOS {
+                    HStack {
+                        Image(systemName: "minus.circle").foregroundStyle(TB.dim)
+                        Text(t.title).font(.footnote).foregroundStyle(TB.dim)
+                        Spacer()
+                        Text("iOS \(t.minOS)+").font(TB.mono(10)).foregroundStyle(TB.dim)
+                    }
+                    .frame(minHeight: 36)
+                }
             }
         }
     }
@@ -1642,55 +1709,194 @@ private struct AIChatBubble: View {
 // MARK: - 8. Sound classification
 
 private struct SoundClassifierToolView: View {
+    private enum Source: String, CaseIterable, Identifiable { case mic = "Microphone", file = "Audio file"; var id: String { rawValue } }
+
     @StateObject private var engine = SoundClassifierEngine()
     @State private var micState = AIPermissions.microphone
+    @State private var source: Source = .mic
+    @State private var threshold = 0.5
+    @State private var importing = false
+    @State private var showAllChunks = false
 
     var body: some View {
-        TBPage(title: "Sound Classification", api: "SoundAnalysis · SNClassifySoundRequest · SNAudioStreamAnalyzer") {
-            TBPanel(title: "Live classifier", icon: "ear.badge.waveform", accent: TB.ai,
-                    trailing: engine.isRunning ? "LISTENING" : "\(engine.knownCount) classes") {
-                AILevelMeter(level: engine.level)
-                TBButton(title: engine.isRunning ? "Stop" : "Start listening", icon: engine.isRunning ? "stop.fill" : "mic.fill",
-                         accent: engine.isRunning ? .red : TB.ai) {
-                    Task { await engine.toggle(); micState = AIPermissions.microphone }
-                }
-                AIError_(text: engine.errorText)
-                if engine.labels.isEmpty {
-                    Text(engine.isRunning ? "Listening… results every ~\(String(format: "%.1f", engine.windowSeconds / 2)) s" : "Start to classify ambient sound.")
-                        .font(.footnote).foregroundStyle(TB.dim)
-                }
-                ForEach(engine.labels) { l in
-                    HStack {
-                        Text(l.id.replacingOccurrences(of: "_", with: " ").capitalized).font(.footnote).foregroundStyle(.white)
-                        Spacer()
-                        ProgressView(value: l.confidence).tint(TB.ai).frame(width: 110)
-                        Text("\(Int(l.confidence * 100))%").font(TB.mono(11)).foregroundStyle(TB.dim).frame(width: 40, alignment: .trailing)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
+        TBPage(title: "Sound Classification", api: "SoundAnalysis · SNClassifySoundRequest · SNAudioStreamAnalyzer · SNAudioFileAnalyzer") {
+            Picker("Source", selection: $source) {
+                ForEach(Source.allCases) { Text($0.rawValue).tag($0) }
             }
+            .pickerStyle(.segmented)
+            .disabled(engine.isRunning || engine.isAnalyzingFile)
+            if source == .mic { livePanel } else { filePanel }
             AILatestProfile(tool: "sound")
-            TBPanel(title: "Detections (>60%)", icon: "clock", accent: TB.ai) {
-                if engine.history.isEmpty {
-                    Text("Nothing yet.").font(.footnote).foregroundStyle(TB.dim)
-                } else {
-                    TBConsole(lines: engine.history, accent: TB.ai, minHeight: 80)
+            if !engine.chunks.isEmpty {
+                timelinePanel
+                summaryPanel
+                chunksPanel
+            }
+            permissionsPanel
+        }
+        .onDisappear { engine.stop() }
+        .aiProfileSession(tool: "sound", task: "Live classification", active: engine.isRunning)
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .movie, .mpeg4Audio, .wav, .mp3]) { result in
+            switch result {
+            case .success(let url): Task { await engine.classify(fileURL: url) }
+            case .failure(let e): engine.errorText = e.localizedDescription
+            }
+        }
+    }
+
+    // MARK: Sources
+
+    private var livePanel: some View {
+        TBPanel(title: "Live classifier", icon: "ear.badge.waveform", accent: TB.ai,
+                trailing: engine.isRunning ? "LISTENING" : "\(engine.knownCount) classes") {
+            AILevelMeter(level: engine.level)
+            TBButton(title: engine.isRunning ? "Stop" : "Start listening", icon: engine.isRunning ? "stop.fill" : "mic.fill",
+                     accent: engine.isRunning ? .red : TB.ai) {
+                Task { await engine.toggle(); micState = AIPermissions.microphone }
+            }
+            AIError_(text: engine.errorText)
+            nowPlaying(idleText: engine.isRunning ? "Listening… results every ~\(String(format: "%.1f", engine.windowSeconds / 2)) s" : "Start to classify ambient sound.")
+        }
+    }
+
+    private var filePanel: some View {
+        TBPanel(title: "Audio file", icon: "waveform.badge.magnifyingglass", accent: TB.ai,
+                trailing: engine.isAnalyzingFile ? "ANALYZING" : nil) {
+            Text("Pick any audio (or video) file from Files. It is analysed on this device in the same ~\(String(format: "%.1f", engine.windowSeconds)) s windows as the microphone.")
+                .font(.footnote).foregroundStyle(TB.dim)
+            if engine.isAnalyzingFile {
+                ProgressView(value: engine.fileProgress ?? 0).tint(TB.ai)
+                Text("\(engine.sourceName) · \(Int((engine.fileProgress ?? 0) * 100))%").font(TB.mono(11)).foregroundStyle(TB.dim)
+                TBButton(title: "Cancel", icon: "xmark", accent: .red) { engine.cancelFile() }
+            } else {
+                TBButton(title: "Choose audio file…", icon: "folder", accent: TB.ai) { importing = true }
+            }
+            AIError_(text: engine.errorText)
+            if !engine.isAnalyzingFile, !engine.chunks.isEmpty { Text("Analysed: \(engine.sourceName)").font(.caption).foregroundStyle(TB.dim) }
+        }
+    }
+
+    @ViewBuilder
+    private func nowPlaying(idleText: String) -> some View {
+        if engine.labels.isEmpty {
+            Text(idleText).font(.footnote).foregroundStyle(TB.dim)
+        }
+        ForEach(engine.labels) { l in
+            HStack {
+                Text(SoundTimeline.pretty(l.id)).font(.footnote).foregroundStyle(.white)
+                Spacer()
+                ProgressView(value: l.confidence).tint(TB.ai).frame(width: 110)
+                Text("\(Int(l.confidence * 100))%").font(TB.mono(11)).foregroundStyle(TB.dim).frame(width: 40, alignment: .trailing)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: Timeline / history
+
+    private var segments: [SoundSegment] { SoundTimeline.segments(engine.chunks, threshold: threshold) }
+
+    private var timelinePanel: some View {
+        let segs = segments
+        let labels = Array(Set(segs.map(\.label))).sorted()
+        let total = max(engine.chunks.last?.end ?? 1, 1)
+        return TBPanel(title: "Timeline", icon: "chart.bar.xaxis", accent: TB.ai,
+                       trailing: "\(SoundTimeline.clock(total)) · \(engine.chunks.count) windows") {
+            if segs.isEmpty {
+                Text("No sound above \(Int(threshold * 100))% yet — lower the threshold to see more.")
+                    .font(.footnote).foregroundStyle(TB.dim)
+            } else {
+                Chart(segs) { s in
+                    BarMark(xStart: .value("Start", s.start), xEnd: .value("End", max(s.end, s.start + 0.2)),
+                            y: .value("Sound", SoundTimeline.pretty(s.label)), height: .fixed(14))
+                        .foregroundStyle(by: .value("Sound", SoundTimeline.pretty(s.label)))
+                        .opacity(0.45 + 0.55 * s.meanConfidence)
+                }
+                .chartLegend(.hidden)
+                .chartXScale(domain: 0...total)
+                .chartXAxis { AxisMarks(values: .automatic(desiredCount: 5)) { v in
+                    AxisGridLine(); AxisValueLabel { if let d = v.as(Double.self) { Text(SoundTimeline.clock(d)).font(.caption2) } }
+                } }
+                .frame(height: CGFloat(min(max(labels.count, 2), 10)) * 30 + 40)
+                .accessibilityLabel("Timeline of detected sounds")
+            }
+            HStack {
+                Text("Min confidence").font(.footnote).foregroundStyle(TB.dim)
+                Slider(value: $threshold, in: 0.1...0.95, step: 0.05).tint(TB.ai)
+                Text("\(Int(threshold * 100))%").font(TB.mono(11)).foregroundStyle(.white).frame(width: 40, alignment: .trailing)
+            }
+        }
+    }
+
+    private var summaryPanel: some View {
+        let sum = SoundTimeline.summary(engine.chunks, threshold: threshold)
+        return TBPanel(title: "What was heard", icon: "list.number", accent: TB.ai, trailing: "\(sum.count) sounds") {
+            ForEach(sum.prefix(12)) { s in
+                HStack {
+                    Text(SoundTimeline.pretty(s.label)).font(.footnote).foregroundStyle(.white)
+                    Spacer()
+                    Text("\(String(format: "%.1f", s.seconds)) s · peak \(Int(s.peak * 100))% · \(SoundTimeline.clock(s.firstSeen))–\(SoundTimeline.clock(s.lastSeen))")
+                        .font(TB.mono(10)).foregroundStyle(TB.dim)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if sum.isEmpty { Text("Nothing above the threshold.").font(.footnote).foregroundStyle(TB.dim) }
+        }
+    }
+
+    private var chunksPanel: some View {
+        let ordered = engine.chunks.reversed() as [SoundChunk]
+        let shown = showAllChunks ? ordered : Array(ordered.prefix(30))
+        return TBPanel(title: "Every window", icon: "clock", accent: TB.ai, trailing: "\(engine.chunks.count)") {
+            ForEach(shown) { c in
+                DisclosureGroup {
+                    ForEach(Array(c.scores.enumerated()), id: \.offset) { _, sc in
+                        HStack {
+                            Text(SoundTimeline.pretty(sc.label)).font(.caption).foregroundStyle(.white)
+                            Spacer()
+                            Text("\(Int(sc.confidence * 100))%").font(TB.mono(10)).foregroundStyle(TB.dim)
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Text("\(SoundTimeline.clock(c.start))–\(SoundTimeline.clock(c.end))").font(TB.mono(11)).foregroundStyle(TB.dim)
+                        Text(c.top.map { SoundTimeline.pretty($0.label) } ?? "—").font(.footnote).foregroundStyle(.white).lineLimit(1)
+                        Spacer()
+                        Text(c.top.map { "\(Int($0.confidence * 100))%" } ?? "").font(TB.mono(11)).foregroundStyle(TB.ai)
+                    }
+                }
+                .tint(TB.ai)
+            }
+            if ordered.count > 30 {
+                Button(showAllChunks ? "Show fewer" : "Show all \(ordered.count)") { showAllChunks.toggle() }
+                    .font(.footnote.weight(.semibold)).frame(minHeight: 44)
+            }
+            HStack(spacing: 10) {
+                ShareLink(item: SoundTimeline.csv(engine.chunks, source: engine.sourceName)) {
+                    Label("Export CSV", systemImage: "square.and.arrow.up").font(.footnote.weight(.bold)).frame(minHeight: 44)
+                }
+                .tint(TB.ai)
+                Button(role: .destructive) { engine.clearTimeline() } label: {
+                    Label("Clear", systemImage: "trash").font(.footnote.weight(.bold)).frame(minHeight: 44)
                 }
             }
-            TBPanel(title: "Permissions", icon: "hand.raised", accent: TB.ai) {
+        }
+    }
+
+    private var permissionsPanel: some View {
+        TBPanel(title: "Details", icon: "hand.raised", accent: TB.ai) {
+            if source == .mic {
                 AIPermissionRow(title: "Microphone", state: micState) {
                     _ = await AIPermissions.requestMicrophone()
                     micState = AIPermissions.microphone
                 }
-                TBRow(label: "Classifier", value: "SNClassifierIdentifier.version1")
-                TBRow(label: "Window", value: String(format: "%.2f s · 50%% overlap", engine.windowSeconds))
-                if !AIPermissions.hasMicrophoneHardware {
-                    TBLimitNote(text: "No audio input route is available (the simulator has no microphone).", icon: "mic.slash")
-                }
+            }
+            TBRow(label: "Classifier", value: "SNClassifierIdentifier.version1")
+            TBRow(label: "Window", value: String(format: "%.2f s · 50%% overlap", engine.windowSeconds))
+            if source == .mic, !AIPermissions.hasMicrophoneHardware {
+                TBLimitNote(text: "No audio input route is available (the simulator has no microphone). Use Audio file instead.", icon: "mic.slash")
             }
         }
-        .onDisappear { engine.stop() }
-        .aiProfileSession(tool: "sound", task: "Live classification", active: engine.isRunning)
     }
 }
 
