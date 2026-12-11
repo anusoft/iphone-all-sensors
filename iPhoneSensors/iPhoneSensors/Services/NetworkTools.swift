@@ -794,13 +794,14 @@ enum NetTraceroute {
 // MARK: - DNS (hand-built wire format over UDP, TCP fallback)
 
 enum DNSType: UInt16, CaseIterable, Identifiable {
-    case a = 1, ns = 2, cname = 5, soa = 6, ptr = 12, mx = 15, txt = 16, aaaa = 28, srv = 33, svcb = 64, https = 65, caa = 257
+    case a = 1, ns = 2, cname = 5, soa = 6, ptr = 12, mx = 15, txt = 16, aaaa = 28, srv = 33, ds = 43, dnskey = 48, svcb = 64, https = 65, caa = 257, any = 255
     var id: UInt16 { rawValue }
     var label: String {
         switch self {
         case .a: return "A"; case .ns: return "NS"; case .cname: return "CNAME"; case .soa: return "SOA"
         case .ptr: return "PTR"; case .mx: return "MX"; case .txt: return "TXT"; case .aaaa: return "AAAA"
         case .srv: return "SRV"; case .svcb: return "SVCB"; case .https: return "HTTPS"; case .caa: return "CAA"
+        case .ds: return "DS"; case .dnskey: return "DNSKEY"; case .any: return "ANY"
         }
     }
     static func name(_ v: UInt16) -> String {
@@ -855,8 +856,9 @@ struct DNSResponse {
 }
 
 enum DNSWire {
-    static func buildQuery(name: String, type: UInt16, id: UInt16, recursionDesired: Bool = true, edns: Bool = true) -> [UInt8] {
-        var b: [UInt8] = [UInt8(id >> 8), UInt8(id & 0xFF), recursionDesired ? 0x01 : 0x00, 0x00,
+    static func buildQuery(name: String, type: UInt16, id: UInt16, recursionDesired: Bool = true, edns: Bool = true,
+                           dnssecOK: Bool = false, checkingDisabled: Bool = false) -> [UInt8] {
+        var b: [UInt8] = [UInt8(id >> 8), UInt8(id & 0xFF), recursionDesired ? 0x01 : 0x00, checkingDisabled ? 0x10 : 0x00,
                           0, 1, 0, 0, 0, 0, 0, edns ? 1 : 0]
         for label in name.split(separator: ".") where !label.isEmpty {
             let bytes = Array(label.utf8.prefix(63))
@@ -866,7 +868,7 @@ enum DNSWire {
         b.append(0)
         b += [UInt8(type >> 8), UInt8(type & 0xFF), 0, 1]
         if edns { // OPT RR: root name, type 41, UDP payload 4096, no flags.
-            b += [0, 0, 41, 0x10, 0x00, 0, 0, 0, 0, 0, 0]
+            b += [0, 0, 41, 0x10, 0x00, 0, 0, dnssecOK ? 0x80 : 0, 0, 0, 0]
         }
         return b
     }
@@ -1024,11 +1026,13 @@ enum DNSWire {
 
 enum DNSClient {
     static func query(server: String, port: UInt16 = 53, name: String, type: UInt16, timeout: Double,
-                      cancel: NetCancelFlag) throws -> DNSResponse {
+                      cancel: NetCancelFlag, recursionDesired: Bool = true, dnssecOK: Bool = false,
+                      checkingDisabled: Bool = false) throws -> DNSResponse {
         let srv = try NetResolver.resolve(server, numericOnly: NetResolver.isIPLiteral(server))
         guard let addr = srv.addresses.first?.withPort(port) else { throw NetError.resolve(server) }
         let id = UInt16.random(in: 0...0xFFFF)
-        let q = DNSWire.buildQuery(name: name, type: type, id: id)
+        let q = DNSWire.buildQuery(name: name, type: type, id: id, recursionDesired: recursionDesired,
+                                   dnssecOK: dnssecOK, checkingDisabled: checkingDisabled)
         let t0 = netNow()
         var bytes = try udpExchange(addr, q, id: id, timeout: timeout, cancel: cancel)
         var transport = "UDP"

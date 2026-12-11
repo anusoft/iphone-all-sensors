@@ -101,6 +101,7 @@ private struct NetworkToolboxContent: View {
     @StateObject private var bonjour = BonjourBrowserModel()
 
     @State private var tool: NetTool = .ping
+    @State private var advTool: NetAdvancedTool?
     @State private var showAllInterfaces = false
     @State private var showRaw = false
 
@@ -124,14 +125,23 @@ private struct NetworkToolboxContent: View {
 
     var body: some View {
         TBPage(title: "Network Toolbox", api: "Network.framework · NWPathMonitor · NWConnection · URLSession") {
+            // Everything that works on this device first …
             overviewPanel
             vpnPanel
             surveyorPanel
-            wifiPanel
-            cellularPanel
+            toolsPanel
             interfacesPanel
             dnsProxyPanel
-            toolsPanel
+            if wifiUsable { wifiPanel }
+            if cellularUsable { cellularPanel }
+            // … then what is limited here, then what iOS never allows.
+            if !wifiUsable || !cellularUsable {
+                sectionHeader("Limited on this device", "Missing permission, hardware or SIM. These panels explain why.")
+                if !wifiUsable { wifiPanel }
+                if !cellularUsable { cellularPanel }
+            }
+            sectionHeader("Not possible on iOS", "Apple does not expose these to apps — no workaround exists.")
+            unsupportedPanel
             rawPanel
         }
         .onAppear {
@@ -149,6 +159,36 @@ private struct NetworkToolboxContent: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .accessibilityLabel("Refresh network status")
+            }
+        }
+    }
+
+    private var wifiUsable: Bool { status.wifi.state == .ok }
+    private var cellularUsable: Bool { !status.cellular.services.isEmpty }
+
+    private func sectionHeader(_ title: String, _ subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
+            Text(subtitle).font(.caption2).foregroundStyle(TB.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    // MARK: Not possible on iOS
+
+    private var unsupportedPanel: some View {
+        TBPanel(title: "Wi-Fi survey & radio details", icon: "nosign", accent: .gray) {
+            ForEach(NetUnsupported.all) { u in
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(u.title, systemImage: u.icon).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text(u.reason).font(.caption2).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
+                    if let alt = u.alternative {
+                        Text("Instead: \(alt)").font(.caption2).foregroundStyle(TB.network.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -315,7 +355,7 @@ private struct NetworkToolboxContent: View {
                 .frame(height: 70)
                 .accessibilityLabel("Path quality chart")
             }
-            TBLimitNote(text: "Not possible on iOS: scanning every nearby access point (SSID/BSSID/RSSI/channel of all APs) needs Apple's NEHotspotHelper entitlement, granted only to specific hotspot/carrier apps. The current network's RSSI is likewise unavailable, and cellular signal strength (RSRP/RSRQ/SINR), band and cell ID are not exposed to third-party apps. This surveyor charts what is measurable instead.")
+            TBLimitNote(text: "A Wi-Fi site survey (all nearby access points, channels, RSSI) is not possible on iOS — see “Not possible on iOS” below. This surveyor charts what is measurable instead.")
             TBLimitNote(text: "Pinging the gateway may trigger the Local Network permission prompt. Cellular gateways often don't answer ICMP.", icon: "info.circle")
         }
     }
@@ -475,21 +515,48 @@ private struct NetworkToolboxContent: View {
 
     private var toolsPanel: some View {
         TBPanel(title: "Tools", icon: "wrench.and.screwdriver") {
-            Picker("Tool", selection: $tool) {
-                ForEach(NetTool.allCases) { Text($0.rawValue).tag($0) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(NetTool.allCases) { t in
+                        toolChip(t.rawValue, icon: nil, selected: advTool == nil && tool == t) { advTool = nil; tool = t }
+                    }
+                    Divider().frame(height: 24)
+                    ForEach(NetAdvancedTool.allCases) { a in
+                        toolChip(a.rawValue, icon: a.icon, selected: advTool == a) { advTool = a }
+                    }
+                }
             }
-            .pickerStyle(.segmented)
             .onChange(of: tool) { _, _ in runner.prepare() }
+            .onChange(of: advTool) { _, _ in runner.prepare() }
 
-            switch tool {
-            case .ping: pingTool
-            case .trace: traceTool
-            case .dns: dnsTool
-            case .port: portTool
-            case .http: httpTool
-            case .lan: lanTool
+            if let a = advTool {
+                NetAdvancedToolView(tool: a, runner: runner, status: status)
+            } else {
+                switch tool {
+                case .ping: pingTool
+                case .trace: traceTool
+                case .dns: dnsTool
+                case .port: portTool
+                case .http: httpTool
+                case .lan: lanTool
+                }
             }
         }
+    }
+
+    private func toolChip(_ title: String, icon: String?, selected: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let icon { Image(systemName: icon).font(.caption2) }
+                Text(title).font(.caption.weight(.semibold))
+            }
+            .padding(.horizontal, 12).frame(minHeight: 44)
+            .foregroundStyle(selected ? .black : TB.network)
+            .background(selected ? TB.network : TB.panel, in: Capsule())
+            .overlay(Capsule().strokeBorder(TB.stroke))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func runStop(_ title: String, _ action: @escaping () -> Void) -> some View {
@@ -588,6 +655,15 @@ private struct NetworkToolboxContent: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
+                }
+            }
+            if !runner.hops.isEmpty, !runner.isRunning {
+                TBButton(title: "Probe hop devices", icon: "scope", accent: Color.white.opacity(0.75)) {
+                    let hops = runner.hops
+                    runner.prepare()
+                    runner.hops = hops
+                    let log = runner.log
+                    runner.start { flag in await DeviceProbe.probeHops(hops, cancel: flag, log: log) }
                 }
             }
             console
@@ -842,4 +918,35 @@ private struct NetworkToolboxContent: View {
 
 private extension String {
     func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
+}
+
+
+// MARK: - What iOS never allows (shown at the bottom of the Network Toolbox)
+
+struct NetUnsupported: Identifiable {
+    let id: String, title: String, icon: String, reason: String
+    var alternative: String?
+
+    static let all: [NetUnsupported] = [
+        .init(id: "ap-scan", title: "Scan nearby Wi-Fi networks / site survey", icon: "wifi.exclamationmark",
+              reason: "Listing every access point (SSID, BSSID, RSSI, channel) needs Apple's NEHotspotHelper entitlement, granted only to hotspot and carrier apps.",
+              alternative: "the Surveyor charts latency, jitter, loss and throughput on the network you're on."),
+        .init(id: "wifi-radio", title: "Wi-Fi signal strength, noise, channel, band, PHY rate", icon: "dot.radiowaves.left.and.right",
+              reason: "No public API. NEHotspotNetwork.signalStrength is only filled for NEHotspotHelper apps.",
+              alternative: "Wi-Fi panel shows SSID/BSSID/security when Location is allowed."),
+        .init(id: "cell-radio", title: "Cellular RSRP / RSRQ / SINR, band, cell ID, carrier MCC/MNC", icon: "antenna.radiowaves.left.and.right.slash",
+              reason: "CoreTelephony exposes only the radio generation; carrier identity APIs were deprecated and return empty values since iOS 16.4.",
+              alternative: "Cellular panel shows the radio technology and data-service state."),
+        .init(id: "sniff", title: "Packet capture, monitor mode, tcpdump", icon: "waveform.path.badge.minus",
+              reason: "Apps get no raw sockets or promiscuous mode. A packet tunnel needs the Network Extension entitlement and shows only its own VPN traffic.", alternative: nil),
+        .init(id: "arp", title: "ARP table, MAC addresses and vendors of other devices, DHCP lease", icon: "list.bullet.rectangle",
+              reason: "The ARP/neighbour cache and DHCP state are private to the OS since iOS 11.",
+              alternative: "Bonjour (LAN tool) lists devices that announce themselves."),
+        .init(id: "raw", title: "Raw IP, SYN scan, custom ICMP types", icon: "hammer",
+              reason: "Only unprivileged ICMP echo datagrams and ordinary TCP/UDP sockets are available.",
+              alternative: "Ping, Trace and the TCP connect Port check use what is allowed."),
+        .init(id: "multicast", title: "Multicast / broadcast discovery (SSDP, wildcard Bonjour, mDNS sniffing)", icon: "dot.radiowaves.up.forward",
+              reason: "Multicast needs the restricted com.apple.developer.networking.multicast entitlement; Bonjour browsing is limited to declared service types.",
+              alternative: "Router probe sends a unicast SSDP query straight to your gateway."),
+    ]
 }

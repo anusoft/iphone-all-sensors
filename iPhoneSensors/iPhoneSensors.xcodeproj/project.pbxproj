@@ -113,6 +113,7 @@
 		C110A2CF7429622408EE7723 /* LoggerStatusHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D22590BF3C5489EE11E629 /* LoggerStatusHeaderView.swift */; };
 		C1A3AD6FF9DD9F8E82618779 /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 657018A9A78479B1694B4F1E /* SmokeTests.swift */; };
 		A10089 /* ToolboxParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20089 /* ToolboxParserTests.swift */; };
+		A10102 /* NetworkTools2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20102 /* NetworkTools2Tests.swift */; };
 		A10099 /* SoundTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20099 /* SoundTimelineTests.swift */; };
 		A10097 /* AIModelCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20097 /* AIModelCatalogTests.swift */; };
 		A10094 /* AIProfilerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20094 /* AIProfilerTests.swift */; };
@@ -131,7 +132,9 @@
 		A10073 /* IPGeoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20073 /* IPGeoService.swift */; };
 		A10074 /* GeoIntelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20074 /* GeoIntelService.swift */; };
 		A10075 /* NetworkTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20075 /* NetworkTools.swift */; };
+		A10100 /* NetworkTools2.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20100 /* NetworkTools2.swift */; };
 		A10076 /* NetworkToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20076 /* NetworkToolboxView.swift */; };
+		A10101 /* NetworkAdvancedToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20101 /* NetworkAdvancedToolsView.swift */; };
 		A10077 /* BluetoothToolbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20077 /* BluetoothToolbox.swift */; };
 		A10078 /* BluetoothToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20078 /* BluetoothToolboxView.swift */; };
 		A10079 /* NFCToolbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20079 /* NFCToolbox.swift */; };
@@ -191,6 +194,7 @@
 		5B90DA5947AD3DC86360DF6A /* LoggingConfiguration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoggingConfiguration.swift; sourceTree = "<group>"; };
 		657018A9A78479B1694B4F1E /* SmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmokeTests.swift; sourceTree = "<group>"; };
 		A20089 /* ToolboxParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxParserTests.swift; sourceTree = "<group>"; };
+		A20102 /* NetworkTools2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools2Tests.swift; sourceTree = "<group>"; };
 		A20099 /* SoundTimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundTimelineTests.swift; sourceTree = "<group>"; };
 		A20097 /* AIModelCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModelCatalogTests.swift; sourceTree = "<group>"; };
 		A20094 /* AIProfilerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProfilerTests.swift; sourceTree = "<group>"; };
@@ -297,7 +301,9 @@
 		A20073 /* IPGeoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPGeoService.swift; sourceTree = "<group>"; };
 		A20074 /* GeoIntelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoIntelService.swift; sourceTree = "<group>"; };
 		A20075 /* NetworkTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools.swift; sourceTree = "<group>"; };
+		A20100 /* NetworkTools2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools2.swift; sourceTree = "<group>"; };
 		A20076 /* NetworkToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkToolboxView.swift; sourceTree = "<group>"; };
+		A20101 /* NetworkAdvancedToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkAdvancedToolsView.swift; sourceTree = "<group>"; };
 		A20077 /* BluetoothToolbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothToolbox.swift; sourceTree = "<group>"; };
 		A20078 /* BluetoothToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothToolboxView.swift; sourceTree = "<group>"; };
 		A20079 /* NFCToolbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCToolbox.swift; sourceTree = "<group>"; };
@@ -371,6 +377,7 @@
 			children = (
 				657018A9A78479B1694B4F1E /* SmokeTests.swift */,
 				A20089 /* ToolboxParserTests.swift */,
+				A20102 /* NetworkTools2Tests.swift */,
 				A20099 /* SoundTimelineTests.swift */,
 				A20097 /* AIModelCatalogTests.swift */,
 				A20094 /* AIProfilerTests.swift */,
@@ -545,6 +552,7 @@
 				A20073 /* IPGeoService.swift */,
 				A20074 /* GeoIntelService.swift */,
 				A20075 /* NetworkTools.swift */,
+				A20100 /* NetworkTools2.swift */,
 				A20077 /* BluetoothToolbox.swift */,
 				A20079 /* NFCToolbox.swift */,
 				A20091 /* DepthKit.swift */,
@@ -620,6 +628,7 @@
 			isa = PBXGroup;
 			children = (
 				A20076 /* NetworkToolboxView.swift */,
+				A20101 /* NetworkAdvancedToolsView.swift */,
 				A20078 /* BluetoothToolboxView.swift */,
 				A20080 /* NFCToolboxView.swift */,
 				A20082 /* CameraToolboxView.swift */,
@@ -861,7 +870,9 @@
 				A10073 /* IPGeoService.swift in Sources */,
 				A10074 /* GeoIntelService.swift in Sources */,
 				A10075 /* NetworkTools.swift in Sources */,
+				A10100 /* NetworkTools2.swift in Sources */,
 				A10076 /* NetworkToolboxView.swift in Sources */,
+				A10101 /* NetworkAdvancedToolsView.swift in Sources */,
 				A10077 /* BluetoothToolbox.swift in Sources */,
 				A10078 /* BluetoothToolboxView.swift in Sources */,
 				A10079 /* NFCToolbox.swift in Sources */,
@@ -928,6 +939,7 @@
 			files = (
 				C1A3AD6FF9DD9F8E82618779 /* SmokeTests.swift in Sources */,
 				A10089 /* ToolboxParserTests.swift in Sources */,
+				A10102 /* NetworkTools2Tests.swift in Sources */,
 				A10099 /* SoundTimelineTests.swift in Sources */,
 				A10097 /* AIModelCatalogTests.swift in Sources */,
 				A10094 /* AIProfilerTests.swift in Sources */,

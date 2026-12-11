@@ -71,6 +71,20 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
   `supportedVideoZoomRangesForDepthDataDelivery` while depth is delivered. Never run on real hardware yet. Shared UI kit:
   `ToolboxComponents.swift` (`TBPage`, `TBPanel`, …). Launch arg `--toolbox <id|hub>`;
   deep link `allsensors://1moby.allsensors/toolbox/<id>`.
+- **Toolbox organisation** (2026-12-11 overhaul): usable things first, limited next, impossible last.
+  Hub (`ToolboxAvailability`), AI hub (`orderedTools`) and the Network Toolbox (panel order +
+  "Limited on this device" + "Not possible on iOS" = `NetUnsupported.all`) all follow this rule — keep it when adding tools.
+- **Advanced network tools** (`Services/NetworkTools2.swift`, UI `NetworkAdvancedToolsView.swift`): Dig (+trace/+dnssec/-x),
+  Secure DNS (UDP/DoT/DoH/HTTP-DNS JSON compare), Netcat (TCP/TLS + listener), UDP cat, WebSocket, SIP OPTIONS, Router probe,
+  hop-device probe (button under Trace). Built on `NetConn` (NWConnection with a buffering receive loop). All user-initiated.
+  Off-device traffic additions: Secure DNS → Cloudflare/Google/Quad9/AdGuard resolvers; others only to the host the user types.
+- **AI profiler** (`Services/AIProfiler.swift`, `Views/Toolbox/AIProfileViews.swift`): `AIProfiler.shared.measure(tool:task:)` /
+  `begin`+`end` / `.aiProfileSession`; badge via `AILatestProfile`. Time/CPU/RAM/thermal are measured; GPU/ANE are *estimated
+  compute units only* (iOS exposes no load) — never show invented percentages.
+- **AI Models & Voices** (`Services/AIModelCatalog.swift`, `AIModelsView.swift`): ready / to-download / custom / unavailable,
+  language-grouped voice browser (`AIVoiceBrowser`), how-to guides (`AIModelGuide`). **Sound classification** keeps every
+  window (`SoundChunk`, `SoundTimeline` pure model → segments/summary/CSV) and can classify audio files (`SNAudioFileAnalyzer`).
+- New Swift files: `python3 Scripts/add_swift_file.py <New.swift> <SiblingInSameGroup.swift>` edits the 4 pbxproj sections.
 - **AR Sensor Suite**: 10 cockpit displays (`ARSensorSuite.swift` + `ARDisplays.swift`),
   launch arg `--ar`, HUD opacity `@AppStorage("ar.hudOpacity")` (max 0.99).
 - **SDK JSON inspector** on every sensor page via `showOffEntry(...)`; snapshot builders in

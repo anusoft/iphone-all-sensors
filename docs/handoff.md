@@ -19,6 +19,13 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
   camera; iPhone SE and landscape fit.
 - Enable the NFC and Wi-Fi-info capabilities on the App ID before device builds that use them.
 
+### Toolbox overhaul 2026-12-11 (built + unit-tested in the simulator, not yet shipped — next release is 1.3)
+Specs/plan: `docs/superpowers/specs/2026-12-11-ai-profiler-design.md`. New: AI Profiler, Models & Voices hub + voice browser,
+Vision Lab "Run all" result cards, sound timeline + audio-file input, advanced network tools, available-first ordering.
+Needs a real device to verify: profiler CPU/RAM numbers under real model load, Personal Voice list, speech-model downloads,
+sound-file analysis of long files, NetConn TLS/DoT/DoH on cellular, SIP/UPnP against real equipment, router probe
+(Local Network permission prompt), hop-device probe.
+
 ### Follow-ups
 - Translate the newer Toolbox / AR / depth strings into the app's 17 languages.
 - Health and Environment SDK refresh.

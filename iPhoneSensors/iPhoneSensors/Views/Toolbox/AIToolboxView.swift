@@ -25,16 +25,38 @@ struct AIToolboxView: View {
         TBPage(title: "On-Device AI", api: "Speech · Vision · NaturalLanguage · Translation · FoundationModels") {
             TBLimitNote(text: "Every tool here runs locally on this device's Neural Engine / CPU. No audio, image or text leaves the device. Some models are system downloads that you start explicitly.",
                         icon: "lock.iphone")
-            ForEach(AITool.allCases) { tool in
-                NavigationLink {
-                    tool.destination
-                } label: {
-                    AIToolRow(tool: tool, capability: capability(for: tool))
-                }
-                .buttonStyle(.plain)
+            ForEach(orderedTools.usable) { tool in toolLink(tool) }
+            sectionHeader("Utilities", "Models, voices and profiling for the tools above.")
+            ForEach(orderedTools.utilities) { tool in toolLink(tool) }
+            if !orderedTools.unavailable.isEmpty {
+                sectionHeader("Not available on this device", "Missing hardware, OS version or Apple Intelligence. Open one to see why.")
+                ForEach(orderedTools.unavailable) { tool in toolLink(tool).opacity(0.6) }
             }
         }
         .task { caps = await AICapabilities.probe(includeImagePlayground: false) }
+    }
+
+    /// Working tools first (in their usual order), utilities next, unusable tools last.
+    private var orderedTools: (usable: [AITool], utilities: [AITool], unavailable: [AITool]) {
+        let utilities: [AITool] = [.models, .profiler, .capabilities]
+        let tools = AITool.allCases.filter { !utilities.contains($0) }
+        let bad = tools.filter { capability(for: $0)?.state == .unavailable }
+        return (tools.filter { !bad.contains($0) }, utilities, bad)
+    }
+
+    private func toolLink(_ tool: AITool) -> some View {
+        NavigationLink { tool.destination } label: { AIToolRow(tool: tool, capability: capability(for: tool)) }
+            .buttonStyle(.plain)
+    }
+
+    private func sectionHeader(_ title: String, _ subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
+            Text(subtitle).font(.caption2).foregroundStyle(TB.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func capability(for tool: AITool) -> AICapability? {

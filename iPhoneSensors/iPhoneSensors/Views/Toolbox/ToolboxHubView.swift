@@ -1,4 +1,6 @@
 import SwiftUI
+import AVFoundation
+import CoreNFC
 
 // MARK: - Toolbox hub
 //
@@ -14,7 +16,7 @@ struct ToolboxItem: Identifiable, Hashable {
 
     static let all: [ToolboxItem] = [
         .init(id: "network", title: "Network Toolbox",
-              subtitle: "Wi-Fi · Cellular · VPN · IP geo · ping · traceroute · DNS",
+              subtitle: "Wi-Fi · VPN · IP geo · ping · trace · dig · secure DNS · netcat · WebSocket · SIP · router",
               icon: "network", accent: TB.network),
         .init(id: "bluetooth", title: "Bluetooth Toolbox",
               subtitle: "BLE scanner · RSSI radar · GATT explorer · beacons",
@@ -31,25 +33,58 @@ struct ToolboxItem: Identifiable, Hashable {
     ]
 }
 
+/// Static, permission-free hardware checks so unusable toolboxes sink to the bottom of the hub.
+enum ToolboxAvailability {
+    static func check(_ id: String) -> (ok: Bool, reason: String?) {
+        switch id {
+        case "nfc":
+            return NFCReaderSession.readingAvailable ? (true, nil)
+                : (false, "This device can't read NFC tags (no NFC reader — iPads and the Simulator). Open it to see what is still possible.")
+        case "camera":
+            let has = AVCaptureDevice.default(for: .video) != nil
+            return has ? (true, nil) : (false, "No camera available (Simulator or restricted device).")
+        default:
+            return (true, nil)
+        }
+    }
+}
+
 struct ToolboxHubView: View {
+    private var available: [ToolboxItem] { ToolboxItem.all.filter { ToolboxAvailability.check($0.id).ok } }
+    private var unavailable: [ToolboxItem] { ToolboxItem.all.filter { !ToolboxAvailability.check($0.id).ok } }
+
     var body: some View {
         TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current), showsCopy: false) {
-            ForEach(ToolboxItem.all) { item in
-                // Direct destination links (value-based links failed to resolve their
-                // destination when the hub was pushed from a lazy container).
-                NavigationLink {
-                    // Tools are full working screens: give them the whole height.
-                    ToolboxHubView.destination(for: item.id)
-                        .toolbar(.hidden, for: .tabBar)
-                } label: {
-                    ToolboxRow(item: item)
+            ForEach(available) { item in row(item) }
+            if !unavailable.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("NOT AVAILABLE ON THIS DEVICE").font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
+                    Text("Still openable — each page explains what is and isn't possible.").font(.caption2).foregroundStyle(TB.dim)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("toolbox.row.\(item.id)")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+                .accessibilityAddTraits(.isHeader)
+                ForEach(unavailable) { item in row(item) }
             }
             TBLimitNote(text: "Everything runs on this device. Network tools only contact a host when you tap Run.",
                         icon: "lock.iphone")
         }
+    }
+
+    private func row(_ item: ToolboxItem) -> some View {
+        let a = ToolboxAvailability.check(item.id)
+        // Direct destination links (value-based links failed to resolve their
+        // destination when the hub was pushed from a lazy container).
+        return NavigationLink {
+            // Tools are full working screens: give them the whole height.
+            ToolboxHubView.destination(for: item.id)
+                .toolbar(.hidden, for: .tabBar)
+        } label: {
+            ToolboxRow(item: item, unavailableReason: a.reason)
+        }
+        .buttonStyle(.plain)
+        .opacity(a.ok ? 1 : 0.6)
+        .accessibilityIdentifier("toolbox.row.\(item.id)")
     }
 
     @ViewBuilder
@@ -67,6 +102,7 @@ struct ToolboxHubView: View {
 
 private struct ToolboxRow: View {
     let item: ToolboxItem
+    var unavailableReason: String?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -79,10 +115,10 @@ private struct ToolboxRow: View {
                 Text(item.title)
                     .font(.headline)
                     .foregroundStyle(.white)
-                Text(item.subtitle)
+                Text(unavailableReason ?? item.subtitle)
                     .font(.caption)
-                    .foregroundStyle(TB.dim)
-                    .lineLimit(2)
+                    .foregroundStyle(unavailableReason == nil ? TB.dim : .orange)
+                    .lineLimit(3)
             }
             Spacer(minLength: 4)
             Image(systemName: "chevron.right")
