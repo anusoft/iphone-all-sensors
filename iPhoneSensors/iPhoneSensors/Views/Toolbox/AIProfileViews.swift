@@ -124,6 +124,7 @@ enum AIProfileNames {
         case "translation": return "Translation"
         case "llm": return "Apple Intelligence LLM"
         case "sound": return "Sound Classification"
+        case "pipeline": return "Speech → Translate"
         default: return tool
         }
     }

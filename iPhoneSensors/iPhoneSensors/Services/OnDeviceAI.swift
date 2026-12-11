@@ -304,6 +304,8 @@ final class SpeechToTextEngine: ObservableObject {
     @Published private(set) var downloadProgress: Double?
     @Published private(set) var onDeviceSupported: Bool?
     @Published var errorText: String?
+    /// Called on the main actor with each finalized recognition segment (used by the ASR → Translate pipeline).
+    var onFinal: ((String) -> Void)?
 
     private let mic = AIMicCapture()
     private var stopRequested = false
@@ -563,6 +565,7 @@ final class SpeechToTextEngine: ObservableObject {
             if isFinal {
                 finalized = [finalized, text].filter { !$0.isEmpty }.joined(separator: " ")
                 volatile = ""
+                onFinal?(text)
             } else {
                 volatile = text
             }
@@ -594,6 +597,7 @@ final class SpeechToTextEngine: ObservableObject {
         if isFinal {
             finalized = [finalized, text].filter { !$0.isEmpty }.joined(separator: " ")
             volatile = ""
+            onFinal?(text)
         } else {
             volatile = text
         }

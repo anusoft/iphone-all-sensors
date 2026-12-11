@@ -66,7 +66,7 @@ struct AIToolboxView: View {
 }
 
 private enum AITool: String, CaseIterable, Identifiable {
-    case stt, tts, ocr, vision, language, translation, llm, sound, capabilities, models, profiler
+    case stt, tts, ocr, vision, language, translation, pipeline, llm, sound, capabilities, models, profiler
     var id: String { rawValue }
 
     var title: String {
@@ -80,6 +80,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return "Apple Intelligence LLM"
         case .sound: return "Sound Classification"
         case .capabilities: return "Capability Overview"
+        case .pipeline: return "Speech → Translate"
         case .models: return "Models & Voices"
         case .profiler: return "AI Profiler"
         }
@@ -96,6 +97,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return "Foundation Models chat · structured output · tools"
         case .sound: return "300+ sound classes from the microphone"
         case .capabilities: return "What's available on this device and why"
+        case .pipeline: return "On-device ASR → translation with timeouts, retries and a no-mic self-test"
         case .models: return "Installed · to download · personal voices · how-to guides"
         case .profiler: return "Time · CPU · RAM for every AI run this session"
         }
@@ -112,6 +114,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: return AISymbol.intelligence
         case .sound: return "ear.badge.waveform"
         case .capabilities: return "checklist"
+        case .pipeline: return "waveform.and.mic"
         case .models: return "square.stack.3d.up"
         case .profiler: return "stopwatch"
         }
@@ -127,7 +130,7 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .translation: return "Translation"
         case .llm: return "Apple Intelligence LLM"
         case .sound: return "Sound classification"
-        case .capabilities, .models, .profiler: return nil
+        case .capabilities, .models, .profiler, .pipeline: return nil
         }
     }
 
@@ -142,6 +145,9 @@ private enum AITool: String, CaseIterable, Identifiable {
         case .llm: LLMToolView()
         case .sound: SoundClassifierToolView()
         case .capabilities: AICapabilitiesView()
+        case .pipeline:
+            if #available(iOS 26, *) { SpeechTranslateToolView() }
+            else { TBPage(title: "Speech → Translate") { TBLimitNote(text: "Needs iOS 26 (SpeechAnalyzer and the view-less TranslationSession). This device runs iOS \(UIDevice.current.systemVersion).") } }
         case .models: AIModelsView()
         case .profiler: AIProfilerView()
         }
@@ -203,7 +209,7 @@ private struct AIStatePill: View {
     }
 }
 
-private struct AIPermissionRow: View {
+struct AIPermissionRow: View {
     let title: String
     let state: AIPermissionState
     var request: (() async -> Void)?
@@ -227,7 +233,7 @@ private struct AIPermissionRow: View {
     }
 }
 
-private struct AILevelMeter: View {
+struct AILevelMeter: View {
     let level: Float
     var body: some View {
         GeometryReader { geo in
