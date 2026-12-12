@@ -40,11 +40,15 @@ summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 - Build 11 attached and submitted via `asc.py`. Resolution Center replies are manual.
 - In-app Toolbox / AI Pipelines / Network strings are still English in every language (visible in localized screenshots).
 
+### Adaptive layout and stability branch, 2026-12-12
+
+See [verification notes](superpowers/plans/2026-12-12-adaptive-sensors.md). Show-Off playback cycles the selected sensor, dashboard search opens the live cards, and Health uses a dash until a query returns a reading. Voice enumeration moved off the main thread after a reproducible AI hub freeze. Phone and tablet QA captures are local in `build/adaptive-qa/`.
+
+The refreshed `fastlane/screenshots/` set uses existing raw captures with new framing, captions and demo labels. Re-capture changed screens before submitting a new version. Validate with `python3 -B Scripts/store/validate_listing.py`. No changes to the pending 1.3 submission.
+
 ### Follow-ups
 - Translate the newer Toolbox / AR / depth strings into the app's 17 languages.
 - Health and Environment SDK refresh.
-- Store screenshots still show pre-1.2 screens; only en-US has screenshots. The old pipeline was removed 2026-12-10 —
-  see "App Store screenshots" in `CLAUDE.md` for how to make new ones.
 - Keep App Privacy / "on-device" copy consistent with the off-device traffic list in `CLAUDE.md`.
 
 Full detail: [`plans/2026-12-09-sensors-toolbox-overhaul.md`](plans/2026-12-09-sensors-toolbox-overhaul.md).
