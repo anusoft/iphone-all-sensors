@@ -3,13 +3,11 @@ import HealthKit
 
 struct HealthView: View {
     @EnvironmentObject var locManager: LocalizationManager
-    @EnvironmentObject var sensorManager: SensorManager
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 HealthContent()
-                    .environmentObject(sensorManager)
                     .responsivePage()
             }
             .appBackground()
@@ -66,13 +64,12 @@ struct HealthDisabledView: View {
 }
 
 struct HealthContent: View {
+    @EnvironmentObject private var health: HealthSensorManager
     @EnvironmentObject var locManager: LocalizationManager
-    @EnvironmentObject var sensorManager: SensorManager
     @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
-        let health = sensorManager.healthManager
-        return AdaptiveCardGrid(spacing: 16) {
+        AdaptiveCardGrid(spacing: 16) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Label(locManager.t(health.authorizationStatus), systemImage: "heart.text.square")
@@ -114,12 +111,12 @@ struct HealthContent: View {
                 Text(locManager.t("section.vitals"))
                     .font(.headline)
                     .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                DataRow(label: locManager.t("label.heartRate"), value: LocalizedDisplayValue.number("%.0f", health.heartRate, unitKey: "unit.bpm", localization: locManager), icon: "heart.fill")
-                DataRow(label: locManager.t("label.hrv"), value: LocalizedDisplayValue.number("%.0f", health.heartRateVariability, unitKey: "unit.ms", localization: locManager), icon: "heart.text.square")
-                DataRow(label: locManager.t("label.spo2"), value: LocalizedDisplayValue.numberNoSpace("%.0f", health.oxygenSaturation, unitKey: "unit.percent", localization: locManager), icon: "lungs")
-                DataRow(label: locManager.t("label.respiratoryRate"), value: LocalizedDisplayValue.number("%.0f", health.respiratoryRate, unitKey: "unit.brmin", localization: locManager), icon: "wind")
-                DataRow(label: locManager.t("label.bodyTemperature"), value: LocalizedDisplayValue.numberNoSpace("%.1f", health.bodyTemperature, unitKey: "unit.celsius", localization: locManager), icon: "thermometer")
-                DataRow(label: locManager.t("label.bloodPressure"), value: LocalizedDisplayValue.ratio("%.0f/%.0f", health.bloodPressureSystolic, health.bloodPressureDiastolic, unitKey: "unit.mmhg", localization: locManager), icon: "drop.fill")
+                DataRow(label: locManager.t("label.heartRate"), value: health.readings.contains(.heartRate) ? LocalizedDisplayValue.number("%.0f", health.heartRate, unitKey: "unit.bpm", localization: locManager) : "—", icon: "heart.fill")
+                DataRow(label: locManager.t("label.hrv"), value: health.readings.contains(.heartRateVariabilitySDNN) ? LocalizedDisplayValue.number("%.0f", health.heartRateVariability, unitKey: "unit.ms", localization: locManager) : "—", icon: "heart.text.square")
+                DataRow(label: locManager.t("label.spo2"), value: health.readings.contains(.oxygenSaturation) ? LocalizedDisplayValue.numberNoSpace("%.0f", health.oxygenSaturation, unitKey: "unit.percent", localization: locManager) : "—", icon: "lungs")
+                DataRow(label: locManager.t("label.respiratoryRate"), value: health.readings.contains(.respiratoryRate) ? LocalizedDisplayValue.number("%.0f", health.respiratoryRate, unitKey: "unit.brmin", localization: locManager) : "—", icon: "wind")
+                DataRow(label: locManager.t("label.bodyTemperature"), value: health.readings.contains(.bodyTemperature) ? LocalizedDisplayValue.numberNoSpace("%.1f", health.bodyTemperature, unitKey: "unit.celsius", localization: locManager) : "—", icon: "thermometer")
+                DataRow(label: locManager.t("label.bloodPressure"), value: health.readings.contains(.bloodPressureSystolic) && health.readings.contains(.bloodPressureDiastolic) ? LocalizedDisplayValue.ratio("%.0f/%.0f", health.bloodPressureSystolic, health.bloodPressureDiastolic, unitKey: "unit.mmhg", localization: locManager) : "—", icon: "drop.fill")
             }
             .padding()
             .glassCard()
@@ -128,12 +125,12 @@ struct HealthContent: View {
                 Text(locManager.t("section.activityToday"))
                     .font(.headline)
                     .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                DataRow(label: locManager.t("label.steps"), value: String(format: "%.0f", health.stepCount), icon: "figure.walk")
-                DataRow(label: locManager.t("label.distance"), value: LocalizedDisplayValue.number("%.1f", health.distanceWalkingRunning, unitKey: "unit.meters", localization: locManager), icon: "ruler")
-                DataRow(label: locManager.t("label.flightsClimbed"), value: String(format: "%.0f", health.flightsClimbed), icon: "stairs")
-                DataRow(label: locManager.t("label.activeEnergy"), value: LocalizedDisplayValue.number("%.0f", health.activeEnergyBurned, unitKey: "unit.kcal", localization: locManager), icon: "flame")
-                DataRow(label: locManager.t("label.exerciseTime"), value: LocalizedDisplayValue.number("%.0f", health.exerciseTime, unitKey: "unit.min", localization: locManager), icon: "timer")
-                DataRow(label: locManager.t("label.standTime"), value: LocalizedDisplayValue.number("%.0f", health.standTime, unitKey: "unit.min", localization: locManager), icon: "figure.stand")
+                DataRow(label: locManager.t("label.steps"), value: health.readings.contains(.stepCount) ? String(format: "%.0f", health.stepCount) : "—", icon: "figure.walk")
+                DataRow(label: locManager.t("label.distance"), value: health.readings.contains(.distanceWalkingRunning) ? LocalizedDisplayValue.number("%.1f", health.distanceWalkingRunning, unitKey: "unit.meters", localization: locManager) : "—", icon: "ruler")
+                DataRow(label: locManager.t("label.flightsClimbed"), value: health.readings.contains(.flightsClimbed) ? String(format: "%.0f", health.flightsClimbed) : "—", icon: "stairs")
+                DataRow(label: locManager.t("label.activeEnergy"), value: health.readings.contains(.activeEnergyBurned) ? LocalizedDisplayValue.number("%.0f", health.activeEnergyBurned, unitKey: "unit.kcal", localization: locManager) : "—", icon: "flame")
+                DataRow(label: locManager.t("label.exerciseTime"), value: health.readings.contains(.appleExerciseTime) ? LocalizedDisplayValue.number("%.0f", health.exerciseTime, unitKey: "unit.min", localization: locManager) : "—", icon: "timer")
+                DataRow(label: locManager.t("label.standTime"), value: health.readings.contains(.appleStandTime) ? LocalizedDisplayValue.number("%.0f", health.standTime, unitKey: "unit.min", localization: locManager) : "—", icon: "figure.stand")
             }
             .padding()
             .glassCard()
@@ -142,11 +139,11 @@ struct HealthContent: View {
                 Text(locManager.t("section.bodyMeasurements"))
                     .font(.headline)
                     .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                DataRow(label: locManager.t("label.height"), value: LocalizedDisplayValue.number("%.2f", health.height, unitKey: "unit.meters", localization: locManager), icon: "ruler")
-                DataRow(label: locManager.t("label.weight"), value: LocalizedDisplayValue.number("%.1f", health.bodyMass, unitKey: "unit.kg", localization: locManager), icon: "scalemass")
-                DataRow(label: locManager.t("label.bmi"), value: String(format: "%.1f", health.bodyMassIndex), icon: "figure")
-                DataRow(label: locManager.t("label.bodyFat"), value: LocalizedDisplayValue.numberNoSpace("%.1f", health.bodyFatPercentage, unitKey: "unit.percent", localization: locManager), icon: "percent")
-                DataRow(label: locManager.t("label.leanMass"), value: LocalizedDisplayValue.number("%.1f", health.leanBodyMass, unitKey: "unit.kg", localization: locManager), icon: "figure.arms.open")
+                DataRow(label: locManager.t("label.height"), value: health.readings.contains(.height) ? LocalizedDisplayValue.number("%.2f", health.height, unitKey: "unit.meters", localization: locManager) : "—", icon: "ruler")
+                DataRow(label: locManager.t("label.weight"), value: health.readings.contains(.bodyMass) ? LocalizedDisplayValue.number("%.1f", health.bodyMass, unitKey: "unit.kg", localization: locManager) : "—", icon: "scalemass")
+                DataRow(label: locManager.t("label.bmi"), value: health.readings.contains(.bodyMassIndex) ? String(format: "%.1f", health.bodyMassIndex) : "—", icon: "figure")
+                DataRow(label: locManager.t("label.bodyFat"), value: health.readings.contains(.bodyFatPercentage) ? LocalizedDisplayValue.numberNoSpace("%.1f", health.bodyFatPercentage, unitKey: "unit.percent", localization: locManager) : "—", icon: "percent")
+                DataRow(label: locManager.t("label.leanMass"), value: health.readings.contains(.leanBodyMass) ? LocalizedDisplayValue.number("%.1f", health.leanBodyMass, unitKey: "unit.kg", localization: locManager) : "—", icon: "figure.arms.open")
             }
             .padding()
             .glassCard()

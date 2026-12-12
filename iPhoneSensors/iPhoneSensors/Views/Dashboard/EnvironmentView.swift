@@ -2,20 +2,25 @@ import SwiftUI
 
 struct EnvironmentView: View {
     @EnvironmentObject var locManager: LocalizationManager
-    @EnvironmentObject var sensorManager: SensorManager
+    @EnvironmentObject private var env: EnvironmentSensorManager
     @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
-        let env = sensorManager.environmentManager
+        let hasPressure = env.isAltimeterAvailable && env.pressure > 0
+        let category = env.audioSessionCategory.replacingOccurrences(of: "AVAudioSessionCategory", with: "")
+            .lowercased().replacingOccurrences(of: " ", with: "")
+        let categoryKey = "audiocategory." + category
         return NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    HStack(spacing: 16) {
-                        CircularGauge(value: env.pressure, maxValue: 120, title: locManager.t("label.pressure"), unit: locManager.t("unit.kpa"), color: .orange, size: 120)
-                        CircularGauge(value: env.relativeAltitude, maxValue: 500, title: locManager.t("label.altitude"), unit: locManager.t("unit.meters"), color: .cyan, size: 120)
+                    if hasPressure {
+                        HStack(spacing: 16) {
+                            CircularGauge(value: env.pressure, maxValue: 120, title: locManager.t("label.pressure"), unit: locManager.t("unit.kpa"), color: .orange, size: 120)
+                            CircularGauge(value: env.relativeAltitude, maxValue: 500, title: locManager.t("label.altitude"), unit: locManager.t("unit.meters"), color: .cyan, size: 120)
+                        }
+                        .padding()
+                        .glassCard()
                     }
-                    .padding()
-                    .glassCard()
 
                     AdaptiveCardGrid {
                     NavigationLink {
@@ -27,7 +32,8 @@ struct EnvironmentView: View {
                             Text(locManager.t("sensor.barometer"))
                                 .foregroundStyle(colorScheme == .dark ? .white : .primary)
                             Spacer()
-                            Text(LocalizedDisplayValue.number("%.1f", env.pressure, unitKey: "unit.kpa", localization: locManager))
+                            Text(hasPressure ? LocalizedDisplayValue.number("%.1f", env.pressure, unitKey: "unit.kpa", localization: locManager) : locManager.t(env.isAltimeterAvailable ? "status.waiting" : "status.unavailable"))
+                                .lineLimit(1).minimumScaleFactor(0.75)
                                 .foregroundStyle(.secondary)
                             Image(systemName: "chevron.right")
                                 .foregroundStyle(.tertiary)
@@ -45,7 +51,8 @@ struct EnvironmentView: View {
                             Text(locManager.t("label.proximitySensor"))
                                 .foregroundStyle(colorScheme == .dark ? .white : .primary)
                             Spacer()
-                            Text(env.proximityState ? locManager.t("value.near") : locManager.t("value.far"))
+                            Text(locManager.t(env.isProximityMonitoringEnabled ? (env.proximityState ? "value.near" : "value.far") : "status.unavailable"))
+                                .lineLimit(1).minimumScaleFactor(0.75)
                                 .foregroundStyle(.secondary)
                             Image(systemName: "chevron.right")
                                 .foregroundStyle(.tertiary)
@@ -78,7 +85,7 @@ struct EnvironmentView: View {
                             .font(.headline)
                             .foregroundStyle(colorScheme == .dark ? .white : .primary)
                         DataRow(label: locManager.t("label.outputVolume"), value: LocalizedDisplayValue.numberNoSpace("%.0f", Double(env.audioVolume) * 100, unitKey: "unit.percent", localization: locManager), icon: "speaker.wave.2")
-                        DataRow(label: locManager.t("label.category"), value: locManager.t("audiocategory." + env.audioSessionCategory.lowercased().replacingOccurrences(of: " ", with: "")), icon: "speaker.wave.2")
+                        DataRow(label: locManager.t("label.category"), value: locManager.t(categoryKey) == categoryKey ? locManager.t("audiocategory.unknown") : locManager.t(categoryKey), icon: "speaker.wave.2")
                         DataRow(label: locManager.t("label.otherAudioPlaying"), value: env.isAudioSessionActive ? locManager.t("value.yes") : locManager.t("value.no"), icon: "speaker.wave.2")
                         ForEach(env.audioOutputDevices, id: \.self) { device in
                             DataRow(label: locManager.t("label.audioOutput"), value: device, icon: "speaker.wave.2")

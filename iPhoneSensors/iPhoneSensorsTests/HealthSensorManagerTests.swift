@@ -46,6 +46,10 @@ final class HealthSensorManagerTests: XCTestCase {
     func testHealthReadTypesCanBeBuiltWithoutForceUnwraps() throws {
         let readTypes = try XCTUnwrap(HealthSensorManager.healthReadTypes())
 
+        for case let type as HKQuantityType in readTypes {
+            let id = HKQuantityTypeIdentifier(rawValue: type.identifier)
+            XCTAssertTrue(type.is(compatibleWith: HealthSensorManager.preferredUnit(for: id)), type.identifier)
+        }
         XCTAssertEqual(readTypes.count, 24)
         XCTAssertTrue(readTypes.contains(HKQuantityType(.heartRate)))
         XCTAssertTrue(readTypes.contains(HKCharacteristicType(.dateOfBirth)))

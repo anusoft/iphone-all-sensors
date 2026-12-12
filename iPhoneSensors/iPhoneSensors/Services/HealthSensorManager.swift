@@ -45,6 +45,8 @@ class HealthSensorManager: ObservableObject {
     @Published var hasRequestedAuthorization: Bool
     @Published var latestFetchStatus: String = "health.fetch.initial"
     private var isStarted = false
+    private var fetchID = UUID()
+    @Published private(set) var readings: Set<HKQuantityTypeIdentifier> = []
 
     init() {
         hasRequestedAuthorization = UserDefaults.standard.bool(forKey: authorizationRequestedKey)
@@ -203,6 +205,11 @@ class HealthSensorManager: ObservableObject {
 
     private func fetchAllHealthData() {
         appLog("[Health] Fetching all health data...")
+        fetchID = UUID()
+        readings.removeAll()
+        biologicalSex = "Not Set"
+        dateOfBirth = nil
+        bloodType = "Not Set"
         latestFetchStatus = "health.fetch.loading"
 
         fetchLatestQuantity(.heartRate) { [weak self] value, ts in
@@ -242,7 +249,7 @@ class HealthSensorManager: ObservableObject {
         }
         fetchLatestQuantity(.electrodermalActivity) { [weak self] value, ts in
             self?.electrodermalActivity = value
-            self?.publishHealth(metric: "electrodermalActivity", value: value, unit: "count", ts: ts)
+            self?.publishHealth(metric: "electrodermalActivity", value: value, unit: "µS", ts: ts)
             appLog("[Health] EDA: \(value)")
         }
         fetchTodaySum(.stepCount) { [weak self] value, ts in
@@ -276,7 +283,7 @@ class HealthSensorManager: ObservableObject {
         }
         fetchTodaySum(.appleStandTime) { [weak self] value, ts in
             self?.standTime = value
-            self?.publishHealth(metric: "standTime", value: value, unit: "count", ts: ts)
+            self?.publishHealth(metric: "standTime", value: value, unit: "min", ts: ts)
         }
 
         fetchLatestQuantity(.height) { [weak self] value, ts in
@@ -289,7 +296,7 @@ class HealthSensorManager: ObservableObject {
         }
         fetchLatestQuantity(.bodyMassIndex) { [weak self] value, ts in
             self?.bodyMassIndex = value
-            self?.publishHealth(metric: "bodyMassIndex", value: value, unit: "%", ts: ts)
+            self?.publishHealth(metric: "bodyMassIndex", value: value, unit: "count", ts: ts)
         }
         fetchLatestQuantity(.bodyFatPercentage) { [weak self] value, ts in
             self?.bodyFatPercentage = value * 100
@@ -315,8 +322,10 @@ class HealthSensorManager: ObservableObject {
             return
         }
         let sortDescriptor = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
+        let request = fetchID
         let query = HKSampleQuery(sampleType: quantityType, predicate: nil, limit: 1, sortDescriptors: [sortDescriptor]) { _, samples, error in
             Task { @MainActor in
+                guard self.fetchID == request else { return }
                 if let error = error {
                     appLog("[Health] ❌ Query error for \(identifier.rawValue): \(error.localizedDescription)")
                     self.latestFetchStatus = "health.fetch.queryError"
@@ -326,8 +335,10 @@ class HealthSensorManager: ObservableObject {
                     appLog("[Health] ⚠ No data for \(identifier.rawValue)")
                     return
                 }
-                let unit = self.preferredUnit(for: identifier)
+                let unit = Self.preferredUnit(for: identifier)
+                guard sample.quantity.is(compatibleWith: unit) else { return }
                 let value = sample.quantity.doubleValue(for: unit)
+                self.readings.insert(identifier)
                 completion(value, sample.endDate)
                 self.latestFetchStatus = "health.fetch.loaded"
             }
@@ -343,19 +354,23 @@ class HealthSensorManager: ObservableObject {
         let calendar = Calendar.current
         let startOfDay = calendar.startOfDay(for: Date())
         let predicate = HKQuery.predicateForSamples(withStart: startOfDay, end: Date(), options: .strictStartDate)
+        let request = fetchID
         let query = HKStatisticsQuery(quantityType: quantityType, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, result, error in
             Task { @MainActor in
+                guard self.fetchID == request else { return }
                 if let error = error {
                     appLog("[Health] ❌ Stats query error for \(identifier.rawValue): \(error.localizedDescription)")
                     self.latestFetchStatus = "health.fetch.queryError"
                     return
                 }
-                let unit = self.preferredUnit(for: identifier)
+                let unit = Self.preferredUnit(for: identifier)
                 guard let sum = result?.sumQuantity() else {
                     appLog("[Health] ⚠ No data for \(identifier.rawValue) today")
                     return
                 }
+                guard sum.is(compatibleWith: unit) else { return }
                 let value = sum.doubleValue(for: unit)
+                self.readings.insert(identifier)
                 completion(value, Date())
                 self.latestFetchStatus = "health.fetch.loaded"
             }
@@ -409,21 +424,22 @@ class HealthSensorManager: ObservableObject {
         }
     }
 
-    private func preferredUnit(for identifier: HKQuantityTypeIdentifier) -> HKUnit {
+    nonisolated static func preferredUnit(for identifier: HKQuantityTypeIdentifier) -> HKUnit {
         switch identifier {
         case .heartRate, .respiratoryRate: return HKUnit.count().unitDivided(by: .minute())
         case .heartRateVariabilitySDNN: return .secondUnit(with: .milli)
         case .oxygenSaturation: return .percent()
         case .bodyTemperature: return .degreeCelsius()
         case .bloodPressureSystolic, .bloodPressureDiastolic: return .millimeterOfMercury()
-        case .electrodermalActivity: return .count()
+        case .electrodermalActivity: return .siemenUnit(with: .micro)
         case .stepCount, .flightsClimbed: return .count()
         case .distanceWalkingRunning, .waistCircumference: return .meter()
         case .activeEnergyBurned, .basalEnergyBurned: return .kilocalorie()
         case .appleExerciseTime, .appleStandTime: return .minute()
         case .height: return .meter()
         case .bodyMass, .leanBodyMass: return .gramUnit(with: .kilo)
-        case .bodyMassIndex, .bodyFatPercentage: return .percent()
+        case .bodyMassIndex: return .count()
+        case .bodyFatPercentage: return .percent()
         default: return .count()
         }
     }
