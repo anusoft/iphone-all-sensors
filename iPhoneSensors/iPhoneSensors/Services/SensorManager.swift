@@ -69,6 +69,7 @@ class SensorManager: ObservableObject {
     func stopAllSensors() {
         appLog("[SensorManager] ■ Stopping all sensors...")
         isStarted = false
+        if DemoSensorFeed.isEnabled { demoFeed.stop() }
         motionManager.stopUpdates()
         locationManager.stopUpdates()
         environmentManager.stopUpdates()

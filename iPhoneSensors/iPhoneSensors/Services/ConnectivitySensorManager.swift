@@ -61,8 +61,9 @@ class ConnectivitySensorManager: NSObject, ObservableObject {
         guard isStarted else { return }
         isStarted = false
         appLog("[Connectivity] ■ Stopping connectivity sensors")
-        centralManager?.stopScan()
-        isScanning = false
+        stopScanning()
+        centralManager?.delegate = nil
+        centralManager = nil
         netStatus.stop()
     }
 
@@ -78,7 +79,9 @@ class ConnectivitySensorManager: NSObject, ObservableObject {
     }
 
     func stopScanning() {
-        centralManager?.stopScan()
+        if centralManager?.state == .poweredOn, centralManager?.isScanning == true {
+            centralManager?.stopScan()
+        }
         isScanning = false
         appLog("[Connectivity] ■ Stopped scanning (found \(discoveredPeripherals.count) devices)")
     }

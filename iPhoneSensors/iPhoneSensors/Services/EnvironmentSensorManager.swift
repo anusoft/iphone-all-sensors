@@ -117,20 +117,8 @@ class EnvironmentSensorManager: ObservableObject {
 
     @objc private nonisolated func handleAudioRouteChange(_ note: Notification) {
         Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            let session = AVAudioSession.sharedInstance()
-            self.audioSessionCategory = session.category.rawValue
-            self.audioVolume = session.outputVolume
-            self.audioOutputDevices = session.currentRoute.outputs.map { $0.portName }
-            self.samplePublisher.send(SensorSample(
-                sensorID: .audio,
-                payload: .audio(AudioPayload(
-                    category: session.category.rawValue,
-                    sampleRate: session.sampleRate,
-                    channels: Int(session.outputNumberOfChannels),
-                    volume: Double(session.outputVolume),
-                    inputs: session.currentRoute.inputs.map { $0.portName },
-                    outputs: session.currentRoute.outputs.map { $0.portName }))))
+            guard let self, self.isStarted else { return }
+            self.updateAudioInfo()
         }
     }
 
@@ -167,11 +155,20 @@ class EnvironmentSensorManager: ObservableObject {
             appLog("[Environment] ❌ Cannot set torch - device not available")
             return
         }
-        try? device.lockForConfiguration()
-        device.torchMode = level > 0 ? .on : .off
-        try? device.setTorchModeOn(level: level)
-        device.unlockForConfiguration()
-        torchLevel = level
+        guard level.isFinite, (0...1).contains(level) else { return }
+        do {
+            try device.lockForConfiguration()
+            defer { device.unlockForConfiguration() }
+            if level > 0 {
+                try device.setTorchModeOn(level: level)
+            } else {
+                device.torchMode = .off
+            }
+            torchLevel = device.torchLevel
+        } catch {
+            appLog("Torch update failed: \(error.localizedDescription)")
+            return
+        }
         samplePublisher.send(SensorSample(
             sensorID: .torch,
             payload: .torch(level: Double(device.torchLevel))))
@@ -188,29 +185,26 @@ class EnvironmentSensorManager: ObservableObject {
     }
 
     private func updateAudioInfo() {
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setActive(true)
-            audioSessionCategory = session.category.rawValue
-            isAudioSessionActive = session.isOtherAudioPlaying
-            audioVolume = session.outputVolume
-            audioInputDevices = session.availableInputs?.map { $0.portName } ?? []
-            audioOutputDevices = session.currentRoute.outputs.map { $0.portName }
-            samplePublisher.send(SensorSample(
-                sensorID: .audio,
-                payload: .audio(AudioPayload(
-                    category: session.category.rawValue,
-                    sampleRate: session.sampleRate,
-                    channels: Int(session.outputNumberOfChannels),
-                    volume: Double(session.outputVolume),
-                    inputs: session.currentRoute.inputs.map { $0.portName },
-                    outputs: session.currentRoute.outputs.map { $0.portName }))))
-            appLog("[Environment] Audio category: \(audioSessionCategory)")
-            appLog("[Environment] Audio volume: \(audioVolume)")
-            appLog("[Environment] Audio inputs: \(audioInputDevices)")
-            appLog("[Environment] Audio outputs: \(audioOutputDevices)")
-        } catch {
-            appLog("[Environment] ❌ Audio session error: \(error.localizedDescription)")
-        }
+        // Reading the route must not activate the shared audio session or
+        // interrupt playback. Recording and speech tools manage activation.
+        let session = AVAudioSession.sharedInstance()
+        audioSessionCategory = session.category.rawValue
+        isAudioSessionActive = session.isOtherAudioPlaying
+        audioVolume = session.outputVolume
+        audioInputDevices = session.availableInputs?.map { $0.portName } ?? []
+        audioOutputDevices = session.currentRoute.outputs.map { $0.portName }
+        samplePublisher.send(SensorSample(
+            sensorID: .audio,
+            payload: .audio(AudioPayload(
+                category: session.category.rawValue,
+                sampleRate: session.sampleRate,
+                channels: Int(session.outputNumberOfChannels),
+                volume: Double(session.outputVolume),
+                inputs: session.currentRoute.inputs.map { $0.portName },
+                outputs: session.currentRoute.outputs.map { $0.portName }))))
+        appLog("[Environment] Audio category: \(audioSessionCategory)")
+        appLog("[Environment] Audio volume: \(audioVolume)")
+        appLog("[Environment] Audio inputs: \(audioInputDevices)")
+        appLog("[Environment] Audio outputs: \(audioOutputDevices)")
     }
 }

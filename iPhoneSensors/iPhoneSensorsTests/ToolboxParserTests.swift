@@ -478,3 +478,19 @@ final class DepthKitTests: XCTestCase {
         XCTAssertEqual(f.near, 1); XCTAssertEqual(f.far, 2)
     }
 }
+
+@MainActor
+final class DemoLifecycleTests: XCTestCase {
+    func testFeedStopsAndRestarts() async throws {
+        let manager = SensorManager()
+        let feed = DemoSensorFeed()
+        feed.start(manager)
+        feed.stop()
+        let stopped = manager.locationManager.headingCount
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(manager.locationManager.headingCount, stopped)
+        feed.start(manager)
+        XCTAssertGreaterThan(manager.locationManager.headingCount, stopped)
+        feed.stop()
+    }
+}

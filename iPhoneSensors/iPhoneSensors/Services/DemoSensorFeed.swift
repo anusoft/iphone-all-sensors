@@ -6,15 +6,22 @@ import UIKit
 /// Location comes from the Simulator's real CoreLocation feed (`xcrun simctl location … start`), not from here.
 @MainActor
 final class DemoSensorFeed {
-    static var isEnabled: Bool { CommandLine.arguments.contains("--demo-sensors") }
+    static var isEnabled: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        CommandLine.arguments.contains("--demo-sensors")
+        #else
+        false
+        #endif
+    }
 
     private var timer: Timer?
-    private var t0 = CFAbsoluteTimeGetCurrent()
+    private var t0: TimeInterval = 0
     private weak var sensors: SensorManager?
 
     func start(_ sensors: SensorManager) {
+        stop()
         self.sensors = sensors
-        t0 = CFAbsoluteTimeGetCurrent() - 40        // start mid-"walk" so charts and counters are already full
+        t0 = ProcessInfo.processInfo.systemUptime - 40        // start mid-"walk" so charts and counters are already full
         let m = sensors.motionManager
         m.isAccelerometerAvailable = true; m.isGyroscopeAvailable = true; m.isMagnetometerAvailable = true
         m.isDeviceMotionAvailable = true; m.isPedometerAvailable = true; m.isAltimeterAvailable = true
@@ -24,17 +31,31 @@ final class DemoSensorFeed {
         sensors.environmentManager.isAltimeterAvailable = true
         let s = sensors.systemManager
         s.batteryLevel = 0.82; s.batteryState = .charging; s.batteryStateKey = "battery.charging"; s.isBatteryMonitoringEnabled = true
-        let tm = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+        m.floorsAscended = 3; m.floorsDescended = 1
+        m.cadence = 1.86; m.pace = 1 / (1.86 * 0.74)
+        m.activityState = "activity.walking"; m.isWalking = true; m.isStationary = false
+        sensors.locationManager.headingAccuracy = 5
+        let tm = Timer(timeInterval: 1.0 / 20, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self, self.sensors != nil else { timer.invalidate(); return }
+                self.tick()
+            }
         }
+        tm.tolerance = 0.005
         RunLoop.main.add(tm, forMode: .common)
         timer = tm
         tick()
     }
 
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        sensors = nil
+    }
+
     private func tick() {
         guard let sensors else { return }
-        let t = CFAbsoluteTimeGetCurrent() - t0
+        let t = ProcessInfo.processInfo.systemUptime - t0
         let v = DemoSignal.sample(t)
         let m = sensors.motionManager
         m.accX = v.acc.0; m.accY = v.acc.1; m.accZ = v.acc.2
@@ -49,16 +70,15 @@ final class DemoSensorFeed {
         m.quatW = cr * cp * cy + sr * sp * sy; m.quatX = sr * cp * cy - cr * sp * sy
         m.quatY = cr * sp * cy + sr * cp * sy; m.quatZ = cr * cp * sy - sr * sp * cy
         m.deviceMotionHeading = v.heading
-        m.steps = v.steps; m.distance = Double(v.steps) * 0.74
-        m.floorsAscended = 3; m.floorsDescended = 1
-        m.pace = 0.48; m.cadence = 1.86
+        if m.steps != v.steps {
+            m.steps = v.steps
+            m.distance = Double(v.steps) * 0.74
+        }
+        // EnvironmentSensorManager already observes these two publishers.
         m.relativeAltitude = v.relAlt; m.pressure = v.kPa
-        m.activityState = "activity.walking"; m.isWalking = true; m.isStationary = false
-        let e = sensors.environmentManager
-        e.relativeAltitude = v.relAlt; e.pressure = v.kPa
         let l = sensors.locationManager
         l.heading = v.heading; l.magneticHeading = v.heading; l.trueHeading = (v.heading + 0.6).truncatingRemainder(dividingBy: 360)
-        l.headingAccuracy = 5; l.headingTimestamp = Date(); l.headingCount += 1
+        l.headingTimestamp = Date(); l.headingCount += 1
     }
 }
 

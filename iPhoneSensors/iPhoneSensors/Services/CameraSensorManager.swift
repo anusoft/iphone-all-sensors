@@ -149,14 +149,20 @@ class CameraSensorManager: ObservableObject {
             appLog("[Camera] ❌ Cannot set torch")
             return
         }
-        try? device.lockForConfiguration()
-        if level > 0 {
-            try? device.setTorchModeOn(level: level)
-        } else {
-            device.torchMode = .off
+        guard level.isFinite, (0...1).contains(level) else { return }
+        do {
+            try device.lockForConfiguration()
+            defer { device.unlockForConfiguration() }
+            if level > 0 {
+                try device.setTorchModeOn(level: level)
+            } else {
+                device.torchMode = .off
+            }
+            torchLevel = device.torchLevel
+        } catch {
+            appLog("Torch update failed: \(error.localizedDescription)")
+            return
         }
-        device.unlockForConfiguration()
-        torchLevel = level
         appLog("[Camera] 🔦 Torch: \(level)")
     }
 }
