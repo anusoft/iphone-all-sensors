@@ -1,4 +1,4 @@
-All Sensors 在一个地方实时显示 iPhone 或 iPad 上每个传感器正在测量的数据，所有处理都在设备本机完成。它读取 21 个传感器（运动、位置、环境、系统、连接、相机和健康），将每个传感器转化为图表和 74 种全屏可视化效果，可将记录导出为 CSV、JSON 或 SQLite，还提供包含 LiDAR 深度、网络、蓝牙、NFC 和本机 AI 的工具箱。
+使用 All Sensors 测试 iPhone 或 iPad 的加速度计、陀螺仪、指南针和 GPS。可用读数取决于设备硬件和授权情况。
 
 我的 iPhone 有哪些传感器？
 打开"传感器"标签页。每个传感器都会显示设备是否具备，以及当前的读数：
@@ -26,7 +26,7 @@ All Sensors 在一个地方实时显示 iPhone 或 iPad 上每个传感器正在
 Ping、traceroute、dig（+trace、DNSSEC）、安全 DNS（DoT/DoH 对比）、netcat（TCP/TLS）、UDP、WebSocket、SIP OPTIONS、端口检测、路由器和逐跳设备探测，以及 Wi-Fi 和 VPN 详情。iOS 不允许的工具会单独列出，并注明原因。
 
 如何记录和导出传感器数据？
-选择传感器，为每个传感器设置 1–60 Hz，然后点按"录制"。记录可导出为 CSV、JSON 或 SQLite，方便在 Excel、Numbers、Python 或 R 中使用。任何数值都可复制为文本、原始 JSON 或 API 名称。Siri 与快捷指令：获取读数、开始/停止录制、导出数据。
+选择传感器，为每个传感器设置记录间隔，然后点按"录制"。记录可导出为 CSV、JSON 或 SQLite，方便在 Excel、Numbers、Python 或 R 中使用。任何数值都可复制为文本、原始 JSON 或 API 名称。Siri 与快捷指令：获取读数、开始/停止录制、导出数据。
 
 AR 传感器套件
 10 种驾驶舱显示界面（航天器、战斗机、着陆器、声呐等），由实时 GPS、指南针、气压计和运动数据驱动。

@@ -2,27 +2,27 @@
   "cockpit": {
     "title": "Il tuo {device}\ndiventa cockpit",
     "accent": "cockpit",
-    "sub": "10 display di volo AR dal vivo"
+    "sub": "Demo · 10 display di volo AR dal vivo"
   },
   "dashboard": {
     "title": "Ogni sensore.\nUna dashboard.",
     "accent": "Una dashboard.",
-    "sub": "21 sensori, live e sul dispositivo"
+    "sub": "Demo · Accelerometro, bussola e GPS"
   },
   "compass": {
     "title": "74 effetti\nShow-Off",
     "accent": "74 effetti",
-    "sub": "Bussola, radar, HUD e altro"
+    "sub": "Demo · Bussola, radar, HUD e altro"
   },
   "steps": {
     "title": "Ogni passo,\nin grande",
     "accent": "in grande",
-    "sub": "Passi, distanza, ritmo e piani"
+    "sub": "Demo · Passi, distanza, ritmo e piani"
   },
   "attitude": {
     "title": "Il movimento\nin tempo reale",
     "accent": "tempo reale",
-    "sub": "Giroscopio, orizzonte e modello 3D"
+    "sub": "Demo · Giroscopio, orizzonte e modello 3D"
   },
   "cpu": {
     "title": "Guarda il tuo\nprocessore",
@@ -32,7 +32,7 @@
   "depth": {
     "title": "Misura con la\nprofondità LiDAR",
     "accent": "profondità LiDAR",
-    "sub": "Tocca per misurare, esporta PLY e PNG"
+    "sub": "Demo · Tocca per misurare, esporta PLY e PNG"
   },
   "ai": {
     "title": "Pipeline IA\nsul dispositivo",
@@ -45,8 +45,8 @@
     "sub": "dig, DoH, netcat, WebSocket, SIP"
   },
   "logger": {
-    "title": "Registra ed\nesporta tutto",
-    "accent": "esporta",
-    "sub": "CSV, JSON e SQLite, in privato"
+    "title": "Registra i dati\nEsporta in CSV",
+    "accent": "Esporta in CSV",
+    "sub": "Demo · CSV · JSON · SQLite"
   }
 }

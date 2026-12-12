@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>All Sensors: live iPhone &amp; iPad sensor viewer, LiDAR, network and on-device AI tools</title>
-    <meta name="description" content="See what every iPhone and iPad sensor measures, live: accelerometer, gyroscope, compass, GPS, barometer and more. 74 visualizations, LiDAR depth, network tools, on-device AI translation and CSV/JSON logging. Private, on-device.">
+    <meta name="description" content="Test iPhone and iPad sensors live: accelerometer, gyroscope, compass, GPS, barometer and more. 74 visualizations, LiDAR depth, network tools, on-device AI translation and CSV/JSON logging. Private, on-device.">
     <meta name="keywords" content="iPhone, sensors, iOS, SwiftUI, accelerometer, gyroscope, GPS, compass, CoreMotion, CoreLocation">
     <meta property="og:title" content="All Sensors - iPhone Sensor Viewer">
     <meta property="og:description" content="Live data from 21 iPhone and iPad sensors, 74 visualizations, LiDAR depth, network tools and on-device AI. Private, on-device.">
@@ -20,7 +20,7 @@
  "operatingSystem": "iOS 17 or later, iPadOS 17 or later",
  "applicationCategory": "UtilitiesApplication",
  "applicationSubCategory": "Developer Tools",
- "description": "All Sensors shows live data from 21 iPhone and iPad sensors in one place, with 74 full-screen visualizations, LiDAR depth measurement, network tools, on-device AI pipelines and CSV/JSON/SQLite logging. Everything is processed on the device.",
+ "description": "All Sensors shows live data from 21 iPhone and iPad sensors in one place, with 74 full-screen visualizations, LiDAR depth measurement, network tools, on-device AI pipelines and CSV/JSON/SQLite logging. Available readings depend on hardware and permissions. Network tools contact external hosts when you run them.",
  "url": "https://anusoft.github.io/iphone-all-sensors/",
  "downloadUrl": "https://apps.apple.com/app/id6776145177",
  "installUrl": "https://apps.apple.com/app/id6776145177",
@@ -67,12 +67,13 @@
  "@context": "https://schema.org",
  "@type": "FAQPage",
  "mainEntity": [
+  {"@type": "Question", "name": "Why is a sensor unavailable or waiting for data?", "acceptedAnswer": {"@type": "Answer", "text": "Check the sensor page for hardware support and permission status. For example, GPS needs location access and a position fix. A missing reading does not mean zero. Some features require specific hardware, such as a LiDAR scanner for rear depth."}},
   {
    "@type": "Question",
    "name": "What sensors does my iPhone have?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Open All Sensors and the Sensors tab lists every sensor with whether it is present and what it reads live: accelerometer, gyroscope, magnetometer, fused device motion, pedometer, altimeter/barometer, GPS, compass heading, battery, thermal state, CPU, memory, storage, Wi-Fi, cellular, Bluetooth, cameras and lenses, microphone level, proximity and torch. Each value names the iOS API that provides it."
+    "text": "Open All Sensors and the Sensors tab lists supported sensors, their availability and live readings: accelerometer, gyroscope, magnetometer, fused device motion, pedometer, altimeter/barometer, GPS, compass heading, battery, thermal state, CPU, memory, storage, Wi-Fi, cellular, Bluetooth, cameras and lenses, microphone level, proximity and torch. Each value names the iOS API that provides it."
    }
   },
   {
@@ -96,7 +97,7 @@
    "name": "How can I record and export iPhone sensor data to CSV?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "In the Logger tab pick the sensors, set 1 to 60 Hz per sensor and tap Record. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Siri and Shortcuts can start and stop recordings."
+    "text": "In Logger, enable logging, choose sensors and set a recording interval for each. Start a session, then stop it before exporting. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Siri and Shortcuts can start and stop recordings."
    }
   },
   {
@@ -622,10 +623,11 @@
 
     <section class="section" id="faq">
         <h2 class="section-title">Questions &amp; answers</h2>
-        <details class="faq"><summary>What sensors does my iPhone have?</summary><p>Open All Sensors and the Sensors tab lists every sensor with whether it is present and what it reads live: accelerometer, gyroscope, magnetometer, fused device motion, pedometer, altimeter/barometer, GPS, compass heading, battery, thermal state, CPU, memory, storage, Wi-Fi, cellular, Bluetooth, cameras and lenses, microphone level, proximity and torch. Each value names the iOS API that provides it.</p></details>
+        <details class="faq"><summary>Why is a sensor unavailable or waiting for data?</summary><p>Check the sensor page for hardware support and permission status. For example, GPS needs location access and a position fix. A missing reading does not mean zero. Some features require specific hardware, such as a LiDAR scanner for rear depth.</p></details>
+        <details class="faq"><summary>What sensors does my iPhone have?</summary><p>Open All Sensors and the Sensors tab lists supported sensors, their availability and live readings: accelerometer, gyroscope, magnetometer, fused device motion, pedometer, altimeter/barometer, GPS, compass heading, battery, thermal state, CPU, memory, storage, Wi-Fi, cellular, Bluetooth, cameras and lenses, microphone level, proximity and torch. Each value names the iOS API that provides it.</p></details>
         <details class="faq"><summary>How do I test my iPhone accelerometer, gyroscope or compass?</summary><p>Tap the sensor in All Sensors and move the device: you get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it into a full-screen visualization such as a flight HUD, compass rose, g-force scope, artificial horizon or 3D phone (74 visualizations in total).</p></details>
         <details class="faq"><summary>Can my iPhone measure distance with LiDAR?</summary><p>Yes, on iPhone and iPad Pro models with LiDAR or a TrueDepth camera. All Sensors&#x27; Manual Camera shows a live colour depth overlay; tap any point for its distance, then export the depth map as 16-bit PNG, float32, PLY point cloud or JSON.</p></details>
-        <details class="faq"><summary>How can I record and export iPhone sensor data to CSV?</summary><p>In the Logger tab pick the sensors, set 1 to 60 Hz per sensor and tap Record. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Siri and Shortcuts can start and stop recordings.</p></details>
+        <details class="faq"><summary>How can I record and export iPhone sensor data to CSV?</summary><p>In Logger, enable logging, choose sensors and set a recording interval for each. Start a session, then stop it before exporting. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Siri and Shortcuts can start and stop recordings.</p></details>
         <details class="faq"><summary>Can I translate photos, speech and text on-device?</summary><p>Yes, on iOS 26. All Sensors&#x27; AI Pipelines chain Apple&#x27;s on-device models: Speech to Translate, a live interpreter that speaks each translation, photo text translated in place, Text to Translate to Speech, read aloud, speech summaries, document questions and photo descriptions. Every step is timed.</p></details>
         <details class="faq"><summary>Which network tools does All Sensors include?</summary><p>Ping, traceroute, dig with +trace and DNSSEC, secure DNS comparison over DoT and DoH, netcat over TCP/TLS, UDP, WebSocket, SIP OPTIONS, port checks, router and hop-device probes, plus Wi-Fi and VPN details. Tools iOS does not allow are listed separately with the reason.</p></details>
         <details class="faq"><summary>Does All Sensors collect my data?</summary><p>No. Sensor readings, recordings and AI processing stay on the device. There is no account, analytics, ads or tracking. The app only goes online when you run a network tool, look up your public IP, or name a place with Apple&#x27;s geocoder.</p></details>

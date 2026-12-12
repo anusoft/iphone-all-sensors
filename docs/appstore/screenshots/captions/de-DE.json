@@ -2,27 +2,27 @@
   "cockpit": {
     "title": "Dein {device}\nals Cockpit",
     "accent": "Cockpit",
-    "sub": "10 AR-Fluganzeigen, live"
+    "sub": "Demo · 10 AR-Fluganzeigen, live"
   },
   "dashboard": {
     "title": "Jeder Sensor.\nEin Dashboard.",
     "accent": "Ein Dashboard.",
-    "sub": "21 Sensoren, live und auf dem Gerät"
+    "sub": "Demo · Beschleunigung, Kompass und GPS"
   },
   "compass": {
     "title": "74 Show-Off-\nAnsichten",
     "accent": "74 Show-Off-",
-    "sub": "Kompass, Radar, HUD und mehr"
+    "sub": "Demo · Kompass, Radar, HUD und mehr"
   },
   "steps": {
     "title": "Jeder Schritt,\ngroß und klar",
     "accent": "groß und klar",
-    "sub": "Schritte, Distanz, Tempo, Etagen"
+    "sub": "Demo · Schritte, Distanz, Tempo, Etagen"
   },
   "attitude": {
     "title": "Bewegung\nin Echtzeit",
     "accent": "Echtzeit",
-    "sub": "Gyroskop, Horizont und 3D-Gerät"
+    "sub": "Demo · Gyroskop, Horizont und 3D-Gerät"
   },
   "cpu": {
     "title": "Sieh deinem\nProzessor zu",
@@ -32,7 +32,7 @@
   "depth": {
     "title": "Messen mit\nLiDAR-Tiefe",
     "accent": "LiDAR-Tiefe",
-    "sub": "Antippen, messen, PLY/PNG exportieren"
+    "sub": "Demo · Antippen, messen, PLY/PNG exportieren"
   },
   "ai": {
     "title": "KI-Pipelines\nauf dem Gerät",
@@ -45,8 +45,8 @@
     "sub": "dig, DoH, netcat, WebSocket, SIP"
   },
   "logger": {
-    "title": "Aufzeichnen\nund exportieren",
+    "title": "Sensordaten\nexportieren",
     "accent": "exportieren",
-    "sub": "CSV, JSON und SQLite, privat"
+    "sub": "Demo · CSV · JSON · SQLite"
   }
 }

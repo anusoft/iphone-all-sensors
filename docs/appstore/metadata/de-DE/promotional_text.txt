@@ -1,1 +1,1 @@
-Neu: AI Pipelines. Fotos, Sprache und Text übersetzen, vorlesen lassen und Aufnahmen zusammenfassen – alles auf dem Gerät. Dazu dig, sicheres DNS, netcat und WebSocket.
+Teste den Kompass, verfolge Bewegungen im Vollbild und exportiere Messwerte als CSV. Miss Tiefe per LiDAR auf kompatiblen Geräten und übersetze Fotos mit iOS 26.

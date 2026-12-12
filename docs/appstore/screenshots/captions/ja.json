@@ -1,12 +1,52 @@
 {
-  "cockpit": {"title": "{device}を\nコックピットに", "accent": "コックピット", "sub": "10種類のライブARフライト表示"},
-  "dashboard": {"title": "全センサーを\nひとつの画面に", "accent": "ひとつの画面に", "sub": "21センサーをリアルタイム、端末内で"},
-  "compass": {"title": "74種類の\nShow-Off表示", "accent": "74種類", "sub": "コンパス、レーダー、HUDなど"},
-  "steps": {"title": "一歩一歩を\n大きく表示", "accent": "大きく表示", "sub": "歩数、距離、ペース、階数"},
-  "attitude": {"title": "動きを\nリアルタイムで", "accent": "リアルタイム", "sub": "ジャイロ、姿勢指示器、3D表示"},
-  "cpu": {"title": "プロセッサの\n働きを見る", "accent": "プロセッサ", "sub": "コア別負荷、メモリ、熱状態"},
-  "depth": {"title": "LiDAR深度で\n距離を測る", "accent": "LiDAR深度", "sub": "タップで計測、PLY・PNG書き出し"},
-  "ai": {"title": "オンデバイス\nAIパイプライン", "accent": "AIパイプライン", "sub": "写真・音声・テキストを翻訳"},
-  "network": {"title": "本格派\nネットワークツール", "accent": "ネットワーク", "sub": "dig、DoH、netcat、WebSocket、SIP"},
-  "logger": {"title": "なんでも記録\nして書き出し", "accent": "書き出し", "sub": "CSV・JSON・SQLite、プライベート"}
+  "cockpit": {
+    "title": "{device}を\nコックピットに",
+    "accent": "コックピット",
+    "sub": "デモ · 10種類のライブARフライト表示"
+  },
+  "dashboard": {
+    "title": "全センサーを\nひとつの画面に",
+    "accent": "ひとつの画面に",
+    "sub": "デモ · 加速度計、コンパス、GPS"
+  },
+  "compass": {
+    "title": "74種類の\nShow-Off表示",
+    "accent": "74種類",
+    "sub": "デモ · コンパス、レーダー、HUDなど"
+  },
+  "steps": {
+    "title": "一歩一歩を\n大きく表示",
+    "accent": "大きく表示",
+    "sub": "デモ · 歩数、距離、ペース、階数"
+  },
+  "attitude": {
+    "title": "動きを\nリアルタイムで",
+    "accent": "リアルタイム",
+    "sub": "デモ · ジャイロ、姿勢指示器、3D表示"
+  },
+  "cpu": {
+    "title": "プロセッサの\n働きを見る",
+    "accent": "プロセッサ",
+    "sub": "コア別負荷、メモリ、熱状態"
+  },
+  "depth": {
+    "title": "LiDAR深度で\n距離を測る",
+    "accent": "LiDAR深度",
+    "sub": "デモ · タップで計測、PLY・PNG書き出し"
+  },
+  "ai": {
+    "title": "オンデバイス\nAIパイプライン",
+    "accent": "AIパイプライン",
+    "sub": "写真・音声・テキストを翻訳"
+  },
+  "network": {
+    "title": "本格派\nネットワークツール",
+    "accent": "ネットワーク",
+    "sub": "dig、DoH、netcat、WebSocket、SIP"
+  },
+  "logger": {
+    "title": "センサー値を記録\nCSVに書き出し",
+    "accent": "CSVに書き出し",
+    "sub": "デモ · CSV · JSON · SQLite"
+  }
 }

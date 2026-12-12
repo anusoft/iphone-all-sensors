@@ -1,12 +1,52 @@
 {
-  "cockpit": {"title": "{device} 화면이\n조종석으로", "accent": "조종석", "sub": "실시간 AR 비행 디스플레이 10종"},
-  "dashboard": {"title": "모든 센서를\n한 화면에", "accent": "한 화면에", "sub": "21개 센서, 실시간·기기 내 처리"},
-  "compass": {"title": "74가지\nShow-Off 화면", "accent": "74가지", "sub": "나침반, 레이더, HUD 등"},
-  "steps": {"title": "모든 걸음을\n크고 선명하게", "accent": "크고 선명하게", "sub": "걸음 수, 거리, 페이스, 층수"},
-  "attitude": {"title": "움직임을\n실시간으로", "accent": "실시간", "sub": "자이로, 수평의, 3D 기기"},
-  "cpu": {"title": "프로세서의\n작동을 한눈에", "accent": "프로세서", "sub": "코어별 부하, 메모리, 발열"},
-  "depth": {"title": "LiDAR 깊이로\n거리 측정", "accent": "LiDAR 깊이", "sub": "탭해서 측정, PLY·PNG 내보내기"},
-  "ai": {"title": "온디바이스\nAI 파이프라인", "accent": "AI 파이프라인", "sub": "사진, 음성, 텍스트 번역"},
-  "network": {"title": "전문가용\n네트워크 도구", "accent": "네트워크", "sub": "dig, DoH, netcat, WebSocket, SIP"},
-  "logger": {"title": "무엇이든 기록\n그리고 내보내기", "accent": "내보내기", "sub": "CSV, JSON, SQLite, 기기 내 보관"}
+  "cockpit": {
+    "title": "{device} 화면이\n조종석으로",
+    "accent": "조종석",
+    "sub": "데모 · 실시간 AR 비행 디스플레이 10종"
+  },
+  "dashboard": {
+    "title": "모든 센서를\n한 화면에",
+    "accent": "한 화면에",
+    "sub": "데모 · 가속도계, 나침반 및 GPS"
+  },
+  "compass": {
+    "title": "74가지\nShow-Off 화면",
+    "accent": "74가지",
+    "sub": "데모 · 나침반, 레이더, HUD 등"
+  },
+  "steps": {
+    "title": "모든 걸음을\n크고 선명하게",
+    "accent": "크고 선명하게",
+    "sub": "데모 · 걸음 수, 거리, 페이스, 층수"
+  },
+  "attitude": {
+    "title": "움직임을\n실시간으로",
+    "accent": "실시간",
+    "sub": "데모 · 자이로, 수평의, 3D 기기"
+  },
+  "cpu": {
+    "title": "프로세서의\n작동을 한눈에",
+    "accent": "프로세서",
+    "sub": "코어별 부하, 메모리, 발열"
+  },
+  "depth": {
+    "title": "LiDAR 깊이로\n거리 측정",
+    "accent": "LiDAR 깊이",
+    "sub": "데모 · 탭해서 측정, PLY·PNG 내보내기"
+  },
+  "ai": {
+    "title": "온디바이스\nAI 파이프라인",
+    "accent": "AI 파이프라인",
+    "sub": "사진, 음성, 텍스트 번역"
+  },
+  "network": {
+    "title": "전문가용\n네트워크 도구",
+    "accent": "네트워크",
+    "sub": "dig, DoH, netcat, WebSocket, SIP"
+  },
+  "logger": {
+    "title": "센서 데이터 기록\nCSV로 내보내기",
+    "accent": "CSV로 내보내기",
+    "sub": "데모 · CSV · JSON · SQLite"
+  }
 }

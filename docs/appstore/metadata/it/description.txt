@@ -1,4 +1,4 @@
-All Sensors mostra in tempo reale, in un unico posto, cosa misura ogni sensore del tuo iPhone o iPad, e tutto viene elaborato sul dispositivo. Legge 21 sensori (movimento, posizione, ambiente, sistema, connettività, fotocamera e salute), li trasforma in grafici e 74 visualizzazioni a schermo intero, registra sessioni in CSV, JSON o SQLite e aggiunge una Toolbox: profondità LiDAR, rete, Bluetooth, NFC e IA sul dispositivo.
+Con All Sensors puoi provare accelerometro, bussola e GPS su iPhone o iPad. Le letture disponibili dipendono dall’hardware e dalle autorizzazioni.
 
 QUALI SENSORI HA IL MIO IPHONE?
 Apri la scheda Sensori. Ogni sensore indica se è presente e cosa rileva ora:
@@ -26,7 +26,7 @@ QUALI STRUMENTI DI RETE SONO INCLUSI?
 Ping, traceroute, dig (+trace, DNSSEC), DNS sicuro (confronto DoT/DoH), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, verifica delle porte, sonde per router e hop, dettagli Wi-Fi e VPN. Gli strumenti non consentiti da iOS sono elencati a parte, con il motivo.
 
 COME REGISTRO ED ESPORTO I DATI DEI SENSORI?
-Scegli i sensori, imposta da 1 a 60 Hz per sensore e tocca Registra. Le sessioni si esportano in CSV, JSON o SQLite per Excel, Numbers, Python o R. Copia qualsiasi valore come testo, JSON grezzo o nome API. Siri e Comandi: Ottieni lettura, Avvia/Interrompi registrazione, Esporta dati.
+Scegli i sensori, imposta l’intervallo di registrazione per ogni sensore e tocca Registra. Le sessioni si esportano in CSV, JSON o SQLite per Excel, Numbers, Python o R. Copia qualsiasi valore come testo, JSON grezzo o nome API. Siri e Comandi: Ottieni lettura, Avvia/Interrompi registrazione, Esporta dati.
 
 SUITE DI SENSORI IN AR
 10 cockpit (navicella spaziale, caccia, lander, sonar e altri) alimentati in tempo reale da GPS, bussola, barometro e sensori di movimento.

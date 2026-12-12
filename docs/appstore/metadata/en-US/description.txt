@@ -1,4 +1,4 @@
-All Sensors shows what every sensor in your iPhone or iPad is measuring, live, in one place, and everything is processed on the device. It reads 21 sensors (motion, location, environment, system, connectivity, camera and health), turns each into charts and 74 full-screen visualizations, records sessions to CSV, JSON or SQLite, and adds a Toolbox of LiDAR depth, network, Bluetooth, NFC and on-device AI tools.
+Use All Sensors to test the accelerometer, gyroscope, compass and GPS on your iPhone or iPad. Available readings depend on your hardware and permissions.
 
 WHAT SENSORS DOES MY IPHONE HAVE?
 Open the Sensors tab. Every sensor shows whether it is present and what it reads right now:
@@ -26,7 +26,7 @@ WHICH NETWORK TOOLS ARE INCLUDED?
 Ping, traceroute, dig (+trace, DNSSEC), secure DNS (DoT/DoH compare), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, port checks, router and hop-device probes, Wi-Fi and VPN details. Tools that iOS doesn't allow are listed separately, with the reason.
 
 HOW DO I RECORD AND EXPORT SENSOR DATA?
-Pick sensors, set 1–60 Hz per sensor and tap Record. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Copy any value as text, raw JSON or API name. Siri & Shortcuts: Get Reading, Start/Stop Recording, Export Data.
+In Logger, enable logging, choose sensors and set a recording interval for each. Start a session, then stop it before exporting. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Copy any value as text, raw JSON or API name. Siri & Shortcuts: Get Reading, Start/Stop Recording, Export Data.
 
 AR SENSOR SUITE
 10 cockpit displays (spacecraft, fighter, lander, sonar and more) driven by live GPS, compass, barometer and motion.
@@ -36,6 +36,9 @@ With your permission, read-only HealthKit metrics: heart rate, blood oxygen, res
 
 IS IT PRIVATE?
 Yes. Sensor readings, recordings and AI processing stay on the device. There is no account, no analytics, no ads and no tracking. The app only goes online when you act: running a network tool, looking up your public IP, or naming a place with Apple's geocoder.
+
+WHY IS A SENSOR UNAVAILABLE OR WAITING FOR DATA?
+Check the sensor page for hardware support and permission status. For example, GPS needs location access and a position fix. A missing reading does not mean zero. Some features require specific hardware, such as a LiDAR scanner for rear depth.
 
 WHO IS IT FOR?
 Developers testing motion and location code, makers and students, drone and RC pilots, hikers and geocachers, weather watchers, IT and network admins, and anyone checking a used or repaired iPhone's sensors.

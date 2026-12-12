@@ -1,1 +1,1 @@
-Novità: AI Pipelines. Traduci foto, voce e testo, ascolta il risultato e riassumi le registrazioni, tutto sul dispositivo. In più dig, DNS sicuro, netcat e WebSocket.
+Prova la bussola, osserva il movimento a schermo intero ed esporta i dati in CSV. Misura la profondità con LiDAR sui modelli compatibili e traduci foto con iOS 26.

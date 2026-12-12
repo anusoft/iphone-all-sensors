@@ -1,4 +1,4 @@
-O All Sensors mostra ao vivo, em um só lugar, o que cada sensor do seu iPhone ou iPad está medindo, e tudo é processado no próprio aparelho. Ele lê 21 sensores (movimento, localização, ambiente, sistema, conectividade, câmera e saúde), transforma cada um em gráficos e 74 visualizações em tela cheia, grava sessões em CSV, JSON ou SQLite e traz uma Toolbox com ferramentas de profundidade LiDAR, rede, Bluetooth, NFC e IA no aparelho.
+Use o All Sensors para testar o acelerômetro, a bússola e o GPS do iPhone ou iPad. As leituras disponíveis dependem do aparelho e das permissões.
 
 QUAIS SENSORES MEU IPHONE TEM?
 Abra a aba Sensores. Cada sensor mostra se está presente e o que está medindo agora:
@@ -26,7 +26,7 @@ QUAIS FERRAMENTAS DE REDE ESTÃO INCLUÍDAS?
 Ping, traceroute, dig (+trace, DNSSEC), DNS seguro (comparação DoT/DoH), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, teste de portas, sondagem do roteador e dos saltos, detalhes de Wi-Fi e VPN. As ferramentas que o iOS não permite aparecem separadas, com o motivo.
 
 COMO GRAVAR E EXPORTAR DADOS DOS SENSORES?
-Escolha os sensores, defina de 1 a 60 Hz por sensor e toque em Gravar. As sessões são exportadas em CSV, JSON ou SQLite para Excel, Numbers, Python ou R. Copie qualquer valor como texto, JSON bruto ou nome da API. Siri e Atalhos: Obter leitura, Iniciar/Parar gravação, Exportar dados.
+Escolha os sensores, defina o intervalo de registro de cada sensor e toque em Gravar. As sessões são exportadas em CSV, JSON ou SQLite para Excel, Numbers, Python ou R. Copie qualquer valor como texto, JSON bruto ou nome da API. Siri e Atalhos: Obter leitura, Iniciar/Parar gravação, Exportar dados.
 
 SUÍTE DE SENSORES EM RA
 10 painéis de cockpit (nave espacial, caça, módulo de pouso, sonar e mais) alimentados ao vivo por GPS, bússola, barômetro e sensores de movimento.

@@ -1,1 +1,1 @@
-Nouveau : AI Pipelines. Traduisez photos, voix et textes, écoutez le résultat et résumez vos enregistrements, sur l'appareil. Plus : dig, DNS sécurisé, netcat, WebSocket.
+Testez la boussole, suivez les mouvements et exportez vos mesures en CSV. Mesurez la profondeur avec un appareil LiDAR et traduisez des photos sous iOS 26.

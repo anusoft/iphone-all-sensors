@@ -1,1 +1,1 @@
-Nuevo: Flujos de IA. Traduce fotos, voz y texto, escucha la traducción y resume grabaciones, todo en el dispositivo. Además: dig, DNS seguro, netcat y WebSocket.
+Prueba la brújula, observa el movimiento y exporta datos a CSV. Mide la profundidad con LiDAR en equipos compatibles y traduce fotos o voz en iOS 26.

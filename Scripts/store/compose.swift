@@ -37,9 +37,10 @@ func fit(_ make: (CGFloat) -> NSAttributedString, start: CGFloat, maxW: CGFloat,
     var size = start
     while true {
         let s = make(size)
-        let b = s.boundingRect(with: NSSize(width: maxW, height: 10_000), options: [.usesLineFragmentOrigin, .usesFontLeading])
-        if (b.height <= maxH && b.width <= maxW) || size < 30 { return (s, CGSize(width: maxW, height: ceil(b.height))) }
-        size -= 4
+        let b = s.boundingRect(with: NSSize(width: 100_000, height: 10_000), options: [.usesLineFragmentOrigin, .usesFontLeading])
+        if b.height <= maxH && b.width <= maxW - 4 { return (s, CGSize(width: maxW, height: ceil(b.height))) }
+        precondition(size > 18, "Caption too long: \(s.string)")
+        size -= 2
     }
 }
 
@@ -68,7 +69,7 @@ func render(_ job: Job) throws {
     // 2. headline + sub (AppKit is bottom-left origin; compute top-down)
     let ipad = job.device == "ipad"
     let margin = W * (ipad ? 0.09 : 0.075)
-    let topPad = H * (ipad ? 0.055 : 0.062)
+    let topPad = H * 0.048
     let (title, tSize) = fit({ titleString(job, size: $0) }, start: ipad ? 150 : 124, maxW: W - margin * 2, maxH: H * (ipad ? 0.13 : 0.135))
     let (sub, sSize) = fit({ subString(job, size: $0) }, start: ipad ? 58 : 52, maxW: W - margin * 2, maxH: H * 0.045)
     var y = H - topPad - tSize.height
@@ -79,11 +80,11 @@ func render(_ job: Job) throws {
 
     // 3. device: real screenshot in a dark bezel, accent glow, bleeding off the bottom on iPhone
     guard let shot = NSImage(contentsOfFile: job.shot) else { throw NSError(domain: "compose", code: 2, userInfo: [NSLocalizedDescriptionKey: "missing \(job.shot)"]) }
-    let devW = W * (ipad ? 0.80 : 0.80)
+    let devW = W * (ipad ? 0.84 : 0.83)
     let devH = devW * shot.size.height / shot.size.width
     let bezel = devW * (ipad ? 0.022 : 0.032)
     let screenRadius = devW * (ipad ? 0.03 : 0.125)
-    let gap = H * (ipad ? 0.03 : 0.032)
+    let gap = H * 0.025
     let screen = NSRect(x: (W - devW) / 2, y: textBottom - gap - bezel - devH, width: devW, height: devH)
     let body = screen.insetBy(dx: -bezel, dy: -bezel)
     let bodyPath = NSBezierPath(roundedRect: body, xRadius: screenRadius + bezel, yRadius: screenRadius + bezel)

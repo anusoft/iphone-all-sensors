@@ -1,4 +1,4 @@
-All Sensors affiche en direct, au même endroit, ce que mesure chaque capteur de votre iPhone ou iPad, et tout est traité sur l'appareil. L'app lit 21 capteurs (mouvement, localisation, environnement, système, connectivité, appareil photo et santé), les transforme en graphiques et 74 visualisations plein écran, enregistre vos sessions en CSV, JSON ou SQLite, et ajoute une Toolbox : profondeur LiDAR, réseau, Bluetooth, NFC et IA sur l'appareil.
+Testez l’accéléromètre, la boussole et le GPS de votre iPhone ou iPad avec All Sensors. Les mesures disponibles dépendent du matériel et des autorisations.
 
 QUELS CAPTEURS A MON IPHONE ?
 Dans l'onglet Capteurs, chacun indique s'il est présent et ce qu'il mesure :
@@ -26,7 +26,7 @@ QUELS OUTILS RÉSEAU SONT INCLUS ?
 Ping, traceroute, dig (+trace, DNSSEC), DNS sécurisé (comparaison DoT/DoH), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, test de ports, sondes du routeur et des sauts, détails Wi-Fi et VPN. Les outils interdits par iOS sont listés à part, avec la raison.
 
 COMMENT ENREGISTRER ET EXPORTER LES DONNÉES ?
-Choisissez les capteurs, de 1 à 60 Hz chacun, puis touchez Enregistrer. Les sessions s'exportent en CSV, JSON ou SQLite pour Excel, Numbers, Python ou R. Copiez toute valeur en texte, JSON brut ou nom d'API. Siri et Raccourcis : obtenir une mesure, démarrer/arrêter l'enregistrement, exporter les données.
+Choisissez les capteurs et leur intervalle d’enregistrement, puis touchez Enregistrer. Les sessions s'exportent en CSV, JSON ou SQLite pour Excel, Numbers, Python ou R. Copiez toute valeur en texte, JSON brut ou nom d'API. Siri et Raccourcis : obtenir une mesure, démarrer/arrêter l'enregistrement, exporter les données.
 
 SUITE DE CAPTEURS EN RA
 10 cockpits (vaisseau spatial, avion de chasse, atterrisseur, sonar et plus) animés par le GPS, la boussole, le baromètre et le mouvement en direct.

@@ -1,4 +1,4 @@
-All Sensors zeigt live und an einem Ort, was jeder Sensor in deinem iPhone oder iPad misst – und alles wird auf dem Gerät verarbeitet. Die App liest 21 Sensoren (Bewegung, Standort, Umgebung, System, Konnektivität, Kamera und Gesundheit), macht daraus Diagramme und 74 Vollbild-Visualisierungen, zeichnet Sitzungen als CSV, JSON oder SQLite auf und bietet eine Toolbox mit Werkzeugen für LiDAR-Tiefe, Netzwerk, Bluetooth, NFC und KI auf dem Gerät.
+Mit All Sensors testest du Beschleunigungssensor, Kompass und GPS auf dem iPhone oder iPad. Welche Messwerte du siehst, hängt von der Hardware und deinen Berechtigungen ab.
 
 WELCHE SENSOREN HAT MEIN IPHONE?
 Öffne den Tab „Sensoren“. Jeder Sensor zeigt, ob er vorhanden ist und was er gerade misst:
@@ -26,7 +26,7 @@ WELCHE NETZWERK-TOOLS SIND DABEI?
 Ping, Traceroute, dig (+trace, DNSSEC), sicheres DNS (DoT/DoH-Vergleich), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, Portprüfung, Router- und Hop-Geräte-Tests, WLAN- und VPN-Details. Tools, die iOS nicht erlaubt, stehen separat – mit Begründung.
 
 WIE ZEICHNE ICH SENSORDATEN AUF UND EXPORTIERE SIE?
-Sensoren wählen, 1–60 Hz pro Sensor einstellen und auf „Aufnehmen“ tippen. Sitzungen lassen sich als CSV, JSON oder SQLite für Excel, Numbers, Python oder R exportieren. Jeden Wert kannst du als Text, rohes JSON oder API-Namen kopieren. Siri & Kurzbefehle: Messwert abrufen, Aufnahme starten/stoppen, Daten exportieren.
+Sensoren wählen, das Aufzeichnungsintervall pro Sensor einstellen und auf „Aufnehmen“ tippen. Sitzungen lassen sich als CSV, JSON oder SQLite für Excel, Numbers, Python oder R exportieren. Jeden Wert kannst du als Text, rohes JSON oder API-Namen kopieren. Siri & Kurzbefehle: Messwert abrufen, Aufnahme starten/stoppen, Daten exportieren.
 
 AR-SENSOR-SUITE
 10 Cockpit-Anzeigen (Raumschiff, Kampfjet, Landefähre, Sonar und mehr), gespeist von Live-Daten aus GPS, Kompass, Barometer und Bewegungssensoren.

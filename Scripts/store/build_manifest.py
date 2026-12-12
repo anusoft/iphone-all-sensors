@@ -38,4 +38,5 @@ def main():
                          "sub": c["sub"].replace("{device}", name), "color": col, "width": w, "height": h, "device": device})
     json.dump(jobs, sys.stdout, ensure_ascii=False, indent=1)
 
-main()
+if __name__ == "__main__":
+    main()
