@@ -21,6 +21,11 @@ actor LoggingCoordinator {
     }
 
     func setActiveSession(_ id: UUID?, pool: DatabasePool?) {
+        if id != activeSessionID {
+            // Writers own file URLs and SQLite pools specific to one session.
+            writers = writers.filter { $0.key.stream != .session }
+            lastWritten.removeAll(keepingCapacity: true)
+        }
         self.activeSessionID = id
         self.sessionPool = pool
     }
@@ -41,7 +46,11 @@ actor LoggingCoordinator {
     }
 
     func ingest(_ sample: SensorSample) async {
+        // LoggingConfigStore sanitizes continuous streams to .off. Idle
+        // samples need neither a settings lookup nor a main-actor hop.
+        guard let session = activeSessionID, !throttled else { return }
         let cfg = await MainActor.run { configStore.config(for: sample.sensorID) }
+        guard activeSessionID == session else { return }
         for stream in LogStream.allCases {
             let pcfg: PerStreamConfig = (stream == .continuous) ? cfg.continuous : cfg.session
             guard case let .on(format, intervalMs, options) = pcfg else { continue }
@@ -50,9 +59,22 @@ actor LoggingCoordinator {
             // When throttled, drop session writes; only continuous proceeds.
             if throttled && stream == .session { continue }
             if !shouldWrite(sample, stream: stream, intervalMs: intervalMs) { continue }
-            guard let writer = await writer(for: sample.sensorID, stream: stream, format: format, options: options) else { continue }
+            guard let writer = writer(for: sample.sensorID, stream: stream, format: format, options: options) else { continue }
             await writer.write(sample)
         }
+    }
+
+    func finishSession() async -> String? {
+        // Close the ingest gate before the first suspension. Retain the
+        // writers through the final flush, then release the old pool.
+        activeSessionID = nil
+        let error = await flushAll()
+        if activeSessionID == nil {
+            writers = writers.filter { $0.key.stream != .session }
+            lastWritten.removeAll(keepingCapacity: true)
+            sessionPool = nil
+        }
+        return error
     }
 
     func flushAll() async -> String? {
@@ -79,12 +101,12 @@ actor LoggingCoordinator {
         }
         let last = lastWritten[s.sensorID]?[stream]
         let intervalNs = UInt64(intervalMs) * 1_000_000
-        if let last, s.monotonicNs - last < intervalNs { return false }
+        if let last, s.monotonicNs < last || s.monotonicNs - last < intervalNs { return false }
         lastWritten[s.sensorID, default: [:]][stream] = s.monotonicNs
         return true
     }
 
-    private func writer(for id: SensorID, stream: LogStream, format: LogFormat, options: FormatOptions) async -> (any LogWriter)? {
+    private func writer(for id: SensorID, stream: LogStream, format: LogFormat, options: FormatOptions) -> (any LogWriter)? {
         let key = WriterKey(sensorID: id, stream: stream, format: format)
         if let w = writers[key] { return w }
         let url: URL

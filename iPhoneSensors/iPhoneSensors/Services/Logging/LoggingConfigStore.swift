@@ -52,9 +52,18 @@ final class LoggingConfigStore: ObservableObject {
         return out
     }
 
+    // Compare the stored bytes so writes by another store sharing this suite
+    // invalidate the cache too. Never reuse a stale config after a reset.
+    private var cachedData: Data?
+    private var cachedConfig: [String: LoggingConfiguration]?
+
     private func decoded() -> [String: LoggingConfiguration]? {
         guard let data = defaults.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode([String: LoggingConfiguration].self, from: data)
+        if data != cachedData {
+            cachedConfig = try? JSONDecoder().decode([String: LoggingConfiguration].self, from: data)
+            cachedData = data
+        }
+        return cachedConfig
     }
     /// Force continuous off (continuous streams are not user-exposed) and
     /// clamp the session interval to the sensor's native minimum.

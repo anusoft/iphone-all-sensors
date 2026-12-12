@@ -30,6 +30,21 @@ final class LoggingConfigStoreTests: XCTestCase {
         let s2 = LoggingConfigStore(defaults: d)
         XCTAssertEqual(s2.config(for: .accelerometer), cfg)
     }
+    func testCachedReadsFollowAnotherStoreAndReset() throws {
+        let defaults = try makeIsolatedDefaults()
+        let reader = LoggingConfigStore(defaults: defaults)
+        let writer = LoggingConfigStore(defaults: defaults)
+        writer.resetToDefaults([.gps])
+        XCTAssertEqual(reader.config(for: .gps), .default(for: .gps))
+        XCTAssertEqual(reader.config(for: .gps), .default(for: .gps))
+        writer.set(.allOff, for: .gps)
+        XCTAssertEqual(reader.config(for: .gps), .allOff)
+        reader.resetToDefaults([.gps])
+        XCTAssertEqual(reader.config(for: .gps), .default(for: .gps))
+        defaults.removeObject(forKey: "loggingConfig.v1")
+        XCTAssertEqual(reader.config(for: .gps), .allOff)
+    }
+
     func testPublishedChangesNotify() throws {
         let store = LoggingConfigStore(defaults: try makeIsolatedDefaults())
         let exp = expectation(description: "publish")

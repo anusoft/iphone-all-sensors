@@ -42,7 +42,7 @@ struct iPhoneSensorsApp: App {
                     // Make the live sensor manager reachable from App Intents /
                     // foreground sensor readers while the app is running.
                     AppDelegate.sensorManager = sensorManager
-                    await loggingService.bootstrap()
+                    guard await loggingService.bootstrap() else { return }
                     // Register publishers for every sensor manager. Per-sensor logging is
                     // driven by LoggingConfiguration.default(for:) (via LoggingConfigStore
                     // falling back to defaults), so no per-sensor smoke helper is needed.

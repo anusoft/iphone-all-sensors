@@ -39,7 +39,19 @@ final class LoggingCoordinatorTests: XCTestCase {
         let content = (try? String(contentsOf: url)) ?? ""
         let lineCount = content.split(separator: "\n").count
         XCTAssertGreaterThanOrEqual(lineCount, 1)
-        XCTAssertLessThanOrEqual(lineCount, 6)
+        XCTAssertEqual(lineCount, 5)
+        // A delayed event must not underflow unsigned clock arithmetic.
+        let late = SensorSample(sensorID: .accelerometer, payload: .acceleration(x: 1, y: 0, z: 0),
+                                wallTime: t0, monotonicNs: 1)
+        await coord.ingest(late)
+        _ = await coord.finishSession()
+        let next = UUID()
+        await coord.setActiveSession(next, pool: nil)
+        await coord.ingest(late)
+        _ = await coord.finishSession()
+        let nextURL = try storage.sessionFileURL(next, sensor: .accelerometer, format: .jsonl)
+        XCTAssertEqual(try String(contentsOf: nextURL, encoding: .utf8).split(separator: "\n").count, 1)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), content)
     }
 
     func testFlushAllReportsWriterFailure() async throws {

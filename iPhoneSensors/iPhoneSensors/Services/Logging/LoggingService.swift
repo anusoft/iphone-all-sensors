@@ -41,20 +41,24 @@ final class LoggingService: ObservableObject {
             .store(in: &cancellables)
     }
 
-    func bootstrap() async {
+    private var didBootstrap = false
+
+    @discardableResult
+    func bootstrap() async -> Bool {
+        // WindowGroup shares one service across windows. Only the first
+        // caller should wire publishers and install the flush observer.
+        guard !didBootstrap else { return false }
+        didBootstrap = true
         AppDelegate.loggingService = self
         let coord = self.coordinator
         await bus.setIngest { sample in await coord.ingest(sample) }
         await coordinator.start()
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.willResignActiveNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                await self?.flush()
+        NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)
+            .sink { [weak self] _ in
+                Task { @MainActor in await self?.flush() }
             }
-        }
+            .store(in: &cancellables)
+        return true
     }
 
     func attach(_ publisher: AnyPublisher<SensorSample, Never>) {
@@ -122,11 +126,9 @@ extension LoggingService {
 
         if let sensorID {
             scopedSessionConfigSnapshot = configStore.all()
-            for id in SensorID.allCases {
-                var cfg = configStore.config(for: id)
-                cfg.session = id == sensorID ? LoggingConfiguration.default(for: id).session : .off
-                configStore.set(cfg, for: id)
-            }
+            var scoped = Dictionary(uniqueKeysWithValues: SensorID.allCases.map { ($0, LoggingConfiguration.allOff) })
+            scoped[sensorID] = .default(for: sensorID)
+            configStore.setMany(scoped)
         }
 
         do {
@@ -147,7 +149,7 @@ extension LoggingService {
 
     @MainActor
     func stopSessionFromUI() async {
-        if let error = await coordinator.flushAll() {
+        if let error = await coordinator.finishSession() {
             lastLoggingError = error
         }
         do {
@@ -155,7 +157,6 @@ extension LoggingService {
         } catch {
             lastLoggingError = error.localizedDescription
         }
-        await coordinator.setActiveSession(nil, pool: nil)
         restoreScopedSessionConfigIfNeeded()
         sessionStartedAt = nil
         activeSessionDisplayID = nil
@@ -164,9 +165,7 @@ extension LoggingService {
     @MainActor
     private func restoreScopedSessionConfigIfNeeded() {
         guard let snapshot = scopedSessionConfigSnapshot else { return }
-        for (id, cfg) in snapshot {
-            configStore.set(cfg, for: id)
-        }
+        configStore.setMany(snapshot)
         scopedSessionConfigSnapshot = nil
     }
 
