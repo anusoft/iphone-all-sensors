@@ -1,5 +1,6 @@
 Novidades da versão 1.3
 
+• Visualizador 3D controlado por movimento, importação de USDZ e OBJ e mapa magnético em realidade aumentada com LiDAR nos dispositivos compatíveis. Melhorias de estabilidade e layout.
 • AI Pipelines (iOS 26), tudo no aparelho:
   – Fala → Tradução e intérprete ao vivo
   – Texto da foto → Tradução, exibida sobre a foto

@@ -9,7 +9,7 @@ Abra a aba Sensores. Cada sensor mostra se está presente e o que está medindo 
 Cada valor cita sua API do iOS (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
 COMO TESTAR O ACELERÔMETRO, O GIROSCÓPIO OU A BÚSSOLA?
-Toque no sensor e mova o aparelho: gráficos de três eixos, medidores, picos e magnitude. O Show-Off Mode leva tudo para a tela cheia: HUD de voo, rosa dos ventos, osciloscópio de força g, horizonte artificial, celular em 3D e mais (74 visualizações). Deslize para trocar de sensor e de estilo.
+Toque no sensor e mova o aparelho: gráficos de três eixos, medidores, picos e magnitude. O Show-Off Mode leva tudo para a tela cheia: HUD de voo, rosa dos ventos, osciloscópio de força g, horizonte artificial, celular em 3D e mais (76 visualizações). Deslize para trocar de sensor e de estilo.
 
 DÁ PARA MEDIR DISTÂNCIA COM O LIDAR?
 Sim, em iPhone e iPad Pro com LiDAR ou TrueDepth. A câmera manual mostra ao vivo uma sobreposição colorida de profundidade. Toque em qualquer ponto para ver a distância e exporte o mapa de profundidade em PNG de 16 bits, float32, nuvem de pontos PLY ou JSON. Também tem ISO, obturador, foco e balanço de branco manuais, RAW e focus peaking.

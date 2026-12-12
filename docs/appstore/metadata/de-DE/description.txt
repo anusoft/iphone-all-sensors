@@ -9,7 +9,7 @@ WELCHE SENSOREN HAT MEIN IPHONE?
 Jeder Wert nennt die iOS-API dahinter (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice …).
 
 WIE TESTE ICH BESCHLEUNIGUNGSSENSOR, GYROSKOP ODER KOMPASS?
-Tippe auf den Sensor und bewege das Gerät: Drei-Achsen-Diagramme, Anzeigen, Spitzenwerte und Betrag. Der Show-Off Mode zeigt alles im Vollbild: Flug-HUD, Kompassrose, g-Kraft-Oszilloskop, künstlicher Horizont, 3D-Smartphone und mehr (74 Visualisierungen). Wische, um Sensor und Stil zu wechseln.
+Tippe auf den Sensor und bewege das Gerät: Drei-Achsen-Diagramme, Anzeigen, Spitzenwerte und Betrag. Der Show-Off Mode zeigt alles im Vollbild: Flug-HUD, Kompassrose, g-Kraft-Oszilloskop, künstlicher Horizont, 3D-Smartphone und mehr (76 Visualisierungen). Wische, um Sensor und Stil zu wechseln.
 
 KANN ICH MIT LIDAR ENTFERNUNGEN MESSEN?
 Ja, auf iPhone und iPad Pro mit LiDAR oder TrueDepth. Die manuelle Kamera zeigt live eine farbige Tiefenüberlagerung. Tippe auf einen Punkt, um seine Entfernung zu sehen, und exportiere die Tiefenkarte als 16-Bit-PNG, float32, PLY-Punktwolke oder JSON. Außerdem: manuelle ISO, Verschlusszeit, Fokus, Weißabgleich, RAW und Fokus-Peaking.

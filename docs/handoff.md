@@ -32,19 +32,27 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
-### Release 1.3 (11) — SUBMITTED for review 2026-12-12 (submission `91330508-8c60-4a95-9648-5319d6d9dd37`, WAITING_FOR_REVIEW)
+### Release 1.3 (12) — submitted 2026-12-12 at 20:07 ICT
+
+- App Review is `WAITING_FOR_REVIEW` for submission `42ecdc75-6475-4050-8cad-d6a0485b246e`. This supersedes the withdrawn build 11 submission.
+- Build `a2a74578-7189-4361-9b9a-4e83aad2d207` is `VALID` and `IN_BETA_TESTING` for the Internal TestFlight group. TestFlight includes testing instructions for the two new Show-Off views.
+- Source is commit `6405996` on `codex/adaptive-sensors`. The Release archive used the `CURRENT_PROJECT_VERSION=12` command-line override. The checked-in project settings were unchanged.
+- The listing has updated descriptions, promotional text, and release notes across 15 locales, plus updated reviewer instructions. It uses the same approved-format screenshot sets uploaded for build 11.
+- The 156 simulator tests passed before archive. Live LiDAR mapping and motion accuracy still require a supported physical device.
+
+### Previous 1.3 (11) submission — withdrawn when build 12 replaced it
 - Metadata rewritten for AEO in 15 locales (`docs/appstore/metadata/`; de-DE, it, ja, ko new). Site FAQ + JSON-LD + `docs/llms.txt`.
 - 300 screenshots (15 locales × 10 iPhone 6.9″ + 10 iPad 13″) in `fastlane/screenshots/` (gitignored, 711 MB) —
   regenerate with `Scripts/store/make_screenshots.sh`. See `docs/appstore/15-screenshots-aeo.md`.
 - Re-upload after changes: `DELIVER_APP_VERSION=1.3 fastlane store_listing` (needs `ASC_KEY_ID`/`ASC_ISSUER_ID`). Apple returned a 500 mid-upload once; deliver retried and all 30 sets verified complete and in order.
-- Build 11 attached and submitted via `asc.py`. Resolution Center replies are manual.
+- The original build 11 submission was `91330508-8c60-4a95-9648-5319d6d9dd37`. Resolution Center replies are manual.
 - In-app Toolbox / AI Pipelines / Network strings are still English in every language (visible in localized screenshots).
 
 ### Adaptive layout and stability branch, 2026-12-12
 
 See [verification notes](superpowers/plans/2026-12-12-adaptive-sensors.md). Show-Off playback cycles the selected sensor, dashboard search opens the live cards, and Health uses a dash until a query returns a reading. Voice enumeration moved off the main thread after a reproducible AI hub freeze. Phone and tablet QA captures are local in `build/adaptive-qa/`.
 
-The refreshed `fastlane/screenshots/` set uses existing raw captures with new framing, captions and demo labels. Re-capture changed screens before submitting a new version. Validate with `python3 -B Scripts/store/validate_listing.py`. No changes to the pending 1.3 submission.
+The refreshed `fastlane/screenshots/` set uses existing raw captures with new framing, captions and demo labels. Re-capture changed screens before submitting a new version. Validate with `python3 -B Scripts/store/validate_listing.py`.
 
 ### Follow-ups
 - Translate the newer Toolbox / AR / depth strings into the app's 17 languages.

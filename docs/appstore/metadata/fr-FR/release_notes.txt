@@ -1,5 +1,6 @@
 Nouveautés de la version 1.3
 
+• Visionneuse 3D pilotée par les mouvements, import USDZ et OBJ, et carte du champ magnétique en réalité augmentée avec LiDAR sur les appareils compatibles. Stabilité et mise en page améliorées.
 • AI Pipelines (iOS 26), entièrement sur l'appareil :
   – Parole → Traduction et interprète en direct
   – Texte d'une photo → Traduction, affichée sur la photo

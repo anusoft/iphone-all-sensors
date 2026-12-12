@@ -9,7 +9,7 @@ Dans l'onglet Capteurs, chacun indique s'il est présent et ce qu'il mesure :
 Chaque valeur cite son API iOS (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
 COMMENT TESTER L'ACCÉLÉROMÈTRE, LE GYROSCOPE OU LA BOUSSOLE ?
-Touchez le capteur et bougez l'appareil : graphiques sur trois axes, jauges, pics et magnitude. Le Show-Off Mode passe en plein écran : HUD de vol, rose des vents, oscilloscope de force g, horizon artificiel, téléphone en 3D etc. (74 visualisations). Balayez pour changer de capteur et de style.
+Touchez le capteur et bougez l'appareil : graphiques sur trois axes, jauges, pics et magnitude. Le Show-Off Mode passe en plein écran : HUD de vol, rose des vents, oscilloscope de force g, horizon artificiel, téléphone en 3D etc. (76 visualisations). Balayez pour changer de capteur et de style.
 
 PEUT-ON MESURER UNE DISTANCE AVEC LE LIDAR ?
 Oui, sur iPhone et iPad Pro avec LiDAR ou TrueDepth. La caméra manuelle superpose la profondeur en couleur, en direct. Touchez un point pour connaître sa distance, puis exportez la carte de profondeur en PNG 16 bits, float32, nuage de points PLY ou JSON. Aussi : ISO, obturation, mise au point et balance des blancs manuelles, RAW, focus peaking.

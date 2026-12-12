@@ -1,15 +1,20 @@
 Thanks for reviewing All Sensors!
 
-This app is a sensor visualization utility — it reads from device sensors and displays them in real time. There is no account, no sign-in, no in-app purchase, no ads, no remote backend, and no analytics SDK. Everything runs locally.
+This app is a sensor visualization utility — it reads from device sensors and displays them in real time. There is no account, no sign-in, no in-app purchase, no ads, no remote backend, and no analytics SDK. Sensor visualization, logging, and model import run on device.
 
 To see the headline feature in 30 seconds:
 
 1. Launch the app — Dashboard appears with all 21 sensors grouped (Motion, Location, Environment, System, Connectivity, Camera).
 2. Tap any sensor card (e.g. "Accelerometer", "GPS Location", or "Battery"). You'll land on its detail screen with charts and live values.
-3. Tap the gradient banner labeled "Show-Off Mode" at the top of the detail screen. The sensor takes over fullscreen as a theatrical visualization.
-4. In Show-Off Mode: swipe horizontally to switch sensors, swipe vertically to cycle the variant within a sensor, tap the grid icon (top-right) to jump to any of the 21 sensors. Tap X (top-left) to exit.
+3. Tap "Show Off" on the detail screen. The sensor takes over fullscreen as a theatrical visualization.
+4. In Show-Off Mode: Swipe horizontally to switch visualizations and vertically to switch sensors. Tap the top-right grid to pick a sensor. Tap X (top-left) to exit.
 
-Other features worth noting:
+New Show-Off views in this build
+
+• From Sensors, open Device Motion, tap Show Off, then tap 3D Phone. Move the device to rotate the model. Load 3D opens Files for a local USDZ or standalone OBJ. Center sets the current orientation as the starting pose.
+• From Sensors, open Magnetometer, tap Show Off, then tap 3D Map and Start mapping. Allow camera access, start away from magnets, and sweep slowly. The dots show readings at the positions sampled. Supported devices add the LiDAR mesh. Other AR-capable devices use camera and motion tracking.
+
+Other features
 
 • Logger tab (record icon, last tab): records sensor samples to a local SQLite, exports to CSV/JSON via the share sheet. Sessions live entirely on device under the app's sandbox.
 • Health tab: reads from HealthKit (if granted) for vitals, activity, body measurements, and profile values shown in the Health tab. Read-only; the app does not write to HealthKit.
@@ -17,16 +22,13 @@ Other features worth noting:
 • Copy: long-press or use the copy button on any value, section or page to copy it as text, raw JSON or the iOS API name.
 • Siri Shortcuts: "Get Sensor Reading", "Start Sensor Recording", "Stop Sensor Recording", "Export Sensor Data" are wired as App Intents.
 
-Permissions:
+Permissions
 The app requests Location, Motion, Camera, Microphone, Bluetooth, Local Network, and HealthKit (read). Each permission is gated to the screens that need it. The app continues to function even if a permission is denied — that sensor's detail just shows "Unavailable" with a deep-link to iOS Settings.
 
-Network:
+Network
 The app makes no network requests in the background and has no analytics or remote backend. Off-device traffic only happens after an explicit tap: the Network tools in the Toolbox tab (ping, traceroute, DNS/DoH, HTTP and port checks, and the 1.1.1.1 probes) run only after tapping Run/Start; the public-IP lookup uses Cloudflare trace and ipwho.is; and "Look up place" on the GPS screen reverse-geocodes with Apple (an opt-in "Auto" toggle is off by default). Nothing is logged or transmitted elsewhere.
 
-Why this isn't another sensor-app clone:
-Show-Off Mode contains 74 unique full-screen visualizations across the 21 sensors — flight HUDs, compass roses, gravity wells, oscilloscopes, fuel gauges, lighthouses, etc. — designed as a single visual system. We could not find another sensor app on the store with a comparable presentation layer.
+Show-Off Mode includes 76 full-screen visualizations across 21 sensors, including flight HUDs, compass roses, gravity wells, oscilloscopes, and the new spatial magnetic field map.
 
-If anything is unclear or you'd like a video walkthrough, please email anu@1moby.com — I'll send you a 60-second screen recording immediately.
-
-Thanks again,
+Thanks,
 Anu

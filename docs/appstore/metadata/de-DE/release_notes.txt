@@ -1,5 +1,6 @@
 Neu in Version 1.3
 
+• Bewegungsgesteuerter 3D-Viewer mit USDZ- und OBJ-Import und AR-Karte des Magnetfelds mit LiDAR auf unterstützten Geräten. Verbesserte Stabilität und Layouts.
 • AI Pipelines (iOS 26), komplett auf dem Gerät:
   – Sprache → Übersetzung und Live-Dolmetscher
   – Text im Foto → Übersetzung, direkt auf dem Foto

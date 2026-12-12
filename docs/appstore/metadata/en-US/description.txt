@@ -9,7 +9,7 @@ Open the Sensors tab. Every sensor shows whether it is present and what it reads
 Each value names the iOS API behind it (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
 HOW DO I TEST MY ACCELEROMETER, GYROSCOPE OR COMPASS?
-Tap the sensor and move the device. You get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it full screen: flight HUD, compass rose, g-force scope, artificial horizon, 3D phone and more (74 visualizations). Swipe to switch sensors and styles.
+Tap the sensor and move the device. You get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it full screen: flight HUD, compass rose, g-force scope, artificial horizon, 3D phone and more (76 visualizations). Swipe to switch sensors and styles.
 
 CAN IT MEASURE DISTANCE WITH LIDAR?
 Yes, on iPhone and iPad Pro with LiDAR or TrueDepth. Manual Camera shows a live colour depth overlay. Tap any point for its distance, then export the depth map as 16-bit PNG, float32, PLY point cloud or JSON. Also: manual ISO, shutter, focus, white balance, RAW and focus peaking.

@@ -9,7 +9,7 @@
 每个数值都标注了其背后的 iOS API（CMMotionManager、CLLocationManager、CMAltimeter、AVCaptureDevice…）。
 
 怎么测试加速度计、陀螺仪或指南针？
-点按传感器并移动设备，即可看到三轴图表、仪表、峰值和合成量。Show-Off 模式将其全屏呈现：飞行 HUD、罗盘、G 力示波器、人工地平仪、3D 手机等（共 74 种可视化效果）。滑动即可切换传感器和样式。
+点按传感器并移动设备，即可看到三轴图表、仪表、峰值和合成量。Show-Off 模式将其全屏呈现：飞行 HUD、罗盘、G 力示波器、人工地平仪、3D 手机等（共 76 种可视化效果）。滑动即可切换传感器和样式。
 
 能用 LiDAR 测距离吗？
 可以，适用于配备 LiDAR 或原深感（TrueDepth）的 iPhone 和 iPad Pro。"手动相机"可实时显示彩色深度叠加层。点按任意一点即可查看距离，再将深度图导出为 16 位 PNG、float32、PLY 点云或 JSON。此外还支持手动 ISO、快门、对焦、白平衡，以及 RAW 和峰值对焦。
