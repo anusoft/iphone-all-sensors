@@ -147,7 +147,7 @@ struct AIModelsView: View {
 
     private func reload() async {
         loading = true
-        tts.reloadVoices()
+        await tts.reloadVoices()
         items = await AIModelCatalog.load(voices: tts.voices)
         loading = false
     }

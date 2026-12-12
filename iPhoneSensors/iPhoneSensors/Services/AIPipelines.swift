@@ -219,22 +219,29 @@ final class PipelineSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDele
     }
 
     /// Highest-quality installed voice for a BCP-47 language (exact region preferred, then the user's region).
-    static func bestVoice(for language: String) -> AVSpeechSynthesisVoice? {
-        let all = AVSpeechSynthesisVoice.speechVoices().map {
-            PipelineVoicePick.Candidate(id: $0.identifier, language: $0.language,
-                                        quality: $0.quality == .premium ? 2 : ($0.quality == .enhanced ? 1 : 0),
-                                        novelty: $0.voiceTraits.contains(.isNoveltyVoice))
+    static func bestVoice(for language: String, voices: [TextToSpeechEngine.Voice]) -> AVSpeechSynthesisVoice? {
+        let all = voices.map {
+            PipelineVoicePick.Candidate(id: $0.id, language: $0.language,
+                                        quality: $0.quality == "Premium" ? 2 : ($0.quality == "Enhanced" ? 1 : 0),
+                                        novelty: $0.isNovelty)
         }
         guard let id = PipelineVoicePick.pick(all, language: language, userRegion: Locale.current.region?.identifier) else { return nil }
         return AVSpeechSynthesisVoice(identifier: id)
     }
 
+    private var speechRequest = UUID()
+
     /// Speaks and returns when finished (or stopped).
     @discardableResult
     func speak(_ text: String, language: String) async -> Result {
         stop()
+        let request = speechRequest
+        let voices = await TextToSpeechEngine.installedVoices() ?? []
+        guard request == speechRequest, !Task.isCancelled else {
+            return Result(firstAudioMs: nil, totalMs: 0, voice: "cancelled")
+        }
         let utt = AVSpeechUtterance(string: text)
-        let voice = Self.bestVoice(for: language)
+        let voice = Self.bestVoice(for: language, voices: voices)
         utt.voice = voice
         utt.rate = rate
         if managesAudioSession { AIAudioSession.activateForSpeech() }
@@ -253,6 +260,7 @@ final class PipelineSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDele
     }
 
     func stop() {
+        speechRequest = UUID()
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
     }
 

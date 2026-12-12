@@ -683,7 +683,7 @@ private final class AnalyzerSession: @unchecked Sendable {
 
 @MainActor
 final class TextToSpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
-    struct Voice: Identifiable, Hashable {
+    struct Voice: Identifiable, Hashable, Sendable {
         let id: String
         let name: String
         let language: String
@@ -710,12 +710,12 @@ final class TextToSpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizerD
     override init() {
         super.init()
         synth.delegate = self
-        reloadVoices()
+        Task { [weak self] in await self?.reloadVoices() }
         refreshPersonalVoiceStatus()
         voicesObserver = NotificationCenter.default.addObserver(
             forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.reloadVoices() }
+            Task { @MainActor in await self?.reloadVoices() }
         }
     }
 
@@ -723,8 +723,24 @@ final class TextToSpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizerD
         if let voicesObserver { NotificationCenter.default.removeObserver(voicesObserver) }
     }
 
-    func reloadVoices() {
-        voices = AVSpeechSynthesisVoice.speechVoices().map { v in
+    // The OS can block on its speech service. Keep one in-flight lookup
+    // across the hub, browser and speaker, even if a caller times out.
+    private static var inventory: Task<[Voice], Never>?
+
+    static func installedVoices() async -> [Voice]? {
+        if inventory == nil {
+            inventory = Task.detached(priority: .utility) {
+                let result = Self.readVoices()
+                await MainActor.run { inventory = nil }
+                return result
+            }
+        }
+        guard let task = inventory else { return nil }
+        return try? await AITimeout.run(seconds: 4) { await task.value }
+    }
+
+    nonisolated private static func readVoices() -> [Voice] {
+        AVSpeechSynthesisVoice.speechVoices().map { v in
             let q: String
             switch v.quality {
             case .premium: q = "Premium"
@@ -736,9 +752,18 @@ final class TextToSpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizerD
                          isNovelty: v.voiceTraits.contains(.isNoveltyVoice))
         }
         .sorted { ($0.language, $0.name) < ($1.language, $1.name) }
-        if voiceID.isEmpty || !voices.contains(where: { $0.id == voiceID }) {
+    }
+
+    func reloadVoices() async {
+        guard let loaded = await Self.installedVoices() else {
+            errorText = "Voice lookup timed out. Try again in Models & Voices."
+            return
+        }
+        guard !Task.isCancelled else { return }
+        voices = loaded
+        if !voices.contains(where: { $0.id == voiceID }) {
             let lang = AVSpeechSynthesisVoice.currentLanguageCode()
-            voiceID = AVSpeechSynthesisVoice(language: lang)?.identifier ?? voices.first?.id ?? ""
+            voiceID = voices.first { $0.language == lang }?.id ?? voices.first?.id ?? ""
         }
     }
 
@@ -757,7 +782,7 @@ final class TextToSpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizerD
             AVSpeechSynthesizer.requestPersonalVoiceAuthorization { c.resume(returning: $0) }
         }
         refreshPersonalVoiceStatus()
-        reloadVoices()
+        await reloadVoices()
     }
 
     func speak(_ text: String, ssml: Bool) {
@@ -1702,11 +1727,15 @@ enum AICapabilities {
                          detail: micHW ? "Permission: \(AIPermissions.microphone.rawValue)" : "No audio input route\(isSim ? " (simulator)" : "")."))
 
         // TTS
-        let voices = AVSpeechSynthesisVoice.speechVoices()
-        let enhanced = voices.filter { $0.quality != .default }.count
-        let personal = voices.filter { $0.voiceTraits.contains(.isPersonalVoice) }.count
-        out.append(.init(engine: "Text-to-speech", api: "AVSpeechSynthesizer", state: voices.isEmpty ? .unavailable : .available,
-                         detail: "\(voices.count) voices · \(enhanced) enhanced/premium · \(personal) personal"))
+        if let voices = await TextToSpeechEngine.installedVoices() {
+            let enhanced = voices.filter { $0.quality != "Default" }.count
+            let personal = voices.filter(\.isPersonal).count
+            out.append(.init(engine: "Text-to-speech", api: "AVSpeechSynthesizer", state: voices.isEmpty ? .unavailable : .available,
+                             detail: "\(voices.count) voices · \(enhanced) enhanced/premium · \(personal) personal"))
+        } else {
+            out.append(.init(engine: "Text-to-speech", api: "AVSpeechSynthesizer", state: .limited,
+                             detail: "Voice lookup timed out. Refresh in Models & Voices."))
+        }
 
         // OCR
         out.append(.init(engine: "OCR", api: OCREngine.engineName, state: .available,
