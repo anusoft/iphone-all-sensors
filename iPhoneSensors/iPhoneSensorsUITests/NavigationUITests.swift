@@ -99,6 +99,50 @@ final class NavigationUITests: XCTestCase {
         return -1
     }
 
+    func testDashboardSearchOpensLiveCard() {
+        launch(["-appLanguage", "en"])
+        let search = app.searchFields.firstMatch
+        if !search.waitForExistence(timeout: 5) || !search.isHittable { app.swipeDown() }
+        XCTAssertTrue(search.waitForExistence(timeout: 8))
+        search.tap()
+        search.typeText("Thermal")
+        let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Thermal State'")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 8))
+        if !result.isHittable { app.swipeUp() }
+        result.tap()
+        XCTAssertTrue(app.navigationBars["Thermal State"].waitForExistence(timeout: 8))
+        shot("search-thermal")
+    }
+
+    func testPipelineLayoutAfterRotation() {
+        launch(["--toolbox", "pipelines", "-appLanguage", "de"])
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let title = app.navigationBars["AI Pipelines"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let row = app.buttons["pipeline.asr-translate"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            XCTAssertLessThanOrEqual(row.frame.maxX, app.frame.maxX + 1)
+            XCTAssertGreaterThanOrEqual(row.frame.minX, app.frame.minX - 1)
+            XCTAssertGreaterThan(row.frame.height, 44)
+            shot(orientation.isLandscape ? "pipelines-landscape" : "pipelines-portrait")
+        }
+    }
+
+    func testShowOffPlaybackAndManualSelection() {
+        launch(["--showoff", "03", "0"])
+        let play = app.buttons["showoff.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 20))
+        play.tap()
+        let second = app.buttons["showoff.pill.1"].firstMatch
+        let advanced = expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: second)
+        wait(for: [advanced], timeout: 16)
+        app.buttons["showoff.pill.0"].firstMatch.tap()
+        XCTAssertEqual(selectedPill(), 0)
+        shot("playback")
+    }
+
     func testShowOffSwipesChangeScreenAndSensor() {
         launch(["--showoff", "03", "0"])
         XCTAssertTrue(app.buttons["showoff.pill.0"].waitForExistence(timeout: 15))

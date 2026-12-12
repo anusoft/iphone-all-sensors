@@ -102,6 +102,9 @@ struct ShowOffMode: View {
 
     @State private var sensorIdx: Int = 0
     @State private var variantIdx: [String: Int] = [:]
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var playing = false
     @State private var showIndex = false
     @State private var showTutorial = false
     @State private var dragOffset: CGSize = .zero
@@ -181,7 +184,8 @@ struct ShowOffMode: View {
                             .foregroundStyle(.white.opacity(0.5))
                         Text(sensor.localizedTitle(language: language).uppercased())
                             .font(.system(size: 11, weight: .semibold).width(.condensed))
-                            .tracking(2.2)
+                            .tracking(1.2)
+                            .lineLimit(1).minimumScaleFactor(0.75)
                             .foregroundStyle(.white.opacity(0.85))
                     }
                     // Dark backing keeps the chrome legible over full-bleed maps.
@@ -194,7 +198,14 @@ struct ShowOffMode: View {
 
                     Spacer()
 
-                    Button { showIndex = true } label: {
+                    if sensor.variants.count > 1 {
+                        Button { playing.toggle() } label: {
+                            chip(icon: playing ? "pause.fill" : "play.fill")
+                        }
+                        .accessibilityIdentifier("showoff.play")
+                        .accessibilityLabel(locManager.t(playing ? "showoff.pause" : "showoff.play"))
+                    }
+                    Button { playing = false; showIndex = true } label: {
                         chip(icon: "square.grid.3x3.fill")
                     }
                     .accessibilityLabel(locManager.t("showoff.accessibility.showAllSensors"))
@@ -228,6 +239,7 @@ struct ShowOffMode: View {
                     }
                     .font(.system(size: 9, weight: .heavy).width(.condensed))
                     .tracking(1.0)
+                    .lineLimit(1).minimumScaleFactor(0.75)
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.horizontal, 10).padding(.vertical, 3)
                     .background(.black.opacity(0.38), in: Capsule())
@@ -273,6 +285,20 @@ struct ShowOffMode: View {
         }
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
+        // Cycle only this sensor's views. Manual navigation takes over and
+        // backgrounding or holding a drag cancels the pending advance.
+        .task(id: playing && phase == .active && !dragActive && !showIndex && !showTutorial) {
+            guard playing, phase == .active, !dragActive, !showIndex, !showTutorial else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(8)) } catch { return }
+                guard !Task.isCancelled, playing, sensor.id == SOSensors.all[sensorIdx].id else { return }
+                let next = ((variantIdx[sensor.id] ?? 0) + 1) % sensor.variants.count
+                lastMove = .none
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                    variantIdx[sensor.id] = next
+                }
+            }
+        }
         .sheet(isPresented: $showIndex) {
             SOSensorIndex(currentID: sensor.id) { newID in
                 showIndex = false
@@ -286,7 +312,7 @@ struct ShowOffMode: View {
         .onAppear {
             sensorIdx = SOSensors.index(of: initialSensorID)
             if variantIdx[initialSensorID] == nil {
-                variantIdx[initialSensorID] = initialVariant
+                variantIdx[initialSensorID] = min(max(initialVariant, 0), SOSensors.all[sensorIdx].variants.count - 1)
             }
             if showsTutorial && !hasSeenShowOffTutorial {
                 showTutorial = true
@@ -370,6 +396,7 @@ struct ShowOffMode: View {
     }
 
     private func selectVariant(_ index: Int, sensor: SOSensorEntry) {
+        playing = false
         let current = variantIdx[sensor.id] ?? 0
         guard index != current else { return }
         SOHaptics.tick()
@@ -381,6 +408,7 @@ struct ShowOffMode: View {
 
     /// Move to the previous (-1) or next (+1) sensor, clamped.
     private func step(_ delta: Int) {
+        playing = false
         let next = min(max(sensorIdx + delta, 0), SOSensors.all.count - 1)
         guard next != sensorIdx else { return }
 
@@ -529,46 +557,53 @@ struct ShowOffTutorialOverlay: View {
             Color.black.opacity(0.82).ignoresSafeArea()
                 .background(.ultraThinMaterial)
 
-            VStack(spacing: 28) {
-                Spacer()
+            ScrollView {
+                VStack(spacing: 28) {
+                    Spacer(minLength: 0)
 
-                VStack(spacing: 10) {
-                    Image(systemName: "hand.draw.fill")
-                        .font(.system(size: 40, weight: .semibold))
-                        .foregroundStyle(accent)
-                    Text(locManager.t("showoff.tutorial.title"))
-                        .font(.system(size: 26, weight: .heavy).width(.condensed))
-                        .tracking(1)
-                        .foregroundStyle(.white)
-                    Text(locManager.t("showoff.tutorial.subtitle"))
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.65))
-                        .multilineTextAlignment(.center)
+                    VStack(spacing: 10) {
+                        Image(systemName: "hand.draw.fill")
+                            .font(.system(size: 40, weight: .semibold))
+                            .foregroundStyle(accent)
+                        Text(locManager.t("showoff.tutorial.title"))
+                            .font(.system(size: 26, weight: .heavy).width(.condensed))
+                            .tracking(1)
+                            .foregroundStyle(.white)
+                        Text(locManager.t("showoff.tutorial.subtitle"))
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.65))
+                            .multilineTextAlignment(.center)
+                    }
+
+                    VStack(spacing: 18) {
+                        gestureRow(icon: "arrow.up.arrow.down",
+                                   title: locManager.t("showoff.tutorial.vertical.title"),
+                                   detail: locManager.t("showoff.tutorial.vertical.detail"))
+                        gestureRow(icon: "arrow.left.arrow.right",
+                                   title: locManager.t("showoff.tutorial.horizontal.title"),
+                                   detail: locManager.t("showoff.tutorial.horizontal.detail"))
+                    }
+                    .padding(.horizontal, 32)
+
+                    Spacer(minLength: 0)
+
+                    Button(action: onDismiss) {
+                        Text(locManager.t("showoff.tutorial.gotIt"))
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 15)
+                            .background(accent, in: Capsule())
+                    }
+                    .padding(.horizontal, 40)
+                    .padding(.bottom, 20)
                 }
-
-                VStack(spacing: 18) {
-                    gestureRow(icon: "arrow.up.arrow.down",
-                               title: locManager.t("showoff.tutorial.vertical.title"),
-                               detail: locManager.t("showoff.tutorial.vertical.detail"))
-                    gestureRow(icon: "arrow.left.arrow.right",
-                               title: locManager.t("showoff.tutorial.horizontal.title"),
-                               detail: locManager.t("showoff.tutorial.horizontal.detail"))
-                }
-                .padding(.horizontal, 32)
-
-                Spacer()
-
-                Button(action: onDismiss) {
-                    Text(locManager.t("showoff.tutorial.gotIt"))
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .background(accent, in: Capsule())
-                }
-                .padding(.horizontal, 40)
-                .padding(.bottom, 50)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
+            .defaultScrollAnchor(.center)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: onDismiss)
@@ -629,6 +664,7 @@ struct SOSensorIndex: View {
                                     }
                                 }
                                 Text(s.localizedShort(language: locManager.currentLanguage))
+                                    .lineLimit(1).minimumScaleFactor(0.75)
                                     .font(.system(size: 16, weight: .heavy).width(.condensed))
                                     .tracking(0.5)
                                 Text("\(s.variants.count) \(locManager.t("showoff.variants"))")
@@ -677,18 +713,17 @@ struct ShowOffEntryButton: View {
         Button {
             present = true
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 Image(systemName: "rectangle.inset.filled.and.cursorarrow")
                     .font(.system(size: 14, weight: .semibold))
-                Text(locManager.t("showoff.mode"))
+                Text(locManager.t("showoff.button.title"))
                     .font(.system(size: 14, weight: .semibold))
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .opacity(0.6)
+                    .lineLimit(1)
+                    .allowsTightening(true)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 LinearGradient(colors: [accent.opacity(0.95), accent.opacity(0.55)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -698,6 +733,7 @@ struct ShowOffEntryButton: View {
             .shadow(color: accent.opacity(0.45), radius: 10, x: 0, y: 4)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(locManager.t("showoff.mode"))
         .fullScreenCover(isPresented: $present) {
             ShowOffMode(initialSensorID: sensorID)
         }

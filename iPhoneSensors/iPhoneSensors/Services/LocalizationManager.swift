@@ -417,8 +417,32 @@ enum Translations {
     /// Supplementary translation tables, merged ahead of the main per-language
     /// dictionaries. Add new UI strings here so every language stays in sync in
     /// one place. Missing keys fall back to the English entry, then the raw key.
-    static let extras: [AppLanguage: [String: String]] = [
-        .english: [
+    // Static properties initialize once, on demand. A lookup should only
+    // construct the selected language and any English fallback it needs.
+    static let extras = ExtrasTable()
+
+    struct ExtrasTable {
+        subscript(_ language: AppLanguage) -> [String: String]? {
+            switch language {
+            case .english: Self.english
+            case .hindi: Self.hindi
+            case .bengali: Self.bengali
+            case .urdu: Self.urdu
+            case .thai: Self.thai
+            case .chinese: Self.chinese
+            case .japanese: Self.japanese
+            case .korean: Self.korean
+            case .spanish: Self.spanish
+            case .french: Self.french
+            case .german: Self.german
+            case .portuguese: Self.portuguese
+            case .arabic: Self.arabic
+            case .italian: Self.italian
+            case .russian: Self.russian
+            }
+        }
+
+        private static let english: [String: String] = [
             // Show-Off Mode
             "showoff.mode": "Show-Off Mode",
             "showoff.button.title": "Show Off",
@@ -432,6 +456,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "Change the view",
             "showoff.tutorial.horizontal.detail": "Swipe left or right to cycle visualizations",
             "showoff.tutorial.gotIt": "Got it",
+            "logger.compactStart": "Start",
+            "logger.compactStop": "Stop",
+            "showoff.play": "Play sensor views",
+            "showoff.pause": "Pause sensor views",
             "showoff.accessibility.close": "Close Show-Off Mode",
             "showoff.accessibility.sensorSwipe": "%@. Swipe up or down to change sensor.",
            "showoff.accessibility.showAllSensors": "Show all sensors",
@@ -731,8 +759,8 @@ enum Translations {
             "detail.location.source": "Source",
             "showoff.rail.previous": "Previous sensor: %@",
             "showoff.rail.next": "Next sensor: %@",
-        ],
-        .hindi: [
+        ]
+        private static let hindi: [String: String] = [
             "showoff.mode": "दिखावा मोड",
             "showoff.button.title": "दिखावा",
             "showoff.button.subtitle": "लाइव सिनेमाई सेंसर दृश्य",
@@ -745,6 +773,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "नजरिया बदलो",
             "showoff.tutorial.horizontal.detail": "चक्र विज़ुअलाइज़ेशन के लिए बाएँ या दाएँ स्वाइप करें",
             "showoff.tutorial.gotIt": "समझ गया",
+            "logger.compactStart": "शुरू करें",
+            "logger.compactStop": "रोकें",
+            "showoff.play": "सेंसर दृश्य चलाएँ",
+            "showoff.pause": "सेंसर दृश्य रोकें",
             "showoff.accessibility.close": "शो-ऑफ़ मोड बंद करें",
             "showoff.accessibility.sensorSwipe": "PH0टोकन. सेंसर बदलने के लिए ऊपर या नीचे स्वाइप करें।",
             "showoff.accessibility.showAllSensors": "सभी सेंसर दिखाएँ",
@@ -1039,8 +1071,8 @@ enum Translations {
             "detail.location.source": "स्रोत",
             "showoff.rail.previous": "पिछला सेंसर: %@",
             "showoff.rail.next": "अगला सेंसर: %@",
-        ],
-        .bengali: [
+        ]
+        private static let bengali: [String: String] = [
             "showoff.mode": "শো-অফ মোড",
             "showoff.button.title": "শো অফ",
             "showoff.button.subtitle": "লাইভ সিনেমাটিক সেন্সর ভিজ্যুয়াল",
@@ -1053,6 +1085,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "দৃষ্টিভঙ্গি পরিবর্তন করুন",
             "showoff.tutorial.horizontal.detail": "সাইকেল ভিজ্যুয়ালাইজেশন করতে বাম বা ডানদিকে সোয়াইপ করুন",
             "showoff.tutorial.gotIt": "বুঝেছি",
+            "logger.compactStart": "শুরু",
+            "logger.compactStop": "থামুন",
+            "showoff.play": "সেন্সর ভিউ চালান",
+            "showoff.pause": "সেন্সর ভিউ থামান",
             "showoff.accessibility.close": "শো-অফ মোড বন্ধ করুন",
             "showoff.accessibility.sensorSwipe": "%@। সেন্সর পরিবর্তন করতে উপরে বা নিচে সোয়াইপ করুন।",
             "showoff.accessibility.showAllSensors": "সমস্ত সেন্সর দেখান",
@@ -1347,8 +1383,8 @@ enum Translations {
             "detail.location.source": "উৎস",
             "showoff.rail.previous": "আগের সেন্সর: %@",
             "showoff.rail.next": "পরের সেন্সর: %@",
-        ],
-        .urdu: [
+        ]
+        private static let urdu: [String: String] = [
             "showoff.mode": "شو آف موڈ",
             "showoff.button.title": "دکھاوا",
             "showoff.button.subtitle": "لائیو سنیما سینسر کے بصری",
@@ -1361,6 +1397,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "نقطہ نظر کو تبدیل کریں۔",
             "showoff.tutorial.horizontal.detail": "سائیکل ویژولائزیشن کے لیے بائیں یا دائیں سوائپ کریں۔",
             "showoff.tutorial.gotIt": "سمجھ گیا",
+            "logger.compactStart": "شروع",
+            "logger.compactStop": "روکیں",
+            "showoff.play": "سینسر مناظر چلائیں",
+            "showoff.pause": "سینسر مناظر روکیں",
             "showoff.accessibility.close": "شو آف موڈ بند کریں۔",
             "showoff.accessibility.sensorSwipe": "%@۔ سینسر تبدیل کرنے کے لیے اوپر یا نیچے سوائپ کریں۔",
             "showoff.accessibility.showAllSensors": "تمام سینسر دکھائیں۔",
@@ -1655,8 +1695,8 @@ enum Translations {
             "detail.location.source": "ماخذ",
             "showoff.rail.previous": "پچھلا سینسر: %@",
             "showoff.rail.next": "اگلا سینسر: %@",
-        ],
-        .thai: [
+        ]
+        private static let thai: [String: String] = [
             "showoff.mode": "โหมดโชว์",
             "showoff.button.title": "โหมดโชว์",
             "showoff.button.subtitle": "ภาพเซ็นเซอร์สดสุดอลังการ",
@@ -1669,6 +1709,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "เปลี่ยนมุมมอง",
             "showoff.tutorial.horizontal.detail": "ปัดซ้ายหรือขวาเพื่อสลับการแสดงผล",
             "showoff.tutorial.gotIt": "เข้าใจแล้ว",
+            "logger.compactStart": "เริ่ม",
+            "logger.compactStop": "หยุด",
+            "showoff.play": "เล่นมุมมองเซ็นเซอร์อัตโนมัติ",
+            "showoff.pause": "หยุดเล่นมุมมองเซ็นเซอร์",
             "showoff.accessibility.close": "ปิดโหมดโชว์",
             "showoff.accessibility.sensorSwipe": "%@ ปัดขึ้นหรือลงเพื่อเปลี่ยนเซ็นเซอร์",
            "showoff.accessibility.showAllSensors": "แสดงเซ็นเซอร์ทั้งหมด",
@@ -2052,8 +2096,8 @@ enum Translations {
             "detail.location.source": "แหล่งที่มา",
             "showoff.rail.previous": "เซ็นเซอร์ก่อนหน้า: %@",
             "showoff.rail.next": "เซ็นเซอร์ถัดไป: %@",
-        ],
-        .chinese: [
+        ]
+        private static let chinese: [String: String] = [
             "showoff.mode": "炫耀模式",
             "showoff.button.title": "炫耀模式",
             "showoff.button.subtitle": "实时电影级传感器视效",
@@ -2066,6 +2110,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "切换视图",
             "showoff.tutorial.horizontal.detail": "左右滑动以循环切换可视化",
             "showoff.tutorial.gotIt": "知道了",
+            "logger.compactStart": "开始",
+            "logger.compactStop": "停止",
+            "showoff.play": "自动播放传感器视图",
+            "showoff.pause": "暂停播放",
             "showoff.accessibility.close": "关闭炫耀模式",
             "showoff.accessibility.sensorSwipe": "%@。上下滑动以切换传感器。",
            "showoff.accessibility.showAllSensors": "显示所有传感器",
@@ -2490,8 +2538,8 @@ enum Translations {
             "detail.location.source": "来源",
             "showoff.rail.previous": "上一个传感器：%@",
             "showoff.rail.next": "下一个传感器：%@",
-        ],
-        .japanese: [
+        ]
+        private static let japanese: [String: String] = [
             "showoff.mode": "ショーオフモード",
             "showoff.button.title": "ショーオフ",
             "showoff.button.subtitle": "シネマティックなセンサー映像",
@@ -2504,6 +2552,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "表示を変更",
             "showoff.tutorial.horizontal.detail": "左右にスワイプして表示を切り替え",
             "showoff.tutorial.gotIt": "了解",
+            "logger.compactStart": "開始",
+            "logger.compactStop": "停止",
+            "showoff.play": "センサー表示を自動再生",
+            "showoff.pause": "自動再生を一時停止",
             "showoff.accessibility.close": "ショーオフモードを閉じる",
             "showoff.accessibility.sensorSwipe": "%@。上下にスワイプしてセンサーを切り替えます。",
            "showoff.accessibility.showAllSensors": "すべてのセンサーを表示",
@@ -2928,8 +2980,8 @@ enum Translations {
             "detail.location.source": "ソース",
             "showoff.rail.previous": "前のセンサー: %@",
             "showoff.rail.next": "次のセンサー: %@",
-        ],
-        .korean: [
+        ]
+        private static let korean: [String: String] = [
             "showoff.mode": "쇼오프 모드",
             "showoff.button.title": "쇼오프",
             "showoff.button.subtitle": "실시간 시네마틱 센서 비주얼",
@@ -2942,6 +2994,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "보기 변경",
             "showoff.tutorial.horizontal.detail": "좌우로 스와이프하여 시각화 전환",
             "showoff.tutorial.gotIt": "확인",
+            "logger.compactStart": "시작",
+            "logger.compactStop": "중지",
+            "showoff.play": "센서 화면 자동 재생",
+            "showoff.pause": "자동 재생 일시 정지",
             "showoff.accessibility.close": "쇼오프 모드 닫기",
             "showoff.accessibility.sensorSwipe": "%@. 위아래로 스와이프하여 센서를 전환합니다.",
            "showoff.accessibility.showAllSensors": "모든 센서 표시",
@@ -3366,8 +3422,8 @@ enum Translations {
             "detail.location.source": "소스",
             "showoff.rail.previous": "이전 센서: %@",
             "showoff.rail.next": "다음 센서: %@",
-        ],
-        .spanish: [
+        ]
+        private static let spanish: [String: String] = [
             "showoff.mode": "Modo Exhibición",
             "showoff.button.title": "Exhibir",
             "showoff.button.subtitle": "Visuales de sensores en vivo",
@@ -3380,6 +3436,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "Cambiar la vista",
             "showoff.tutorial.horizontal.detail": "Desliza a izquierda o derecha para cambiar la visualización",
             "showoff.tutorial.gotIt": "Entendido",
+            "logger.compactStart": "Iniciar",
+            "logger.compactStop": "Detener",
+            "showoff.play": "Reproducir vistas del sensor",
+            "showoff.pause": "Pausar vistas del sensor",
             "showoff.accessibility.close": "Cerrar modo Exhibición",
             "showoff.accessibility.sensorSwipe": "%@. Desliza arriba o abajo para cambiar de sensor.",
            "showoff.accessibility.showAllSensors": "Mostrar todos los sensores",
@@ -3805,8 +3865,8 @@ enum Translations {
             "detail.location.source": "Fuente",
             "showoff.rail.previous": "Sensor anterior: %@",
             "showoff.rail.next": "Sensor siguiente: %@",
-        ],
-        .french: [
+        ]
+        private static let french: [String: String] = [
             "showoff.mode": "Mode Démo",
             "showoff.button.title": "Démo",
             "showoff.button.subtitle": "Visuels de capteurs en direct",
@@ -3819,6 +3879,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "Changer la vue",
             "showoff.tutorial.horizontal.detail": "Balayez à gauche ou à droite pour changer la visualisation",
             "showoff.tutorial.gotIt": "Compris",
+            "logger.compactStart": "Démarrer",
+            "logger.compactStop": "Arrêter",
+            "showoff.play": "Faire défiler les vues du capteur",
+            "showoff.pause": "Suspendre le défilement",
             "showoff.accessibility.close": "Fermer le mode Démo",
             "showoff.accessibility.sensorSwipe": "%@. Balayez vers le haut ou le bas pour changer de capteur.",
            "showoff.accessibility.showAllSensors": "Afficher tous les capteurs",
@@ -4244,8 +4308,8 @@ enum Translations {
             "detail.location.source": "Source",
             "showoff.rail.previous": "Capteur précédent : %@",
             "showoff.rail.next": "Capteur suivant : %@",
-        ],
-        .german: [
+        ]
+        private static let german: [String: String] = [
             "showoff.mode": "Show-Modus",
             "showoff.button.title": "Vorführen",
             "showoff.button.subtitle": "Live-Sensorvisualisierungen",
@@ -4258,6 +4322,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "Ansicht ändern",
             "showoff.tutorial.horizontal.detail": "Wische nach links oder rechts, um die Visualisierung zu wechseln",
             "showoff.tutorial.gotIt": "Verstanden",
+            "logger.compactStart": "Start",
+            "logger.compactStop": "Stopp",
+            "showoff.play": "Sensoransichten abspielen",
+            "showoff.pause": "Wiedergabe pausieren",
             "showoff.accessibility.close": "Show-Modus schließen",
             "showoff.accessibility.sensorSwipe": "%@. Wische nach oben oder unten, um den Sensor zu wechseln.",
            "showoff.accessibility.showAllSensors": "Alle Sensoren anzeigen",
@@ -4683,8 +4751,8 @@ enum Translations {
             "detail.location.source": "Quelle",
             "showoff.rail.previous": "Vorheriger Sensor: %@",
             "showoff.rail.next": "Nächster Sensor: %@",
-        ],
-        .portuguese: [
+        ]
+        private static let portuguese: [String: String] = [
             "showoff.mode": "Modo Exibição",
             "showoff.button.title": "Exibir",
             "showoff.button.subtitle": "Visuais de sensores ao vivo",
@@ -4697,6 +4765,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "Mudar a visualização",
             "showoff.tutorial.horizontal.detail": "Deslize para a esquerda ou direita para alternar a visualização",
             "showoff.tutorial.gotIt": "Entendi",
+            "logger.compactStart": "Iniciar",
+            "logger.compactStop": "Parar",
+            "showoff.play": "Reproduzir vistas do sensor",
+            "showoff.pause": "Pausar reprodução",
             "showoff.accessibility.close": "Fechar modo Exibição",
             "showoff.accessibility.sensorSwipe": "%@. Deslize para cima ou para baixo para trocar de sensor.",
            "showoff.accessibility.showAllSensors": "Mostrar todos os sensores",
@@ -5122,8 +5194,8 @@ enum Translations {
             "detail.location.source": "Fonte",
             "showoff.rail.previous": "Sensor anterior: %@",
             "showoff.rail.next": "Próximo sensor: %@",
-        ],
-        .arabic: [
+        ]
+        private static let arabic: [String: String] = [
             "showoff.mode": "وضع العرض",
             "showoff.button.title": "العرض",
             "showoff.button.subtitle": "عروض حية لمستشعرات الجهاز",
@@ -5136,6 +5208,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "تغيير العرض",
             "showoff.tutorial.horizontal.detail": "اسحب لليسار أو اليمين لتبديل التمثيل المرئي",
             "showoff.tutorial.gotIt": "حسناً",
+            "logger.compactStart": "ابدأ",
+            "logger.compactStop": "إيقاف",
+            "showoff.play": "تشغيل عروض المستشعر",
+            "showoff.pause": "إيقاف العرض مؤقتًا",
             "showoff.accessibility.close": "إغلاق وضع العرض",
             "showoff.accessibility.sensorSwipe": "%@. اسحب لأعلى أو لأسفل لتبديل المستشعر.",
            "showoff.accessibility.showAllSensors": "عرض كل المستشعرات",
@@ -5561,8 +5637,8 @@ enum Translations {
             "detail.location.source": "المصدر",
             "showoff.rail.previous": "المستشعر السابق: %@",
             "showoff.rail.next": "المستشعر التالي: %@",
-        ],
-        .italian: [
+        ]
+        private static let italian: [String: String] = [
             "showoff.mode": "Modalità Show",
             "showoff.button.title": "Show",
             "showoff.button.subtitle": "Visualizzazioni live dei sensori",
@@ -5575,6 +5651,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "Cambia vista",
             "showoff.tutorial.horizontal.detail": "Scorri a sinistra o destra per cambiare visualizzazione",
             "showoff.tutorial.gotIt": "Ho capito",
+            "logger.compactStart": "Avvia",
+            "logger.compactStop": "Ferma",
+            "showoff.play": "Riproduci viste del sensore",
+            "showoff.pause": "Metti in pausa",
             "showoff.accessibility.close": "Chiudi modalità Show",
             "showoff.accessibility.sensorSwipe": "%@. Scorri su o giù per cambiare sensore.",
            "showoff.accessibility.showAllSensors": "Mostra tutti i sensori",
@@ -6000,8 +6080,8 @@ enum Translations {
             "detail.location.source": "Origine",
             "showoff.rail.previous": "Sensore precedente: %@",
             "showoff.rail.next": "Sensore successivo: %@",
-        ],
-        .russian: [
+        ]
+        private static let russian: [String: String] = [
             "showoff.mode": "Режим показа",
             "showoff.button.title": "Показ",
             "showoff.button.subtitle": "Живые визуализации датчиков",
@@ -6014,6 +6094,10 @@ enum Translations {
             "showoff.tutorial.horizontal.title": "Сменить вид",
             "showoff.tutorial.horizontal.detail": "Проведите влево или вправо для смены визуализации",
             "showoff.tutorial.gotIt": "Понятно",
+            "logger.compactStart": "Начать",
+            "logger.compactStop": "Стоп",
+            "showoff.play": "Автопоказ экранов датчика",
+            "showoff.pause": "Приостановить показ",
             "showoff.accessibility.close": "Закрыть режим показа",
             "showoff.accessibility.sensorSwipe": "%@. Проведите вверх или вниз, чтобы сменить датчик.",
            "showoff.accessibility.showAllSensors": "Показать все датчики",
@@ -6439,8 +6523,8 @@ enum Translations {
             "detail.location.source": "Источник",
             "showoff.rail.previous": "Предыдущий датчик: %@",
             "showoff.rail.next": "Следующий датчик: %@",
-        ],
-    ]
+        ]
+    }
 
     static let english: [String: String] = [
         "tab.sensors": "Sensors",
@@ -12500,8 +12584,30 @@ static let thai: [String: String] = [
         return table
     }
 
-    static let screenshotExtras: [AppLanguage: [String: String]] = [
-        .english: [
+    static let screenshotExtras = ScreenshotExtrasTable()
+
+    struct ScreenshotExtrasTable {
+        subscript(_ language: AppLanguage) -> [String: String]? {
+            switch language {
+            case .english: Self.english
+            case .hindi: Self.hindi
+            case .bengali: Self.bengali
+            case .urdu: Self.urdu
+            case .thai: Self.thai
+            case .chinese: Self.chinese
+            case .japanese: Self.japanese
+            case .korean: Self.korean
+            case .spanish: Self.spanish
+            case .french: Self.french
+            case .german: Self.german
+            case .portuguese: Self.portuguese
+            case .arabic: Self.arabic
+            case .italian: Self.italian
+            case .russian: Self.russian
+            }
+        }
+
+        private static let english: [String: String] = [
             "screenshot.dashboard.title": "Every sensor.\nOne dashboard.",
             "screenshot.dashboard.subtitle": "Live readings from 21 sensors - motion, location, environment, health and system, all in real time.",
             "screenshot.legend.accelX": "Accel X",
@@ -12543,8 +12649,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "Capture every sample to CSV, JSON or SQLite - then share full sessions for research and analysis.",
             "screenshot.logger.samples": "samples",
             "screenshot.logger.activeStreams": "Active streams",
-        ],
-        .hindi: [
+        ]
+        private static let hindi: [String: String] = [
             "screenshot.dashboard.title": "हर सेंसर.\nएक डैशबोर्ड.",
             "screenshot.dashboard.subtitle": "21 सेंसरों से लाइव रीडिंग - गति, स्थान, पर्यावरण, स्वास्थ्य और प्रणाली, सभी वास्तविक समय में।",
             "screenshot.legend.accelX": "एक्सेल एक्स",
@@ -12586,8 +12692,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "प्रत्येक नमूने को CSV, JSON या SQLite में कैप्चर करें - फिर अनुसंधान और विश्लेषण के लिए पूर्ण सत्र साझा करें।",
             "screenshot.logger.samples": "नमूने",
             "screenshot.logger.activeStreams": "सक्रिय धाराएँ",
-        ],
-        .bengali: [
+        ]
+        private static let bengali: [String: String] = [
             "screenshot.dashboard.title": "প্রতিটি সেন্সর।\nএকটি ড্যাশবোর্ড।",
             "screenshot.dashboard.subtitle": "21টি সেন্সর থেকে লাইভ রিডিং - গতি, অবস্থান, পরিবেশ, স্বাস্থ্য এবং সিস্টেম, সবই রিয়েল টাইমে।",
             "screenshot.legend.accelX": "এক্সেল এক্স",
@@ -12629,8 +12735,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "CSV, JSON বা SQLite-এ প্রতিটি নমুনা ক্যাপচার করুন - তারপর গবেষণা এবং বিশ্লেষণের জন্য সম্পূর্ণ সেশন শেয়ার করুন।",
             "screenshot.logger.samples": "নমুনা",
             "screenshot.logger.activeStreams": "সক্রিয় স্ট্রীম",
-        ],
-        .urdu: [
+        ]
+        private static let urdu: [String: String] = [
             "screenshot.dashboard.title": "ہر سینسر۔\nایک ڈیش بورڈ۔",
             "screenshot.dashboard.subtitle": "21 سینسرز سے لائیو ریڈنگز - حرکت، مقام، ماحول، صحت اور نظام، سب کچھ حقیقی وقت میں۔",
             "screenshot.legend.accelX": "ایکسل ایکس",
@@ -12672,8 +12778,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "ہر نمونے کو CSV، JSON یا SQLite پر کیپچر کریں - پھر تحقیق اور تجزیہ کے لیے مکمل سیشن شیئر کریں۔",
             "screenshot.logger.samples": "نمونے",
             "screenshot.logger.activeStreams": "فعال سلسلے",
-        ],
-        .thai: [
+        ]
+        private static let thai: [String: String] = [
             "screenshot.dashboard.title": "ทุกเซ็นเซอร์\nในแดชบอร์ดเดียว",
             "screenshot.dashboard.subtitle": "ค่าจาก 21 เซ็นเซอร์แบบสด - การเคลื่อนไหว ตำแหน่ง สภาพแวดล้อม สุขภาพ และระบบ ทั้งหมดแบบเรียลไทม์",
             "screenshot.legend.accelX": "เร่ง X",
@@ -12715,8 +12821,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "จับทุกตัวอย่างเป็น CSV, JSON หรือ SQLite - แล้วแชร์เซสชันเต็มสำหรับงานวิจัยและการวิเคราะห์",
             "screenshot.logger.samples": "ตัวอย่าง",
             "screenshot.logger.activeStreams": "สตรีมที่ทำงาน",
-        ],
-        .chinese: [
+        ]
+        private static let chinese: [String: String] = [
             "screenshot.dashboard.title": "所有传感器\n一个仪表盘",
             "screenshot.dashboard.subtitle": "来自 21 个传感器的实时读数 - 运动、位置、环境、健康和系统全部实时呈现。",
             "screenshot.legend.accelX": "加速 X",
@@ -12758,8 +12864,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "将每个样本捕获为 CSV、JSON 或 SQLite - 然后共享完整会话用于研究和分析。",
             "screenshot.logger.samples": "样本",
             "screenshot.logger.activeStreams": "活动数据流",
-        ],
-        .japanese: [
+        ]
+        private static let japanese: [String: String] = [
             "screenshot.dashboard.title": "すべてのセンサーを\n1つのダッシュボードで",
             "screenshot.dashboard.subtitle": "21個のセンサーからのライブ読み取り - モーション、位置、環境、ヘルス、システムをすべてリアルタイム表示。",
             "screenshot.legend.accelX": "加速度 X",
@@ -12801,8 +12907,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "すべてのサンプルを CSV、JSON、SQLite に記録し、研究や分析用にセッション全体を共有できます。",
             "screenshot.logger.samples": "サンプル",
             "screenshot.logger.activeStreams": "アクティブなストリーム",
-        ],
-        .korean: [
+        ]
+        private static let korean: [String: String] = [
             "screenshot.dashboard.title": "모든 센서를\n하나의 대시보드로",
             "screenshot.dashboard.subtitle": "21개 센서의 실시간 읽기 - 동작, 위치, 환경, 건강, 시스템을 모두 실시간으로 표시합니다.",
             "screenshot.legend.accelX": "가속 X",
@@ -12844,8 +12950,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "모든 샘플을 CSV, JSON 또는 SQLite로 캡처하고 연구와 분석을 위해 전체 세션을 공유하세요.",
             "screenshot.logger.samples": "샘플",
             "screenshot.logger.activeStreams": "활성 스트림",
-        ],
-        .spanish: [
+        ]
+        private static let spanish: [String: String] = [
             "screenshot.dashboard.title": "Todos los sensores.\nUn panel.",
             "screenshot.dashboard.subtitle": "Lecturas en vivo de 21 sensores: movimiento, ubicación, entorno, salud y sistema, todo en tiempo real.",
             "screenshot.legend.accelX": "Acel. X",
@@ -12887,8 +12993,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "Captura cada muestra en CSV, JSON o SQLite y comparte sesiones completas para investigación y análisis.",
             "screenshot.logger.samples": "muestras",
             "screenshot.logger.activeStreams": "Flujos activos",
-        ],
-        .french: [
+        ]
+        private static let french: [String: String] = [
             "screenshot.dashboard.title": "Tous les capteurs.\nUn tableau de bord.",
             "screenshot.dashboard.subtitle": "Lectures en direct de 21 capteurs : mouvement, position, environnement, santé et système, le tout en temps réel.",
             "screenshot.legend.accelX": "Accél. X",
@@ -12930,8 +13036,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "Capturez chaque échantillon en CSV, JSON ou SQLite, puis partagez des sessions complètes pour la recherche et l'analyse.",
             "screenshot.logger.samples": "échantillons",
             "screenshot.logger.activeStreams": "Flux actifs",
-        ],
-        .german: [
+        ]
+        private static let german: [String: String] = [
             "screenshot.dashboard.title": "Alle Sensoren.\nEin Dashboard.",
             "screenshot.dashboard.subtitle": "Live-Werte von 21 Sensoren - Bewegung, Standort, Umgebung, Gesundheit und System, alles in Echtzeit.",
             "screenshot.legend.accelX": "Beschl. X",
@@ -12973,8 +13079,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "Erfasse jedes Sample als CSV, JSON oder SQLite und teile ganze Sitzungen für Forschung und Analyse.",
             "screenshot.logger.samples": "Samples",
             "screenshot.logger.activeStreams": "Aktive Streams",
-        ],
-        .portuguese: [
+        ]
+        private static let portuguese: [String: String] = [
             "screenshot.dashboard.title": "Todos os sensores.\nUm painel.",
             "screenshot.dashboard.subtitle": "Leituras ao vivo de 21 sensores: movimento, localização, ambiente, saúde e sistema, tudo em tempo real.",
             "screenshot.legend.accelX": "Acel. X",
@@ -13016,8 +13122,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "Capture cada amostra em CSV, JSON ou SQLite e compartilhe sessões completas para pesquisa e análise.",
             "screenshot.logger.samples": "amostras",
             "screenshot.logger.activeStreams": "Fluxos ativos",
-        ],
-        .arabic: [
+        ]
+        private static let arabic: [String: String] = [
             "screenshot.dashboard.title": "كل المستشعرات\nفي لوحة واحدة",
             "screenshot.dashboard.subtitle": "قراءات مباشرة من 21 مستشعرا - الحركة والموقع والبيئة والصحة والنظام، كلها في الوقت الحقيقي.",
             "screenshot.legend.accelX": "تسارع X",
@@ -13059,8 +13165,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "التقط كل عينة إلى CSV أو JSON أو SQLite ثم شارك الجلسات الكاملة للبحث والتحليل.",
             "screenshot.logger.samples": "عينات",
             "screenshot.logger.activeStreams": "التدفقات النشطة",
-        ],
-        .italian: [
+        ]
+        private static let italian: [String: String] = [
             "screenshot.dashboard.title": "Tutti i sensori.\nUna dashboard.",
             "screenshot.dashboard.subtitle": "Letture live da 21 sensori: movimento, posizione, ambiente, salute e sistema, tutto in tempo reale.",
             "screenshot.legend.accelX": "Accel. X",
@@ -13102,8 +13208,8 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "Cattura ogni campione in CSV, JSON o SQLite e condividi sessioni complete per ricerca e analisi.",
             "screenshot.logger.samples": "campioni",
             "screenshot.logger.activeStreams": "Flussi attivi",
-        ],
-        .russian: [
+        ]
+        private static let russian: [String: String] = [
             "screenshot.dashboard.title": "Все сенсоры.\nОдин экран.",
             "screenshot.dashboard.subtitle": "Живые показания 21 сенсора: движение, геопозиция, среда, здоровье и система, все в реальном времени.",
             "screenshot.legend.accelX": "Ускор. X",
@@ -13145,11 +13251,33 @@ static let thai: [String: String] = [
             "screenshot.logger.subtitle": "Записывайте каждый образец в CSV, JSON или SQLite и делитесь полными сеансами для исследований и анализа.",
             "screenshot.logger.samples": "образцов",
             "screenshot.logger.activeStreams": "Активные потоки",
-        ],
-    ]
+        ]
+    }
 
-    static let showOffVariantExtras: [AppLanguage: [String: String]] = [
-        .english: showOffVariantTable([
+    static let showOffVariantExtras = ShowOffVariantExtrasTable()
+
+    struct ShowOffVariantExtrasTable {
+        subscript(_ language: AppLanguage) -> [String: String]? {
+            switch language {
+            case .english: Self.english
+            case .hindi: Self.hindi
+            case .bengali: Self.bengali
+            case .urdu: Self.urdu
+            case .thai: Self.thai
+            case .chinese: Self.chinese
+            case .japanese: Self.japanese
+            case .korean: Self.korean
+            case .spanish: Self.spanish
+            case .french: Self.french
+            case .german: Self.german
+            case .portuguese: Self.portuguese
+            case .arabic: Self.arabic
+            case .italian: Self.italian
+            case .russian: Self.russian
+            }
+        }
+
+        private static let english: [String: String] = showOffVariantTable([
             ("%d devices", "%d devices"),
             ("%d cores · per-core load", "%d cores · per-core load"),
             ("Heading %d°", "Heading %d°"),
@@ -13456,8 +13584,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "Field Strength · mG"),
             ("Relative Altitude · ft", "Relative Altitude · ft"),
             ("Throughput · MB/s · live traffic", "Throughput · MB/s · live traffic"),
-        ]),
-        .hindi: showOffVariantTable([
+        ])
+        private static let hindi: [String: String] = showOffVariantTable([
             ("%d devices", "%d डिवाइस"),
             ("%d cores · per-core load", "%d कोर · प्रति-कोर लोड"),
             ("Heading %d°", "शीर्षक %d°"),
@@ -13770,8 +13898,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "फ़ील्ड ताकत · mG"),
             ("Relative Altitude · ft", "सापेक्ष ऊँचाई · ft"),
             ("Throughput · MB/s · live traffic", "थ्रूपुट · MB/s · लाइव ट्रैफ़िक"),
-        ]),
-        .bengali: showOffVariantTable([
+        ])
+        private static let bengali: [String: String] = showOffVariantTable([
             ("%d devices", "%d ডিভাইস"),
             ("%d cores · per-core load", "%d কোর · প্রতি-কোর লোড"),
             ("Heading %d°", "শিরোনাম %d°৷"),
@@ -14084,8 +14212,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "ক্ষেত্রের শক্তি · mG"),
             ("Relative Altitude · ft", "আপেক্ষিক উচ্চতা · ft"),
             ("Throughput · MB/s · live traffic", "থ্রুপুট · MB/s · লাইভ ট্রাফিক"),
-        ]),
-        .urdu: showOffVariantTable([
+        ])
+        private static let urdu: [String: String] = showOffVariantTable([
             ("%d devices", "%d آلات"),
             ("%d cores · per-core load", "%d cores · فی کور لوڈ"),
             ("Heading %d°", "سرخی %d°"),
@@ -14398,8 +14526,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "فیلڈ کی طاقت · mG"),
             ("Relative Altitude · ft", "رشتہ دار اونچائی · ft"),
             ("Throughput · MB/s · live traffic", "تھرو پٹ · MB/s · لائیو ٹریفک"),
-        ]),
-        .thai: showOffVariantTable([
+        ])
+        private static let thai: [String: String] = showOffVariantTable([
             ("%d devices", "%d อุปกรณ์"),
             ("%d cores · per-core load", "%d คอร์ · โหลดต่อคอร์"),
             ("Heading %d°", "ทิศทาง %d°"),
@@ -14706,8 +14834,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "ความแรงสนาม · mG"),
             ("Relative Altitude · ft", "ระดับสูงสัมพัทธ์ · ft"),
             ("Throughput · MB/s · live traffic", "ปริมาณงาน · MB/s · ทราฟฟิกสด"),
-        ]),
-        .chinese: showOffVariantTable([
+        ])
+        private static let chinese: [String: String] = showOffVariantTable([
             ("%d devices", "%d 台设备"),
             ("%d cores · per-core load", "%d 核 · 每核负载"),
             ("Heading %d°", "航向 %d°"),
@@ -15014,8 +15142,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "场强 · mG"),
             ("Relative Altitude · ft", "相对高度 · ft"),
             ("Throughput · MB/s · live traffic", "吞吐量 · MB/s · 实时流量"),
-        ]),
-        .japanese: showOffVariantTable([
+        ])
+        private static let japanese: [String: String] = showOffVariantTable([
             ("%d devices", "%d 台のデバイス"),
             ("%d cores · per-core load", "%d コア · コア別負荷"),
             ("Heading %d°", "方角 %d°"),
@@ -15322,8 +15450,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "磁場強度 · mG"),
             ("Relative Altitude · ft", "相対高度 · ft"),
             ("Throughput · MB/s · live traffic", "スループット · MB/s · ライブトラフィック"),
-        ]),
-        .korean: showOffVariantTable([
+        ])
+        private static let korean: [String: String] = showOffVariantTable([
             ("%d devices", "%d개 기기"),
             ("%d cores · per-core load", "%d코어 · 코어별 부하"),
             ("Heading %d°", "방향 %d°"),
@@ -15630,8 +15758,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "자기장 세기 · mG"),
             ("Relative Altitude · ft", "상대 고도 · ft"),
             ("Throughput · MB/s · live traffic", "처리량 · MB/s · 실시간 트래픽"),
-        ]),
-        .spanish: showOffVariantTable([
+        ])
+        private static let spanish: [String: String] = showOffVariantTable([
             ("%d devices", "%d dispositivos"),
             ("%d cores · per-core load", "%d núcleos · carga por núcleo"),
             ("Heading %d°", "Rumbo %d°"),
@@ -15938,8 +16066,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "Intensidad de campo · mG"),
             ("Relative Altitude · ft", "Altitud relativa · ft"),
             ("Throughput · MB/s · live traffic", "Rendimiento · MB/s · tráfico en vivo"),
-        ]),
-        .french: showOffVariantTable([
+        ])
+        private static let french: [String: String] = showOffVariantTable([
             ("%d devices", "%d appareils"),
             ("%d cores · per-core load", "%d cœurs · charge par cœur"),
             ("Heading %d°", "Cap %d°"),
@@ -16246,8 +16374,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "Intensité du champ · mG"),
             ("Relative Altitude · ft", "Altitude relative · ft"),
             ("Throughput · MB/s · live traffic", "Débit · MB/s · trafic en direct"),
-        ]),
-        .german: showOffVariantTable([
+        ])
+        private static let german: [String: String] = showOffVariantTable([
             ("%d devices", "%d Geräte"),
             ("%d cores · per-core load", "%d Kerne · Last pro Kern"),
             ("Heading %d°", "Kurs %d°"),
@@ -16554,8 +16682,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "Feldstärke · mG"),
             ("Relative Altitude · ft", "Relative Höhe · ft"),
             ("Throughput · MB/s · live traffic", "Durchsatz · MB/s · Live-Verkehr"),
-        ]),
-        .portuguese: showOffVariantTable([
+        ])
+        private static let portuguese: [String: String] = showOffVariantTable([
             ("%d devices", "%d dispositivos"),
             ("%d cores · per-core load", "%d núcleos · carga por núcleo"),
             ("Heading %d°", "Rumo %d°"),
@@ -16862,8 +16990,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "Intensidade do campo · mG"),
             ("Relative Altitude · ft", "Altitude relativa · ft"),
             ("Throughput · MB/s · live traffic", "Vazão · MB/s · tráfego ao vivo"),
-        ]),
-        .arabic: showOffVariantTable([
+        ])
+        private static let arabic: [String: String] = showOffVariantTable([
             ("%d devices", "%d أجهزة"),
             ("%d cores · per-core load", "%d أنوية · حمل لكل نواة"),
             ("Heading %d°", "الاتجاه %d°"),
@@ -17170,8 +17298,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "شدة المجال · mG"),
             ("Relative Altitude · ft", "الارتفاع النسبي · ft"),
             ("Throughput · MB/s · live traffic", "معدل النقل · MB/s · بيانات مباشرة"),
-        ]),
-        .italian: showOffVariantTable([
+        ])
+        private static let italian: [String: String] = showOffVariantTable([
             ("%d devices", "%d dispositivi"),
             ("%d cores · per-core load", "%d core · carico per core"),
             ("Heading %d°", "Rotta %d°"),
@@ -17478,8 +17606,8 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "Intensità campo · mG"),
             ("Relative Altitude · ft", "Altitudine relativa · ft"),
             ("Throughput · MB/s · live traffic", "Flusso · MB/s · traffico live"),
-        ]),
-        .russian: showOffVariantTable([
+        ])
+        private static let russian: [String: String] = showOffVariantTable([
             ("%d devices", "%d устройств"),
             ("%d cores · per-core load", "%d ядер · нагрузка на ядро"),
             ("Heading %d°", "Курс %d°"),
@@ -17786,10 +17914,32 @@ static let thai: [String: String] = [
             ("Field Strength · mG", "Напряженность поля · mG"),
             ("Relative Altitude · ft", "Относительная высота · ft"),
             ("Throughput · MB/s · live traffic", "Скорость · MB/s · текущий трафик"),
-        ]),
-    ]
-    static let showOffExtras: [AppLanguage: [String: String]] = [
-        .english: showOffTable([
+        ])
+    }
+    static let showOffExtras = ShowOffExtrasTable()
+
+    struct ShowOffExtrasTable {
+        subscript(_ language: AppLanguage) -> [String: String]? {
+            switch language {
+            case .english: Self.english
+            case .hindi: Self.hindi
+            case .bengali: Self.bengali
+            case .urdu: Self.urdu
+            case .thai: Self.thai
+            case .chinese: Self.chinese
+            case .japanese: Self.japanese
+            case .korean: Self.korean
+            case .spanish: Self.spanish
+            case .french: Self.french
+            case .german: Self.german
+            case .portuguese: Self.portuguese
+            case .arabic: Self.arabic
+            case .italian: Self.italian
+            case .russian: Self.russian
+            }
+        }
+
+        private static let english: [String: String] = showOffTable([
             ("01", "GPS · Location", "GPS", ["HUD", "Min/Max", "Altimap", "Coords", "Orbit", "Track", "Map"]),
             ("02", "Heading · Compass", "Compass", ["Rose", "Radar", "Bearing", "Dual"]),
             ("03", "Accelerometer", "Accel", ["G-Force", "Level", "Scope", "Shake"]),
@@ -17811,8 +17961,8 @@ static let thai: [String: String] = [
             ("19", "Light", "Light", ["Lux", "Lamp", "Cam Lux"]),
             ("20", "Proximity", "Prox", ["Ripple", "Toggle", "Earpiece"]),
             ("21", "Torch", "Torch", ["Switch", "Lighthouse", "Temp"]),
-        ]),
-        .hindi: showOffTable([
+        ])
+        private static let hindi: [String: String] = showOffTable([
             ("01", "जीपीएस · स्थान", "GPS", ["HUD", "न्यूनतम/अधिकतम", "अल्टीमैप", "कोर्ड्स", "कक्षा", "ट्रैक", "मानचित्र"]),
             ("02", "शीर्षक · दिशा सूचक यंत्र", "दिशा सूचक यंत्र", ["गुलाब", "राडार", "असर", "दोहरा"]),
             ("03", "एक्सेलेरोमीटर", "एक्सेल", ["जी-फोर्स", "स्तर", "दायरा", "हिलाओ"]),
@@ -17834,8 +17984,8 @@ static let thai: [String: String] = [
             ("19", "रोशनी", "रोशनी", ["लक्स", "दीपक", "कैम लक्स"]),
             ("20", "निकटता", "प्रॉक्स", ["लहर", "टॉगल करें", "इयरपीस"]),
             ("21", "मशाल", "मशाल", ["स्विच करें", "प्रकाशस्तंभ", "अस्थायी"]),
-        ]),
-        .bengali: showOffTable([
+        ])
+        private static let bengali: [String: String] = showOffTable([
             ("01", "GPS · অবস্থান", "GPS", ["HUD", "সর্বনিম্ন/সর্বোচ্চ", "আলটিম্যাপ", "কর্ডস", "কক্ষপথ", "ট্র্যাক", "মানচিত্র"]),
             ("02", "শিরোনাম · কম্পাস", "কম্পাস", ["গোলাপ", "রাডার", "ভারবহন", "দ্বৈত"]),
             ("03", "অ্যাক্সিলোমিটার", "এক্সেল", ["জি-ফোর্স", "স্তর", "ব্যাপ্তি", "ঝাঁকান"]),
@@ -17857,8 +18007,8 @@ static let thai: [String: String] = [
             ("19", "আলো", "আলো", ["লাক্স", "বাতি", "ক্যাম লাক্স"]),
             ("20", "নৈকট্য", "প্রক্স", ["লহর", "টগল", "ইয়ারপিস"]),
             ("21", "টর্চ", "টর্চ", ["সুইচ", "বাতিঘর", "টেম্প"]),
-        ]),
-        .urdu: showOffTable([
+        ])
+        private static let urdu: [String: String] = showOffTable([
             ("01", "GPS · مقام", "GPS", ["HUD", "کم سے کم/زیادہ سے زیادہ", "الٹی میپ", "کوارڈز", "مدار", "ٹریک", "نقشہ"]),
             ("02", "سرخی · کمپاس", "کمپاس", ["گلاب", "ریڈار", "بیئرنگ", "دوہری"]),
             ("03", "ایکسلرومیٹر", "ایکسل", ["جی فورس", "سطح", "دائرہ کار", "ہلانا"]),
@@ -17880,8 +18030,8 @@ static let thai: [String: String] = [
             ("19", "روشنی", "روشنی", ["لکس", "چراغ", "کیم لکس"]),
             ("20", "قربت", "پراکس", ["لہر", "ٹوگل کریں۔", "ائیر پیس"]),
             ("21", "ٹارچ", "ٹارچ", ["سوئچ کریں۔", "لائٹ ہاؤس", "درجہ حرارت"]),
-        ]),
-        .thai: showOffTable([
+        ])
+        private static let thai: [String: String] = showOffTable([
             ("01", "GPS · ตำแหน่ง", "GPS", ["HUD", "ต่ำ/สูง", "แผนที่สูง", "พิกัด", "วงโคจร", "เส้นทาง", "แผนที่"]),
             ("02", "ทิศทาง · เข็มทิศ", "เข็มทิศ", ["กุหลาบ", "เรดาร์", "แบริ่ง", "คู่"]),
             ("03", "เครื่องวัดความเร่ง", "เร่ง", ["แรง G", "ระดับ", "สโคป", "เขย่า"]),
@@ -17903,8 +18053,8 @@ static let thai: [String: String] = [
             ("19", "แสง", "แสง", ["ลักซ์", "โคม", "ลักซ์กล้อง"]),
             ("20", "ระยะใกล้", "ระยะ", ["ริปเปิล", "สลับ", "หูฟัง"]),
             ("21", "ไฟฉาย", "ไฟฉาย", ["สวิตช์", "ประภาคาร", "อุณหภูมิ"]),
-        ]),
-        .chinese: showOffTable([
+        ])
+        private static let chinese: [String: String] = showOffTable([
             ("01", "GPS · 位置", "GPS", ["HUD", "最小/最大", "高度图", "坐标", "轨道", "轨迹", "地图"]),
             ("02", "航向 · 指南针", "指南针", ["罗盘", "雷达", "方位", "双视图"]),
             ("03", "加速度计", "加速度", ["G 力", "水平仪", "示波器", "摇动"]),
@@ -17926,8 +18076,8 @@ static let thai: [String: String] = [
             ("19", "光线", "光线", ["照度", "灯", "相机照度"]),
             ("20", "接近感应", "接近", ["波纹", "切换", "听筒"]),
             ("21", "手电筒", "手电", ["开关", "灯塔", "温度"]),
-        ]),
-        .japanese: showOffTable([
+        ])
+        private static let japanese: [String: String] = showOffTable([
             ("01", "GPS · 位置", "GPS", ["HUD", "最小/最大", "高度マップ", "座標", "軌道", "トラック", "地図"]),
             ("02", "方位 · コンパス", "コンパス", ["ローズ", "レーダー", "方位", "デュアル"]),
             ("03", "加速度計", "加速度", ["G フォース", "水準器", "スコープ", "シェイク"]),
@@ -17949,8 +18099,8 @@ static let thai: [String: String] = [
             ("19", "光", "光", ["Lux", "ランプ", "カメラ Lux"]),
             ("20", "近接", "近接", ["リップル", "トグル", "イヤピース"]),
             ("21", "トーチ", "トーチ", ["スイッチ", "灯台", "温度"]),
-        ]),
-        .korean: showOffTable([
+        ])
+        private static let korean: [String: String] = showOffTable([
             ("01", "GPS · 위치", "GPS", ["HUD", "최소/최대", "고도 지도", "좌표", "궤도", "트랙", "지도"]),
             ("02", "방위 · 나침반", "나침반", ["로즈", "레이더", "방위", "듀얼"]),
             ("03", "가속도계", "가속도", ["G-힘", "수평계", "스코프", "흔들림"]),
@@ -17972,8 +18122,8 @@ static let thai: [String: String] = [
             ("19", "빛", "빛", ["Lux", "램프", "카메라 Lux"]),
             ("20", "근접", "근접", ["리플", "토글", "이어피스"]),
             ("21", "손전등", "토치", ["스위치", "등대", "온도"]),
-        ]),
-        .spanish: showOffTable([
+        ])
+        private static let spanish: [String: String] = showOffTable([
             ("01", "GPS · Ubicación", "GPS", ["HUD", "Mín/Máx", "Altimapa", "Coords", "Órbita", "Ruta", "Mapa"]),
             ("02", "Rumbo · Brújula", "Brújula", ["Rosa", "Radar", "Rumbo", "Dual"]),
             ("03", "Acelerómetro", "Acel", ["Fuerza G", "Nivel", "Oscilo", "Sacudida"]),
@@ -17995,8 +18145,8 @@ static let thai: [String: String] = [
             ("19", "Luz", "Luz", ["Lux", "Lámpara", "Lux Cam"]),
             ("20", "Proximidad", "Prox", ["Onda", "Alternar", "Auricular"]),
             ("21", "Linterna", "Linterna", ["Interruptor", "Faro", "Temp"]),
-        ]),
-        .french: showOffTable([
+        ])
+        private static let french: [String: String] = showOffTable([
             ("01", "GPS · Position", "GPS", ["HUD", "Min/Max", "Carte alt.", "Coordonnées", "Orbite", "Trace", "Carte"]),
             ("02", "Cap · Boussole", "Boussole", ["Rose", "Radar", "Relèvement", "Double"]),
             ("03", "Accéléromètre", "Accel", ["Force G", "Niveau", "Oscillo", "Secousse"]),
@@ -18018,8 +18168,8 @@ static let thai: [String: String] = [
             ("19", "Lumière", "Lumière", ["Lux", "Lampe", "Lux cam."]),
             ("20", "Proximité", "Prox", ["Onde", "Basculer", "Écouteur"]),
             ("21", "Lampe torche", "Torche", ["Interrupteur", "Phare", "Temp."]),
-        ]),
-        .german: showOffTable([
+        ])
+        private static let german: [String: String] = showOffTable([
             ("01", "GPS · Standort", "GPS", ["HUD", "Min/Max", "Höhenkarte", "Koordinaten", "Orbit", "Route", "Karte"]),
             ("02", "Kurs · Kompass", "Kompass", ["Rose", "Radar", "Peilung", "Dual"]),
             ("03", "Beschleunigungsmesser", "Beschl.", ["G-Kraft", "Libelle", "Scope", "Schütteln"]),
@@ -18041,8 +18191,8 @@ static let thai: [String: String] = [
             ("19", "Licht", "Licht", ["Lux", "Lampe", "Cam Lux"]),
             ("20", "Näherung", "Nähe", ["Welle", "Umschalten", "Hörer"]),
             ("21", "Taschenlampe", "Lampe", ["Schalter", "Leuchtturm", "Temp"]),
-        ]),
-        .portuguese: showOffTable([
+        ])
+        private static let portuguese: [String: String] = showOffTable([
             ("01", "GPS · Localização", "GPS", ["HUD", "Mín/Máx", "Altimapa", "Coords", "Órbita", "Trilha", "Mapa"]),
             ("02", "Rumo · Bússola", "Bússola", ["Rosa", "Radar", "Rumo", "Duplo"]),
             ("03", "Acelerômetro", "Acel", ["Força G", "Nível", "Escopo", "Agitar"]),
@@ -18064,8 +18214,8 @@ static let thai: [String: String] = [
             ("19", "Luz", "Luz", ["Lux", "Lâmpada", "Lux Cam"]),
             ("20", "Proximidade", "Prox", ["Onda", "Alternar", "Fone"]),
             ("21", "Lanterna", "Lanterna", ["Interruptor", "Farol", "Temp"]),
-        ]),
-        .arabic: showOffTable([
+        ])
+        private static let arabic: [String: String] = showOffTable([
             ("01", "GPS · الموقع", "GPS", ["HUD", "الأدنى/الأقصى", "خريطة الارتفاع", "الإحداثيات", "المدار", "المسار", "الخريطة"]),
             ("02", "الاتجاه · البوصلة", "البوصلة", ["الوردة", "الرادار", "المحمل", "مزدوج"]),
             ("03", "مقياس التسارع", "تسارع", ["قوة G", "المستوى", "النطاق", "الاهتزاز"]),
@@ -18087,8 +18237,8 @@ static let thai: [String: String] = [
             ("19", "الضوء", "ضوء", ["لوكس", "مصباح", "لوكس الكاميرا"]),
             ("20", "القرب", "قرب", ["تموج", "تبديل", "سماعة"]),
             ("21", "المصباح", "مصباح", ["مفتاح", "منارة", "حرارة"]),
-        ]),
-        .italian: showOffTable([
+        ])
+        private static let italian: [String: String] = showOffTable([
             ("01", "GPS · Posizione", "GPS", ["HUD", "Min/Max", "Altimappa", "Coordinate", "Orbita", "Traccia", "Mappa"]),
             ("02", "Direzione · Bussola", "Bussola", ["Rosa", "Radar", "Rilevamento", "Doppio"]),
             ("03", "Accelerometro", "Accel", ["Forza G", "Livella", "Oscillo", "Scossa"]),
@@ -18110,8 +18260,8 @@ static let thai: [String: String] = [
             ("19", "Luce", "Luce", ["Lux", "Lampada", "Lux cam"]),
             ("20", "Prossimità", "Prox", ["Onda", "Alterna", "Auricolare"]),
             ("21", "Torcia", "Torcia", ["Interruttore", "Faro", "Temp"]),
-        ]),
-        .russian: showOffTable([
+        ])
+        private static let russian: [String: String] = showOffTable([
             ("01", "GPS · Местоположение", "GPS", ["HUD", "Мин/Макс", "Карта высот", "Координаты", "Орбита", "Трек", "Карта"]),
             ("02", "Курс · Компас", "Компас", ["Роза", "Радар", "Пеленг", "Двойной"]),
             ("03", "Акселерометр", "Аксел", ["G-сила", "Уровень", "Осцилл", "Встряска"]),
@@ -18134,7 +18284,7 @@ static let thai: [String: String] = [
             ("20", "Приближение", "Прибл", ["Волна", "Переключатель", "Динамик"]),
             ("21", "Фонарик", "Фонарик", ["Выключатель", "Маяк", "Темп"]),
         ])
-    ]
+    }
 }
 
 // MARK: - Theme Manager

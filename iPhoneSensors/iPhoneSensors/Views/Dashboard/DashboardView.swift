@@ -2,12 +2,6 @@ import SwiftUI
 
 struct DashboardView: View {
     @EnvironmentObject var sensorManager: SensorManager
-    @EnvironmentObject var motion: MotionSensorManager
-    @EnvironmentObject var loc: LocationSensorManager
-    @EnvironmentObject var env: EnvironmentSensorManager
-    @EnvironmentObject var sys: SystemSensorManager
-    @EnvironmentObject var conn: ConnectivitySensorManager
-    @EnvironmentObject var cam: CameraSensorManager
     @EnvironmentObject var locManager: LocalizationManager
     @Environment(\.colorScheme) var colorScheme
     @State private var searchText = ""
@@ -16,18 +10,15 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: 18) {
-                    DashboardShowOffButton()
-
-                    DashboardARButton()
-
-                    AllSensorsLogSessionBar()
-
-                    DashboardSensorSummary()
-
-                    if sensorManager.isThrottled {
-                        ThrottleBanner(reason: sensorManager.throttleReason)
-                    }
                     if searchText.isEmpty {
+                        DashboardShowOffButton()
+                        DashboardARButton()
+                        AllSensorsLogSessionBar()
+                        DashboardSensorSummary()
+
+                        if sensorManager.isThrottled {
+                            ThrottleBanner(reason: sensorManager.throttleReason)
+                        }
                         SensorSection(title: locManager.t("dashboard.motion"), icon: "gyroscope", color: .blue) {
                             MotionDashboardCards()
                         }
@@ -66,35 +57,16 @@ struct DashboardView: View {
 
     @ViewBuilder
     private var searchResults: some View {
-        let allSensors: [(String, String, Color, Bool)] = [
-            (locManager.t("sensor.accelerometer"), "gyroscope", .blue, motion.isAccelerometerAvailable),
-            (locManager.t("sensor.gyroscope"), "gyroscope", .indigo, motion.isGyroscopeAvailable),
-            (locManager.t("sensor.magnetometer"), "sensor.tag.radiowaves.forward", .purple, motion.isMagnetometerAvailable),
-            (locManager.t("sensor.deviceMotion"), "rotate.3d", .teal, motion.isDeviceMotionAvailable),
-            (locManager.t("sensor.pedometer"), "figure.walk", .green, motion.isPedometerAvailable),
-            (locManager.t("sensor.altimeter"), "altimeter", .cyan, motion.isAltimeterAvailable),
-            (locManager.t("sensor.activity"), "figure.run", .orange, motion.isActivityAvailable),
-            (locManager.t("sensor.gps"), "location.fill", .green, loc.isAuthorized),
-            (locManager.t("sensor.compass"), "safari", .mint, loc.isAuthorized),
-            (locManager.t("sensor.barometer"), "barometer", .orange, env.isAltimeterAvailable),
-            (locManager.t("sensor.proximity"), "sensor.tag.radiowaves.forward", .red, env.isProximityMonitoringEnabled),
-            (locManager.t("sensor.brightness"), "sun.max.fill", .yellow, true),
-            (locManager.t("sensor.battery"), "battery.100", .green, sys.isBatteryMonitoringEnabled),
-            (locManager.t("sensor.processor"), "cpu", .purple, true),
-            (locManager.t("sensor.memory"), "memorychip", .indigo, true),
-            (locManager.t("sensor.storage"), "internaldrive", .teal, true),
-            (locManager.t("sensor.thermal"), "thermometer.medium", .orange, true),
-            (locManager.t("sensor.bluetooth"), "antenna.radiowaves.left.and.right", .blue, conn.bluetoothState == .poweredOn),
-            (locManager.t("sensor.network"), "network", .cyan, true),
-            (locManager.t("sensor.camera"), "camera.fill", .yellow, cam.isRearCameraAvailable),
-            (locManager.t("sensor.torch"), "flashlight.on.fill", .orange, cam.isTorchAvailable),
-        ]
-
-        let filtered = allSensors.filter {
-            searchText.isEmpty || $0.0.localizedCaseInsensitiveContains(searchText)
-        }
-
-        if filtered.isEmpty {
+        let keys = [
+            MotionDashboardCards.keys,
+            LocationDashboardCards.keys,
+            EnvironmentDashboardCards.keys,
+            SystemDashboardCards.keys,
+            ConnectivityDashboardCards.keys,
+            CameraDashboardCards.keys,
+        ].joined()
+        let matches = Set(keys.filter { locManager.t($0).localizedCaseInsensitiveContains(searchText) })
+        if matches.isEmpty {
             VStack(spacing: 12) {
                 Image(systemName: "magnifyingglass")
                     .font(.largeTitle)
@@ -106,17 +78,25 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 60)
         } else {
-            AdaptiveCardGrid(spacing: 8) {
-                ForEach(filtered, id: \.0) { sensor in
-                    SensorCard(
-                        title: sensor.0,
-                        icon: sensor.1,
-                        value: "",
-                        unit: "",
-                        color: sensor.2,
-                        isAvailable: sensor.3
-                    )
-                }
+            // Reuse live cards and their destination links. Skip empty grids so
+            // unmatched sections neither reserve space nor subscribe to updates.
+            if !matches.isDisjoint(with: MotionDashboardCards.keys) {
+                MotionDashboardCards(matches: matches)
+            }
+            if !matches.isDisjoint(with: LocationDashboardCards.keys) {
+                LocationDashboardCards(matches: matches)
+            }
+            if !matches.isDisjoint(with: EnvironmentDashboardCards.keys) {
+                EnvironmentDashboardCards(matches: matches)
+            }
+            if !matches.isDisjoint(with: SystemDashboardCards.keys) {
+                SystemDashboardCards(matches: matches)
+            }
+            if !matches.isDisjoint(with: ConnectivityDashboardCards.keys) {
+                ConnectivityDashboardCards(matches: matches)
+            }
+            if !matches.isDisjoint(with: CameraDashboardCards.keys) {
+                CameraDashboardCards(matches: matches)
             }
         }
     }

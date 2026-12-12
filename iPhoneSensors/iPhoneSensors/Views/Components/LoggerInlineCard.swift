@@ -32,6 +32,7 @@ struct LoggerSessionControl: View {
                 systemImage: isRecording ? "stop.fill" : "record.circle.fill"
             )
             .font(.subheadline.weight(.semibold))
+            .lineLimit(1).minimumScaleFactor(0.8)
             .frame(maxWidth: style == .fullWidth ? .infinity : nil)
         }
         .buttonStyle(.borderedProminent)
@@ -70,14 +71,14 @@ struct AllSensorsLogSessionBar: View {
                 Text(statusText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
 
             LoggerSessionControl(
-                startTitleKey: "logger.start",
-                stopTitleKey: "logger.stop"
+                startTitleKey: "logger.compactStart",
+                stopTitleKey: "logger.compactStop"
             )
         }
         .padding(12)

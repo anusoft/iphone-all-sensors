@@ -47,10 +47,10 @@ struct TBPanel<Content: View>: View {
                     }
                     Text(title.uppercased())
                         .font(.caption.weight(.heavy))
-                        .tracking(1.4)
+                        .tracking(0.8)
                         .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                     Spacer(minLength: 4)
                     if let trailing {
                         Text(trailing)
@@ -65,11 +65,11 @@ struct TBPanel<Content: View>: View {
                             Image(systemName: "doc.on.doc")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(accent.opacity(0.9))
-                                .frame(width: 44, height: 24)
+                                .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .padding(.vertical, -10)
+                        .padding(.vertical, -6)
                         .accessibilityLabel(String(format: cl("copy.section"), title))
                     }
                 }
@@ -102,17 +102,14 @@ struct TBRow: View {
     var accent: Color? = nil
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        ReadingPair {
             Text(label)
                 .font(.footnote)
                 .foregroundStyle(TB.dim)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 8)
+        } reading: {
             Text(value)
                 .font(TB.mono(13, .semibold))
                 .foregroundStyle(accent ?? .white)
-                .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
         }
         .accessibilityElement(children: .combine)
@@ -129,7 +126,7 @@ struct TBPill: View {
         Text(text.uppercased())
             .font(.system(size: 10, weight: .heavy).width(.condensed))
             .tracking(1)
-            .lineLimit(1)
+            .lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .foregroundStyle(color)
@@ -215,13 +212,17 @@ struct TBButton: View {
                 } else if let icon {
                     Image(systemName: icon)
                 }
-                Text(title).lineLimit(1).minimumScaleFactor(0.75)
+                Text(title)
+                    .allowsTightening(true)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(.black)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)

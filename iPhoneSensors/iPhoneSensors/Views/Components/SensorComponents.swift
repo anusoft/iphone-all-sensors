@@ -74,15 +74,14 @@ struct AdaptiveCardGrid<Content: View>: View {
         self.content = content
     }
 
-    // Wider cards on iPad so the enlarged (accessibility-size) text has room, while
-    // still reflowing into multiple columns on the larger screen.
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var effectiveMinimumWidth: CGFloat {
         AdaptiveLayoutMetrics.cardMinimumWidth(minWidth, for: horizontalSizeClass)
     }
 
     var body: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: effectiveMinimumWidth), spacing: spacing, alignment: .top)],
+            columns: [GridItem(typeSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: effectiveMinimumWidth), spacing: spacing, alignment: .top)],
             alignment: .center,
             spacing: spacing
         ) {
@@ -162,12 +161,13 @@ struct SensorCard: View {
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
-                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .allowsTightening(true)
 
                 valueLine
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             if !isAvailable {
                 StatusBadge(text: locManager.t("status.unavailable"), color: .gray)
@@ -231,6 +231,12 @@ struct SensorCard: View {
     }
 }
 
+/// A zero range or a transient non-finite reading must not reach Shape.trim.
+func gaugeFraction(_ value: Double, maximum: Double) -> Double {
+    guard value.isFinite, maximum.isFinite, maximum > 0 else { return 0 }
+    return min(max(value / maximum, 0), 1)
+}
+
 struct GaugeView: View {
     let value: Double
     let maxValue: Double
@@ -244,7 +250,7 @@ struct GaugeView: View {
                 Circle()
                     .stroke(color.opacity(0.2), lineWidth: 8)
                 Circle()
-                    .trim(from: 0, to: min(value / maxValue, 1.0))
+                    .trim(from: 0, to: gaugeFraction(value, maximum: maxValue))
                     .stroke(color, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeOut(duration: 0.3), value: value)
@@ -257,6 +263,9 @@ struct GaugeView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .padding(.horizontal, 10)
             }
             .frame(width: 100, height: 100)
             Text(title)
@@ -267,6 +276,7 @@ struct GaugeView: View {
 }
 
 struct ThreeAxisView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let x: Double
     let y: Double
     let z: Double
@@ -280,7 +290,10 @@ struct ThreeAxisView: View {
         VStack(spacing: 12) {
             Text(title)
                 .font(.headline)
-            HStack(spacing: 20) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 14))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 AxisValue(label: locManager.t("label.x"), value: x, unit: unit, color: .red)
                 AxisValue(label: locManager.t("label.y"), value: y, unit: unit, color: .green)
                 AxisValue(label: locManager.t("label.z"), value: z, unit: unit, color: .blue)
@@ -304,6 +317,7 @@ struct AxisValue: View {
                 .fontWeight(.bold)
                 .foregroundStyle(color)
             Text(String(format: "%.3f", value))
+                .lineLimit(1).minimumScaleFactor(0.72)
                 .font(.system(.body, design: .monospaced))
                 .fontWeight(.semibold)
             Text(unit)
@@ -311,6 +325,29 @@ struct AxisValue: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Prefer a single baseline. Long identifiers and accessibility text get the full
+/// width on a second row, retaining selection and the complete value for copying.
+struct ReadingPair<Key: View, Reading: View>: View {
+    @ViewBuilder let key: Key
+    @ViewBuilder let reading: Reading
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                key.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 12)
+                reading.fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                key
+                reading
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -327,15 +364,16 @@ struct DataRow: View {
     }
 
     var body: some View {
-        HStack {
-            if let icon {
-                Image(systemName: icon)
-                    .foregroundStyle(.blue)
-                    .frame(width: 24)
+        ReadingPair {
+            HStack(spacing: 8) {
+                if let icon {
+                    Image(systemName: icon)
+                        .foregroundStyle(.blue)
+                        .frame(width: 24)
+                }
+                Text(label).foregroundStyle(.secondary)
             }
-            Text(label)
-                .foregroundStyle(.secondary)
-            Spacer()
+        } reading: {
             Text(value)
                 .fontWeight(.medium)
                 .monospacedDigit()
@@ -355,6 +393,7 @@ struct StatusBadge: View {
         Text(text)
             .font(.caption)
             .fontWeight(.semibold)
+            .lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(color.opacity(0.15))
@@ -392,7 +431,7 @@ struct CircularGauge: View {
                 Circle()
                     .stroke(color.opacity(0.15), lineWidth: scaledSize * 0.08)
                 Circle()
-                    .trim(from: 0, to: min(abs(value) / maxValue, 1.0))
+                    .trim(from: 0, to: gaugeFraction(abs(value), maximum: maxValue))
                     .stroke(color, style: StrokeStyle(lineWidth: scaledSize * 0.08, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeOut(duration: 0.5), value: value)
@@ -404,6 +443,9 @@ struct CircularGauge: View {
                         .font(.system(size: scaledSize * 0.1))
                         .foregroundStyle(.secondary)
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .padding(.horizontal, 10)
             }
             .frame(width: scaledSize, height: scaledSize)
             Text(title)
@@ -430,19 +472,17 @@ struct ProgressCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Image(systemName: icon)
-                    .foregroundStyle(color)
-                Text(title)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                Spacer()
+            ReadingPair {
+                Label(title, systemImage: icon)
+                    .tint(color)
+                    .font(.subheadline.weight(.medium))
+            } reading: {
                 Text("\(formatValue(value)) \(unit)")
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .monospacedDigit()
             }
-            ProgressView(value: min(value / maxValue, 1.0))
+            ProgressView(value: gaugeFraction(value, maximum: maxValue))
                 .tint(color)
         }
         .padding()

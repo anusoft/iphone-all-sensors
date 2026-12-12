@@ -1,8 +1,48 @@
 import XCTest
+import SwiftUI
 @testable import iPhoneSensors
 
 final class SmokeTests: XCTestCase {
-    func testTrue() { XCTAssertTrue(true) }
+    func testGaugeFractionStaysWithinBounds() {
+        XCTAssertEqual(gaugeFraction(5, maximum: 10), 0.5)
+        XCTAssertEqual(gaugeFraction(11, maximum: 10), 1)
+        XCTAssertEqual(gaugeFraction(-1, maximum: 10), 0)
+        XCTAssertEqual(gaugeFraction(0, maximum: 0), 0)
+        XCTAssertEqual(gaugeFraction(.nan, maximum: 10), 0)
+    }
+
+    @MainActor
+    func testReadingRowsReflowAcrossWindowWidths() {
+        let pair = ReadingPair {
+            Text("Horizontal accuracy")
+        } reading: {
+            Text("12.345678, -123.456789").monospacedDigit()
+        }
+        for size in [DynamicTypeSize.large, .accessibility2] {
+            let host = UIHostingController(rootView: pair.dynamicTypeSize(size))
+            let heights = [280, 320, 390, 540, 768, 1024, 1366].map { width in
+                let measured = host.sizeThatFits(in: CGSize(width: CGFloat(width), height: 2000))
+                XCTAssertLessThanOrEqual(measured.width, CGFloat(width) + 1)
+                XCTAssertGreaterThan(measured.height, 0)
+                return measured.height
+            }
+            XCTAssertGreaterThan(heights[0], heights[6], "narrow readings need a second line")
+        }
+    }
+
+    @MainActor
+    func testDashboardSearchIncludesEveryCardInEveryLanguage() {
+        let keys = [MotionDashboardCards.keys, LocationDashboardCards.keys,
+                    EnvironmentDashboardCards.keys, SystemDashboardCards.keys,
+                    ConnectivityDashboardCards.keys, CameraDashboardCards.keys].flatMap { $0 }
+        XCTAssertEqual(keys.count, 21)
+        XCTAssertEqual(Set(keys).count, keys.count)
+        for language in AppLanguage.allCases {
+            for key in keys + ["showoff.play", "showoff.pause"] {
+                XCTAssertNotEqual(Translations.get(key, language: language), key)
+            }
+        }
+    }
 
     func testHealthKitPurposeStringsAreConfiguredForAppStoreValidation() throws {
         let projectFile = repositoryRoot()

@@ -23,17 +23,9 @@ struct ContentView: View {
     @EnvironmentObject var diagnosticManager: DiagnosticManager
     @EnvironmentObject var screenshotRouter: ScreenshotRouter
     @Environment(\.colorScheme) var colorScheme
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var tabRouter = AppTabRouter.shared
     @AppStorage("hasCompletedPermissionFlow") private var hasCompletedPermissionFlow = false
     @ObservedObject private var toolboxRouter = ToolboxRouter.shared
-
-    /// Regular-width iPad surfaces get the tuned accessibility-size bump, while
-    /// compact-width iPhone rendering preserves the user's current Dynamic Type size.
-    private var adaptiveDynamicTypeSize: DynamicTypeSize {
-        horizontalSizeClass == .regular ? max(dynamicTypeSize, .accessibility1) : dynamicTypeSize
-    }
 
     // Screenshot shortcut: launch with `--showoff <sensorID> <variantIdx>`
     // to skip straight into Show-Off Mode at a specific variant.
@@ -141,10 +133,6 @@ struct ContentView: View {
                 .tag(AppTab.logger)
         }
         .tint(.blue)
-        // iPad scale-up: enlarge all (semantic-font) text on regular width so the
-        // app uses the larger screen. max(...) respects users on even bigger
-        // accessibility sizes; iPhone (compact) is left untouched.
-        .environment(\.dynamicTypeSize, adaptiveDynamicTypeSize)
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarBackground(colorScheme == .dark
                            ? Color.black.opacity(0.3)

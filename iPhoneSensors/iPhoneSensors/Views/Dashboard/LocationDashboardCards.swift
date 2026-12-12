@@ -4,34 +4,41 @@ struct LocationDashboardCards: View {
     @EnvironmentObject var loc: LocationSensorManager
     @EnvironmentObject var locManager: LocalizationManager
 
+    static let keys = ["sensor.gps", "sensor.compass"]
+    var matches: Set<String>? = nil
+
     var body: some View {
         AdaptiveCardGrid(spacing: 10) {
-            NavigationLink {
-                LocationDetailView()
-            } label: {
-                // Ticks once a second so "Acquiring 12 s" stays current.
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    SensorCard(
-                        title: locManager.t("sensor.gps"),
-                        icon: "location.fill",
-                        value: gpsValue(now: ctx.date),
-                        unit: gpsUnit,
-                        color: .green,
-                        isAvailable: gpsAvailable
-                    )
+            if matches?.contains("sensor.gps") ?? true {
+                NavigationLink {
+                    LocationDetailView()
+                } label: {
+                    // Ticks once a second so "Acquiring 12 s" stays current.
+                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                        SensorCard(
+                            title: locManager.t("sensor.gps"),
+                            icon: "location.fill",
+                            value: gpsValue(now: ctx.date),
+                            unit: gpsUnit,
+                            color: .green,
+                            isAvailable: gpsAvailable
+                        )
+                    }
                 }
             }
-            NavigationLink {
-                HeadingDetailView()
-            } label: {
-                SensorCard(
-                    title: locManager.t("sensor.compass"),
-                    icon: "safari",
-                    value: headingValue,
-                    unit: loc.headingValid ? cardinalDirection(loc.bestHeading) : "",
-                    color: .mint,
-                    isAvailable: loc.headingAvailable && gpsAvailable
-                )
+            if matches?.contains("sensor.compass") ?? true {
+                NavigationLink {
+                    HeadingDetailView()
+                } label: {
+                    SensorCard(
+                        title: locManager.t("sensor.compass"),
+                        icon: "safari",
+                        value: headingValue,
+                        unit: loc.headingValid ? cardinalDirection(loc.bestHeading) : "",
+                        color: .mint,
+                        isAvailable: loc.headingAvailable && gpsAvailable
+                    )
+                }
             }
         }
     }

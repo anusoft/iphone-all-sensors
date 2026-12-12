@@ -109,7 +109,8 @@ struct SOLabel: View {
     var body: some View {
         Text(SOText.localized(text, language: locManager.currentLanguage).uppercased())
             .font(.system(size: size, weight: .semibold).width(.condensed))
-            .tracking(size * 0.18)
+            .tracking(size * 0.12)
+            .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(.white.opacity(opacity))
     }
 }
@@ -135,7 +136,8 @@ struct SOFormattedLabel: View {
     var body: some View {
         Text(SOText.localizedFormat(format, language: locManager.currentLanguage, arguments: arguments).uppercased())
             .font(.system(size: size, weight: .semibold).width(.condensed))
-            .tracking(size * 0.18)
+            .tracking(size * 0.12)
+            .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(.white.opacity(opacity))
     }
 }
@@ -152,6 +154,7 @@ struct SOHero: View {
             .font(.system(size: size, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .kerning(-size * 0.04)
+            .lineLimit(1).minimumScaleFactor(0.5)
             .foregroundStyle(color)
             .shadow(color: glow ?? .clear, radius: glow != nil ? 24 : 0)
     }
@@ -254,6 +257,7 @@ struct SOChrome<Top: View, Bottom: View>: View {
                 Spacer()
 
                 Text(sensorName.uppercased())
+                    .lineLimit(1).minimumScaleFactor(0.75)
                     .font(.system(size: 11, weight: .semibold).width(.condensed))
                     .tracking(2.2)
                     .foregroundStyle(.white.opacity(0.85))
@@ -368,6 +372,7 @@ struct SOTickerBar: View {
                 VStack(spacing: 4) {
                     SOLabel(text: item.label, size: 8.5)
                     Text(item.value)
+                        .lineLimit(1).minimumScaleFactor(0.75)
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(item.accent ? accent : .white)
@@ -619,11 +624,12 @@ struct Triangle: Shape {
 // MARK: - Continuous tick driver. ~30fps tween to drive idle motion.
 
 struct SOTick<Content: View>: View {
-    @State private var t: Double = 0
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var speed: Double = 1.0
     @ViewBuilder var content: (Double) -> Content
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0/30.0, paused: false)) { tl in
+        TimelineView(.animation(minimumInterval: reduceMotion ? 0.1 : 1.0/30.0, paused: phase != .active)) { tl in
             let now = tl.date.timeIntervalSinceReferenceDate * speed
             content(now)
         }

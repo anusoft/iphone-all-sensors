@@ -4,70 +4,83 @@ struct SystemDashboardCards: View {
     @EnvironmentObject var sys: SystemSensorManager
     @EnvironmentObject var locManager: LocalizationManager
 
+    static let keys = ["sensor.battery", "sensor.processor", "sensor.memory", "sensor.storage", "sensor.thermal"]
+    var matches: Set<String>? = nil
+
     var body: some View {
         AdaptiveCardGrid(spacing: 10) {
-            NavigationLink {
-                BatteryDetailView()
-            } label: {
-                SensorCard(
-                    title: locManager.t("sensor.battery"),
-                    icon: batteryIcon(level: sys.batteryLevel),
-                    // batteryLevel is -1 when unknown (simulator) — show "--", not "-100%".
-                    value: sys.batteryLevel >= 0
-                        ? LocalizedDisplayValue.numberNoSpace("%.0f", Double(sys.batteryLevel) * 100, unitKey: "unit.percent", localization: locManager)
-                        : "--",
-                    unit: locManager.t(sys.batteryStateKey),
-                    color: batteryColor(level: sys.batteryLevel),
-                    isAvailable: sys.isBatteryMonitoringEnabled
-                )
+            if matches?.contains("sensor.battery") ?? true {
+                NavigationLink {
+                    BatteryDetailView()
+                } label: {
+                    SensorCard(
+                        title: locManager.t("sensor.battery"),
+                        icon: batteryIcon(level: sys.batteryLevel),
+                        // batteryLevel is -1 when unknown (simulator) — show "--", not "-100%".
+                        value: sys.batteryLevel >= 0
+                            ? LocalizedDisplayValue.numberNoSpace("%.0f", Double(sys.batteryLevel) * 100, unitKey: "unit.percent", localization: locManager)
+                            : "--",
+                        unit: locManager.t(sys.batteryStateKey),
+                        color: batteryColor(level: sys.batteryLevel),
+                        isAvailable: sys.isBatteryMonitoringEnabled
+                    )
+                }
             }
-            NavigationLink {
-                ProcessorDetailView()
-            } label: {
-                SensorCard(
-                    title: locManager.t("sensor.processor"),
-                    icon: "cpu",
-                    value: "\(sys.activeProcessorCount)/\(sys.processorCount)",
-                    unit: locManager.t("unit.cores"),
-                    color: .purple,
-                    isAvailable: true
-                )
+            if matches?.contains("sensor.processor") ?? true {
+                NavigationLink {
+                    ProcessorDetailView()
+                } label: {
+                    SensorCard(
+                        title: locManager.t("sensor.processor"),
+                        icon: "cpu",
+                        value: "\(sys.activeProcessorCount)/\(sys.processorCount)",
+                        unit: locManager.t("unit.cores"),
+                        color: .purple,
+                        isAvailable: true
+                    )
+                }
             }
-            NavigationLink {
-                MemoryDetailView()
-            } label: {
-                SensorCard(
-                    title: locManager.t("sensor.memory"),
-                    icon: "memorychip",
-                    value: ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory),
-                    unit: "",
-                    color: .indigo,
-                    isAvailable: true
-                )
+            if matches?.contains("sensor.memory") ?? true {
+                NavigationLink {
+                    MemoryDetailView()
+                } label: {
+                    SensorCard(
+                        title: locManager.t("sensor.memory"),
+                        icon: "memorychip",
+                        value: ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory),
+                        unit: "",
+                        color: .indigo,
+                        isAvailable: true
+                    )
+                }
             }
-            NavigationLink {
-                DiskDetailView()
-            } label: {
-                SensorCard(
-                    title: locManager.t("sensor.storage"),
-                    icon: "internaldrive",
-                    value: ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .memory),
-                    unit: locManager.t("unit.free"),
-                    color: .teal,
-                    isAvailable: true
-                )
+            if matches?.contains("sensor.storage") ?? true {
+                NavigationLink {
+                    DiskDetailView()
+                } label: {
+                    SensorCard(
+                        title: locManager.t("sensor.storage"),
+                        icon: "internaldrive",
+                        value: ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .memory),
+                        unit: locManager.t("unit.free"),
+                        color: .teal,
+                        isAvailable: true
+                    )
+                }
             }
-            NavigationLink {
-                ThermalDetailView()
-            } label: {
-                SensorCard(
-                    title: locManager.t("sensor.thermal"),
-                    icon: "thermometer.medium",
-                    value: locManager.t(sys.thermalStateKey),
-                    unit: "",
-                    color: thermalColor(state: sys.thermalState),
-                    isAvailable: true
-                )
+            if matches?.contains("sensor.thermal") ?? true {
+                NavigationLink {
+                    ThermalDetailView()
+                } label: {
+                    SensorCard(
+                        title: locManager.t("sensor.thermal"),
+                        icon: "thermometer.medium",
+                        value: locManager.t(sys.thermalStateKey),
+                        unit: "",
+                        color: thermalColor(state: sys.thermalState),
+                        isAvailable: true
+                    )
+                }
             }
         }
     }
