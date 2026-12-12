@@ -49,7 +49,7 @@ enum SOSensors {
         .init(id: "04", title: "GYROSCOPE",        short: "GYRO",      accent: SO.gyroAccent,
               variants: ["COCKPIT","GIMBAL","SPIN","INTEG"]),
         .init(id: "05", title: "MAGNETOMETER",     short: "MAG",       accent: SO.magAccent,
-              variants: ["STRENGTH","FIELD AR","METAL","VECTOR"]),
+              variants: ["STRENGTH","FIELD AR","METAL","VECTOR","3D MAP"]),
         .init(id: "06", title: "DEVICE MOTION",    short: "MOTION",    accent: SO.motionAccent,
               variants: ["FLIGHT","3D PHONE","GRAVITY","QUAT"]),
         .init(id: "07", title: "ALTIMETER",        short: "ALT",       accent: SO.altAccent,
@@ -133,6 +133,7 @@ struct ShowOffMode: View {
             // `.soInteractive()` (map, list, slider…) are left to that element.
             GeometryReader { geo in
                 SOPage(sensor: sensor, variant: activeVariant)
+                    .environment(\.stopShowOffPlayback, { playing = false })
                     .id("\(sensor.id)-\(activeVariant)")
                     .transition(pageTransition)
                     .offset(dragOffset)
@@ -436,7 +437,8 @@ struct SOPage: View {
         let content = SOVariantRouter(sensor: sensor, variant: variant)
             .id("\(sensor.id)-\(variant)")
 
-        if UIDevice.current.userInterfaceIdiom == .pad {
+        if UIDevice.current.userInterfaceIdiom == .pad,
+           !(sensor.id == "05" && variant == 4 || sensor.id == "06" && variant == 1) {
             // Scale the phone-proportioned canvas up to fill the available space
             // while preserving the design aspect ratio — adaptive across every
             // iPad size and both orientations (was a hardcoded 430×932 preview).

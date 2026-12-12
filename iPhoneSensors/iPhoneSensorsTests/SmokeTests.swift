@@ -1,3 +1,4 @@
+import SceneKit
 import XCTest
 import SwiftUI
 @testable import iPhoneSensors
@@ -158,12 +159,48 @@ final class SmokeTests: XCTestCase {
         )
     }
 
-    func testShowOffSceneKitPoseMapsDeviceMotionToRadians() {
-        let pose = SOSceneKitPose(roll: .pi / 6, pitch: -.pi / 8, yaw: .pi / 4)
+    func testMotionModelCentersAndRotatesBeyondQuarterTurn() {
+        var pose = MotionPose()
+        let start = simd_quatf(angle: 1.1, axis: [0, 1, 0])
+        XCTAssertEqual(pose.rotation(start).angle, 0, accuracy: 0.0001)
+        let end = start * simd_quatf(angle: .pi, axis: [1, 0, 0])
+        XCTAssertEqual(pose.rotation(end).act([0, 0, 1]).z, -1, accuracy: 0.0001)
+        pose = MotionPose()
+        XCTAssertEqual(pose.rotation(end).angle, 0, accuracy: 0.0001)
+    }
 
-        XCTAssertEqual(pose.eulerX, Float(-Double.pi / 8), accuracy: 0.0001)
-        XCTAssertEqual(pose.eulerY, Float(Double.pi / 4), accuracy: 0.0001)
-        XCTAssertEqual(pose.eulerZ, Float(Double.pi / 6), accuracy: 0.0001)
+    func testMotionAssetLoadsBundledExamples() throws {
+        for ext in ["usdz", "obj"] {
+            let url = repositoryRoot().appendingPathComponent("docs/models/Pointer.\(ext)")
+            let node = try MotionAsset.load(url)
+            XCTAssertFalse(node.childNodes.isEmpty)
+            XCTAssertGreaterThan(node.boundingSphere.radius, 0)
+        }
+    }
+
+    func testMotionAssetLoadsOffCenterOBJAndRejectsEmptyFile() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".obj")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try "v 8 0 0\nv 12 0 0\nv 10 4 0\nf 1 2 3\n".write(to: url, atomically: true, encoding: .utf8)
+        let node = try MotionAsset.load(url)
+        let (center, radius) = node.boundingSphere
+        XCTAssertEqual(node.simdScale.x * Float(radius), 1, accuracy: 0.001)
+        XCTAssertEqual(node.simdPivot.columns.3.x, center.x, accuracy: 0.001)
+        try Data().write(to: url)
+        XCTAssertThrowsError(try MotionAsset.load(url))
+    }
+
+    func testMagneticTrailRejectsStaleDuplicateAndStationarySamples() {
+        var trail = MagneticTrail()
+        XCTAssertNil(trail.add(position: .zero, field: 50, measured: 1, frame: 2))
+        XCTAssertNil(trail.add(position: .zero, field: .nan, measured: 2, frame: 2))
+        XCTAssertNil(trail.baseline)
+        XCTAssertEqual(trail.add(position: .zero, field: 52, measured: 2, frame: 2)?.delta, 0)
+        XCTAssertNil(trail.add(position: [1,0,0], field: 56, measured: 2, frame: 2))
+        XCTAssertNil(trail.add(position: [0.01,0,0], field: 56, measured: 3, frame: 3))
+        XCTAssertEqual(trail.add(position: [0.1,0,0], field: 46, measured: 4, frame: 4)?.delta, -6)
+        XCTAssertEqual(trail.add(position: [0.2,0,0], field: 64, measured: 5, frame: 5)?.delta, 12)
+        XCTAssertEqual(SOSensors.all[4].localizedVariantName(at: 4, language: .thai), "แผนที่ 3D")
     }
 
     func testAppIntentMetadataStringCatalogCoversEveryLanguage() throws {

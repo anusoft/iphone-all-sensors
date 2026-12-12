@@ -427,6 +427,7 @@ struct SOMag: View {
         case 0: MagStrength(motion: motion)
         case 1: MagFieldAR(motion: motion)
         case 2: MagMetalDetector(motion: motion)
+        case 4: MagneticMap(motion: motion)
         default: MagVector(motion: motion)
         }
     }
@@ -777,57 +778,6 @@ private struct MotionFlight: View {
                 .monospacedDigit()
                 .foregroundStyle(SO.motionAccent)
         }
-    }
-}
-
-private struct Motion3DPhone: View {
-    @ObservedObject var motion: MotionSensorManager
-    /// Yaw the user pinned as "facing me"; the model and YAW read-out are relative to it.
-    @State private var yawZero: Double?
-    var body: some View {
-        let yaw = yawZero.map { envAngleDelta(motion.yaw, $0) } ?? motion.yaw
-        SOVariant(sensor: "MOTION", accent: SO.motionAccent) {
-            SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
-                       title: "No device motion", detail: soNoDMDetail, accent: SO.motionAccent) {
-                VStack(spacing: 0) {
-                    Spacer().frame(height: 12)
-                    SOLabel(text: "Live 3D · Rim Light")
-                    Spacer().frame(height: 30)
-                    phone(yaw: yaw).frame(width: 220, height: 320)
-                        .envTap { yawZero = yawZero == nil ? motion.yaw : nil }
-                    Spacer(minLength: 24)
-                    EnvHint(yawZero == nil ? "TAP TO ZERO YAW" : "YAW ZEROED · TAP TO CLEAR")
-                    Spacer().frame(height: 8)
-                    SOTickerBar(accent: SO.motionAccent, items: [
-                        .init(label: "ROLL",  value: String(format: "%.1f°", motion.roll * 180 / .pi)),
-                        .init(label: "PITCH", value: String(format: "%.1f°", motion.pitch * 180 / .pi)),
-                        .init(label: "YAW",   value: String(format: "%.1f°", yaw * 180 / .pi), accent: true),
-                    ])
-                    .padding(.horizontal, 18)
-                    Spacer().frame(height: 12)
-                }
-            }
-        }
-    }
-    private func phone(yaw: Double) -> some View {
-        let r = max(-45, min(45, motion.roll * 180 / .pi))
-        let p = max(-45, min(45, motion.pitch * 180 / .pi))
-        let y = yaw * 180 / .pi
-        return RoundedRectangle(cornerRadius: 28)
-            .fill(LinearGradient(colors: [
-                Color(white: 0.18), Color(white: 0.06)
-            ], startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(SO.motionAccent.opacity(0.6), lineWidth: 2))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22)
-                    .strokeBorder(.white.opacity(0.4), lineWidth: 1)
-                    .padding(8)
-            )
-            .shadow(color: SO.motionAccent.opacity(0.6), radius: 24)
-            .rotation3DEffect(.degrees(p), axis: (1, 0, 0))
-            .rotation3DEffect(.degrees(y), axis: (0, 1, 0))
-            .rotation3DEffect(.degrees(r), axis: (0, 0, 1))
-            .accessibilityHidden(true)
     }
 }
 

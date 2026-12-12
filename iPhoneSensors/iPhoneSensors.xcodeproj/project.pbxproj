@@ -106,6 +106,8 @@
 		A10062 /* ShowOffVariantRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20062 /* ShowOffVariantRouter.swift */; };
 		A10063 /* ShowOffVariants_Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20063 /* ShowOffVariants_Motion.swift */; };
 		A10064 /* ShowOffVariants_Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20064 /* ShowOffVariants_Environment.swift */; };
+		A1F091 /* MotionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F091 /* MotionModel.swift */; };
+		A1F092 /* MagneticMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F092 /* MagneticMap.swift */; };
 		A10065 /* ShowOffVariants_System.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20065 /* ShowOffVariants_System.swift */; };
 		A10066 /* ShowOffVariants_Connectivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20066 /* ShowOffVariants_Connectivity.swift */; };
 		A10071 /* SensorBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20071 /* SensorBackdrop.swift */; };
@@ -293,6 +295,8 @@
 		A20062 /* ShowOffVariantRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariantRouter.swift; sourceTree = "<group>"; };
 		A20063 /* ShowOffVariants_Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Motion.swift; sourceTree = "<group>"; };
 		A20064 /* ShowOffVariants_Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Environment.swift; sourceTree = "<group>"; };
+		A2F091 /* MotionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionModel.swift; sourceTree = "<group>"; };
+		A2F092 /* MagneticMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagneticMap.swift; sourceTree = "<group>"; };
 		A20065 /* ShowOffVariants_System.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_System.swift; sourceTree = "<group>"; };
 		A20066 /* ShowOffVariants_Connectivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Connectivity.swift; sourceTree = "<group>"; };
 		A20071 /* SensorBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorBackdrop.swift; sourceTree = "<group>"; };
@@ -651,6 +655,8 @@
 				A20062 /* ShowOffVariantRouter.swift */,
 				A20063 /* ShowOffVariants_Motion.swift */,
 				A20064 /* ShowOffVariants_Environment.swift */,
+				A2F091 /* MotionModel.swift */,
+				A2F092 /* MagneticMap.swift */,
 				A20065 /* ShowOffVariants_System.swift */,
 				A20066 /* ShowOffVariants_Connectivity.swift */,
 				A20071 /* SensorBackdrop.swift */,
@@ -901,6 +907,8 @@
 				A10062 /* ShowOffVariantRouter.swift in Sources */,
 				A10063 /* ShowOffVariants_Motion.swift in Sources */,
 				A10064 /* ShowOffVariants_Environment.swift in Sources */,
+				A1F091 /* MotionModel.swift in Sources */,
+				A1F092 /* MagneticMap.swift in Sources */,
 				A10065 /* ShowOffVariants_System.swift in Sources */,
 				A10066 /* ShowOffVariants_Connectivity.swift in Sources */,
 				A10071 /* SensorBackdrop.swift in Sources */,

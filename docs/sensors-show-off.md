@@ -182,6 +182,11 @@ Treasure-hunter mode. Big bullseye in the center, the inner dot scaling with how
 #### Variant 4 — `VECTOR`
 Pure 3D arrow rendered with rotation3DEffect, pointing in the direction of the field vector relative to the device. Three orthogonal axes drawn as faint cross-lines. Length of the arrow proportional to magnitude. As you rotate the phone, the arrow holds its real-world direction. Below: numeric components in mono.
 
+#### Variant 5 — `3D MAP`
+Tap **Start mapping** away from magnets. ARKit tracks the camera with inertial sensing and adds a LiDAR mesh and occlusion on supported devices. Move slowly through the space, then step back. Each dot marks the camera position when the phone sampled the calibrated magnetic field. Mint is the starting strength, blue is weaker and red is stronger. Color saturates at ±10 µT. Reset clears the trail and takes a fresh baseline.
+
+The map keeps the latest 240 points, spaced at least 4 cm apart. This spacing is a display filter, not a location accuracy guarantee. The camera position approximates the magnetometer position. The app does not project readings onto walls or infer hidden objects. Leaving this page ends the session and discards the map.
+
 ---
 
 ### 2.6 Device Motion  *(MotionSensorManager — roll/pitch/yaw, gravity, userAccel, quat, rotMat)*
@@ -193,7 +198,9 @@ Pure 3D arrow rendered with rotation3DEffect, pointing in the direction of the f
 Combined attitude+heading indicator. **Artificial horizon** with roll & pitch (like Gyro Cockpit but driven by *fused* device motion, smoother). To the right, a heading tape driven by `yaw`. Bottom strip: gravity vector visualization (a tiny ball under glass, "down" indicator). Top-left: load factor `1 + |userAccel|/g`. The whole panel has the feel of a Garmin G1000.
 
 #### Variant 2 — `3D PHONE`
-A photorealistic 3D iPhone model (or a clean stylized one — chamfered glass slab) centered in the scene, rotating in real time with `quaternion`. The model is anchored in world space; rotating your phone rotates the on-screen model identically. Around it, faint orthogonal axes labeled X/Y/Z. Below: roll/pitch/yaw readout in degrees. Pure "wait, how did you do that" moment.
+The device preview uses a stylized solid body at the screen’s aspect ratio. The white dot on the glass shows X/Y acceleration with gravity removed. The outer ring is 1 g. **Load 3D** replaces it with a local USDZ or standalone OBJ mesh for this visit. Models are centered and scaled to fit. Prefer USDZ for packaged materials. Try the [USDZ pointer](models/Pointer.usdz) or [OBJ pointer](models/Pointer.obj). The viewer accepts files up to 50 MiB and meshes with up to two million vertices.
+
+Core Motion’s fused quaternion drives the model relative to its initial pose. **Center** sets the current pose as the front. **Flip** shows the other side. The return arrow restores the device. Without motion data the viewer shows a static preview.
 
 #### Variant 3 — `GRAVITY WELL`
 A grid of 256 dots that warp like a rubber sheet under gravity. The "well" deepest point follows `(gravX, gravY)`. As you tilt, the well rolls with you. A **single ball** at the screen center physically rolls into the well with damped physics. Tilt the phone vertically and the ball drops off-screen with a comedic *whoosh* haptic. Numeric readout in a corner.

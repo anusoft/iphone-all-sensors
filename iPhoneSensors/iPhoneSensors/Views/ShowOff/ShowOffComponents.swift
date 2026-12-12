@@ -48,18 +48,6 @@ enum SOText {
     }
 }
 
-struct SOSceneKitPose {
-    let eulerX: Float
-    let eulerY: Float
-    let eulerZ: Float
-
-    init(roll: Double, pitch: Double, yaw: Double) {
-        eulerX = Float(pitch)
-        eulerY = Float(yaw)
-        eulerZ = Float(roll)
-    }
-}
-
 struct SOTextLabel: View {
     let text: String
     @EnvironmentObject private var locManager: LocalizationManager
