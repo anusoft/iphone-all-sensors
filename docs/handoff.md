@@ -32,6 +32,12 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### TestFlight 1.3 (13) — available to Internal on 2026-12-13
+
+- Build `bd41da27-56ab-4b1f-971c-cf10a4bbeca2` is `VALID` and `IN_BETA_TESTING`. The in-app testing notes point to **Sensors → 3D Visuals** for the model viewer and magnetic map.
+- Source is commit `b945e6e` on `codex/adaptive-sensors`. The Release archive used the `CURRENT_PROJECT_VERSION=13` command-line override. Three focused navigation tests passed on each of the iPhone and iPad simulators.
+- App Store Connect still reports build 12 attached to version 1.3 and waiting for review.
+
 ### Release 1.3 (12) — submitted 2026-12-12 at 20:07 ICT
 
 - App Review is `WAITING_FOR_REVIEW` for submission `42ecdc75-6475-4050-8cad-d6a0485b246e`. This supersedes the withdrawn build 11 submission.
