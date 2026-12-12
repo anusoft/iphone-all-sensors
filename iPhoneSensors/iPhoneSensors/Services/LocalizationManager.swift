@@ -12564,8 +12564,15 @@ static let thai: [String: String] = [
         "permission.allowBluetooth": "Продолжить",
         "permission.bluetooth.desc": "Это приложение использует Bluetooth для обнаружения и отображения ближайших устройств и их уровня сигнала.",
     ]
-    private static func showOffTable(_ entries: [(id: String, title: String, short: String, variants: [String])]) -> [String: String] {
-        var table: [String: String] = [:]
+    private static func showOffTable(
+        _ entries: [(id: String, title: String, short: String, variants: [String])],
+        shortcuts: (title: String, models: String, magneticMap: String)
+    ) -> [String: String] {
+        var table = [
+            "showoff.3d.title": shortcuts.title,
+            "showoff.3d.models": shortcuts.models,
+            "showoff.3d.magneticMap": shortcuts.magneticMap,
+        ]
         for entry in entries {
             table["showoff.sensor.\(entry.id).title"] = entry.title
             table["showoff.sensor.\(entry.id).short"] = entry.short
@@ -17961,7 +17968,7 @@ static let thai: [String: String] = [
             ("19", "Light", "Light", ["Lux", "Lamp", "Cam Lux"]),
             ("20", "Proximity", "Prox", ["Ripple", "Toggle", "Earpiece"]),
             ("21", "Torch", "Torch", ["Switch", "Lighthouse", "Temp"]),
-        ])
+        ], shortcuts: ("3D Visuals", "3D Model Viewer", "Magnetic 3D Map"))
         private static let hindi: [String: String] = showOffTable([
             ("01", "जीपीएस · स्थान", "GPS", ["HUD", "न्यूनतम/अधिकतम", "अल्टीमैप", "कोर्ड्स", "कक्षा", "ट्रैक", "मानचित्र"]),
             ("02", "शीर्षक · दिशा सूचक यंत्र", "दिशा सूचक यंत्र", ["गुलाब", "राडार", "असर", "दोहरा"]),
@@ -17984,7 +17991,7 @@ static let thai: [String: String] = [
             ("19", "रोशनी", "रोशनी", ["लक्स", "दीपक", "कैम लक्स"]),
             ("20", "निकटता", "प्रॉक्स", ["लहर", "टॉगल करें", "इयरपीस"]),
             ("21", "मशाल", "मशाल", ["स्विच करें", "प्रकाशस्तंभ", "अस्थायी"]),
-        ])
+        ], shortcuts: ("3D दृश्य", "3D मॉडल व्यूअर", "3D चुंबकीय मानचित्र"))
         private static let bengali: [String: String] = showOffTable([
             ("01", "GPS · অবস্থান", "GPS", ["HUD", "সর্বনিম্ন/সর্বোচ্চ", "আলটিম্যাপ", "কর্ডস", "কক্ষপথ", "ট্র্যাক", "মানচিত্র"]),
             ("02", "শিরোনাম · কম্পাস", "কম্পাস", ["গোলাপ", "রাডার", "ভারবহন", "দ্বৈত"]),
@@ -18007,7 +18014,7 @@ static let thai: [String: String] = [
             ("19", "আলো", "আলো", ["লাক্স", "বাতি", "ক্যাম লাক্স"]),
             ("20", "নৈকট্য", "প্রক্স", ["লহর", "টগল", "ইয়ারপিস"]),
             ("21", "টর্চ", "টর্চ", ["সুইচ", "বাতিঘর", "টেম্প"]),
-        ])
+        ], shortcuts: ("3D দৃশ্য", "3D মডেল ভিউয়ার", "3D চৌম্বক মানচিত্র"))
         private static let urdu: [String: String] = showOffTable([
             ("01", "GPS · مقام", "GPS", ["HUD", "کم سے کم/زیادہ سے زیادہ", "الٹی میپ", "کوارڈز", "مدار", "ٹریک", "نقشہ"]),
             ("02", "سرخی · کمپاس", "کمپاس", ["گلاب", "ریڈار", "بیئرنگ", "دوہری"]),
@@ -18030,7 +18037,7 @@ static let thai: [String: String] = [
             ("19", "روشنی", "روشنی", ["لکس", "چراغ", "کیم لکس"]),
             ("20", "قربت", "پراکس", ["لہر", "ٹوگل کریں۔", "ائیر پیس"]),
             ("21", "ٹارچ", "ٹارچ", ["سوئچ کریں۔", "لائٹ ہاؤس", "درجہ حرارت"]),
-        ])
+        ], shortcuts: ("3D مناظر", "3D ماڈل ویور", "3D مقناطیسی نقشہ"))
         private static let thai: [String: String] = showOffTable([
             ("01", "GPS · ตำแหน่ง", "GPS", ["HUD", "ต่ำ/สูง", "แผนที่สูง", "พิกัด", "วงโคจร", "เส้นทาง", "แผนที่"]),
             ("02", "ทิศทาง · เข็มทิศ", "เข็มทิศ", ["กุหลาบ", "เรดาร์", "แบริ่ง", "คู่"]),
@@ -18053,7 +18060,7 @@ static let thai: [String: String] = [
             ("19", "แสง", "แสง", ["ลักซ์", "โคม", "ลักซ์กล้อง"]),
             ("20", "ระยะใกล้", "ระยะ", ["ริปเปิล", "สลับ", "หูฟัง"]),
             ("21", "ไฟฉาย", "ไฟฉาย", ["สวิตช์", "ประภาคาร", "อุณหภูมิ"]),
-        ])
+        ], shortcuts: ("ภาพสามมิติ", "ตัวดูโมเดล 3D", "แผนที่สนามแม่เหล็ก 3D"))
         private static let chinese: [String: String] = showOffTable([
             ("01", "GPS · 位置", "GPS", ["HUD", "最小/最大", "高度图", "坐标", "轨道", "轨迹", "地图"]),
             ("02", "航向 · 指南针", "指南针", ["罗盘", "雷达", "方位", "双视图"]),
@@ -18076,7 +18083,7 @@ static let thai: [String: String] = [
             ("19", "光线", "光线", ["照度", "灯", "相机照度"]),
             ("20", "接近感应", "接近", ["波纹", "切换", "听筒"]),
             ("21", "手电筒", "手电", ["开关", "灯塔", "温度"]),
-        ])
+        ], shortcuts: ("3D 可视化", "3D 模型查看器", "3D 磁场地图"))
         private static let japanese: [String: String] = showOffTable([
             ("01", "GPS · 位置", "GPS", ["HUD", "最小/最大", "高度マップ", "座標", "軌道", "トラック", "地図"]),
             ("02", "方位 · コンパス", "コンパス", ["ローズ", "レーダー", "方位", "デュアル"]),
@@ -18099,7 +18106,7 @@ static let thai: [String: String] = [
             ("19", "光", "光", ["Lux", "ランプ", "カメラ Lux"]),
             ("20", "近接", "近接", ["リップル", "トグル", "イヤピース"]),
             ("21", "トーチ", "トーチ", ["スイッチ", "灯台", "温度"]),
-        ])
+        ], shortcuts: ("3D ビジュアル", "3D モデルビューア", "3D 磁場マップ"))
         private static let korean: [String: String] = showOffTable([
             ("01", "GPS · 위치", "GPS", ["HUD", "최소/최대", "고도 지도", "좌표", "궤도", "트랙", "지도"]),
             ("02", "방위 · 나침반", "나침반", ["로즈", "레이더", "방위", "듀얼"]),
@@ -18122,7 +18129,7 @@ static let thai: [String: String] = [
             ("19", "빛", "빛", ["Lux", "램프", "카메라 Lux"]),
             ("20", "근접", "근접", ["리플", "토글", "이어피스"]),
             ("21", "손전등", "토치", ["스위치", "등대", "온도"]),
-        ])
+        ], shortcuts: ("3D 시각화", "3D 모델 뷰어", "3D 자기장 지도"))
         private static let spanish: [String: String] = showOffTable([
             ("01", "GPS · Ubicación", "GPS", ["HUD", "Mín/Máx", "Altimapa", "Coords", "Órbita", "Ruta", "Mapa"]),
             ("02", "Rumbo · Brújula", "Brújula", ["Rosa", "Radar", "Rumbo", "Dual"]),
@@ -18145,7 +18152,7 @@ static let thai: [String: String] = [
             ("19", "Luz", "Luz", ["Lux", "Lámpara", "Lux Cam"]),
             ("20", "Proximidad", "Prox", ["Onda", "Alternar", "Auricular"]),
             ("21", "Linterna", "Linterna", ["Interruptor", "Faro", "Temp"]),
-        ])
+        ], shortcuts: ("Visualizaciones 3D", "Visor de modelos 3D", "Mapa magnético 3D"))
         private static let french: [String: String] = showOffTable([
             ("01", "GPS · Position", "GPS", ["HUD", "Min/Max", "Carte alt.", "Coordonnées", "Orbite", "Trace", "Carte"]),
             ("02", "Cap · Boussole", "Boussole", ["Rose", "Radar", "Relèvement", "Double"]),
@@ -18168,7 +18175,7 @@ static let thai: [String: String] = [
             ("19", "Lumière", "Lumière", ["Lux", "Lampe", "Lux cam."]),
             ("20", "Proximité", "Prox", ["Onde", "Basculer", "Écouteur"]),
             ("21", "Lampe torche", "Torche", ["Interrupteur", "Phare", "Temp."]),
-        ])
+        ], shortcuts: ("Visuels 3D", "Visionneuse 3D", "Carte magnétique 3D"))
         private static let german: [String: String] = showOffTable([
             ("01", "GPS · Standort", "GPS", ["HUD", "Min/Max", "Höhenkarte", "Koordinaten", "Orbit", "Route", "Karte"]),
             ("02", "Kurs · Kompass", "Kompass", ["Rose", "Radar", "Peilung", "Dual"]),
@@ -18191,7 +18198,7 @@ static let thai: [String: String] = [
             ("19", "Licht", "Licht", ["Lux", "Lampe", "Cam Lux"]),
             ("20", "Näherung", "Nähe", ["Welle", "Umschalten", "Hörer"]),
             ("21", "Taschenlampe", "Lampe", ["Schalter", "Leuchtturm", "Temp"]),
-        ])
+        ], shortcuts: ("3D-Ansichten", "3D-Modellansicht", "Magnetfeldkarte in 3D"))
         private static let portuguese: [String: String] = showOffTable([
             ("01", "GPS · Localização", "GPS", ["HUD", "Mín/Máx", "Altimapa", "Coords", "Órbita", "Trilha", "Mapa"]),
             ("02", "Rumo · Bússola", "Bússola", ["Rosa", "Radar", "Rumo", "Duplo"]),
@@ -18214,7 +18221,7 @@ static let thai: [String: String] = [
             ("19", "Luz", "Luz", ["Lux", "Lâmpada", "Lux Cam"]),
             ("20", "Proximidade", "Prox", ["Onda", "Alternar", "Fone"]),
             ("21", "Lanterna", "Lanterna", ["Interruptor", "Farol", "Temp"]),
-        ])
+        ], shortcuts: ("Visuais 3D", "Visualizador de modelos 3D", "Mapa magnético 3D"))
         private static let arabic: [String: String] = showOffTable([
             ("01", "GPS · الموقع", "GPS", ["HUD", "الأدنى/الأقصى", "خريطة الارتفاع", "الإحداثيات", "المدار", "المسار", "الخريطة"]),
             ("02", "الاتجاه · البوصلة", "البوصلة", ["الوردة", "الرادار", "المحمل", "مزدوج"]),
@@ -18237,7 +18244,7 @@ static let thai: [String: String] = [
             ("19", "الضوء", "ضوء", ["لوكس", "مصباح", "لوكس الكاميرا"]),
             ("20", "القرب", "قرب", ["تموج", "تبديل", "سماعة"]),
             ("21", "المصباح", "مصباح", ["مفتاح", "منارة", "حرارة"]),
-        ])
+        ], shortcuts: ("عروض ثلاثية الأبعاد", "عارض نماذج ثلاثي الأبعاد", "خريطة المجال المغناطيسي ثلاثية الأبعاد"))
         private static let italian: [String: String] = showOffTable([
             ("01", "GPS · Posizione", "GPS", ["HUD", "Min/Max", "Altimappa", "Coordinate", "Orbita", "Traccia", "Mappa"]),
             ("02", "Direzione · Bussola", "Bussola", ["Rosa", "Radar", "Rilevamento", "Doppio"]),
@@ -18260,7 +18267,7 @@ static let thai: [String: String] = [
             ("19", "Luce", "Luce", ["Lux", "Lampada", "Lux cam"]),
             ("20", "Prossimità", "Prox", ["Onda", "Alterna", "Auricolare"]),
             ("21", "Torcia", "Torcia", ["Interruttore", "Faro", "Temp"]),
-        ])
+        ], shortcuts: ("Visualizzazioni 3D", "Visualizzatore di modelli 3D", "Mappa magnetica 3D"))
         private static let russian: [String: String] = showOffTable([
             ("01", "GPS · Местоположение", "GPS", ["HUD", "Мин/Макс", "Карта высот", "Координаты", "Орбита", "Трек", "Карта"]),
             ("02", "Курс · Компас", "Компас", ["Роза", "Радар", "Пеленг", "Двойной"]),
@@ -18283,7 +18290,7 @@ static let thai: [String: String] = [
             ("19", "Освещенность", "Свет", ["Люкс", "Лампа", "Люкс камеры"]),
             ("20", "Приближение", "Прибл", ["Волна", "Переключатель", "Динамик"]),
             ("21", "Фонарик", "Фонарик", ["Выключатель", "Маяк", "Темп"]),
-        ])
+        ], shortcuts: ("3D-визуализации", "Просмотр 3D-моделей", "3D-карта магнитного поля"))
     }
 }
 

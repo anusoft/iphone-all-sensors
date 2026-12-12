@@ -92,16 +92,12 @@ enum SOSensors {
 // MARK: - Show-Off Mode container
 
 struct ShowOffMode: View {
-    let initialSensorID: String
-    var initialVariant: Int = 0
-    /// Suppressed for deterministic screenshot captures so the first-run
-    /// instruction overlay never bleeds into App Store images.
-    var showsTutorial: Bool = true
+    let showsTutorial: Bool
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var locManager: LocalizationManager
 
-    @State private var sensorIdx: Int = 0
-    @State private var variantIdx: [String: Int] = [:]
+    @State private var sensorIdx: Int
+    @State private var variantIdx: [String: Int]
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playing = false
@@ -117,6 +113,15 @@ struct ShowOffMode: View {
     @State private var lastMove: SOSwipeAction = .none
     @State private var regions = SORegionBox()
     @AppStorage("hasSeenShowOffTutorial") private var hasSeenShowOffTutorial = false
+
+    init(initialSensorID: String, initialVariant: Int = 0, showsTutorial: Bool = true) {
+        let index = SOSensors.index(of: initialSensorID)
+        let sensor = SOSensors.all[index]
+        let variant = min(max(0, initialVariant), sensor.variants.count - 1)
+        _sensorIdx = State(initialValue: index)
+        _variantIdx = State(initialValue: [sensor.id: variant])
+        self.showsTutorial = showsTutorial
+    }
 
     var body: some View {
         let sensor = SOSensors.all[sensorIdx]
@@ -210,6 +215,7 @@ struct ShowOffMode: View {
                         chip(icon: "square.grid.3x3.fill")
                     }
                     .accessibilityLabel(locManager.t("showoff.accessibility.showAllSensors"))
+                    .accessibilityIdentifier("showoff.index")
                 }
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
@@ -301,20 +307,17 @@ struct ShowOffMode: View {
             }
         }
         .sheet(isPresented: $showIndex) {
-            SOSensorIndex(currentID: sensor.id) { newID in
+            SOSensorIndex(currentID: sensor.id) { newID, variant in
                 showIndex = false
                 if let i = SOSensors.all.firstIndex(where: { $0.id == newID }) {
                     lastMove = .none
                     sensorIdx = i
+                    if let variant { variantIdx[newID] = variant }
                 }
             }
             .presentationDetents([.large, .medium])
         }
         .onAppear {
-            sensorIdx = SOSensors.index(of: initialSensorID)
-            if variantIdx[initialSensorID] == nil {
-                variantIdx[initialSensorID] = min(max(initialVariant, 0), SOSensors.all[sensorIdx].variants.count - 1)
-            }
             if showsTutorial && !hasSeenShowOffTutorial {
                 showTutorial = true
             }
@@ -637,7 +640,7 @@ struct ShowOffTutorialOverlay: View {
 
 struct SOSensorIndex: View {
     let currentID: String
-    let onSelect: (String) -> Void
+    let onSelect: (String, Int?) -> Void
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var locManager: LocalizationManager
 
@@ -646,10 +649,16 @@ struct SOSensorIndex: View {
     var body: some View {
         NavigationStack {
             ScrollView {
+                ShowOff3DShortcuts { shortcut in
+                    onSelect(shortcut.sensorID, shortcut.variant)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(SOSensors.all) { s in
                         Button {
-                            onSelect(s.id)
+                            onSelect(s.id, nil)
                         } label: {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
@@ -765,6 +774,11 @@ struct ShowOffEntryModifier: ViewModifier {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 4)
+            if let shortcut = ShowOff3DShortcut.allCases.first(where: { $0.sensorID == sensorID }) {
+                ShowOff3DShortcutButton(shortcut: shortcut)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 4)
+            }
             content
                 .onPreferenceChange(CopySectionsKey.self) { copyBox.sections = $0 }
         }

@@ -12,6 +12,7 @@ struct DashboardView: View {
                 LazyVStack(spacing: 18) {
                     if searchText.isEmpty {
                         DashboardShowOffButton()
+                        ShowOff3DShortcuts()
                         DashboardARButton()
                         AllSensorsLogSessionBar()
                         DashboardSensorSummary()
@@ -66,7 +67,11 @@ struct DashboardView: View {
             CameraDashboardCards.keys,
         ].joined()
         let matches = Set(keys.filter { locManager.t($0).localizedCaseInsensitiveContains(searchText) })
-        if matches.isEmpty {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let shortcuts = ShowOff3DShortcut.allCases.filter {
+            $0.matches(query, language: locManager.currentLanguage)
+        }
+        if matches.isEmpty && shortcuts.isEmpty {
             VStack(spacing: 12) {
                 Image(systemName: "magnifyingglass")
                     .font(.largeTitle)
@@ -78,6 +83,9 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 60)
         } else {
+            if !shortcuts.isEmpty {
+                ShowOff3DShortcuts(shortcuts: shortcuts)
+            }
             // Reuse live cards and their destination links. Skip empty grids so
             // unmatched sections neither reserve space nor subscribe to updates.
             if !matches.isDisjoint(with: MotionDashboardCards.keys) {

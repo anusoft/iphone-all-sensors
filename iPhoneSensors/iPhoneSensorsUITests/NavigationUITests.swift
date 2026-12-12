@@ -114,6 +114,78 @@ final class NavigationUITests: XCTestCase {
         shot("search-thermal")
     }
 
+    func testDashboard3DShortcutsOpenTheirVisualsDirectly() {
+        launch(["-appLanguage", "en"])
+        let models = app.buttons["showoff.3d.models"]
+        let magneticMap = app.buttons["showoff.3d.magneticMap"]
+        XCTAssertTrue(models.waitForExistence(timeout: 12))
+        XCTAssertTrue(models.isHittable)
+        XCTAssertTrue(magneticMap.isHittable)
+        shot("3d-shortcuts")
+
+        models.tap()
+        XCTAssertTrue(app.buttons["Load 3D"].waitForExistence(timeout: 8))
+        XCTAssertEqual(selectedPill(), 1)
+        app.buttons["showoff.close"].tap()
+
+        XCTAssertTrue(magneticMap.waitForExistence(timeout: 8))
+        magneticMap.tap()
+        XCTAssertTrue(app.staticTexts["Magnetic field map"].waitForExistence(timeout: 8))
+        XCTAssertEqual(selectedPill(), 4)
+    }
+
+    func testSearchFinds3DModelByFileExtensionAndMotionDetailHasShortcut() {
+        launch(["-appLanguage", "en"])
+        let search = focusSensorSearch()
+        search.typeText("USDZ")
+        let models = app.buttons["showoff.3d.models"]
+        XCTAssertTrue(models.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["showoff.3d.magneticMap"].exists)
+        models.tap()
+        XCTAssertTrue(app.buttons["Load 3D"].waitForExistence(timeout: 8))
+        app.buttons["showoff.close"].tap()
+
+        let restoredSearch = focusSensorSearch()
+        if let text = restoredSearch.value as? String, text == "USDZ" {
+            restoredSearch.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
+        }
+        restoredSearch.typeText("Device Motion")
+        let sensorCard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Device Motion'")).firstMatch
+        XCTAssertTrue(sensorCard.waitForExistence(timeout: 8))
+        sensorCard.tap()
+        XCTAssertTrue(app.navigationBars["Device Motion"].waitForExistence(timeout: 8))
+        XCTAssertTrue(models.isHittable)
+        models.tap()
+        XCTAssertTrue(app.buttons["Load 3D"].waitForExistence(timeout: 8))
+    }
+
+    private func focusSensorSearch() -> XCUIElement {
+        let search = app.searchFields.firstMatch
+        if !search.exists || !search.isHittable {
+            let searchButton = app.buttons["Search"].firstMatch
+            if searchButton.waitForExistence(timeout: 3), searchButton.isHittable {
+                searchButton.tap()
+            } else {
+                app.swipeDown()
+            }
+        }
+        XCTAssertTrue(search.waitForExistence(timeout: 8))
+        search.tap()
+        return search
+    }
+
+    func testShowOffPickerJumpsToMagneticMap() {
+        launch(["--showoff", "06", "1", "-appLanguage", "en"])
+        let index = app.buttons["showoff.index"]
+        XCTAssertTrue(index.waitForExistence(timeout: 12))
+        index.tap()
+        let magneticMap = app.buttons["showoff.3d.magneticMap"]
+        XCTAssertTrue(magneticMap.waitForExistence(timeout: 8))
+        magneticMap.tap()
+        XCTAssertTrue(app.staticTexts["Magnetic field map"].waitForExistence(timeout: 8))
+        XCTAssertEqual(selectedPill(), 4)
+    }
+
     func testPipelineLayoutAfterRotation() {
         launch(["--toolbox", "pipelines", "-appLanguage", "de"])
         defer { XCUIDevice.shared.orientation = .portrait }
