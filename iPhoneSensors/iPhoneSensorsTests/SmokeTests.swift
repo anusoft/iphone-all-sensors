@@ -6,7 +6,15 @@ import SwiftUI
 final class SmokeTests: XCTestCase {
     @MainActor
     func testRideCoursesAndControls() {
-        XCTAssertEqual(Ride.allCases.count, 28)
+        XCTAssertEqual(Ride.allCases.count, 100)
+        XCTAssertEqual(Set(Ride.allCases.map(\.id)).count, 100)
+        XCTAssertEqual(Set(Ride.allCases.map(\.group)), Set(Ride.Group.allCases))
+        XCTAssertTrue(Ride.photon.readout(speed: 1, distance: 1).contains("Scaled"))
+        XCTAssertTrue(Ride.sun.readout(speed: 1, distance: 1).contains("Scaled"))
+        XCTAssertEqual(Ride.allCases.filter { $0.matches("planet") }.count, 8)
+        XCTAssertTrue(Ride.dog.matches("animal"))
+        XCTAssertTrue(Ride.plane.matches("vehicle"))
+        XCTAssertTrue(Ride.walk.matches("human"))
         XCTAssertTrue(Ride.tuk.matches("tuktuk"))
         XCTAssertTrue(Ride.bicycle.matches("bike"))
         for ride in Ride.allCases where ride != .starship {
@@ -14,11 +22,12 @@ final class SmokeTests: XCTestCase {
                 let course = RideCourse(ride)
                 var p = RidePhysics()
                 for _ in 0..<300 {
-                    p.advance(ride, dt: 1/30, steer: 1, push: 0, powered: true, brake: false)
+                    p.advance(ride, dt: 1/30, steer: 1, push: 0, powered: true, brake: false, climb: 1)
                 }
                 XCTAssertGreaterThan(p.speed, 0, ride.rawValue)
                 XCTAssertLessThanOrEqual(p.speed, ride.topSpeed)
                 XCTAssertEqual(p.lateral, ride.lane, accuracy: 0.01)
+                XCTAssertEqual(p.altitude, ride.verticalRange, accuracy: 0.01)
                 for size in [CGSize(width: 320, height: 700), CGSize(width: 1024, height: 768)] {
                     course.fit(size)
                     course.apply(p, reduce: size.width > 500)

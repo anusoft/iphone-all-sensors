@@ -224,6 +224,28 @@ final class NavigationUITests: XCTestCase {
         let open = app.buttons["rides.open"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 15))
         open.tap()
+        func category(_ name: String) {
+            let button = app.buttons["category." + name].firstMatch
+            for _ in 0..<3 {
+                if button.exists && button.isHittable && button.frame.midY < app.frame.maxY - 95 { break }
+                app.swipeUp()
+            }
+            button.tap()
+            XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 15))
+        }
+        let first = app.buttons["category.Particles & molecules"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        shot("ride-categories")
+        first.tap()
+        app.buttons["ride.Photon"].tap()
+        let scaled = app.staticTexts["ride.speed"].firstMatch
+        XCTAssertTrue(scaled.waitForExistence(timeout: 10))
+        XCTAssertTrue(scaled.label.contains("Scaled"))
+        app.descendants(matching: .any)["ride.power"].firstMatch.press(forDuration: 1)
+        shot("ride-photon")
+        app.buttons["Back to rides"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        category("Riding")
         let horse = app.buttons["ride.Horse"].firstMatch
         XCTAssertTrue(horse.waitForExistence(timeout: 10))
         shot("ride-picker")
@@ -237,11 +259,20 @@ final class NavigationUITests: XCTestCase {
         app.buttons["Reset"].tap()
         XCTAssertTrue(speed.label.hasPrefix("0.0 km/h"))
         app.buttons["Back to rides"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        category("Road & trail")
         let car = app.buttons["ride.VW Beetle"].firstMatch
         XCTAssertTrue(car.waitForExistence(timeout: 10))
         car.tap()
         XCTAssertTrue(speed.waitForExistence(timeout: 10))
         shot("ride-car")
+        app.buttons["Back to rides"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        category("Space & Solar System")
+        app.buttons["ride.Sun"].tap()
+        XCTAssertTrue(scaled.waitForExistence(timeout: 10))
+        XCTAssertTrue(scaled.label.contains("Scaled"))
+        shot("ride-sun")
         app.buttons["Back to rides"].tap()
         let ship = app.buttons["ride.SpaceX Starship"].firstMatch
         for _ in 0..<5 {

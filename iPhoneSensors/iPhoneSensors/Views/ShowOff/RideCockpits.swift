@@ -13,12 +13,229 @@ enum Ride: String, CaseIterable, Identifiable {
     case skateboard = "Skateboard", inline = "Rollerblades", quad = "Roller skates", skating = "Ice skates"
     case starship = "SpaceX Starship"
 
+    case photon = "Photon"
+    case electron = "Electron"
+    case proton = "Proton"
+    case neutron = "Neutron"
+    case neutrino = "Neutrino"
+    case atom = "Hydrogen atom"
+    case water = "Water molecule"
+    case oxygen = "Oxygen molecule"
+    case cell = "Red blood cell"
+    case pollen = "Pollen"
+    case ant = "Ant"
+    case bee = "Honeybee"
+    case butterfly = "Butterfly"
+    case dragonfly = "Dragonfly"
+    case cat = "Cat"
+    case dog = "Dog"
+    case rabbit = "Rabbit"
+    case tiger = "Tiger"
+    case lion = "Lion"
+    case cheetah = "Cheetah"
+    case wolf = "Wolf"
+    case deer = "Deer"
+    case kangaroo = "Kangaroo"
+    case panda = "Panda"
+    case dolphin = "Dolphin"
+    case shark = "Shark"
+    case whale = "Blue whale"
+    case turtle = "Sea turtle"
+    case clownfish = "Clownfish"
+    case ray = "Manta ray"
+    case octopus = "Octopus"
+    case penguin = "Penguin"
+    case eagle = "Eagle"
+    case owl = "Owl"
+    case parrot = "Macaw"
+    case duck = "Duck"
+    case hummingbird = "Hummingbird"
+    case swim = "Swim"
+    case dive = "Scuba dive"
+    case skydive = "Skydive"
+    case scooter = "Kick scooter"
+    case kart = "Go-kart"
+    case suv = "SUV"
+    case pickup = "Pickup truck"
+    case bus = "City bus"
+    case semi = "Semi truck"
+    case tractor = "Tractor"
+    case ambulance = "Ambulance"
+    case kayak = "Kayak"
+    case canoe = "Canoe"
+    case sail = "Sailboat"
+    case speedboat = "Speedboat"
+    case sub = "Submarine"
+    case plane = "Airliner"
+    case heli = "Helicopter"
+    case glider = "Glider"
+    case balloon = "Hot air balloon"
+    case drone = "Drone"
+    case biplane = "Biplane"
+    case seaplane = "Seaplane"
+    case paraglider = "Paraglider"
+    case comet = "Comet"
+    case moon = "Moon"
+    case mercury = "Mercury"
+    case venus = "Venus"
+    case earth = "Earth"
+    case mars = "Mars"
+    case jupiter = "Jupiter"
+    case saturn = "Saturn"
+    case uranus = "Uranus"
+    case neptune = "Neptune"
+    case sun = "Sun"
+
     var id: String { rawValue }
 
     enum Group: String, CaseIterable {
-        case passenger = "Riding", road = "Road & trail", marine = "Water", foot = "On foot"
-        case sport = "Slides, boards & skates", space = "Space"
+        case micro = "Particles & molecules"
+        case tiny = "Tiny life"
+        case land = "Land animals"
+        case ocean = "Ocean animals"
+        case bird = "Birds"
+        case foot = "Human movement"
+        case passenger = "Riding"
+        case sport = "Slides, boards & skates"
+        case road = "Road & trail"
+        case marine = "Boats & water"
+        case air = "Aircraft"
+        case space = "Space & Solar System"
+
+        var icon: String {
+            switch self {
+            case .micro: "atom"
+            case .tiny: "leaf.fill"
+            case .land: "pawprint.fill"
+            case .ocean: "fish.fill"
+            case .bird: "bird.fill"
+            case .foot: "figure.walk"
+            case .passenger: "figure.equestrian.sports"
+            case .sport: "figure.skiing.downhill"
+            case .road: "car.fill"
+            case .marine: "ferry.fill"
+            case .air: "airplane"
+            case .space: "sparkles"
+            }
+        }
+
+        var action: String {
+            switch self {
+            case .micro: "Pulse"
+            case .tiny: "Move"
+            case .land: "Run"
+            case .ocean: "Swim"
+            case .bird: "Flap"
+            case .foot: "Move"
+            case .passenger: "Ride"
+            case .sport: "Glide"
+            case .road: "Drive"
+            case .marine: "Sail"
+            case .air: "Fly"
+            case .space: "Orbit"
+            }
+        }
     }
+
+    struct Profile {
+        let group: Group
+        let tint: Int
+        let speed: Float
+
+        init(_ group: Group, _ tint: Int, _ speed: Float) {
+            self.group = group
+            self.tint = tint
+            self.speed = speed
+        }
+    }
+
+    var profile: Profile? {
+        switch self {
+        case .photon: Profile(.micro, 0xffda46, 16)
+        case .electron: Profile(.micro, 0x41dfff, 12)
+        case .proton: Profile(.micro, 0xff5575, 9)
+        case .neutron: Profile(.micro, 0xa1bddb, 8)
+        case .neutrino: Profile(.micro, 0xae87ff, 15)
+        case .atom: Profile(.micro, 0x48e5b6, 6)
+        case .water: Profile(.micro, 0x599aff, 5)
+        case .oxygen: Profile(.micro, 0xef695a, 7)
+        case .cell: Profile(.tiny, 0xe33e51, 4)
+        case .pollen: Profile(.tiny, 0xffb13b, 3)
+        case .ant: Profile(.tiny, 0x743932, 3)
+        case .bee: Profile(.tiny, 0xffc430, 7)
+        case .butterfly: Profile(.tiny, 0xc987fc, 4)
+        case .dragonfly: Profile(.tiny, 0x18bdaa, 9)
+        case .cat: Profile(.land, 0xf2934a, 7)
+        case .dog: Profile(.land, 0xb6723d, 9)
+        case .rabbit: Profile(.land, 0xe2d2c3, 6)
+        case .tiger: Profile(.land, 0xf67c25, 13)
+        case .lion: Profile(.land, 0xd99437, 12)
+        case .cheetah: Profile(.land, 0xe5ad54, 24)
+        case .wolf: Profile(.land, 0x7f94a6, 10)
+        case .deer: Profile(.land, 0xaa6540, 11)
+        case .kangaroo: Profile(.land, 0xbb7356, 8)
+        case .panda: Profile(.land, 0xf5f1e5, 4)
+        case .dolphin: Profile(.ocean, 0x65b3de, 11)
+        case .shark: Profile(.ocean, 0x7995ab, 9)
+        case .whale: Profile(.ocean, 0x316aa5, 6)
+        case .turtle: Profile(.ocean, 0x63b476, 3)
+        case .clownfish: Profile(.ocean, 0xff7629, 2)
+        case .ray: Profile(.ocean, 0x344365, 5)
+        case .octopus: Profile(.ocean, 0xd070a8, 4)
+        case .penguin: Profile(.ocean, 0x192f49, 7)
+        case .eagle: Profile(.bird, 0x77432a, 16)
+        case .owl: Profile(.bird, 0xc68c67, 9)
+        case .parrot: Profile(.bird, 0xf04739, 12)
+        case .duck: Profile(.bird, 0x209570, 10)
+        case .hummingbird: Profile(.bird, 0x27c59b, 8)
+        case .swim: Profile(.foot, 0x249bd1, 2)
+        case .dive: Profile(.foot, 0x173457, 1.5)
+        case .skydive: Profile(.foot, 0xed6a38, 18)
+        case .scooter: Profile(.road, 0xfcb037, 6)
+        case .kart: Profile(.road, 0xf64e35, 14)
+        case .suv: Profile(.road, 0x356da5, 24)
+        case .pickup: Profile(.road, 0xcf4737, 21)
+        case .bus: Profile(.road, 0xedae26, 15)
+        case .semi: Profile(.road, 0x4371b2, 20)
+        case .tractor: Profile(.road, 0x67a846, 8)
+        case .ambulance: Profile(.road, 0xf1f5f8, 27)
+        case .kayak: Profile(.marine, 0xe74429, 4)
+        case .canoe: Profile(.marine, 0xb56f44, 3)
+        case .sail: Profile(.marine, 0xfff2d1, 7)
+        case .speedboat: Profile(.marine, 0xff6734, 18)
+        case .sub: Profile(.marine, 0xf3b337, 6)
+        case .plane: Profile(.air, 0xd3e5ee, 28)
+        case .heli: Profile(.air, 0xef5346, 16)
+        case .glider: Profile(.air, 0xecf7ff, 13)
+        case .balloon: Profile(.air, 0xda7742, 4)
+        case .drone: Profile(.air, 0x505973, 12)
+        case .biplane: Profile(.air, 0xe94835, 14)
+        case .seaplane: Profile(.air, 0xffa42e, 15)
+        case .paraglider: Profile(.air, 0x4cd3ac, 8)
+        case .comet: Profile(.space, 0xb8ecff, 13)
+        case .moon: Profile(.space, 0x9dabb9, 5)
+        case .mercury: Profile(.space, 0xb49580, 11)
+        case .venus: Profile(.space, 0xf3bb68, 10)
+        case .earth: Profile(.space, 0x3280dc, 9)
+        case .mars: Profile(.space, 0xdb5c37, 8)
+        case .jupiter: Profile(.space, 0xe9ab7d, 7)
+        case .saturn: Profile(.space, 0xe0be77, 6)
+        case .uranus: Profile(.space, 0x75dfea, 5)
+        case .neptune: Profile(.space, 0x4368e8, 4)
+        case .sun: Profile(.space, 0xffab22, 3)
+        default: nil
+        }
+    }
+
+    var scaled: Bool { group == .micro || group == .space || group == .tiny }
+    var verticalRange: Float {
+        if airborne || group == .space { return 3 }
+        if submerged || group == .micro || self == .cell { return 1.35 }
+        return 0
+    }
+
+    var submerged: Bool { group == .ocean || self == .dive || self == .sub || self == .swim }
+    var airborne: Bool { group == .air || group == .bird || self == .skydive || [.bee,.butterfly,.dragonfly,.pollen].contains(self) }
 
     var group: Group {
         switch self {
@@ -27,7 +244,7 @@ enum Ride: String, CaseIterable, Identifiable {
         case .rowboat, .jetSki, .fishing: .marine
         case .crawl, .walk, .run, .treadmill, .upstairs, .downstairs: .foot
         case .starship: .space
-        default: .sport
+        default: profile?.group ?? .sport
         }
     }
 
@@ -51,6 +268,7 @@ enum Ride: String, CaseIterable, Identifiable {
         case .skateboard: "figure.skateboarding"
         case .inline, .quad: "figure.roll"
         case .starship: "sparkles"
+        default: group.icon
         }
     }
 
@@ -68,8 +286,13 @@ enum Ride: String, CaseIterable, Identifiable {
         case .racing: 55
         case .ski, .snowboard: 18
         case .starship: 12
-        default: 8
+        default: profile?.speed ?? 8
         }
+    }
+
+    func readout(speed: Float, distance: Float) -> String {
+        scaled ? String(format: "Scaled · %.1f u/s · %.0f u", speed, distance)
+               : String(format: "%.1f km/h · %.0f m", speed * 3.6, distance)
     }
 
     var action: String {
@@ -83,7 +306,13 @@ enum Ride: String, CaseIterable, Identifiable {
         case .waterSlide, .iceSlide: "Slide"
         case .ski, .snowboard: "Glide"
         case .inline, .quad, .skating, .skateboard: "Push"
-        default: "Throttle"
+        case .kayak, .canoe: "Paddle"
+        case .dive, .swim: "Swim"
+        case .skydive: "Dive"
+        case .rabbit, .kangaroo: "Hop"
+        case .bee, .butterfly, .dragonfly: "Fly"
+        case .sub: "Dive"
+        default: profile?.group.action ?? "Throttle"
         }
     }
 
@@ -113,16 +342,28 @@ enum Ride: String, CaseIterable, Identifiable {
         case .crawl, .iceSlide, .waterSlide: 0.55
         case .racing, .rowboat: 0.88
         case .taxi, .beetle, .jetSki: 1.22
-        default: 1.6
+        case .bus, .semi, .tractor: 2.6
+        case .kart, .kayak, .canoe, .rabbit, .cat, .ant: 0.65
+        default: group == .land ? 1.0 : 1.6
         }
     }
 
-    func matches(_ query: String) -> Bool {
-        let aliases: [Ride: String] = [.piggyback: "riding on a person's back", .inline: "rollerblade inline skates",
+    private static let aliases: [Ride: String] = [.piggyback: "riding on a person's back", .inline: "rollerblade inline skates",
                                       .tuk: "tuktuk tuk tuk", .beetle: "bettle volkswagen car", .jetSki: "jetski",
                                       .racing: "racing car", .bicycle: "bike", .upstairs: "walking up stairs",
-                                      .downstairs: "walking down stairs", .starship: "rocket spacecraft"]
-        return [rawValue, group.rawValue, aliases[self] ?? "", "Cockpits"].contains { $0.localizedStandardContains(query) }
+                                      .downstairs: "walking down stairs", .starship: "rocket spacecraft",
+                                      .plane: "airplane jet", .bee: "bee insect", .parrot: "parrot",
+                                      .photon: "light", .sun: "star", .earth: "world"]
+
+    func matches(_ query: String) -> Bool {
+        let family = switch group {
+        case .land, .ocean, .bird: "animals"
+        case .space: self == .sun || self == .moon || self == .starship || self == .comet ? "" : "planet"
+        case .road, .marine, .air: "vehicles"
+        case .foot, .sport: "human"
+        default: ""
+        }
+        return [rawValue, group.rawValue, Self.aliases[self] ?? "", family, "Cockpits"].contains { $0.localizedStandardContains(query) }
     }
 }
 
@@ -137,7 +378,12 @@ struct RideLauncher: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "steeringwheel").font(.title2)
-                Text(choices.count == 1 ? choices[0].rawValue : "Ride Cockpits").font(.headline)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(choices.count == 1 ? choices[0].rawValue : "Ride Cockpits").font(.headline)
+                    if query.isEmpty {
+                        Text("\(choices.count) rides · Photon to Sun").font(.caption)
+                    }
+                }.lineLimit(1).minimumScaleFactor(0.7)
                 Spacer()
                 Image(systemName: "chevron.forward").font(.caption)
             }
@@ -166,30 +412,52 @@ private struct RidePicker: View {
         _filter = State(initialValue: initialQuery)
     }
 
+    private func row(_ ride: Ride) -> some View {
+        Button { selected = ride } label: {
+            HStack {
+                Label(ride.rawValue, systemImage: ride.icon)
+                Spacer()
+                Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
+            }
+        }.accessibilityIdentifier("ride." + ride.rawValue)
+    }
+
     var body: some View {
         NavigationStack {
             let rides = Ride.allCases.filter { filter.isEmpty || $0.matches(filter) }
             List {
                 ForEach(Ride.Group.allCases, id: \.self) { group in
                     let items = rides.filter { $0.group == group }
-                    if !items.isEmpty {
-                        Section(group.rawValue) {
-                            ForEach(items) { ride in
-                                Button { selected = ride } label: {
-                                    HStack {
-                                        Label(ride.rawValue, systemImage: ride.icon)
-                                        Spacer()
-                                        Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }.accessibilityIdentifier("ride." + ride.rawValue)
+                    if filter.isEmpty {
+                        NavigationLink {
+                            List(items) { row($0) }
+                                .navigationTitle(group.rawValue)
+                                .navigationBarTitleDisplayMode(.inline)
+                                .toolbar { Button("Done") { dismiss() } }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: group.icon)
+                                    .frame(width: 36, height: 36)
+                                    .background(.teal.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                                    .foregroundStyle(.teal)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(group.rawValue).font(.headline)
+                                    Text(items.prefix(3).map(\.rawValue).joined(separator: " · "))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }.lineLimit(1).minimumScaleFactor(0.75)
+                                Spacer()
+                                Text("\(items.count)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                             }
-                        }
+                        }.accessibilityIdentifier("category." + group.rawValue)
+                    } else if !items.isEmpty {
+                        Section(group.rawValue) { ForEach(items) { row($0) } }
                     }
                 }
             }
             .overlay { if rides.isEmpty { ContentUnavailableView.search(text: filter) } }
-            .searchable(text: $filter, prompt: "Search rides and activities")
+            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search rides and activities")
             .navigationTitle("Ride Cockpits")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
         .fullScreenCover(item: $selected) { RideDestination(ride: $0) }
@@ -213,11 +481,12 @@ struct RidePhysics {
     var speed: Float = 0
     var distance: Float = 0
     var lateral: Float = 0
+    var altitude: Float = 0
     var turn: Float = 0
     var cycle: Float = 0
 
-    mutating func advance(_ ride: Ride, dt: Float, steer: Float, push: Float, powered: Bool, brake: Bool) {
-        guard dt.isFinite, dt > 0, steer.isFinite, push.isFinite else { return }
+    mutating func advance(_ ride: Ride, dt: Float, steer: Float, push: Float, powered: Bool, brake: Bool, climb: Float = 0) {
+        guard dt.isFinite, dt > 0, steer.isFinite, push.isFinite, climb.isFinite else { return }
         let step = min(0.06, dt)
         let steering = min(1, max(-1, steer))
         turn += (steering - turn) * (1 - exp(-step * 7))
@@ -233,6 +502,11 @@ struct RidePhysics {
         let travel = (old + speed) * (step / 2)
         distance += travel
         lateral = min(ride.lane, max(-ride.lane, lateral + turn * min(3.2, speed) * step))
+        let range = ride.verticalRange
+        if range > 0 {
+            let change = max(-1, min(1, climb)) * min(2.3, speed) * step
+            altitude = min(range, max(-range, altitude + change))
+        }
         let stride: Float
         switch ride {
         case .crawl: stride = 0.71
@@ -242,7 +516,7 @@ struct RidePhysics {
         case .inline, .quad, .skating: stride = 4
         default: stride = 1.6
         }
-        let rate = ride == .rowboat ? (powered && !brake ? step * 3.7 : 0) : travel * 2 * Float.pi / stride
+        let rate = ride == .rowboat ? (powered && !brake ? step * 3.7 : 0) : travel * 2 * Float.pi / (ride.profile == nil ? stride : max(1, limit * 0.65))
         cycle = (cycle + rate).truncatingRemainder(dividingBy: 2 * .pi)
     }
 }
@@ -273,7 +547,7 @@ private struct RideScreen: View {
                     Spacer()
                     VStack(spacing: 2) {
                         Text(ride.rawValue).font(.headline).lineLimit(1).minimumScaleFactor(0.65)
-                        Text(display.text).font(.caption.monospacedDigit()).accessibilityIdentifier("ride.speed")
+                        Text(display.text.isEmpty ? ride.readout(speed: 0, distance: 0) : display.text).font(.caption.monospacedDigit()).accessibilityIdentifier("ride.speed")
                     }
                     Spacer()
                     Button { paused.toggle(); center += 1 } label: {
@@ -282,7 +556,7 @@ private struct RideScreen: View {
                 }
                 .padding(4).background(.black.opacity(0.70), in: RoundedRectangle(cornerRadius: 20))
                 Spacer()
-                Text(paused ? "Paused" : display.live ? "Simulation · Tilt to steer · Hold and push" : "Simulation · Drag to steer · Hold to move")
+                Text(paused ? "Paused" : guidance)
                     .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.65)
                     .padding(.horizontal, 10).padding(.vertical, 5).background(.black.opacity(0.7), in: Capsule())
                 HStack(spacing: 10) {
@@ -300,6 +574,13 @@ private struct RideScreen: View {
         .onChange(of: phase) { _, state in if state != .active { paused = true } }
     }
 
+    private var guidance: String {
+        if ride.verticalRange > 0 {
+            return display.live ? "Simulation · Tilt up, down or sideways" : "Simulation · Drag in any direction · Hold to move"
+        }
+        return display.live ? "Simulation · Tilt to steer · Hold and push" : "Simulation · Drag to steer · Hold to move"
+    }
+
     private func hold(_ title: String, _ held: GestureState<Bool>, _ tint: Color) -> some View {
         Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: 175, minHeight: 56)
@@ -313,7 +594,7 @@ private struct RideScreen: View {
 }
 
 private struct RideDisplay: Equatable {
-    var text = "0.0 km/h · 0 m"
+    var text = ""
     var live = false
 }
 
@@ -339,7 +620,7 @@ private struct RideViewport: UIViewRepresentable {
         private var link: CADisplayLink?
         private var lastFrame: Double?
         private var lastHUD = 0.0
-        private var touch: Float?
+        private var touch: SIMD2<Float>?
         private var orientation = UIInterfaceOrientation.unknown
         private let course: RideCourse
 
@@ -387,7 +668,9 @@ private struct RideViewport: UIViewRepresentable {
 
         @objc private func drag(_ gesture: UIPanGestureRecognizer) {
             if gesture.state == .changed && input.active {
-                touch = Float(gesture.translation(in: self).x / max(40, bounds.width * 0.25))
+                let delta = gesture.translation(in: self)
+                touch = [Float(delta.x / max(40, bounds.width * 0.25)),
+                         -Float(delta.y / max(40, bounds.height * 0.18))]
             } else { touch = nil }
         }
 
@@ -400,12 +683,14 @@ private struct RideViewport: UIViewRepresentable {
             let live = data.map { abs(ProcessInfo.processInfo.systemUptime - $0.timestamp) < 0.3 } ?? false
             var turn: Float = 0
             var push: Float = 0
+            var climb: Float = 0
             if live, let data {
                 let q = data.attitude.quaternion
                 let pose = origin.rotation(simd_quatf(ix: Float(q.x), iy: Float(q.y), iz: Float(q.z), r: Float(q.w)))
                 let angle = MotionFlightCamera.steering(pose, orientation: screen)
                 let right = pose.act(SIMD3<Float>(1,0,0))
                 let lean = atan2(right.y, right.x)
+                climb = abs(angle.y) > 0.05 ? angle.y * 2.1 : 0
                 let steering = -angle.x - lean
                 turn = abs(steering) > 0.045 ? steering * 2.1 : 0
                 let a = data.userAcceleration
@@ -413,13 +698,14 @@ private struct RideViewport: UIViewRepresentable {
             } else { origin = MotionPose() }
             let previousTurn = physics.turn
             let previousDistance = physics.distance
-            physics.advance(input.ride, dt: dt, steer: touch ?? turn, push: push, powered: input.power, brake: input.brake)
+            physics.advance(input.ride, dt: dt, steer: touch?.x ?? turn, push: push,
+                            powered: input.power, brake: input.brake, climb: touch?.y ?? climb)
             if physics.speed > 0 || physics.turn != previousTurn || physics.distance != previousDistance || input.power {
                 course.apply(physics, reduce: input.reduceMotion)
             }
             if timer.timestamp - lastHUD > 0.1 {
                 lastHUD = timer.timestamp
-                let text = String(format: "%.1f km/h · %.0f m", physics.speed * 3.6, physics.distance)
+                let text = input.ride.readout(speed: physics.speed, distance: physics.distance)
                 let value = RideDisplay(text: text, live: live)
                 if value != input.display { input.display = value }
             }
