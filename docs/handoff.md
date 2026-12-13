@@ -32,6 +32,11 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### TestFlight 1.3 (17) — available to Internal on 2026-12-13
+
+- Build `a373b5d6-8750-40de-a741-a833d720ee2b` is `VALID` and `IN_BETA_TESTING`. App Review lists build 14 as `WAITING_FOR_REVIEW`.
+- Commit `1d44b77` adds **Sensors → Solar Flight**. The Release archive used `CURRENT_PROJECT_VERSION=17`. All 165 unit tests and both simulator walkthroughs passed. Live steering sensitivity needs physical-device testing.
+
 ### TestFlight 1.3 (16) — available to Internal on 2026-12-13
 
 - Build `eefb3a7b-fccb-445c-9517-7403346f12d3` is `VALID` and `IN_BETA_TESTING`. App Review lists build 14 as `WAITING_FOR_REVIEW`.
