@@ -32,6 +32,12 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### TestFlight 1.3 (19) — available to Internal
+
+- Apple reports build `0196f996-7750-4080-b354-41aa0130e939` as `VALID` and `IN_BETA_TESTING`. Build 14 remains `WAITING_FOR_REVIEW`.
+- Archived `394ac02` with `CURRENT_PROJECT_VERSION=19`. Testing notes cover **Sensors → Ride Cockpits → Particles & molecules → Photon**, Pulse, Brake and the Motion & Mass panel.
+- All 167 unit tests and the Pulse simulator walkthrough passed. Estimated phone movement still needs a physical-device check.
+
 ### TestFlight 1.3 (18) — available to Internal on 2026-12-13
 
 - Apple reports build `769b3412-d892-4e97-9d4d-f0c3c504b6c3` as `VALID` and `IN_BETA_TESTING`. App Review still lists build 14 as `WAITING_FOR_REVIEW`.
