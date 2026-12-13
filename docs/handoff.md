@@ -32,6 +32,11 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### TestFlight 1.3 (16) — available to Internal on 2026-12-13
+
+- Build `eefb3a7b-fccb-445c-9517-7403346f12d3` is `VALID` and `IN_BETA_TESTING`. App Review lists build 14 as `WAITING_FOR_REVIEW`.
+- Source commit `2db4b9e` adds sample timing and slow-sweep guidance to Magnetic 3D Map. The Release archive used `CURRENT_PROJECT_VERSION=16`. All 163 unit tests and the simulator navigation test passed. Live sensor timing still needs a physical-device check.
+
 ### TestFlight 1.3 (15) — available to Internal on 2026-12-13
 
 - Build `c0b3340e-371e-4166-a81e-fa53cb2e9f08` is `VALID` and `IN_BETA_TESTING`. Testing notes cover **Sensors → Magnetic 3D Map → Close Scan** and the smaller 3D Trail markers.
