@@ -32,6 +32,11 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### App Review 1.3 (21) — waiting for review
+
+- Replaced queued build 14 with build 21 (`5a37fc78-01a7-44ec-8c68-1eb19197afee`). Apple reports submission `215f462b-3533-4fd6-b5e0-c49a59884c05` and the version as `WAITING_FOR_REVIEW` with automatic release `AFTER_APPROVAL`.
+- Verified the attached build, single review item, reviewer instructions and release notes across all 15 locales. The existing iPhone and iPad screenshot sets remain in place.
+
 ### TestFlight 1.3 (21) — available to Internal
 
 - Apple reports build `5a37fc78-01a7-44ec-8c68-1eb19197afee` as `VALID` and `IN_BETA_TESTING`. Build 14 remains `WAITING_FOR_REVIEW`.

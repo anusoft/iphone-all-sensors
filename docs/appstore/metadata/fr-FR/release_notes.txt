@@ -1,5 +1,6 @@
 Nouveautés de la version 1.3
 
+• Découvrez 100 simulations dans Ride Cockpits et explorez le système solaire avec Solar Flight. Inclinez votre appareil, visez ou faites glisser le doigt pour piloter. Réglez la sensibilité et observez les flèches 3D à l’accélération et au freinage.
 • Explorez un salon meublé, des animaux et des objets du quotidien dans la bibliothèque 3D. Le mode Vol déplace lentement la caméra. Inclinez l’appareil pour la diriger ou faites glisser pour regarder autour de vous.
 • Visionneuse 3D pilotée par les mouvements, import USDZ et OBJ, et carte du champ magnétique en réalité augmentée avec LiDAR sur les appareils compatibles. Stabilité et mise en page améliorées.
 • AI Pipelines (iOS 26), entièrement sur l'appareil :

@@ -1,5 +1,6 @@
 Novidades da versão 1.3
 
+• Experimente 100 simulações no Ride Cockpits e explore o sistema solar com o Solar Flight. Incline o aparelho, aponte ou arraste o dedo para dirigir. Ajuste a sensibilidade e veja as setas 3D ao acelerar e frear.
 • Explore uma sala mobiliada, animais e objetos domésticos na biblioteca 3D. O modo Voo move a câmera lentamente. Incline o dispositivo para dirigir ou arraste para olhar ao redor.
 • Visualizador 3D controlado por movimento, importação de USDZ e OBJ e mapa magnético em realidade aumentada com LiDAR nos dispositivos compatíveis. Melhorias de estabilidade e layout.
 • AI Pipelines (iOS 26), tudo no aparelho:

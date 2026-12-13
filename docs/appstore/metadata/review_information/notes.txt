@@ -9,7 +9,9 @@ To see the headline feature in 30 seconds:
 3. Tap "Show Off" on the detail screen. The sensor takes over fullscreen as a theatrical visualization.
 4. In Show-Off Mode: Swipe horizontally to switch visualizations and vertically to switch sensors. Tap the top-right grid to pick a sensor. Tap X (top-left) to exit.
 
-New Show-Off views in this build
+Motion controller and 3D views
+
+• Open Sensors → Ride Cockpits → Particles & molecules → Photon. Tap the steering gauge to try Wheel, Aim or Touch. Hold Pulse to move and Brake to stop. The white vector uses device motion. Colored arrows show simulated acceleration. Solar Flight uses the same controls.
 
 • In Sensors, find 3D Visuals and open 3D Model Viewer. Tap Library → Living Room → Start Flight. Tilt the device to steer or drag to look around. Pause stops travel and Reset returns the camera to its starting point. Touch controls also work when motion data is unavailable.
 • The Library also includes Cat, Rabbit, Armchair, Table Lamp and Mug. Select any of these models, then tap Fly and Start Flight to orbit it. Load 3D opens Files for a local USDZ or standalone OBJ.
