@@ -685,6 +685,7 @@ private struct RideScreen: View {
     @State private var center = 0
     @State private var display = RideDisplay()
     @State private var hasHeld = false
+    @Environment(\.verticalSizeClass) private var verticalSize
     @State private var showComparison = false
     @AppStorage("ride.deviceGrams") private var deviceGrams = UIDevice.current.userInterfaceIdiom == .pad ? 500 : 200
 
@@ -708,7 +709,11 @@ private struct RideScreen: View {
                     }.accessibilityLabel(paused ? "Resume" : "Pause")
                 }
                 .padding(4).background(.black.opacity(0.70), in: RoundedRectangle(cornerRadius: 20))
-                comparison.frame(maxWidth: 460)
+                let layout = verticalSize == .compact ? AnyLayout(HStackLayout(alignment: .top, spacing: 8)) : AnyLayout(VStackLayout(spacing: 5))
+                layout {
+                    AccelerationHUD(state: display.vector, scaled: ride.scaled)
+                    comparison
+                }.frame(maxWidth: verticalSize == .compact ? 850 : 460)
                 Spacer(minLength: 0)
                 Text(guidance)
                     .multilineTextAlignment(.center).accessibilityIdentifier("ride.guide")
@@ -788,6 +793,10 @@ private struct RideScreen: View {
                     Text("Start still. Hold \(ride.action) and gently push the \(device) away. Hold Brake and pull it toward you. Release to coast. Tilt or drag to steer.")
                     Text("Holding alone gives a steady response. A quicker movement increases the effect.")
                 }
+                Section("Acceleration challenge") {
+                    Text("Reach 30% of top speed, then hold Brake to stop for 100 points. Reset clears the score.")
+                    Text("The colored arrow shows simulated acceleration. Cyan points up as you speed up. Orange points down as you slow. The white arrow shows device acceleration in g when available.")
+                }
                 Section("Last hold") {
                     LabeledContent("Control", value: display.button ?? "—")
                     LabeledContent("Speed change · travel", value: display.change)
@@ -859,6 +868,7 @@ private struct PulseCue: View {
 }
 
 private struct RideDisplay: Equatable {
+    var vector = AccelerationState()
     var text = ""
     var live = false
     var button: String?
@@ -899,6 +909,8 @@ private struct RideViewport: UIViewRepresentable {
 
     final class Stage: SCNView {
         private var input: RideViewport
+        private var vector = AccelerationState()
+        private let fx: AccelerationFX
         private var physics = RidePhysics()
         private var stroke = RideStroke()
         private var origin = MotionPose()
@@ -912,6 +924,7 @@ private struct RideViewport: UIViewRepresentable {
         init(input: RideViewport) {
             self.input = input
             course = RideCourse(input.ride)
+            fx = AccelerationFX(camera: course.camera)
             super.init(frame: .zero, options: nil)
             backgroundColor = .systemTeal
             scene = course.scene
@@ -925,11 +938,14 @@ private struct RideViewport: UIViewRepresentable {
         override func layoutSubviews() {
             super.layoutSubviews()
             course.fit(bounds.size)
+            fx.fit(bounds.size, fov: 65)
         }
 
         func update(_ next: RideViewport) {
             if next.center != input.center { origin = MotionPose(); touch = nil }
             if next.reset != input.reset {
+                vector = AccelerationState()
+                fx.update(vector, aspect: 1, dt: 0, reduce: true)
                 physics = RidePhysics()
                 stroke = RideStroke()
                 course.apply(physics, reduce: next.reduceMotion)
@@ -982,17 +998,27 @@ private struct RideViewport: UIViewRepresentable {
                 turn = abs(steering) > 0.045 ? steering * 2.1 : 0
                 sample = (data.timestamp, data.userAcceleration.z)
             } else { origin = MotionPose() }
+            let before = physics.speed
             let previousTurn = physics.turn
             let previousDistance = physics.distance
             stroke.advance(input.ride, physics: &physics, dt: dt, steer: touch?.x ?? turn,
                            climb: touch?.y ?? climb, power: input.power, brake: input.brake, sample: sample)
+            let a = data?.userAcceleration
+            let measured = live ? a.map { SolarPilot.screenAcceleration([Float($0.x), Float($0.y), Float($0.z)], orientation: screen) } : nil
+            let wasMoving = vector.rate != 0 || vector.device != nil || vector.rewardTime > 0
+            vector.update(old: before, speed: physics.speed, limit: input.ride.topSpeed, dt: min(0.06, dt),
+                          power: input.power, brake: input.brake, measured: measured)
+            if wasMoving || live || before != physics.speed {
+                fx.update(vector, aspect: Float(bounds.width / max(1,bounds.height)), dt: dt, reduce: input.reduceMotion)
+            }
             if physics.speed > 0 || physics.turn != previousTurn || physics.distance != previousDistance || input.power {
                 course.apply(physics, reduce: input.reduceMotion)
             }
             if timer.timestamp - lastHUD > 0.1 {
                 lastHUD = timer.timestamp
                 let text = input.ride.readout(speed: physics.speed, distance: physics.distance)
-                let value = RideDisplay(text: text, live: live, ride: input.ride, stroke: stroke)
+                var value = RideDisplay(text: text, live: live, ride: input.ride, stroke: stroke)
+                value.vector = vector
                 if value != input.display { input.display = value }
             }
         }

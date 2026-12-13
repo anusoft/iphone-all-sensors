@@ -139,11 +139,12 @@ struct SolarFlight: View {
     @State private var aim = 0
     @GestureState private var thrust = false
     @GestureState private var brake = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var telemetry = FlightReadout()
 
     var body: some View {
         ZStack {
-            FlightViewport(motion: motion, starship: starship, pov: pov, active: phase == .active && !paused,
+            FlightViewport(motion: motion, reduceMotion: reduceMotion, starship: starship, pov: pov, active: phase == .active && !paused,
                            thrust: thrust, brake: brake, reset: reset, center: center,
                            target: target, aim: aim, telemetry: $telemetry)
                 .ignoresSafeArea()
@@ -174,7 +175,8 @@ struct SolarFlight: View {
                         .lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("solar.speed")
                 }
                 .padding(10).background(.black.opacity(0.55), in: Capsule())
-                Spacer()
+                AccelerationHUD(state: telemetry.vector, scaled: true).frame(maxWidth: 440)
+                Spacer(minLength: 0)
                 Text(paused ? "Paused" : telemetry.motion ? "Tilt to turn · Hold and push, pull or slide" : "Drag to steer · Hold thrust to move")
                     .font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.68)
                 HStack(spacing: 10) {
@@ -208,12 +210,14 @@ struct SolarFlight: View {
 }
 
 private struct FlightReadout: Equatable {
+    var vector = AccelerationState()
     var text = "0.0 u/s"
     var motion = false
 }
 
 private struct FlightViewport: UIViewRepresentable {
     let motion: MotionSensorManager
+    let reduceMotion: Bool
     let starship: Bool
     let pov: FlightPOV
     let active: Bool
@@ -234,6 +238,8 @@ private struct FlightViewport: UIViewRepresentable {
         private var pilot = SolarPilot()
         private var pose = MotionPose()
         private let cameraNode = SCNNode()
+        private lazy var fx = AccelerationFX(camera: cameraNode)
+        private var vector = AccelerationState()
         private let deck: SCNNode
         private let vehicle: SCNNode
         private var link: CADisplayLink?
@@ -265,6 +271,7 @@ private struct FlightViewport: UIViewRepresentable {
 
         override func layoutSubviews() {
             super.layoutSubviews()
+            fx.fit(bounds.size, fov: 64)
             let aspect = Float(bounds.width / max(1,bounds.height))
             deck.childNode(withName: "canopy", recursively: false)?.simdScale.y =
                 min(1.42, max(1, 0.65 / max(0.01,aspect)))
@@ -273,7 +280,11 @@ private struct FlightViewport: UIViewRepresentable {
         }
 
         func apply(_ next: FlightViewport) {
-            if input.reset != next.reset { pilot = SolarPilot() }
+            if input.reset != next.reset {
+                pilot = SolarPilot()
+                vector = AccelerationState()
+                fx.update(vector, aspect: 1, dt: 0, reduce: true)
+            }
             if input.center != next.center { pose = MotionPose() }
             if input.aim != next.aim { pilot.aim(at: next.target) }
             let changed = input.pov != next.pov || input.aim != next.aim || input.reset != next.reset
@@ -323,7 +334,15 @@ private struct FlightViewport: UIViewRepresentable {
                 let a = data.userAcceleration
                 acceleration = SolarPilot.screenAcceleration([Float(a.x), Float(a.y), Float(a.z)], orientation: screen)
             } else { pose = MotionPose() }
+            let before = simd_length(pilot.velocity)
             pilot.advance(seconds: dt, steering: steer, acceleration: acceleration, thrust: input.thrust, brake: input.brake)
+            let speed = simd_length(pilot.velocity)
+            let wasMoving = vector.rate != 0 || vector.device != nil || vector.rewardTime > 0
+            vector.update(old: before, speed: speed, limit: 12, dt: min(0.06,dt),
+                          power: input.thrust, brake: input.brake, measured: live ? acceleration : nil)
+            if wasMoving || live || before != speed {
+                fx.update(vector, aspect: Float(bounds.width / max(1,bounds.height)), dt: dt, reduce: input.reduceMotion)
+            }
             render()
             if timer.timestamp - lastHUD >= 0.1 {
                 lastHUD = timer.timestamp
@@ -334,7 +353,7 @@ private struct FlightViewport: UIViewRepresentable {
         private func publishSpeed(live: Bool = false) {
             let distance = simd_distance(input.target.position, pilot.position) - input.target.radius
             let info = String(format: "%.1f u/s  ·  %.1f u away", simd_length(pilot.velocity), distance)
-            let readout = FlightReadout(text: info, motion: live)
+            let readout = FlightReadout(vector: vector, text: info, motion: live)
             if input.telemetry != readout { input.telemetry = readout }
         }
 

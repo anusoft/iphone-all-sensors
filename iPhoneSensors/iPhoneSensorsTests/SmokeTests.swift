@@ -4,6 +4,49 @@ import SwiftUI
 @testable import iPhoneSensors
 
 final class SmokeTests: XCTestCase {
+    func testAccelerationChallenge() {
+        var state = AccelerationState()
+        state.update(old: 2.9, speed: 3.1, limit: 10, dt: 0.05, power: true, brake: false, measured: [0.1,0,-0.5])
+        XCTAssertTrue(state.armed)
+        XCTAssertEqual(state.rate, 4, accuracy: 0.001)
+        XCTAssertEqual(state.device?.z, -0.5)
+        state.update(old: 3.1, speed: 2.9, limit: 10, dt: 0.05, power: false, brake: true, measured: nil)
+        XCTAssertEqual(state.rate, -4, accuracy: 0.001)
+        XCTAssertEqual(state.status, "Braking")
+        XCTAssertNil(state.device)
+        state.update(old: 0.2, speed: 0, limit: 10, dt: 0.05, power: false, brake: true, measured: nil)
+        XCTAssertEqual(state.stops, 1)
+        XCTAssertFalse(state.armed)
+        state.update(old: 0, speed: 0, limit: 10, dt: 0.05, power: false, brake: true, measured: nil)
+        XCTAssertEqual(state.stops, 1)
+        state.update(old: 0, speed: 0, limit: 10, dt: 0, power: false, brake: false, measured: [.nan,0,0])
+        XCTAssertNil(state.device)
+        XCTAssertEqual(state.rate, 0)
+    }
+
+    @MainActor
+    func testAccelerationVectorRendering() throws {
+        let course = RideCourse(.photon)
+        let fx = AccelerationFX(camera: course.camera)
+        let size = CGSize(width: 390, height: 844)
+        course.fit(size)
+        fx.fit(size, fov: 65)
+        var state = AccelerationState()
+        for braking in [false,true] {
+            state.update(old: 5, speed: braking ? 4.4 : 5.4, limit: 16, dt: 0.05,
+                         power: !braking, brake: braking, measured: [0.12,0.1,braking ? 0.3 : -0.3])
+            fx.update(state, aspect: Float(size.width / size.height), dt: 0.05, reduce: false)
+            if let folder = ProcessInfo.processInfo.environment["VECTOR_PREVIEWS"] {
+                let renderer = SCNRenderer(device: nil, options: nil)
+                renderer.scene = course.scene
+                renderer.pointOfView = course.camera
+                let image = renderer.snapshot(atTime: 0, with: size, antialiasingMode: .multisampling2X)
+                let url = URL(fileURLWithPath: folder).appendingPathComponent(braking ? "brake.png" : "boost.png")
+                try XCTUnwrap(image.pngData()).write(to: url)
+            }
+        }
+    }
+
     func testPulseAndBrakeMotionComparison() {
         var physics = RidePhysics()
         var stroke = RideStroke()

@@ -220,12 +220,17 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(guide.label.contains("Brake"))
         let panel = app.buttons["ride.comparison"].firstMatch
         XCTAssertTrue(panel.label.contains("0 kg rest mass"))
+        let vector = app.descendants(matching: .any)["motion.vector"].firstMatch
+        XCTAssertTrue(vector.waitForExistence(timeout: 10))
+        XCTAssertTrue(vector.label.contains("u/s²"))
         shot("pulse-guide")
-        app.descendants(matching: .any)["ride.power"].firstMatch.press(forDuration: 1.2)
+        app.descendants(matching: .any)["ride.power"].firstMatch.press(forDuration: 1.8)
         XCTAssertTrue(panel.label.contains("Pulse"))
         shot("pulse-speed")
-        app.descendants(matching: .any)["ride.brake"].firstMatch.press(forDuration: 0.45)
+        app.descendants(matching: .any)["ride.brake"].firstMatch.press(forDuration: 0.95)
         XCTAssertTrue(panel.label.contains("Brake"))
+        XCTAssertTrue(vector.label.contains("100 pts"))
+        shot("pulse-reward")
         panel.tap()
         XCTAssertTrue(app.navigationBars["Motion & mass"].waitForExistence(timeout: 10))
         shot("pulse-comparison")
@@ -235,6 +240,8 @@ final class NavigationUITests: XCTestCase {
         shot("pulse-landscape")
         app.buttons["Reset"].tap()
         XCTAssertFalse(panel.label.contains("Brake"))
+        XCTAssertTrue(vector.label.contains("0 pts"))
+        XCTAssertFalse(vector.label.contains("100 pts"))
     }
 
     func testRideSearch() {
