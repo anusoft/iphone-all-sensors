@@ -32,15 +32,21 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### Release 1.3 (14) — submitted 2026-12-13 at 07:33 ICT
+
+- App Review is `WAITING_FOR_REVIEW` for submission `978ab7f9-dac5-4372-922e-a01a4b01f416`, with automatic release after approval (`AFTER_APPROVAL`). Build 14 replaced build 12 in the review queue.
+- Build `5ff2347c-ff51-4765-9e03-d96417c1b333` is `VALID` and `IN_BETA_TESTING` for the Internal group. The release notes were updated in all 15 App Store locales.
+- Source commit `8e81676` adds a furnished room, animals, household models, and Fly mode under **Sensors → 3D Visuals → 3D Model Viewer → Library**. Release used the `CURRENT_PROJECT_VERSION=14` archive override.
+- 158 unit tests and the iPhone and iPad simulator navigation walkthroughs passed. Live motion steering still needs a physical-device check.
+
 ### TestFlight 1.3 (13) — available to Internal on 2026-12-13
 
 - Build `bd41da27-56ab-4b1f-971c-cf10a4bbeca2` is `VALID` and `IN_BETA_TESTING`. The in-app testing notes point to **Sensors → 3D Visuals** for the model viewer and magnetic map.
 - Source is commit `b945e6e` on `codex/adaptive-sensors`. The Release archive used the `CURRENT_PROJECT_VERSION=13` command-line override. Three focused navigation tests passed on each of the iPhone and iPad simulators.
-- App Store Connect still reports build 12 attached to version 1.3 and waiting for review.
 
-### Release 1.3 (12) — submitted 2026-12-12 at 20:07 ICT
+### Previous 1.3 (12) submission — withdrawn when build 14 replaced it
 
-- App Review is `WAITING_FOR_REVIEW` for submission `42ecdc75-6475-4050-8cad-d6a0485b246e`. This supersedes the withdrawn build 11 submission.
+- Submission `42ecdc75-6475-4050-8cad-d6a0485b246e` was sent for review on 2026-12-12 at 20:07 ICT. It replaced build 11.
 - Build `a2a74578-7189-4361-9b9a-4e83aad2d207` is `VALID` and `IN_BETA_TESTING` for the Internal TestFlight group. TestFlight includes testing instructions for the two new Show-Off views.
 - Source is commit `6405996` on `codex/adaptive-sensors`. The Release archive used the `CURRENT_PROJECT_VERSION=12` command-line override. The checked-in project settings were unchanged.
 - The listing has updated descriptions, promotional text, and release notes across 15 locales, plus updated reviewer instructions. It uses the same approved-format screenshot sets uploaded for build 11.
