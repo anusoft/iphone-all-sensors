@@ -28,6 +28,10 @@ struct SolarPilot {
     var velocity = SIMD3<Float>.zero
     var yaw: Float = 0
     var pitch: Float = 0
+    /// Yaw and pitch rate in rad/s.
+    var spin = SIMD2<Float>.zero
+    /// Size of the last powered change in velocity, in units per second squared.
+    private(set) var applied: Float = 0
     var heading: simd_quatf {
         simd_quatf(angle: yaw, axis: [0,1,0]) * simd_quatf(angle: pitch, axis: [1,0,0])
     }
@@ -36,6 +40,7 @@ struct SolarPilot {
         let axis = simd_normalize(target.position - position)
         yaw = atan2(-axis.x, -axis.z)
         pitch = asin(min(1, max(-1, axis.y)))
+        spin = .zero
     }
 
     static func screenAcceleration(_ vector: SIMD3<Float>, orientation: UIInterfaceOrientation) -> SIMD3<Float> {
@@ -47,47 +52,61 @@ struct SolarPilot {
         }
     }
 
+    /// `acceleration` is gravity-free device acceleration in g, in screen axes.
+    /// The scale turns it into scene units per second squared.
     mutating func advance(seconds: Float, steering: SIMD2<Float>, acceleration: SIMD3<Float>,
-                          thrust: Bool, brake: Bool, pedal: Float = 1) {
+                          thrust: Bool, brake: Bool, pedal: Float = 1,
+                          scale: ControlScale = .flight(.auto)) {
         guard seconds > 0, seconds.isFinite else { return }
         let dt = min(seconds, 0.06)
         func axis(_ value: Float, deadZone: Float, range: Float) -> Float {
             guard value.isFinite else { return 0 }
             return min(1, max(0, (abs(value) - deadZone) / range)) * (value < 0 ? -1 : 1)
         }
-        yaw += axis(steering.x, deadZone: 0.04, range: 0.48) * 1.55 * dt
-        pitch = min(1.55, max(-1.55, pitch + axis(steering.y, deadZone: 0.04, range: 0.48) * 1.2 * dt))
+        // Turning has inertia: the commanded rate is approached, not set.
+        let wanted = SIMD2<Float>(axis(steering.x, deadZone: 0.04, range: 0.48) * 1.55,
+                                  axis(steering.y, deadZone: 0.04, range: 0.48) * 1.2)
+        spin += (wanted - spin) * (1 - exp(-dt * 9))
+        if simd_length_squared(wanted) == 0 && simd_length_squared(spin) < 1e-6 { spin = .zero }
+        yaw += spin.x * dt
+        pitch = min(1.55, max(-1.55, pitch + spin.y * dt))
         let strength = min(1.65, max(0.2, pedal))
+        let limit = scale.flightLimit
+        let push = scale.acceleration(acceleration)
         let old = velocity
         if brake {
             let speed = simd_length(velocity)
-            velocity *= max(0, 1 - (14 * strength + 10 * axis(max(0, acceleration.z), deadZone: 0.04, range: 0.32)) * dt / max(0.001, speed))
+            velocity *= max(0, 1 - (14 * strength * limit / 12 + max(0, push.z)) * dt / max(0.001, speed))
         } else if thrust {
-            // Local -Z points through the rear camera. Gated linear acceleration
-            // controls the thrusters. The speedometer measures simulated motion.
-            let input = SIMD3<Float>(axis(acceleration.x, deadZone: 0.035, range: 0.32),
-                                     axis(acceleration.y, deadZone: 0.035, range: 0.32),
-                                     axis(acceleration.z, deadZone: 0.035, range: 0.32))
-            let force = SIMD3<Float>(0, 0, -3.2 * strength) + input * 14
+            // Local -Z points through the rear camera. The pedal is a steady
+            // engine. Device acceleration adds to it on all three axes.
+            let force = SIMD3<Float>(0, 0, -3.2 * strength * limit / 12) + push
             velocity += heading.act(force) * dt
             let speed = simd_length(velocity)
-            if speed > 12 { velocity *= 12 / speed }
+            if speed > limit { velocity *= limit / speed }
         }
-        position += (old + velocity) * (0.5 * dt)
-        for planet in SolarBody.system {
-            let radial = position - planet.position
-            let distance = simd_length(radial)
-            let clearance = planet.radius + 1.1
-            if distance < clearance {
-                let normal = distance > 0.001 ? radial / distance : SIMD3<Float>(0, 0, 1)
-                position = planet.position + normal * clearance
-                velocity -= normal * min(0, simd_dot(normal, velocity))
+        applied = brake || thrust ? simd_length(velocity - old) / dt : 0
+        // Sub-step so a fast pass cannot skip through a small planet.
+        let steps = max(1, Int((simd_length(velocity) * dt / 0.5).rounded(.up)))
+        let slice = dt / Float(steps)
+        for index in 0..<steps {
+            let t = (Float(index) + 0.5) / Float(steps)
+            position += (old + (velocity - old) * t) * slice
+            for planet in SolarBody.system {
+                let radial = position - planet.position
+                let distance = simd_length(radial)
+                let clearance = planet.radius + 1.1
+                if distance < clearance {
+                    let normal = distance > 0.001 ? radial / distance : SIMD3<Float>(0, 0, 1)
+                    position = planet.position + normal * clearance
+                    velocity -= normal * min(0, simd_dot(normal, velocity))
+                }
             }
-        }
-        if simd_length(position) > 110 {
-            let normal = simd_normalize(position)
-            position = normal * 110
-            velocity -= normal * max(0, simd_dot(normal, velocity))
+            if simd_length(position) > 110 {
+                let normal = simd_normalize(position)
+                position = normal * 110
+                velocity -= normal * max(0, simd_dot(normal, velocity))
+            }
         }
     }
 }
@@ -153,26 +172,28 @@ struct SolarFlight: View {
     @Environment(\.verticalSizeClass) private var verticalSize
     @State private var telemetry = FlightReadout()
 
+    @AppStorage("controller.scale") private var scaleChoice = ScaleChoice.auto
+    private var scale: ControlScale { .flight(scaleChoice) }
+
     var body: some View {
         ZStack {
             FlightViewport(motion: motion, mode: mode, sensitivity: sensitivity, challenge: challenge, pedal: pedal,
                            reduceMotion: reduceMotion, starship: starship, pov: pov, active: phase == .active && !paused && !options,
                            thrust: thrust, brake: brake, reset: reset, center: center,
-                           target: target, aim: aim, telemetry: $telemetry)
+                           target: target, aim: aim, scale: scale, telemetry: $telemetry)
                 .ignoresSafeArea()
+            HUDScrim()
             VStack(spacing: 6) {
-                HStack {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close flight")
-                    Spacer()
+                HStack(spacing: 8) {
+                    HUDIconButton(icon: "xmark", label: "Close flight") { dismiss() }
                     Picker("Camera", selection: $pov) {
                         ForEach([FlightPOV.chase, starship ? .starship : .helmet, .front], id: \.self) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented).frame(maxWidth: 285)
-                    Spacer()
-                    Button { paused.toggle(); center += 1 } label: {
-                        Image(systemName: paused ? "play.fill" : "pause.fill")
-                    }.accessibilityLabel(paused ? "Resume" : "Pause")
+                    }.pickerStyle(.segmented).frame(maxWidth: 285).frame(maxWidth: .infinity)
+                    ScaleChip(scale: scale) { options = true }
+                    HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? "Resume" : "Pause") {
+                        paused.toggle(); center += 1
+                    }
                 }
-                .buttonStyle(.bordered).tint(.white)
                 HStack {
                     Menu {
                         ForEach(SolarBody.system) { planet in
@@ -183,35 +204,40 @@ struct SolarFlight: View {
                     }
                     .accessibilityIdentifier("solar.target")
                     Spacer()
-                    Text(telemetry.text).font(.caption.monospacedDigit())
+                    Text(telemetry.text).font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
                         .lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("solar.speed")
                 }
-                .padding(10).background(.black.opacity(0.55), in: Capsule())
-                AccelerationHUD(state: telemetry.vector, scaled: true).frame(maxWidth: 440)
+                .padding(.horizontal, 14).padding(.vertical, 9).hudGlass(radius: 20).frame(maxWidth: 460)
+                AccelerationHUD(state: telemetry.vector, scaled: true).frame(maxWidth: 460)
                 Spacer(minLength: 0)
-                let rack = verticalSize == .compact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 4))
+                let rack = verticalSize == .compact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 6))
                 rack {
                     ControllerStrip(gauge: telemetry.vector.gauge, live: telemetry.motion, mode: mode,
                                     challenge: challenge) { options = true }
-                    Text(paused ? "Paused" : telemetry.motion && mode != .touch ? "Hold Thrust + push · Hold Brake + pull" : "Drag to steer · Hold Thrust to move")
+                    Text(paused ? "Paused" : telemetry.motion && mode != .touch
+                         ? "Hold Thrust and push in any direction · Hold Brake and pull back"
+                         : "Drag to steer · Hold Thrust to move")
                         .font(.caption.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.68)
+                        .padding(.horizontal, 12).padding(.vertical, 6).hudGlass(radius: 13)
                 }
-                HStack(spacing: 10) {
+                HStack(alignment: .bottom, spacing: 10) {
                     Pedal(label: "Brake", id: "solar.brake", braking: true, level: $braking).disabled(paused)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(spacing: 2) {
-                        Button("Center") { center += 1 }
-                        Button("Reset") { reset += 1; center += 1; target = SolarBody.system[3] }
-                    }.font(.caption.bold()).buttonStyle(.bordered)
+                    VStack(spacing: 6) {
+                        HUDIconButton(icon: "scope", label: "Center", size: 38) { center += 1 }
+                        HUDIconButton(icon: "arrow.counterclockwise", label: "Reset", size: 38) {
+                            reset += 1; center += 1; target = SolarBody.system[3]
+                        }
+                    }
                     Pedal(label: "Thrust", id: "solar.thrust", braking: false, level: $throttle).disabled(paused)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 if verticalSize != .compact {
                     Text("Simulation · Compressed distances · Release to coast")
-                        .font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+                        .font(.caption2).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .padding(.vertical, 6)
         }
         .foregroundStyle(.white).preferredColorScheme(.dark)
@@ -221,6 +247,7 @@ struct SolarFlight: View {
         .onDisappear { motion.setControllerActive(false, id: motionClient) }
         .sheet(isPresented: $options, onDismiss: { center += 1 }) {
             ControlOptions(mode: $mode, sensitivity: $sensitivity, challenge: $challenge, feedback: $feedback,
+                           choice: $scaleChoice, scale: scale, unit: "u", subject: starship ? "ship" : "explorer",
                            vertical: true, action: "Thrust")
         }
         .sensoryFeedback(.success, trigger: telemetry.vector.stops) { old, new in feedback && new > old }
@@ -252,6 +279,7 @@ private struct FlightViewport: UIViewRepresentable {
     let center: Int
     let target: SolarBody
     let aim: Int
+    let scale: ControlScale
     @Binding var telemetry: FlightReadout
 
     func makeUIView(context: Context) -> FlightView { FlightView(input: self) }
@@ -272,6 +300,7 @@ private struct FlightViewport: UIViewRepresentable {
         private var lastFrame: Double?
         private var lastHUD = 0.0
         private var orientation = UIInterfaceOrientation.unknown
+        private var worlds = [SCNNode]()
 
         init(input: FlightViewport) {
             self.input = input
@@ -280,16 +309,14 @@ private struct FlightViewport: UIViewRepresentable {
             super.init(frame: .zero, options: nil)
             scene = SolarArt.scene()
             antialiasingMode = .multisampling2X
-            let camera = SCNCamera()
-            camera.fieldOfView = 64
-            camera.zNear = 0.025
-            camera.zFar = 550
-            cameraNode.camera = camera
+            cameraNode.camera = SolarArt.lens()
+            worlds = SolarBody.system.dropFirst().compactMap { scene?.rootNode.childNode(withName: $0.name, recursively: false) }
             cameraNode.addChildNode(deck)
             scene?.rootNode.addChildNode(cameraNode)
             scene?.rootNode.addChildNode(vehicle)
             pointOfView = cameraNode
             addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag(_:))))
+            if let scene { prepare([scene], completionHandler: nil) }
             render()
         }
 
@@ -357,21 +384,26 @@ private struct FlightViewport: UIViewRepresentable {
             let live = data.map { abs(ProcessInfo.processInfo.systemUptime - $0.timestamp) < 0.28 } ?? false
             let q = live ? data?.attitude.quaternion : nil
             let rotation = q.map { simd_quatf(ix: Float($0.x), iy: Float($0.y), iz: Float($0.z), r: Float($0.w)) }
-            let axes = controller.steer(rotation, screen: screen, mode: input.mode, sensitivity: input.sensitivity, dt: dt)
+            let spin = live ? data.map { SIMD3<Float>(Float($0.rotationRate.x), Float($0.rotationRate.y), Float($0.rotationRate.z)) } : nil
+            let axes = controller.steer(rotation, screen: screen, mode: input.mode, sensitivity: input.sensitivity, dt: dt, rate: spin)
             let steering = simd_clamp(touch ?? axes, SIMD2(repeating: -1), SIMD2(repeating: 1))
             if let data, live {
                 let a = data.userAcceleration
                 acceleration = SolarPilot.screenAcceleration([Float(a.x), Float(a.y), Float(a.z)], orientation: screen)
             }
+            // Planets turn slowly, the outer giants fastest, as they do.
+            if !input.reduceMotion {
+                for (index, world) in worlds.enumerated() { world.eulerAngles.y += min(0.06, dt) * (index > 3 ? 0.09 : 0.035) }
+            }
             let before = simd_length(pilot.velocity)
             pilot.advance(seconds: dt, steering: [-steering.x * 0.52, steering.y * 0.52],
                           acceleration: input.mode == .touch ? .zero : acceleration,
-                          thrust: input.thrust, brake: input.brake, pedal: input.pedal)
+                          thrust: input.thrust, brake: input.brake, pedal: input.pedal, scale: input.scale)
             vector.gauge.update(steering, touch: touch != nil, moving: before > 0.36,
                                 enabled: input.challenge, dt: dt)
             let speed = simd_length(pilot.velocity)
             let wasMoving = vector.rate != 0 || vector.device != nil || vector.rewardTime > 0
-            vector.update(old: before, speed: speed, limit: 12, dt: min(0.06,dt),
+            vector.update(old: before, speed: speed, limit: input.scale.flightLimit, dt: min(0.06,dt),
                           power: input.thrust, brake: input.brake, measured: live ? acceleration : nil)
             if wasMoving || live || before != speed {
                 fx.update(vector, aspect: Float(bounds.width / max(1,bounds.height)), dt: dt, reduce: input.reduceMotion)

@@ -16,9 +16,18 @@ private extension SCNNode {
     func part(_ p: V, _ shape: SCNGeometry? = nil, _ tint: Int = dark) -> SCNNode {
         let n = SCNNode(geometry: shape)
         n.simdPosition = p
-        shape?.firstMaterial?.diffuse.contents = color(tint)
+        if let material = shape?.firstMaterial { RideLook.paint(material, tint) }
         addChildNode(n)
         return n
+    }
+
+    /// Make a subtree self-lit in its own colour so it blooms.
+    func glow(_ strength: CGFloat = 1.6) {
+        enumerateHierarchy { node, _ in
+            guard let material = node.geometry?.firstMaterial else { return }
+            material.emission.contents = material.diffuse.contents
+            material.emission.intensity = strength
+        }
     }
 
     @discardableResult
@@ -46,6 +55,138 @@ private extension SCNNode {
     }
 }
 
+/// Shared materials, sky and lens for every ride, so all of them improve together.
+enum RideLook {
+    static func paint(_ material: SCNMaterial, _ tint: Int) {
+        material.lightingModel = .physicallyBased
+        material.diffuse.contents = color(tint)
+        switch tint {
+        case silver: (material.metalness.contents, material.roughness.contents) = (1.0, 0.26)
+        case gold: (material.metalness.contents, material.roughness.contents) = (0.9, 0.34)
+        case dark: (material.metalness.contents, material.roughness.contents) = (0.25, 0.42)
+        default: (material.metalness.contents, material.roughness.contents) = (0.0, 0.74)
+        }
+    }
+
+    /// Soft value noise that breaks up large flat surfaces. Tiles seamlessly.
+    static let grain: UIImage = {
+        let size = 128
+        var seed: UInt64 = 77
+        func random() -> Float {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Float(seed >> 40) / 16777216
+        }
+        let cells = 16
+        let lattice = (0..<cells * cells).map { _ in random() }
+        // RGBA, because single-channel sRGB is not a renderable format everywhere.
+        var pixels = [UInt8](repeating: 255, count: size * size * 4)
+        for y in 0..<size {
+            for x in 0..<size {
+                var value: Float = 0
+                for (octave, weight) in [(1, Float(0.6)), (2, 0.4)] {
+                    let fx = Float(x * octave) * Float(cells) / Float(size)
+                    let fy = Float(y * octave) * Float(cells) / Float(size)
+                    let x0 = Int(fx) % cells, y0 = Int(fy) % cells
+                    let x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells
+                    let tx = fx - floor(fx), ty = fy - floor(fy)
+                    let sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty)
+                    let top = lattice[y0 * cells + x0] * (1 - sx) + lattice[y0 * cells + x1] * sx
+                    let bottom = lattice[y1 * cells + x0] * (1 - sx) + lattice[y1 * cells + x1] * sx
+                    value += (top * (1 - sy) + bottom * sy) * weight
+                }
+                let shade = UInt8(min(255, 196 + value * 59))
+                for channel in 0..<3 { pixels[(y * size + x) * 4 + channel] = shade }
+            }
+        }
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+              let image = CGImage(width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return UIImage() }
+        return UIImage(cgImage: image)
+    }()
+
+    static func texture(_ node: SCNNode, metres: Float, size: SIMD2<Float>, roughness: CGFloat? = nil) {
+        guard let material = node.geometry?.firstMaterial else { return }
+        material.multiply.contents = grain
+        material.multiply.wrapS = .repeat
+        material.multiply.wrapT = .repeat
+        material.multiply.mipFilter = .linear
+        material.multiply.contentsTransform = SCNMatrix4MakeScale(size.x / metres, size.y / metres, 1)
+        if let roughness { material.roughness.contents = roughness }
+    }
+
+    /// A 2:1 sky: zenith to horizon to ground haze, with a low sun and optional clouds.
+    static func sky(zenith: Int, horizon: Int, ground: Int, sun: Int?, clouds: Bool) -> UIImage {
+        let size = CGSize(width: 1024, height: 512)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let cg = context.cgContext
+            let space = CGColorSpaceCreateDeviceRGB()
+            // Most of the view sits within 30° of the horizon, so keep the sky's colour low down.
+            let stops = [color(zenith), color(zenith), color(horizon), color(horizon), color(ground)].map(\.cgColor) as CFArray
+            if let fade = CGGradient(colorsSpace: space, colors: stops, locations: [0, 0.3, 0.485, 0.5, 0.62]) {
+                cg.drawLinearGradient(fade, start: .zero, end: CGPoint(x: 0, y: size.height), options: [.drawsAfterEndLocation])
+            }
+            func halo(_ centre: CGPoint, _ radius: CGFloat, _ tint: UIColor, squash: CGFloat = 1) {
+                guard let glow = CGGradient(colorsSpace: space, colors: [tint.cgColor, tint.withAlphaComponent(0).cgColor] as CFArray,
+                                            locations: [0, 1]) else { return }
+                cg.saveGState()
+                cg.translateBy(x: centre.x, y: centre.y)
+                cg.scaleBy(x: 1, y: squash)
+                cg.drawRadialGradient(glow, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: radius, options: [])
+                cg.restoreGState()
+            }
+            if clouds {
+                var seed: UInt64 = 9
+                func random() -> CGFloat {
+                    seed = seed &* 6364136223846793005 &+ 1442695040888963407
+                    return CGFloat(seed >> 40) / 16777216
+                }
+                for _ in 0..<46 {
+                    let centre = CGPoint(x: random() * size.width, y: 150 + random() * 85)
+                    let width = 34 + random() * 70
+                    for puff in 0..<4 {
+                        halo(CGPoint(x: centre.x + CGFloat(puff - 2) * width * 0.34, y: centre.y - random() * 7),
+                             width * 0.5, UIColor(white: 1, alpha: 0.42), squash: 0.34)
+                    }
+                    // The image wraps, so repeat anything that crosses the seam.
+                    if centre.x < 110 { halo(CGPoint(x: centre.x + size.width, y: centre.y), width, UIColor(white: 1, alpha: 0.3), squash: 0.3) }
+                }
+            }
+            if let sun {
+                for x in [RideLook.sunColumn * size.width, (RideLook.sunColumn - 1) * size.width] {
+                    let centre = CGPoint(x: x, y: size.height * (0.5 - CGFloat(RideLook.sunElevation / .pi)))
+                    halo(centre, 190, color(sun).withAlphaComponent(0.34))
+                    halo(centre, 46, color(sun).withAlphaComponent(0.9))
+                    halo(centre, 15, .white)
+                }
+            }
+        }
+    }
+
+    /// The sun sits ahead and to the right, low enough to rake across the scene.
+    static let sunElevation: Float = 0.36
+    static let sunAzimuth: Float = 0.3
+    /// Where that direction falls across the width of the sky image.
+    static var sunColumn: CGFloat { CGFloat(0.5 + sunAzimuth / (2 * .pi)) }
+
+    static func lens(_ camera: SCNCamera, glow: Bool) {
+        camera.wantsHDR = true
+        camera.wantsExposureAdaptation = false
+        camera.bloomIntensity = glow ? 1.1 : 0.4
+        camera.bloomThreshold = glow ? 0.62 : 0.86
+        camera.bloomBlurRadius = 14
+        camera.vignettingIntensity = 0.42
+        camera.vignettingPower = 0.75
+        camera.saturation = 1.08
+        camera.contrast = 0.06
+    }
+}
+
 final class RideCourse {
     let scene = SCNScene()
     let camera = SCNNode()
@@ -56,28 +197,53 @@ final class RideCourse {
     private let controls = SCNNode()
     private let needle = SCNNode()
     private var limbs = [SCNNode]()
+    /// Device rotation since neutral, shown 1:1 on the virtual phone.
+    var attitude: simd_quatf?
+    private(set) var fieldOfView: CGFloat = 65
 
     init(_ ride: Ride) {
         self.ride = ride
-        let sky = color(backdrop)
-        scene.background.contents = sky
-        scene.fogColor = sky
-        scene.fogStartDistance = 26
-        scene.fogEndDistance = 94
         let root = scene.rootNode
-        for kind in [SCNLight.LightType.directional, .ambient] {
-            let lamp = root.part(.zero)
-            lamp.light = SCNLight()
-            lamp.light?.type = kind
-            lamp.light?.intensity = kind == .ambient ? 510 : 850
-            lamp.eulerAngles = SCNVector3(-0.9, 0.6, 0)
-        }
+        let look = atmosphere
+        let image = RideLook.sky(zenith: look.zenith, horizon: look.horizon, ground: look.ground,
+                                 sun: look.daylight ? 0xfff0cf : nil, clouds: look.daylight)
+        scene.background.contents = image
+        scene.lightingEnvironment.contents = image
+        scene.lightingEnvironment.intensity = look.daylight ? 1.25 : 1.6
+        scene.fogColor = color(look.horizon)
+        // Space has nothing to scatter light. Elsewhere the haze hides the far end of the course.
+        scene.fogStartDistance = look.murk ? 8 : 35
+        scene.fogEndDistance = ride.group == .space ? 0 : look.murk ? 60 : 185
+        scene.fogDensityExponent = look.murk ? 1 : 1.5
+        let sun = root.part(.zero)
+        let light = SCNLight()
+        light.type = .directional
+        light.intensity = look.daylight ? 1150 : 700
+        light.color = color(look.daylight ? 0xfff1d6 : 0xdfe8ff)
+        light.castsShadow = look.daylight
+        light.shadowMapSize = CGSize(width: 2048, height: 2048)
+        light.shadowSampleCount = 8
+        light.shadowRadius = 3
+        light.shadowColor = UIColor(white: 0, alpha: 0.42)
+        light.maximumShadowDistance = 55
+        light.shadowCascadeCount = 2
+        sun.light = light
+        // Light travels from the sun toward the scene.
+        sun.eulerAngles = SCNVector3(-RideLook.sunElevation, .pi - RideLook.sunAzimuth, 0)
+        let fill = root.part(.zero)
+        fill.light = SCNLight()
+        fill.light?.type = .ambient
+        fill.light?.intensity = look.daylight ? 130 : 260
         root.addChildNode(camera)
-        camera.camera = SCNCamera()
-        camera.camera?.projectionDirection = .vertical
-        camera.camera?.fieldOfView = 65
-        camera.camera?.zNear = 0.025
-        camera.camera?.zFar = 120
+        let lens = SCNCamera()
+        lens.projectionDirection = .vertical
+        lens.fieldOfView = 65
+        lens.zNear = 0.025
+        lens.zFar = 320
+        RideLook.lens(lens, glow: !look.daylight)
+        camera.camera = lens
+        if ride.group == .space { SolarArt.stars(root, radius: 300) }
+        if look.daylight && !ride.airborne && ride != .treadmill { horizon(root) }
         root.addChildNode(path)
         path.eulerAngles.x = atan(ride.grade)
         if ride == .treadmill {
@@ -95,7 +261,7 @@ final class RideCourse {
             }
         }
         let tile = terrain().flattenedClone()
-        for _ in 0..<10 { path.addChildNode(tile.clone()) }
+        for _ in 0..<16 { path.addChildNode(tile.clone()) }
         camera.addChildNode(rig)
         rig.addChildNode(controls)
         rig.addChildNode(canopy)
@@ -120,11 +286,22 @@ final class RideCourse {
         let bob = gait ? abs(swing) : sin(p.distance * 0.75)
         camera.simdPosition = [p.lateral,ride.eyeHeight + p.altitude + (reduce ? 0 : bob * speed * 0.045),0]
         let lookDown: Float = ride == .downstairs ? 0.39 : ride == .upstairs ? 0.11 : gait || ride.group == .sport ? 0.26 : 0.13
-        camera.eulerAngles.x = atan(ride.grade) - lookDown
-        camera.eulerAngles.z = reduce ? 0 : p.turn * speed * 0.075
+        // Weight shifts back under power and forward under braking.
+        let surge = reduce ? 0 : max(-1, min(1, p.drive / max(0.5, RideDynamics(ride).brake))) * 0.035
+        camera.eulerAngles.x = atan(ride.grade) - lookDown + surge
+        // Two-wheelers, boards and anything that flies or swims bank into a turn.
+        // Everything else rolls gently outward on its suspension.
+        camera.eulerAngles.z = reduce ? 0 : p.turn * speed * (leans ? -0.3 : 0.06)
+        let wide = reduce ? 65 : ((65 + 9 * CGFloat(speed * speed)) * 4).rounded() / 4
+        if wide != fieldOfView {
+            fieldOfView = wide
+            camera.camera?.fieldOfView = wide
+        }
+        camera.camera?.motionBlurIntensity = reduce ? 0 : CGFloat(speed) * 0.3
         let offset = p.distance.truncatingRemainder(dividingBy: 12)
         for (i, node) in path.childNodes.enumerated() { node.position.z = offset - Float(i)*12 }
         controls.eulerAngles.z = -p.turn * 0.48
+        if ride.mirrorsDevice, let attitude { controls.simdOrientation = attitude }
         needle.eulerAngles.z = 2.2 - 4.4 * speed
         if ride.group == .passenger { controls.eulerAngles.z = swing * speed * 0.065 }
         if ride.profile != nil {
@@ -157,7 +334,8 @@ final class RideCourse {
             for i in -12..<12 { tile.box([0,0,Float(i)*0.5],[1.25,0.01,0.035],silver) }
             return tile
         }
-        tile.box([0,-0.48,0],[140,0.55,12],ground)
+        let floor = tile.box([0,-0.48,0],[140,0.55,12],ground)
+        RideLook.texture(floor, metres: water ? 5 : 2.2, size: [140,12], roughness: water ? 0.1 : snow ? 0.5 : 0.9)
         if stairs {
             for i in -15..<15 {
                 let step = tile.box([0,-0.14,Float(i)*0.4+0.2],[2.6,0.28,0.44],i.isMultiple(of: 2) ? 0x94adbd : white)
@@ -165,7 +343,9 @@ final class RideCourse {
             }
         } else {
             let surface = water ? 0x2bbbd7 : snow ? 0xc7e9ff : urban ? 0x425369 : 0xd7ad79
-            tile.box([0,-0.12,0],[ride.lane*2+2,0.24,12],surface)
+            let track = tile.box([0,-0.12,0],[ride.lane*2+2,0.24,12],surface)
+            RideLook.texture(track, metres: water ? 3 : 1.4, size: [ride.lane*2+2,12],
+                             roughness: water ? 0.06 : snow ? 0.35 : urban ? 0.62 : 0.88)
         }
         for s in sides {
             let edge = ride.lane + 0.68
@@ -273,6 +453,19 @@ final class RideCourse {
         case .taxi, .racing, .beetle, .fishing:
             dashboard()
         case .starship: break // Rendered in SolarFlight.
+        case .phone:
+            controls.simdPosition = [0,-0.03,0.05]
+            controls.box(.zero,[0.3,0.62,0.034],dark,0.045)
+            let screen = controls.box([0,0,0.018],[0.272,0.59,0.004],0x10324f,0.03)
+            screen.glow(0.7)
+            for i in 0..<4 {
+                controls.box([0,0.17-Float(i)*0.085,0.022],[0.2-Float(i%2)*0.06,0.026,0.002],[teal,white,gold,teal][i],0.012).glow(1.2)
+            }
+            controls.oval([0,0.27,0.02],[0.04,0.012,0.004],0x05090f)
+            for s in sides {
+                rig.bar([s*0.5,-0.72,0.42],[s*0.2,-0.2,0.06],0.062,0x25426a)
+                rig.oval([s*0.185,-0.17,0.05],[0.07,0.11,0.07],skin)
+            }
         default: sport()
         }
     }
@@ -451,6 +644,7 @@ final class RideCourse {
             hull.bar([s*0.055,0,0.47],[s*0.055,0,0.54],0.046,dark)
             let plume = jets.oval([s*0.055,0,0.63],[0.032,0.032,0.14],0x54dbff)
             plume.geometry?.firstMaterial?.lightingModel = .constant
+            plume.glow(3)
         }
         return hull
     }
@@ -481,12 +675,41 @@ final class RideCourse {
 }
 
 private extension RideCourse {
-    var backdrop: Int {
-        if ride.group == .space { return 0x050b24 }
-        if ride.group == .micro { return 0x160f39 }
-        if ride == .cell { return 0x471229 }
-        if ride.submerged { return 0x10567f }
-        return ride.airborne ? 0x79bcf6 : 0xa4dafa
+    struct Atmosphere {
+        let zenith: Int, horizon: Int, ground: Int
+        var daylight = true
+        var murk = false
+    }
+
+    var atmosphere: Atmosphere {
+        if ride.group == .space { return .init(zenith: 0x01030c, horizon: 0x060d2a, ground: 0x01030c, daylight: false) }
+        if ride.group == .micro { return .init(zenith: 0x0a0624, horizon: 0x2a1560, ground: 0x0a0624, daylight: false) }
+        if ride == .cell { return .init(zenith: 0x2a0714, horizon: 0x6b1630, ground: 0x2a0714, daylight: false, murk: true) }
+        if ride.submerged { return .init(zenith: 0x2f9ec4, horizon: 0x0e5878, ground: 0x06293f, daylight: false, murk: true) }
+        if [.ski,.snowboard,.iceSlide,.skating].contains(ride) { return .init(zenith: 0x3d86d8, horizon: 0xdcecf8, ground: 0xc4d8ea) }
+        return ride.airborne ? .init(zenith: 0x2a74d0, horizon: 0xbfe0f7, ground: 0x7fb1c9)
+                             : .init(zenith: 0x347fd4, horizon: 0xcfe6f6, ground: 0x8fb39a)
+    }
+
+    var leans: Bool {
+        ride.airborne || ride.submerged
+            || [.bicycle,.mountain,.motorcycle,.scooter,.jetSki,.ski,.snowboard,.skateboard,.inline,.quad,.skating,.speedboat].contains(ride)
+    }
+
+    /// Distant hills give the eye a fixed reference, so speed reads as speed.
+    func horizon(_ root: SCNNode) {
+        let snow = [.ski,.snowboard,.iceSlide,.skating].contains(ride)
+        let ring = root.part(.zero)
+        for i in 0..<26 {
+            let angle = Float(i) * 0.2417 + 0.13
+            let distance: Float = 125 + Float(i * 7 % 5) * 9
+            let height = CGFloat(12 + i * 11 % 17)
+            let hill = SCNCone(topRadius: 0, bottomRadius: height * 1.9, height: height)
+            hill.radialSegmentCount = 7
+            let tone = snow ? [0xdfeaf5, 0xc5d6e8][i % 2] : [0x5f8a76, 0x6f957f, 0x587f7c][i % 3]
+            ring.part([sin(angle) * distance, Float(height) / 2 - 2.5, -cos(angle) * distance], hill, tone)
+        }
+        ring.enumerateChildNodes { node, _ in node.castsShadow = false }
     }
 
     // The same 12-unit section is recycled along the course. Keep scenery clear
@@ -505,6 +728,7 @@ private extension RideCourse {
                     if !plasma { tile.bar(center,center+[0,0,1.4],0.014,tint) }
                 }
             }
+            tile.glow(plasma ? 0.5 : 1.8)
         } else if ride.group == .space {
             for i in 0..<54 {
                 let angle = Float(i)*2.4
@@ -512,6 +736,7 @@ private extension RideCourse {
                 let size: Float = i%7 == 0 ? 0.09 : 0.034
                 tile.box([r*cos(angle),r*sin(angle),Float(i%11)-5],V(repeating:size),i%3 == 0 ? 0x9bcfff : white)
             }
+            tile.glow(2)
             let root = scene.rootNode
             root.oval([-7,7,-35],[3,3,3],ride == .sun ? 0x297bde : 0xffc764)
             root.oval([8,2,-29],[1.5,1.5,1.5],0xaf8be1)

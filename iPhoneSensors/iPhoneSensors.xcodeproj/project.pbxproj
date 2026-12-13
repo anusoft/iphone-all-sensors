@@ -108,6 +108,8 @@
 		A10118 /* RideCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20118 /* RideCourse.swift */; };
 		A10117 /* RideCockpits.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20117 /* RideCockpits.swift */; };
 		A10121 /* RideController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20121 /* RideController.swift */; };
+		A10123 /* CockpitHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20123 /* CockpitHUD.swift */; };
+		A10122 /* ControlScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20122 /* ControlScale.swift */; };
 		A10120 /* AccelerationHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20120 /* AccelerationHUD.swift */; };
 		A10116 /* SolarArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20116 /* SolarArt.swift */; };
 		A10115 /* SolarFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20115 /* SolarFlight.swift */; };
@@ -308,6 +310,8 @@
 		A20118 /* RideCourse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCourse.swift; sourceTree = "<group>"; };
 		A20117 /* RideCockpits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCockpits.swift; sourceTree = "<group>"; };
 		A20121 /* RideController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideController.swift; sourceTree = "<group>"; };
+		A20123 /* CockpitHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitHUD.swift; sourceTree = "<group>"; };
+		A20122 /* ControlScale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlScale.swift; sourceTree = "<group>"; };
 		A20120 /* AccelerationHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccelerationHUD.swift; sourceTree = "<group>"; };
 		A20116 /* SolarArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarArt.swift; sourceTree = "<group>"; };
 		A20115 /* SolarFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarFlight.swift; sourceTree = "<group>"; };
@@ -679,6 +683,8 @@
 				A20118 /* RideCourse.swift */,
 				A20117 /* RideCockpits.swift */,
 				A20121 /* RideController.swift */,
+				A20123 /* CockpitHUD.swift */,
+				A20122 /* ControlScale.swift */,
 				A20120 /* AccelerationHUD.swift */,
 				A20116 /* SolarArt.swift */,
 				A20115 /* SolarFlight.swift */,
@@ -942,6 +948,8 @@
 				A10118 /* RideCourse.swift in Sources */,
 				A10117 /* RideCockpits.swift in Sources */,
 				A10121 /* RideController.swift in Sources */,
+				A10123 /* CockpitHUD.swift in Sources */,
+				A10122 /* ControlScale.swift in Sources */,
 				A10120 /* AccelerationHUD.swift in Sources */,
 				A10116 /* SolarArt.swift in Sources */,
 				A10115 /* SolarFlight.swift in Sources */,

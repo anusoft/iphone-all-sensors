@@ -6,36 +6,35 @@ enum SolarArt {
         let scene = SCNScene()
         let root = scene.rootNode
         scene.background.contents = UIColor(red: 0.011, green: 0.023, blue: 0.064, alpha: 1)
-        var seed: UInt64 = 3941
-        func random() -> Float {
-            seed = seed &* 6364136223846793005 &+ 1
-            return Float(seed >> 40) / 16777216
-        }
-        for layer in 0..<3 {
-            var vertices = [SCNVector3]()
-            for _ in 0..<(1800 - layer * 700) {
-                let a = random() * 2 * .pi
-                let y = random() * 2 - 1
-                let r = sqrt(1 - y*y)
-                vertices.append(SCNVector3(300*r*cos(a), 300*y, 300*r*sin(a)))
-            }
-            let element = SCNGeometryElement(indices: vertices.indices.map { UInt32($0) }, primitiveType: .point)
-            element.pointSize = 1
-            element.minimumPointScreenSpaceRadius = CGFloat(layer + 1) * 0.48
-            element.maximumPointScreenSpaceRadius = element.minimumPointScreenSpaceRadius
-            let stars = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices)], elements: [element])
-            part(root, stars, .zero, [0x8395b8,0xffebcf,0xb1dcff][layer], glow: true)
-        }
+        stars(root, radius: 300)
+        dust(root)
         for body in SolarBody.system {
             let sphere = SCNSphere(radius: CGFloat(body.radius))
             sphere.segmentCount = 64
-            let planet = part(root, sphere, body.position, body.colors[0], glow: body.name == "Sun")
+            let sun = body.name == "Sun"
+            let planet = part(root, sphere, body.position, body.colors[0], glow: sun)
+            planet.name = body.name
             let material = sphere.firstMaterial
             Task { @MainActor [weak material] in
                 let map = await textures.value[body.id]
                 material?.diffuse.contents = map
+                if sun { material?.emission.contents = map }
             }
             sphere.firstMaterial?.specular.contents = UIColor.black
+            if sun {
+                // Bright enough to bloom, with a corona that always faces the camera.
+                material?.emission.contents = color(body.colors[1])
+                material?.emission.intensity = 2.4
+                let plane = SCNPlane(width: CGFloat(body.radius) * 7, height: CGFloat(body.radius) * 7)
+                let corona = part(root, plane, body.position, 0xffffff, glow: true)
+                plane.firstMaterial?.diffuse.contents = halo
+                plane.firstMaterial?.blendMode = .add
+                plane.firstMaterial?.writesToDepthBuffer = false
+                corona.constraints = [SCNBillboardConstraint()]
+                corona.renderingOrder = -1
+            } else if let tint = air[body.name] {
+                atmosphere(planet, radius: body.radius, tint: tint)
+            }
             if body.name == "Saturn" {
                 for (inner, outer, tone) in [(1.27,1.54,0x8e785d), (1.55,1.91,0xe7cda4), (1.98,2.21,0xbfa885)] {
                     let ring = SCNTube(innerRadius: CGFloat(body.radius) * inner, outerRadius: CGFloat(body.radius) * outer, height: 0.02)
@@ -44,20 +43,116 @@ enum SolarArt {
                 }
             }
         }
-        for (type, intensity, position) in [(SCNLight.LightType.ambient, 360, SIMD3<Float>.zero),
-                                             (.omni, 1600, SolarBody.system[0].position),
-                                             (.directional, 520, .zero)] {
+        // One light at the Sun, so every planet has a day side and a night side.
+        // A little ambient keeps the night side readable.
+        for (type, intensity) in [(SCNLight.LightType.ambient, 95), (.omni, 2100)] {
             let lamp = SCNNode()
             let light = SCNLight()
             light.type = type
             light.intensity = CGFloat(intensity)
             light.color = type == .ambient ? color(0x9abbee) : color(0xfff3d8)
             lamp.light = light
-            lamp.simdPosition = position
-            lamp.simdEulerAngles = [-0.45, -0.7, 0]
+            lamp.simdPosition = SolarBody.system[0].position
             root.addChildNode(lamp)
         }
         return scene
+    }
+
+    static func lens() -> SCNCamera {
+        let camera = SCNCamera()
+        camera.fieldOfView = 64
+        camera.zNear = 0.025
+        camera.zFar = 550
+        camera.wantsHDR = true
+        camera.wantsExposureAdaptation = false
+        camera.bloomIntensity = 0.95
+        camera.bloomThreshold = 0.82
+        camera.bloomBlurRadius = 16
+        camera.vignettingIntensity = 0.45
+        camera.vignettingPower = 0.7
+        camera.saturation = 1.1
+        return camera
+    }
+
+    /// Gas colour seen at the limb of each world that has an atmosphere.
+    private static let air: [String: UInt32] = ["Venus": 0xffd9a0, "Earth": 0x58a8ff, "Mars": 0xe08a5c, "Jupiter": 0xf0c9a0,
+                                                "Saturn": 0xf3dfaa, "Uranus": 0x9ff0f0, "Neptune": 0x5f8cff]
+
+    /// A larger shell drawn from the inside: brightest at the planet's edge, gone at its own.
+    private static func atmosphere(_ planet: SCNNode, radius: Float, tint: UInt32) {
+        let shell = SCNSphere(radius: CGFloat(radius) * 1.14)
+        shell.segmentCount = 48
+        let node = part(planet, shell, .zero, tint, glow: true)
+        node.castsShadow = false
+        guard let material = shell.firstMaterial else { return }
+        material.cullMode = .front
+        material.blendMode = .add
+        material.writesToDepthBuffer = false
+        material.shaderModifiers = [.fragment: """
+        float facing = abs(dot(normalize(_surface.view), normalize(_surface.normal)));
+        float glow = pow(facing, 2.6) * 1.15;
+        _output.color = vec4(_output.color.rgb * glow, glow);
+        """]
+    }
+
+    private static let halo: UIImage = {
+        let size = CGSize(width: 256, height: 256)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let colors = [UIColor(red: 1, green: 0.86, blue: 0.55, alpha: 0.9), UIColor(red: 1, green: 0.62, blue: 0.2, alpha: 0.2),
+                          UIColor(red: 1, green: 0.45, blue: 0.1, alpha: 0)].map(\.cgColor) as CFArray
+            guard let fade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.27, 0.4, 0.86]) else { return }
+            context.cgContext.drawRadialGradient(fade, startCenter: CGPoint(x: 128, y: 128), startRadius: 0,
+                                                 endCenter: CGPoint(x: 128, y: 128), endRadius: 128, options: [])
+        }
+    }()
+
+    /// Faint motes through the whole flight volume. Stars never shift, so these are what show speed.
+    private static func dust(_ root: SCNNode) {
+        var seed: UInt64 = 811
+        func random() -> Float {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Float(seed >> 40) / 16777216 * 2 - 1
+        }
+        var vertices = [SCNVector3]()
+        while vertices.count < 2600 {
+            let point = SIMD3<Float>(random(), random(), random()) * 112
+            if simd_length(point) < 112 { vertices.append(SCNVector3(point)) }
+        }
+        let element = SCNGeometryElement(indices: vertices.indices.map { UInt32($0) }, primitiveType: .point)
+        element.pointSize = 0.05
+        element.minimumPointScreenSpaceRadius = 0.4
+        element.maximumPointScreenSpaceRadius = 2.2
+        let motes = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices)], elements: [element])
+        part(root, motes, .zero, 0x7f93b8, glow: true).castsShadow = false
+    }
+
+    static func stars(_ root: SCNNode, radius: Float) {
+        var seed: UInt64 = 3941
+        func random() -> Float {
+            seed = seed &* 6364136223846793005 &+ 1
+            return Float(seed >> 40) / 16777216
+        }
+        for layer in 0..<3 {
+            var vertices = [SCNVector3]()
+            for index in 0..<(1800 - layer * 700) {
+                var a = random() * 2 * .pi
+                var y = random() * 2 - 1
+                // Gather a third of the faint stars into a band, like the Milky Way.
+                if layer == 0 && index % 3 == 0 { y *= 0.16; a += y * 1.4 }
+                let r = sqrt(1 - y*y)
+                vertices.append(SCNVector3(radius*r*cos(a), radius*y, radius*r*sin(a)))
+            }
+            let element = SCNGeometryElement(indices: vertices.indices.map { UInt32($0) }, primitiveType: .point)
+            element.pointSize = 1
+            element.minimumPointScreenSpaceRadius = CGFloat(layer + 1) * 0.48
+            element.maximumPointScreenSpaceRadius = element.minimumPointScreenSpaceRadius
+            let stars = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices)], elements: [element])
+            let node = part(root, stars, .zero, [0x8395b8,0xffebcf,0xb1dcff][layer], glow: true)
+            node.eulerAngles = SCNVector3(0.5, 0, 0.35)
+            node.castsShadow = false
+        }
     }
 
     private static let textures = Task.detached(priority: .userInitiated) {
@@ -157,6 +252,8 @@ enum SolarArt {
             part(suit, SCNCylinder(radius: 0.021, height: 0.245), [side*0.117,0.023,0.15], orange)
             let plume = SCNCone(topRadius: 0.028, bottomRadius: 0.001, height: 0.21)
             part(jets, plume, [side*0.099,-0.11,0.28], blue, glow: true).eulerAngles.x = -.pi/2
+            plume.firstMaterial?.emission.contents = color(blue)
+            plume.firstMaterial?.emission.intensity = 3
         }
         return suit
     }

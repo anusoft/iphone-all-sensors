@@ -82,10 +82,9 @@ struct AccelerationHUD: View {
         }
         .font(.caption2.monospacedDigit())
         .lineLimit(1).minimumScaleFactor(0.65)
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Color(red: 0.025, green: 0.055, blue: 0.11).opacity(0.92), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(tint.opacity(0.55)))
-        .shadow(color: tint.opacity(state.rewardTime > 0 ? 0.55 : 0), radius: 7)
+        .padding(.horizontal, 13).padding(.vertical, 8)
+        .hudGlass(radius: 16, accent: abs(state.rate) < 0.005 && state.rewardTime <= 0 ? nil : tint)
+        .shadow(color: tint.opacity(state.rewardTime > 0 ? 0.55 : 0), radius: 9)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: state.armed)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("motion.vector")

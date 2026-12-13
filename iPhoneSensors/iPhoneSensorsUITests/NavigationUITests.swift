@@ -258,6 +258,42 @@ final class NavigationUITests: XCTestCase {
         XCTAssertFalse(vector.label.contains("100 pts"))
     }
 
+    func testVirtualPhoneAndInputScale() {
+        launch(["-appLanguage", "en"])
+        focusSensorSearch().typeText("virtual phone")
+        let match = app.buttons["rides.open"].firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 10))
+        match.tap()
+        let speed = app.staticTexts["ride.speed"].firstMatch
+        XCTAssertTrue(speed.waitForExistence(timeout: 10))
+        XCTAssertTrue(speed.label.hasPrefix("0.00 m/s"))
+        let chip = app.buttons["controller.scale"].firstMatch
+        XCTAssertTrue(chip.label.contains("Push ×1 "))
+        XCTAssertTrue(chip.label.contains("Drag ×1"))
+        shot("phone-one-to-one")
+        chip.tap()
+        XCTAssertTrue(app.navigationBars["Controller"].waitForExistence(timeout: 8))
+        let picker = app.segmentedControls["controller.scalePicker"].firstMatch
+        for _ in 0..<4 {
+            if picker.exists && picker.isHittable { break }
+            app.swipeUp()
+        }
+        shot("controller-scale")
+        picker.buttons["×100"].tap()
+        XCTAssertTrue(picker.buttons["×100"].isSelected)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(speed.waitForExistence(timeout: 10))
+        XCTAssertTrue(chip.label.contains("Push ×100"))
+        chip.tap()
+        for _ in 0..<4 {
+            if picker.exists && picker.isHittable { break }
+            app.swipeUp()
+        }
+        picker.buttons["Auto"].tap()
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(chip.label.contains("Push ×1 "))
+    }
+
     func testRideSearch() {
         launch(["-appLanguage", "en"])
         focusSensorSearch().typeText("tuktuk")

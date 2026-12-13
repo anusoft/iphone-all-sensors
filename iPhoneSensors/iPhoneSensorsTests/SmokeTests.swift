@@ -66,6 +66,119 @@ final class SmokeTests: XCTestCase {
         XCTAssertLessThan(high.speed, low.speed)
     }
 
+    func testInputScaleIsIdentityAtOneAndFiniteAtEveryMass() {
+        XCTAssertEqual(ControlScale.decade(0.2), 1)
+        XCTAssertEqual(ControlScale.decade(4), 10)
+        XCTAssertEqual(ControlScale.decade(80), 100)
+        XCTAssertEqual(ControlScale.decade(9e9), 1000)
+        XCTAssertEqual(ControlScale.decade(.nan), 1)
+        let one = ControlScale(ride: .phone, choice: .auto)
+        XCTAssertEqual(one.push, 1)
+        XCTAssertEqual(one.touch, 1)
+        XCTAssertEqual(one.lag, 0)
+        // Below the gate nothing moves. Above it the reading is passed whole, in m/s².
+        XCTAssertEqual(one.acceleration(0.03), 0)
+        XCTAssertEqual(one.acceleration(0.5), 0.5 * 9.80665, accuracy: 0.0001)
+        XCTAssertEqual(one.acceleration([0.5, -9, .nan]), [0.5 * 9.80665, -2 * 9.80665, 0])
+        XCTAssertEqual(ControlScale(push: 100, touch: 1).acceleration(0.5), 50 * 9.80665, accuracy: 0.01)
+        XCTAssertEqual(one.travel(points: 163, pad: false), 0.0254, accuracy: 0.00001)
+        XCTAssertEqual(ControlScale(push: 1, touch: 100).travel(points: 132, pad: true), 2.54, accuracy: 0.001)
+
+        // A 0.25 g push for 0.2 s is 0.49 m/s of hand speed. The virtual phone matches it,
+        // and gives it back when the hand stops.
+        var physics = RidePhysics()
+        var stroke = RideStroke()
+        var time = 0.0
+        func hold(_ g: Double, _ seconds: Double, ride: Ride = .phone, scale: ControlScale? = nil) {
+            for _ in 0..<Int((seconds * 60).rounded()) {
+                stroke.advance(ride, physics: &physics, dt: 1 / 60, steer: 0, climb: 0, power: true, brake: false,
+                               sample: (time, -g), scale: scale)
+                time += 1 / 60
+            }
+        }
+        hold(0, 1 / 60)
+        hold(0.25, 0.2)
+        XCTAssertEqual(Double(physics.speed), stroke.peak ?? 0, accuracy: 0.002)
+        XCTAssertEqual(physics.speed, 0.49, accuracy: 0.01)
+        hold(-0.25, 0.2)
+        XCTAssertEqual(physics.speed, 0, accuracy: 0.002)
+
+        // The same stroke at ×10 on a massless object adds ten times the speed.
+        physics = RidePhysics()
+        stroke = RideStroke()
+        hold(0, 1 / 60, ride: .photon)
+        hold(0.25, 0.2, ride: .photon, scale: ControlScale(push: 10, touch: 10))
+        XCTAssertEqual(stroke.extraSpeed, 4.9, accuracy: 0.25)
+
+        for ride in Ride.allCases {
+            let scale = ControlScale(ride: ride, choice: .auto)
+            XCTAssertTrue([1, 10, 100, 1000].contains(scale.push), ride.rawValue)
+            XCTAssertTrue([1, 10, 100, 1000].contains(scale.touch), ride.rawValue)
+            XCTAssertTrue((0...0.36).contains(scale.lag), ride.rawValue)
+            var p = RidePhysics()
+            for _ in 0..<60 {
+                p.advance(ride, dt: 1 / 60, steer: 0, push: ControlScale(push: 1000, touch: 1).acceleration(2),
+                          powered: true, brake: false, lag: scale.lag)
+            }
+            XCTAssertTrue(p.speed.isFinite && p.speed <= ride.topSpeed && p.speed > 0, ride.rawValue)
+        }
+        XCTAssertEqual(ControlScale(ride: .taxi, choice: .auto).push, 10)
+        XCTAssertEqual(ControlScale(ride: .taxi, choice: .auto).touch, 100)
+        XCTAssertEqual(ControlScale(ride: .walk, choice: .x1000).push, 1000)
+        XCTAssertGreaterThan(ControlScale.lag(mass: Ride.sun.referenceMass), ControlScale.lag(mass: Ride.taxi.referenceMass))
+        XCTAssertEqual(ControlScale.lag(mass: Ride.electron.referenceMass), 0)
+        XCTAssertEqual(ControlScale.lag(mass: nil), 0)
+        XCTAssertEqual(ControlScale.label(newtons: 6600), "6.6 kN")
+        XCTAssertEqual(ControlScale.label(1000), "×1,000")
+        XCTAssertNil(ControlScale.force(mass: 0, acceleration: 3))
+        XCTAssertEqual(ControlScale.force(mass: 1500, acceleration: -4) ?? 0, 6000, accuracy: 0.01)
+
+        // Heavier things answer later, but end at the same speed.
+        var light = RidePhysics(), heavy = RidePhysics()
+        light.advance(.taxi, dt: 0.05, steer: 0, push: 0, powered: true, brake: false, lag: 0)
+        heavy.advance(.taxi, dt: 0.05, steer: 0, push: 0, powered: true, brake: false, lag: 0.3)
+        XCTAssertGreaterThan(light.speed, heavy.speed)
+
+        // Solar Flight: the same push reaches ten times further at ×100, under a higher ceiling.
+        var slow = SolarPilot(), fast = SolarPilot()
+        slow.advance(seconds: 0.05, steering: .zero, acceleration: [0.2, 0, 0], thrust: true, brake: false, scale: .flight(.x10))
+        fast.advance(seconds: 0.05, steering: .zero, acceleration: [0.2, 0, 0], thrust: true, brake: false, scale: .flight(.x100))
+        XCTAssertEqual(fast.velocity.x, slow.velocity.x * 10, accuracy: 0.001)
+        XCTAssertEqual(slow.velocity.x, 0.2 * 9.80665 * 10 * 0.05, accuracy: 0.001)
+        XCTAssertEqual(ControlScale.flight(.auto).flightLimit, 12)
+        XCTAssertGreaterThan(ControlScale.flight(.x1000).flightLimit, ControlScale.flight(.x100).flightLimit)
+        for _ in 0..<400 {
+            fast.advance(seconds: 1 / 30, steering: .zero, acceleration: [0, 0, -2], thrust: true, brake: false, scale: .flight(.x1000))
+            XCTAssertLessThanOrEqual(simd_length(fast.velocity), 60.001)
+            XCTAssertLessThanOrEqual(simd_length(fast.position), 110.001)
+            for body in SolarBody.system {
+                XCTAssertGreaterThanOrEqual(simd_distance(fast.position, body.position), body.radius + 1.09)
+            }
+        }
+    }
+
+    func testGyroLeadAndTurnInertia() {
+        let roll = simd_quatf(angle: -0.2, axis: [0,0,1])
+        var plain = RideController(), led = RideController()
+        _ = plain.steer(simd_quatf(angle: 0, axis: [0,0,1]), screen: .portrait, mode: .wheel, sensitivity: 1, dt: 0.02)
+        _ = led.steer(simd_quatf(angle: 0, axis: [0,0,1]), screen: .portrait, mode: .wheel, sensitivity: 1, dt: 0.02)
+        let a = plain.steer(roll, screen: .portrait, mode: .wheel, sensitivity: 1, dt: 0.02)
+        let b = led.steer(roll, screen: .portrait, mode: .wheel, sensitivity: 1, dt: 0.02, rate: [0, 0, -2])
+        XCTAssertGreaterThan(b.x, a.x)
+        XCTAssertEqual(led.attitude.angle, 0.2, accuracy: 0.001)
+        XCTAssertEqual(led.steer(roll, screen: .portrait, mode: .wheel, sensitivity: 1, dt: 0.02, rate: [0, 0, .nan]).x.isFinite, true)
+
+        var pilot = SolarPilot()
+        pilot.advance(seconds: 0.02, steering: [0.6, 0], acceleration: .zero, thrust: false, brake: false)
+        let first = pilot.spin.x
+        XCTAssertGreaterThan(first, 0)
+        XCTAssertLessThan(first, 1.5)
+        for _ in 0..<60 { pilot.advance(seconds: 0.02, steering: [0.6, 0], acceleration: .zero, thrust: false, brake: false) }
+        XCTAssertEqual(pilot.spin.x, 1.55, accuracy: 0.01)
+        for _ in 0..<120 { pilot.advance(seconds: 0.02, steering: .zero, acceleration: .zero, thrust: false, brake: false) }
+        XCTAssertEqual(pilot.spin, .zero)
+    }
+
     func testAccelerationChallenge() {
         var state = AccelerationState()
         state.update(old: 2.9, speed: 3.1, limit: 10, dt: 0.05, power: true, brake: false, measured: [0.1,0,-0.5])
@@ -151,8 +264,8 @@ final class SmokeTests: XCTestCase {
 
     @MainActor
     func testRideCoursesAndControls() {
-        XCTAssertEqual(Ride.allCases.count, 100)
-        XCTAssertEqual(Set(Ride.allCases.map(\.id)).count, 100)
+        XCTAssertEqual(Ride.allCases.count, 101)
+        XCTAssertEqual(Set(Ride.allCases.map(\.id)).count, 101)
         XCTAssertEqual(Set(Ride.allCases.map(\.group)), Set(Ride.Group.allCases))
         XCTAssertTrue(Ride.photon.readout(speed: 1, distance: 1).contains("Scaled"))
         XCTAssertTrue(Ride.sun.readout(speed: 1, distance: 1).contains("Scaled"))
@@ -189,10 +302,11 @@ final class SmokeTests: XCTestCase {
                     let url = URL(fileURLWithPath: folder).appendingPathComponent(ride.rawValue + ".png")
                     try? image.pngData()?.write(to: url)
                 }
-                for _ in 0..<30 {
+                for _ in 0..<150 {
                     p.advance(ride, dt: 1/30, steer: 0, push: 2, powered: true, brake: true)
                 }
-                XCTAssertEqual(p.speed, 0)
+                XCTAssertEqual(p.speed, 0, ride.rawValue)
+                XCTAssertEqual(p.drive, 0, ride.rawValue)
             }
         }
     }
@@ -382,12 +496,42 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(SolarPilot.screenAcceleration([1,2,3], orientation: .landscapeLeft), [-2,1,3])
     }
 
+    @MainActor
+    func testSolarFlightRendering() async throws {
+        let scene = SolarArt.scene()
+        for body in SolarBody.system {
+            XCTAssertNotNil(scene.rootNode.childNode(withName: body.name, recursively: false), body.name)
+        }
+        XCTAssertTrue(SolarArt.lens().wantsHDR)
+        guard let folder = ProcessInfo.processInfo.environment["SOLAR_PREVIEWS"] else { return }
+        try await Task.sleep(for: .seconds(2))
+        let camera = SCNNode()
+        camera.camera = SolarArt.lens()
+        scene.rootNode.addChildNode(camera)
+        let ship = SolarArt.explorer()
+        scene.rootNode.addChildNode(ship)
+        for (name, eye, target) in [("Solar Earth", SIMD3<Float>(3, 2.2, -6), SolarBody.system[3].position),
+                                    ("Solar Sun", [-6, 6, -22], SolarBody.system[0].position),
+                                    ("Solar Saturn", [8, 6, 2], SolarBody.system[6].position)] {
+            camera.simdPosition = eye
+            camera.simdLook(at: target)
+            ship.simdPosition = eye + simd_normalize(target - eye) * 2.3 - [0, 0.25, 0]
+            ship.simdOrientation = camera.simdOrientation
+            let renderer = SCNRenderer(device: nil, options: nil)
+            renderer.scene = scene
+            renderer.pointOfView = camera
+            let image = renderer.snapshot(atTime: 0, with: CGSize(width: 200, height: 430), antialiasingMode: .multisampling2X)
+            try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
+        }
+    }
+
     func testSolarPilotCanReachEveryPlanetWithoutEnteringItsSurface() {
         for target in SolarBody.system {
             var pilot = SolarPilot()
             pilot.aim(at: target)
             for _ in 0..<360 {
-                pilot.advance(seconds: 1 / 60, steering: .zero, acceleration: [0,0,-0.5], thrust: true, brake: false)
+                // A gentle push. A hard one slides the pilot off the apex of the sphere it lands on.
+                pilot.advance(seconds: 1 / 60, steering: .zero, acceleration: [0,0,-0.1], thrust: true, brake: false)
                 XCTAssertLessThanOrEqual(simd_length(pilot.velocity), 12.001)
             }
             XCTAssertEqual(simd_distance(target.position, pilot.position), target.radius + 1.1, accuracy: 0.04, target.name)

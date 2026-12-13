@@ -36,19 +36,28 @@ struct RideController {
         return copysign(amount * (0.55 + 0.45 * amount), angle)
     }
 
+    /// Rotation since neutral, in the device's own axes at neutral.
+    private(set) var attitude = simd_quatf(angle: 0, axis: [0,1,0])
+    /// Seconds of gyro look-ahead. It cancels most of the smoothing delay.
+    static let lead: Float = 0.05
+
     // Output is screen right and up. Keep roll and yaw separate so a wrist
     // twist can't cancel a turn. Re-establish neutral after a signal gap.
+    // `rate` is the gyro's rotation rate in rad/s, in device axes.
     mutating func steer(_ rotation: simd_quatf?, screen: UIInterfaceOrientation, mode: SteeringMode,
-                        sensitivity: Double, dt: Float) -> SIMD2<Float> {
+                        sensitivity: Double, dt: Float, rate: SIMD3<Float>? = nil) -> SIMD2<Float> {
         if screen != orientation { self = RideController(); orientation = screen }
         guard let rotation, rotation.length.isFinite, rotation.length > 0.001, mode != .touch else {
             self = RideController()
             return .zero
         }
         let q = pose.rotation(rotation)
+        attitude = q
         let direction = MotionFlightCamera.steering(q, orientation: screen)
-        let roll = -2 * atan2(q.imag.z, q.real)
-        let horizontal = mode == .wheel ? atan2(sin(roll), cos(roll)) : -direction.x
+        var roll = -2 * atan2(q.imag.z, q.real)
+        roll = atan2(sin(roll), cos(roll))
+        if let spin = rate?.z, spin.isFinite { roll -= min(4, max(-4, spin)) * Self.lead }
+        let horizontal = mode == .wheel ? roll : -direction.x
         let target = SIMD2(Self.axis(horizontal, sensitivity: sensitivity), Self.axis(direction.y, sensitivity: sensitivity))
         let blend: Float = 1 - exp(-min(0.06, max(0, dt)) * 18)
         filtered += (target - filtered) * blend
@@ -89,6 +98,10 @@ struct ControlOptions: View {
     @Binding var sensitivity: Double
     @Binding var challenge: Bool
     @Binding var feedback: Bool
+    @Binding var choice: ScaleChoice
+    let scale: ControlScale
+    let unit: String
+    let subject: String
     let vertical: Bool
     let action: String
     @Environment(\.dismiss) private var dismiss
@@ -102,6 +115,9 @@ struct ControlOptions: View {
                     }.pickerStyle(.segmented)
                     PracticePad(mode: mode, sensitivity: sensitivity)
                     Label(mode.instruction, systemImage: mode.icon)
+                    if mode == .touch {
+                        Text("The scene follows your finger: its travel on the glass, times the drag scale.")
+                    }
                     if mode != .touch {
 
                         if vertical { Text("Tip the device up or down to change height.") }
@@ -116,6 +132,7 @@ struct ControlOptions: View {
                         Text("Hold your device comfortably when closing this panel. Tap Center anytime to set a new neutral position.")
                     }
                 }
+                ScaleOptions(choice: $choice, scale: scale, unit: unit, subject: subject)
                 Section("Speed control") {
                     Text("Hold \(action) or Brake. Slide up for more power or down for a softer response. Release to coast.")
                     if mode != .touch {
@@ -174,10 +191,9 @@ struct ControllerStrip: View {
                 }
                 Image(systemName: "slider.horizontal.3").font(.subheadline)
             }
-            .padding(.horizontal, 14).frame(maxWidth: 400, minHeight: 38)
-            .background(Color(red: 0.02, green: 0.05, blue: 0.10).opacity(0.93), in: Capsule())
-            .overlay(Capsule().stroke(.white.opacity(0.23)))
-            .padding(.vertical, 3).contentShape(Rectangle())
+            .padding(.horizontal, 14).frame(maxWidth: 400, minHeight: 40)
+            .hudGlass(radius: 20, accent: gauge.celebration > 0 ? .mint : nil)
+            .padding(.vertical, 2).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel("Controller, " + control.rawValue)
         .accessibilityIdentifier("controller.options")
@@ -201,30 +217,36 @@ struct Pedal: View {
         let tint: Color = braking ? .orange : .cyan
         let value = level.wrappedValue
         let down = value > 0
-        VStack(spacing: 6) {
-            HStack(spacing: 5) {
-                Image(systemName: braking ? "arrow.down.to.line" : "chevron.up.2")
-                Text(label)
-            }.font(.headline.bold()).lineLimit(1).minimumScaleFactor(0.62)
-            HStack(spacing: 3) {
-                ForEach(0..<10, id: \.self) { i in
-                    Capsule().fill(down && Float(i) < value * 6 ? Color.black : tint.opacity(down ? 0.38 : 0.45))
-                        .frame(maxWidth: 9, maxHeight: 4)
-                }
-            }.frame(height: 4)
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        VStack(spacing: 5) {
+            Image(systemName: braking ? "arrow.down.to.line" : "chevron.up.2")
+                .font(.title3.weight(.heavy)).foregroundStyle(down ? .white : tint)
+            Text(label).font(.system(.headline, design: .rounded).weight(.bold)).lineLimit(1).minimumScaleFactor(0.62)
+            Text(down ? "\(Int((value * 100).rounded()))%" : "HOLD")
+                .font(.system(size: 10, weight: .bold).monospacedDigit()).tracking(1).opacity(down ? 1 : 0.55)
         }
-        .padding(.horizontal, 8).frame(maxWidth: 216, minHeight: 65)
-        .foregroundStyle(down ? .black : .white)
+        .padding(.horizontal, 8).frame(maxWidth: 216, minHeight: 82)
+        .foregroundStyle(.white)
         .background {
-            RoundedRectangle(cornerRadius: 22).fill(.black.opacity(0.89))
-            RoundedRectangle(cornerRadius: 22).fill(tint.opacity(down ? 0.95 : 0.14))
+            // The pedal fills from the bottom with its strength, 20% to 165%.
+            GeometryReader { geo in
+                Rectangle().fill(LinearGradient(colors: [tint.opacity(0.95), tint.opacity(0.45)], startPoint: .bottom, endPoint: .top))
+                    .frame(height: geo.size.height * CGFloat(min(1, value / 1.65)))
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
         }
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(tint, lineWidth: 2))
+        .hudGlass(radius: 26, accent: tint)
+        .clipShape(shape)
+        .shadow(color: tint.opacity(down ? 0.55 : 0), radius: 12)
+        .scaleEffect(down && !reduce ? 0.97 : 1)
+        .animation(reduce ? nil : .spring(duration: 0.18), value: down)
         .overlay { if highlight { PulseCue(reduceMotion: reduce).allowsHitTesting(false) } }
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0).updating(level) { drag, pressure, _ in
             pressure = Self.amount(drag.translation.height)
         })
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Hold and slide up for more power or down for less")
         .accessibilityIdentifier(id)
