@@ -186,6 +186,48 @@ final class NavigationUITests: XCTestCase {
         XCTAssertEqual(selectedPill(), 4)
     }
 
+    func testMotionLibraryAndFlightControls() {
+        launch(["-appLanguage", "en"])
+        app.buttons["showoff.3d.models"].tap()
+        let library = app.buttons["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 12))
+        library.tap()
+        let room = app.buttons["motion.exhibit.livingRoom"]
+        XCTAssertTrue(room.waitForExistence(timeout: 8))
+        shot("motion-library")
+        room.tap()
+        XCTAssertTrue(app.staticTexts["Living Room"].waitForExistence(timeout: 8))
+        shot("living-room")
+        let flight = app.buttons["motion.flight.play"]
+        XCTAssertTrue(flight.isHittable)
+        flight.tap()
+        XCTAssertEqual(flight.label, "Pause")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.49))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.49))
+        start.press(forDuration: 0.05, thenDragTo: end)
+        XCTAssertEqual(sensorID, "06")
+        XCTAssertEqual(selectedPill(), 1)
+        shot("living-room-flight")
+        flight.tap()
+        XCTAssertEqual(flight.label, "Start Flight")
+        app.buttons["Reset"].tap()
+
+        library.tap()
+        app.buttons["motion.exhibit.cat"].tap()
+        XCTAssertTrue(app.staticTexts["Cat"].waitForExistence(timeout: 8))
+        shot("motion-cat")
+        app.buttons["Fly"].tap()
+        flight.tap()
+        XCTAssertEqual(flight.label, "Pause")
+        app.buttons["Inspect"].tap()
+        XCTAssertTrue(app.buttons["Flip"].waitForExistence(timeout: 8))
+
+        library.tap()
+        app.buttons["motion.exhibit.lamp"].tap()
+        XCTAssertTrue(app.staticTexts["Table Lamp"].waitForExistence(timeout: 8))
+        shot("motion-lamp")
+    }
+
     func testPipelineLayoutAfterRotation() {
         launch(["--toolbox", "pipelines", "-appLanguage", "de"])
         defer { XCUIDevice.shared.orientation = .portrait }

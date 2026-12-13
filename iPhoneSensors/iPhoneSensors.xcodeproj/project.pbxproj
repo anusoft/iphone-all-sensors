@@ -104,6 +104,8 @@
 		A10060 /* ShowOffComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20060 /* ShowOffComponents.swift */; };
 		A10061 /* ShowOffMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20061 /* ShowOffMode.swift */; };
 		A10111 /* ShowOff3DShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20111 /* ShowOff3DShortcuts.swift */; };
+		A10113 /* MotionFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20113 /* MotionFlight.swift */; };
+		A10112 /* MotionLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20112 /* MotionLibrary.swift */; };
 		A10062 /* ShowOffVariantRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20062 /* ShowOffVariantRouter.swift */; };
 		A10063 /* ShowOffVariants_Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20063 /* ShowOffVariants_Motion.swift */; };
 		A10064 /* ShowOffVariants_Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20064 /* ShowOffVariants_Environment.swift */; };
@@ -294,6 +296,8 @@
 		A20060 /* ShowOffComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffComponents.swift; sourceTree = "<group>"; };
 		A20061 /* ShowOffMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffMode.swift; sourceTree = "<group>"; };
 		A20111 /* ShowOff3DShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOff3DShortcuts.swift; sourceTree = "<group>"; };
+		A20113 /* MotionFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionFlight.swift; sourceTree = "<group>"; };
+		A20112 /* MotionLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionLibrary.swift; sourceTree = "<group>"; };
 		A20062 /* ShowOffVariantRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariantRouter.swift; sourceTree = "<group>"; };
 		A20063 /* ShowOffVariants_Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Motion.swift; sourceTree = "<group>"; };
 		A20064 /* ShowOffVariants_Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Environment.swift; sourceTree = "<group>"; };
@@ -655,6 +659,8 @@
 				A20060 /* ShowOffComponents.swift */,
 				A20061 /* ShowOffMode.swift */,
 				A20111 /* ShowOff3DShortcuts.swift */,
+				A20113 /* MotionFlight.swift */,
+				A20112 /* MotionLibrary.swift */,
 				A20062 /* ShowOffVariantRouter.swift */,
 				A20063 /* ShowOffVariants_Motion.swift */,
 				A20064 /* ShowOffVariants_Environment.swift */,
@@ -908,6 +914,8 @@
 				A10060 /* ShowOffComponents.swift in Sources */,
 				A10061 /* ShowOffMode.swift in Sources */,
 				A10111 /* ShowOff3DShortcuts.swift in Sources */,
+				A10113 /* MotionFlight.swift in Sources */,
+				A10112 /* MotionLibrary.swift in Sources */,
 				A10062 /* ShowOffVariantRouter.swift in Sources */,
 				A10063 /* ShowOffVariants_Motion.swift in Sources */,
 				A10064 /* ShowOffVariants_Environment.swift in Sources */,

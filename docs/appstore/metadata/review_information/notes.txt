@@ -11,8 +11,9 @@ To see the headline feature in 30 seconds:
 
 New Show-Off views in this build
 
-• From Sensors, open Device Motion, tap Show Off, then tap 3D Phone. Move the device to rotate the model. Load 3D opens Files for a local USDZ or standalone OBJ. Center sets the current orientation as the starting pose.
-• From Sensors, open Magnetometer, tap Show Off, then tap 3D Map and Start mapping. Allow camera access, start away from magnets, and sweep slowly. The dots show readings at the positions sampled. Supported devices add the LiDAR mesh. Other AR-capable devices use camera and motion tracking.
+• In Sensors, find 3D Visuals and open 3D Model Viewer. Tap Library → Living Room → Start Flight. Tilt the device to steer or drag to look around. Pause stops travel and Reset returns the camera to its starting point. Touch controls also work when motion data is unavailable.
+• The Library also includes Cat, Rabbit, Armchair, Table Lamp and Mug. Select any of these models, then tap Fly and Start Flight to orbit it. Load 3D opens Files for a local USDZ or standalone OBJ.
+• In Sensors → 3D Visuals, open Magnetic 3D Map and tap Start mapping. Allow camera access, start away from magnets, and sweep slowly. The dots show readings at the positions sampled. Supported devices add the LiDAR mesh. Other AR-capable devices use camera and motion tracking.
 
 Other features
 

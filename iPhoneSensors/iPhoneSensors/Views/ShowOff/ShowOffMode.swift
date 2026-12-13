@@ -51,7 +51,7 @@ enum SOSensors {
         .init(id: "05", title: "MAGNETOMETER",     short: "MAG",       accent: SO.magAccent,
               variants: ["STRENGTH","FIELD AR","METAL","VECTOR","3D MAP"]),
         .init(id: "06", title: "DEVICE MOTION",    short: "MOTION",    accent: SO.motionAccent,
-              variants: ["FLIGHT","3D PHONE","GRAVITY","QUAT"]),
+              variants: ["FLIGHT","3D MODELS","GRAVITY","QUAT"]),
         .init(id: "07", title: "ALTIMETER",        short: "ALT",       accent: SO.altAccent,
               variants: ["TAPE","ELEVATOR","PRESSURE","STAIRS","GEO ALT"]),
         .init(id: "08", title: "BAROMETER",        short: "BARO",      accent: SO.baroAccent,

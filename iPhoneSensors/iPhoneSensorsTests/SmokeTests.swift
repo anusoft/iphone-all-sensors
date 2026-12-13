@@ -169,6 +169,46 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(pose.rotation(end).angle, 0, accuracy: 0.0001)
     }
 
+    func testMotionFlightSteersAtCruiseSpeedAndStaysInsideTheRoom() {
+        var room = MotionFlightCamera(room: true)
+        let start = room.position
+        for _ in 0..<30 { room.advance(seconds: 1 / 30, steering: .zero) }
+        XCTAssertEqual(simd_distance(start, room.position), 0.48, accuracy: 0.02)
+
+        let left = simd_quatf(angle: 0.6, axis: [0, 1, 0])
+        let steering = MotionFlightCamera.steering(left)
+        let landscape = MotionFlightCamera.steering(left, orientation: .landscapeLeft)
+        XCTAssertEqual(landscape.x, 0, accuracy: 0.001)
+        XCTAssertEqual(landscape.y, -0.6, accuracy: 0.001)
+        let oldYaw = room.yaw
+        room.advance(seconds: 1 / 30, steering: steering)
+        XCTAssertGreaterThan(room.yaw, oldYaw)
+
+        for _ in 0..<3_000 { room.advance(seconds: 1 / 30, steering: .zero) }
+        XCTAssertLessThanOrEqual(abs(room.position.x), 4.72)
+        XCTAssertLessThanOrEqual(abs(room.position.z), 5.18)
+        XCTAssertTrue((0.66...3.05).contains(room.position.y))
+        let last = room.position
+        room.advance(seconds: 1, steering: [.nan, 0])
+        XCTAssertEqual(room.position, last)
+    }
+
+    func testMotionLibraryHasGeometryAndFlyOrbitsAtFixedRadius() throws {
+        for exhibit in MotionExhibit.allCases where exhibit != .phone {
+            let asset = exhibit.makeNode()
+            XCTAssertGreaterThan(asset.boundingSphere.radius, 0, exhibit.rawValue)
+            if exhibit != .livingRoom {
+                let model = try MotionAsset.fit(asset)
+                XCTAssertEqual(simd_length(model.simdScale) / sqrt(3), 1 / asset.boundingSphere.radius, accuracy: 0.01)
+            }
+        }
+        var camera = MotionFlightCamera(room: false)
+        let start = camera.orbitPosition
+        for _ in 0..<180 { camera.advance(seconds: 1 / 30, steering: .zero) }
+        XCTAssertGreaterThan(simd_distance(start, camera.orbitPosition), 1)
+        XCTAssertEqual(simd_length(camera.orbitPosition), simd_length(start), accuracy: 0.001)
+    }
+
     func testMotionAssetLoadsBundledExamples() throws {
         for ext in ["usdz", "obj"] {
             let url = repositoryRoot().appendingPathComponent("docs/models/Pointer.\(ext)")

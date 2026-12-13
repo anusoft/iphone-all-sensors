@@ -55,6 +55,10 @@ enum MotionAsset {
         guard vertices <= 2_000_000 else { throw Failure.tooLarge }
         let container = SCNNode()
         for child in root.childNodes { container.addChildNode(child) }
+        return try fit(container)
+    }
+
+    static func fit(_ container: SCNNode) throws -> SCNNode {
         let (center, radius) = container.boundingSphere
         guard radius.isFinite, radius > 0, center.x.isFinite, center.y.isFinite, center.z.isFinite else {
             throw Failure.invalid
@@ -75,13 +79,21 @@ private extension float4x4 {
 struct Motion3DPhone: View {
     @ObservedObject var motion: MotionSensorManager
     @Environment(\.stopShowOffPlayback) private var stop
+    @Environment(\.scenePhase) private var phase
+    @State private var library = false
+    @State private var importAfterLibrary = false
     @State private var picking = false
     @State private var selection: URL?
     @State private var model: SCNNode?
-    @State private var name = ""
+    @State private var exhibit: MotionExhibit? = .phone
+    @State private var importedName = ""
     @State private var problem: String?
-    @State private var reset = 0
+    @State private var generation = 0
+    @State private var center = 0
+    @State private var resetFlight = 0
     @State private var flipped = false
+    @State private var flyMode = false
+    @State private var flying = false
 
     var body: some View {
         SOVariant(sensor: "MOTION", accent: SO.motionAccent) {
@@ -90,45 +102,60 @@ struct Motion3DPhone: View {
                 let live = demo || motion.lastDeviceMotion.map {
                     abs(ProcessInfo.processInfo.systemUptime - $0.timestamp) < 2
                 } == true
-                let q = simd_quatf(ix: Float(motion.quatX), iy: Float(motion.quatY),
-                                   iz: Float(motion.quatZ), r: Float(motion.quatW))
+                let rotation = simd_quatf(ix: Float(motion.quatX), iy: Float(motion.quatY),
+                                          iz: Float(motion.quatZ), r: Float(motion.quatW))
                 VStack(spacing: 4) {
-                    Text(model == nil ? UIDevice.current.model : name)
-                        .font(.headline).lineLimit(1).truncationMode(.middle)
-                    ModelStage(asset: model, sample: live ? q : nil,
-                               acceleration: SIMD2(Float(motion.userAccX), Float(motion.userAccY)),
-                               reset: reset, flipped: flipped)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .allowsHitTesting(false)
-                        .overlay { if selection != nil { ProgressView() } }
-                    if live {
+                    if flyMode {
+                        MotionFlightStage(asset: model, room: exhibit == .livingRoom,
+                                          sample: live ? rotation : nil, flying: flying && phase == .active,
+                                          center: center, reset: resetFlight)
+                        .id(generation)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .soInteractive()
+                        .overlay(alignment: .top) { title.background(.black.opacity(0.5), in: Capsule()).padding(5) }
+                    } else {
+                        VStack(spacing: 0) {
+                            title
+                            ModelStage(asset: model, sample: live ? rotation : nil,
+                                       acceleration: SIMD2(Float(motion.userAccX), Float(motion.userAccY)),
+                                       reset: center, flipped: flipped)
+                            .allowsHitTesting(false)
+                            .overlay { if selection != nil { ProgressView() } }
+                        }
+                    }
+                    controls(live: live)
+                    if flyMode {
+                        Text(live ? (demo ? "Demo motion · Drag to look" : "Tilt to steer · Drag to look") : "Drag to look · Touch controls")
+                            .font(.caption).foregroundStyle(.white.opacity(0.78))
+                            .lineLimit(1).minimumScaleFactor(0.65)
+                    } else if live {
+                        let spin = simd_length(SIMD3(motion.rotX, motion.rotY, motion.rotZ))
+                        let acc = simd_length(SIMD3(motion.userAccX, motion.userAccY, motion.userAccZ))
                         Text(String(format: "Roll %.0f°   Pitch %.0f°   Yaw %.0f°",
                                     motion.roll * 180 / .pi, motion.pitch * 180 / .pi, motion.yaw * 180 / .pi))
                             .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
-                        let spin = simd_length(SIMD3(motion.rotX, motion.rotY, motion.rotZ))
-                        let acc = simd_length(SIMD3(motion.userAccX, motion.userAccY, motion.userAccZ))
                         Text((demo ? "DEMO  " : "") + String(format: "Gyro %.1f°/s   Accel %.2f g", spin * 180 / .pi, acc))
-                            .font(.system(.caption, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.65)
+                            .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
                     } else {
                         Text("Static preview · No motion data").font(.caption)
                     }
-                    HStack(spacing: 6) {
-                        Button("Load 3D") { stop(); picking = true }.disabled(selection != nil)
-                        Button("Center") { stop(); reset += 1; flipped = false }.disabled(!live)
-                        Button("Flip") { stop(); flipped.toggle() }
-                        if model != nil {
-                            Button { model = nil; flipped = false; reset += 1 } label: {
-                                Image(systemName: "arrow.uturn.backward")
-                            }.accessibilityLabel("Restore device")
-                        }
-                    }
-                    .buttonStyle(.bordered).tint(.cyan).font(.subheadline.bold())
-                    .lineLimit(1).minimumScaleFactor(0.65).frame(minHeight: 44)
                 }
             }
         }
         .foregroundStyle(.white)
-        .fileImporter(isPresented: $picking, allowedContentTypes: ["usdz","obj"].compactMap { UTType(filenameExtension: $0) }) { result in
+        .onChange(of: phase) { _, phase in if phase != .active { flying = false } }
+        .sheet(isPresented: $library, onDismiss: {
+            if importAfterLibrary {
+                importAfterLibrary = false
+                picking = true
+            }
+        }) {
+            MotionLibrary(selected: exhibit, select: show) {
+                importAfterLibrary = true
+                library = false
+            }
+        }
+        .fileImporter(isPresented: $picking, allowedContentTypes: ["usdz", "obj"].compactMap { UTType(filenameExtension: $0) }) { result in
             do { selection = try result.get() } catch { problem = error.localizedDescription }
         }
         .task(id: selection) {
@@ -139,9 +166,9 @@ struct Motion3DPhone: View {
             switch result {
             case .success(let node):
                 model = node
-                name = url.lastPathComponent
-                reset += 1
-                flipped = false
+                exhibit = nil
+                importedName = url.lastPathComponent
+                resetView(flyMode: false)
             case .failure(MotionAsset.Failure.tooLarge):
                 problem = "Choose a model under 50 MB with at most two million vertices."
             case .failure:
@@ -151,6 +178,68 @@ struct Motion3DPhone: View {
         .alert("Couldn’t load model", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK") { problem = nil }
         } message: { Text(problem ?? "") }
+    }
+
+    private var title: some View {
+        Text(exhibit?.title ?? importedName)
+            .font(.headline).lineLimit(1).truncationMode(.middle).padding(.horizontal, 8)
+            .accessibilityIdentifier("motion.exhibit.title")
+    }
+
+    private func controls(live: Bool) -> some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 5) {
+                Button("Library") { stop(); flying = false; library = true }
+                Button("Load 3D") { stop(); flying = false; picking = true }.disabled(selection != nil)
+                if exhibit != .livingRoom {
+                    Button(flyMode ? "Inspect" : "Fly") {
+                        stop()
+                        resetView(flyMode: !flyMode)
+                    }
+                }
+            }
+            HStack(spacing: 5) {
+                if flyMode {
+                    Button(flying ? "Pause" : "Start Flight") {
+                        stop()
+                        if !flying { center += 1 }
+                        flying.toggle()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("motion.flight.play")
+                    Button("Reset") {
+                        flying = false
+                        resetFlight += 1
+                        center += 1
+                    }
+                } else {
+                    Button("Center") { stop(); center += 1; flipped = false }.disabled(!live)
+                    Button("Flip") { stop(); flipped.toggle() }
+                }
+            }
+        }
+        .buttonStyle(.bordered).tint(.cyan).font(.subheadline.weight(.semibold))
+        .lineLimit(1).minimumScaleFactor(0.65)
+    }
+
+    private func show(_ scene: MotionExhibit) {
+        exhibit = scene
+        switch scene {
+        case .phone: model = nil
+        case .livingRoom: model = scene.makeNode()
+        default: model = try? MotionAsset.fit(scene.makeNode())
+        }
+        library = false
+        resetView(flyMode: scene == .livingRoom)
+    }
+
+    private func resetView(flyMode: Bool) {
+        flying = false
+        self.flyMode = flyMode
+        flipped = false
+        center += 1
+        resetFlight += 1
+        generation += 1
     }
 }
 
@@ -248,7 +337,7 @@ private struct ModelStage: UIViewRepresentable {
             view.generation = reset
             view.pose = MotionPose()
             view.displayed?.removeFromParentNode()
-            let item = asset ?? view.deviceNode
+            let item = asset?.clone() ?? view.deviceNode
             view.turntable.addChildNode(item)
             view.displayed = item
         }
