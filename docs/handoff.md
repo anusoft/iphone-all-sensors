@@ -39,12 +39,18 @@ summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 - All 175 unit tests passed. The Pulse, Ride Cockpits, ride search, Solar Flight and Virtual phone walkthroughs passed on iPhone and iPad simulators. Nothing here has run on hardware: the 1:1 claim, steering feel with gyro look-ahead, drag scale and frame rate all need a device. The checklist is at the end of the ride controller doc.
 - On the iPad simulator a synthesized press reaches the pedals about 0.75 s late, on either pedal and at any touch point. The commit before this work behaves the same, and frames stay at 60 per second, so the walkthroughs now hold longer. Check on a real iPad whether a finger sees the same delay.
 - The iPad simulator often fails to start the UI test runner on the second run in a row ("does not have a process ID"). Restarting that simulator clears it.
-- Build 21 is still the one in review. No version bump or upload was made for this work.
+- Build 21 is still the one in review. The project's build number was not changed; build 22 below was archived with an override.
 
 ### App Review 1.3 (21) — waiting for review
 
 - Replaced queued build 14 with build 21 (`5a37fc78-01a7-44ec-8c68-1eb19197afee`). Apple reports submission `215f462b-3533-4fd6-b5e0-c49a59884c05` and the version as `WAITING_FOR_REVIEW` with automatic release `AFTER_APPROVAL`.
 - Verified the attached build, single review item, reviewer instructions and release notes across all 15 locales. The existing iPhone and iPad screenshot sets remain in place.
+
+### TestFlight 1.3 (22) — available to Internal
+
+- Apple reports build `06882b09-a8b7-40cd-824e-58de263fc302` as `VALID` and `IN_BETA_TESTING` in the Internal group. Build 21 remains `WAITING_FOR_REVIEW`.
+- Archived `1da076f` with `CURRENT_PROJECT_VERSION=22`. Testing notes cover the redesigned Ride Cockpits and Solar Flight, the input scale chip, the Virtual phone ride and gyro steering. See [Ride controller](ride-controller.md).
+- 175 unit tests and five walkthroughs passed on iPhone and iPad simulators. Nothing in this build has run on hardware: the 1:1 Virtual phone push, steering feel, frame rate with the new lighting and the first-press response all need a device check.
 
 ### TestFlight 1.3 (21) — available to Internal
 
