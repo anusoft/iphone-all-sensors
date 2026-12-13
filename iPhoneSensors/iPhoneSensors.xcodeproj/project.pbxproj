@@ -104,6 +104,7 @@
 		A10060 /* ShowOffComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20060 /* ShowOffComponents.swift */; };
 		A10061 /* ShowOffMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20061 /* ShowOffMode.swift */; };
 		A10111 /* ShowOff3DShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20111 /* ShowOff3DShortcuts.swift */; };
+		A10114 /* MagneticScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20114 /* MagneticScan.swift */; };
 		A10113 /* MotionFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20113 /* MotionFlight.swift */; };
 		A10112 /* MotionLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20112 /* MotionLibrary.swift */; };
 		A10062 /* ShowOffVariantRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20062 /* ShowOffVariantRouter.swift */; };
@@ -296,6 +297,7 @@
 		A20060 /* ShowOffComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffComponents.swift; sourceTree = "<group>"; };
 		A20061 /* ShowOffMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffMode.swift; sourceTree = "<group>"; };
 		A20111 /* ShowOff3DShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOff3DShortcuts.swift; sourceTree = "<group>"; };
+		A20114 /* MagneticScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagneticScan.swift; sourceTree = "<group>"; };
 		A20113 /* MotionFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionFlight.swift; sourceTree = "<group>"; };
 		A20112 /* MotionLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionLibrary.swift; sourceTree = "<group>"; };
 		A20062 /* ShowOffVariantRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariantRouter.swift; sourceTree = "<group>"; };
@@ -659,6 +661,7 @@
 				A20060 /* ShowOffComponents.swift */,
 				A20061 /* ShowOffMode.swift */,
 				A20111 /* ShowOff3DShortcuts.swift */,
+				A20114 /* MagneticScan.swift */,
 				A20113 /* MotionFlight.swift */,
 				A20112 /* MotionLibrary.swift */,
 				A20062 /* ShowOffVariantRouter.swift */,
@@ -914,6 +917,7 @@
 				A10060 /* ShowOffComponents.swift in Sources */,
 				A10061 /* ShowOffMode.swift in Sources */,
 				A10111 /* ShowOff3DShortcuts.swift in Sources */,
+				A10114 /* MagneticScan.swift in Sources */,
 				A10113 /* MotionFlight.swift in Sources */,
 				A10112 /* MotionLibrary.swift in Sources */,
 				A10062 /* ShowOffVariantRouter.swift in Sources */,

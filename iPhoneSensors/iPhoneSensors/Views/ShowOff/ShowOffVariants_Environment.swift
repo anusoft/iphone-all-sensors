@@ -426,7 +426,10 @@ struct SOMag: View {
         switch variant {
         case 0: MagStrength(motion: motion)
         case 1: MagFieldAR(motion: motion)
-        case 2: MagMetalDetector(motion: motion)
+        case 2:
+            SOVariant(sensor: "MAG", accent: SO.magAccent) {
+                MagneticCloseScan(motion: motion)
+            }
         case 4: MagneticMap(motion: motion)
         default: MagVector(motion: motion)
         }
@@ -545,79 +548,6 @@ private struct MagFieldAR: View {
                 Circle().fill(.white).frame(width: 8, height: 8)
             }
         }
-    }
-}
-
-private struct MagMetalDetector: View {
-    @ObservedObject var motion: MotionSensorManager
-    @State private var baseline: Double?
-    @State private var warmup: [Double] = []
-    @State private var current: Double = 0
-    @State private var deltas = SOLiveSeries(capacity: 90)
-
-    var body: some View {
-        let delta = baseline.map { abs(current - $0) } ?? 0
-        SOVariant(sensor: "MAG", accent: SO.magAccent) {
-            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "magnet",
-                       title: "No magnetometer", detail: soNoMagDetail, accent: SO.magAccent) {
-                VStack(spacing: 0) {
-                    Spacer().frame(height: 12)
-                    SOLabel(text: "Metal Detector · ΔμT")
-                    SOHero(text: baseline == nil ? "…" : String(format: "%.0f", delta), size: 120, color: .white)
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                        .padding(.top, 4)
-                    Spacer().frame(height: 12)
-                    detectorBars(level: min(1, delta / 30))
-                    Spacer().frame(height: 12)
-                    EnvScrubChart(series: deltas, accent: SO.magAccent,
-                                  range: 0...max(30, deltas.max ?? 0)) { String(format: "Δ %.1f μT", $0) }
-                        .frame(height: 60)
-                        .padding(.horizontal, 18)
-                    SOLiveCaption("Δ from the field measured when this screen opened (raw μT). Bring the phone near steel to see it jump. No audio tone.")
-                        .padding(.horizontal, 24).padding(.top, 6)
-                    Spacer(minLength: 10)
-                    SOLiveButton(title: "Re-zero", icon: "scope", accent: SO.magAccent) {
-                        baseline = current
-                        deltas.reset()
-                    }
-                    Spacer().frame(height: 10)
-                    SOTickerBar(accent: SO.magAccent, items: [
-                        .init(label: "BASE",  value: SOLiveFormat.opt(baseline, "%.1f")),
-                        .init(label: "DELTA", value: String(format: "%.1f", delta), accent: delta > 5),
-                        .init(label: "PEAK",  value: SOLiveFormat.opt(deltas.max, "%.1f")),
-                    ])
-                    .padding(.horizontal, 18)
-                    Spacer().frame(height: 12)
-                }
-            }
-        }
-        .onReceive(motion.samplePublisher) { s in
-            guard s.sensorID == .magnetometer, case let .magneticField(x, y, z, _) = s.payload else { return }
-            let m = (x * x + y * y + z * z).squareRoot()
-            current = m
-            if let b = baseline {
-                deltas.add(abs(m - b), at: s.wallTime)
-            } else {
-                warmup.append(m)
-                if warmup.count >= 10 {
-                    baseline = warmup.reduce(0, +) / Double(warmup.count)
-                    warmup = []
-                }
-            }
-        }
-    }
-    private func detectorBars(level: Double) -> some View {
-        HStack(spacing: 4) {
-            ForEach(0..<24, id: \.self) { i in
-                let active = Double(i) / 24 < level
-                Capsule()
-                    .fill(active ? SO.magAccent : Color.white.opacity(0.08))
-                    .frame(width: 10, height: 26 + CGFloat(i) * 1.5)
-                    .shadow(color: active ? SO.magAccent : .clear, radius: 6)
-            }
-        }
-        .padding(.horizontal, 18)
-        .accessibilityHidden(true)
     }
 }
 

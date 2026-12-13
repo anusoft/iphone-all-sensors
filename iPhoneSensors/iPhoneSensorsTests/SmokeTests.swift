@@ -230,17 +230,63 @@ final class SmokeTests: XCTestCase {
         XCTAssertThrowsError(try MotionAsset.load(url))
     }
 
-    func testMagneticTrailRejectsStaleDuplicateAndStationarySamples() {
+    func testMagneticTrailBuildsAStableBaselineAndRejectsStaleOrStationaryPositions() {
         var trail = MagneticTrail()
         XCTAssertNil(trail.add(position: .zero, field: 50, measured: 1, frame: 2))
         XCTAssertNil(trail.add(position: .zero, field: .nan, measured: 2, frame: 2))
+        XCTAssertNil(trail.add(position: .zero, field: 84, measured: 2, frame: 2))
+        XCTAssertNil(trail.add(position: .zero, field: 52, measured: 2, frame: 2))
         XCTAssertNil(trail.baseline)
-        XCTAssertEqual(trail.add(position: .zero, field: 52, measured: 2, frame: 2)?.delta, 0)
-        XCTAssertNil(trail.add(position: [1,0,0], field: 56, measured: 2, frame: 2))
-        XCTAssertNil(trail.add(position: [0.01,0,0], field: 56, measured: 3, frame: 3))
-        XCTAssertEqual(trail.add(position: [0.1,0,0], field: 46, measured: 4, frame: 4)?.delta, -6)
-        XCTAssertEqual(trail.add(position: [0.2,0,0], field: 64, measured: 5, frame: 5)?.delta, 12)
+        for time in [2.12, 2.24, 2.36, 2.48] {
+            XCTAssertNil(trail.add(position: .zero, field: 52, measured: time, frame: time))
+        }
+        XCTAssertEqual(trail.add(position: .zero, field: 52, measured: 2.6, frame: 2.6)?.delta, 0)
+        XCTAssertEqual(trail.baseline, 52)
+        XCTAssertNil(trail.add(position: [0.01, 0, 0], field: 56, measured: 2.8, frame: 2.8))
+        XCTAssertEqual(trail.add(position: [0.03, 0, 0], field: 46, measured: 3, frame: 3)?.delta, -6)
+        XCTAssertEqual(trail.add(position: [0.1, 0, 0], field: 64, measured: 4, frame: 4)?.delta, 12)
         XCTAssertEqual(SOSensors.all[4].localizedVariantName(at: 4, language: .thai), "แผนที่ 3D")
+    }
+
+    func testCloseScanRejectsSpikesAndMeasuresWeakChangesAlongOtherAxes() {
+        var detector = MagneticCloseDetector()
+        let pose = MagneticInertialPose.Pose(gravity: [0, -1, 0], turn: 0)
+        detector.zero()
+        var state: MagneticCloseDetector.State?
+        for i in 0..<9 {
+            let time = Double(i) * 0.12
+            let field: SIMD3<Double> = i == 0 ? [88, 0, 0] : [45, 0, 0]
+            state = detector.sample(field, measured: time, pose: pose, angularSpeed: 0)
+        }
+        XCTAssertEqual(state, .reading(delta: 0, peak: 0, threshold: 1))
+        let rotation = MagneticInertialPose.Pose(gravity: [0, -1, 0], turn: 0.06)
+        XCTAssertEqual(detector.sample([45, 0, 0], measured: 1.1, pose: rotation, angularSpeed: 0), .changedAngle)
+
+        for t in [1.2, 1.3, 1.4] {
+            state = detector.sample([45, 0, 1.2], measured: t, pose: pose, angularSpeed: 0)
+        }
+        XCTAssertEqual(state, .reading(delta: 1.2, peak: 1.2, threshold: 1))
+        XCTAssertNil(detector.sample([45, 0, 8], measured: 1.4, pose: pose, angularSpeed: 0))
+
+        detector.zero()
+        XCTAssertEqual(detector.sample([45, 0, 0], measured: 1.5, pose: pose, angularSpeed: 0), .zeroing)
+    }
+
+    func testMagneticInertialPoseDetectsTurnAndRejectsMissingSamples() throws {
+        var tracker = MagneticInertialPose()
+        let start = try XCTUnwrap(tracker.update(time: 3, gravity: [0, -1, 0], rate: [0, -0.2, 0]))
+        let rotated = try XCTUnwrap(tracker.update(time: 3.25, gravity: [0, -1, 0], rate: [0, -0.2, 0]))
+        XCTAssertEqual(rotated.angle(from: start), 0.05, accuracy: 0.001)
+        XCTAssertNil(tracker.update(time: 4, gravity: [0, -1, 0], rate: .zero))
+    }
+
+    func testMagneticTrailMarkersSkipNearCameraAndOccludedPoints() {
+        XCTAssertFalse(MagneticMarkerGeometry.visible(depth: -.infinity, sceneDepth: nil))
+        XCTAssertFalse(MagneticMarkerGeometry.visible(depth: 0.04, sceneDepth: nil))
+        XCTAssertTrue(MagneticMarkerGeometry.visible(depth: 0.40, sceneDepth: nil))
+        XCTAssertTrue(MagneticMarkerGeometry.visible(depth: 0.40, sceneDepth: 0.41))
+        XCTAssertFalse(MagneticMarkerGeometry.visible(depth: 0.80, sceneDepth: 0.41))
+        XCTAssertLessThan(2 * MagneticMarkerGeometry.radius, MagneticMarkerGeometry.spacing)
     }
 
     func testAppIntentMetadataStringCatalogCoversEveryLanguage() throws {

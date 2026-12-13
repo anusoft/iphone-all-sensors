@@ -186,6 +186,26 @@ final class NavigationUITests: XCTestCase {
         XCTAssertEqual(selectedPill(), 4)
     }
 
+    func testMagneticCloseScanCanBeOpenedWithoutCameraOrSensorData() {
+        launch(["-appLanguage", "en"])
+        let map = app.buttons["showoff.3d.magneticMap"]
+        XCTAssertTrue(map.waitForExistence(timeout: 12))
+        map.tap()
+        XCTAssertTrue(app.staticTexts["Magnetic field map"].waitForExistence(timeout: 8))
+        shot("magnetic-trail-controls")
+
+        let mode = app.segmentedControls["magnetic.mode"]
+        XCTAssertTrue(mode.waitForExistence(timeout: 8))
+        mode.buttons["Close Scan"].tap()
+        XCTAssertTrue(app.staticTexts["A live magnetometer and device motion are required."].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["magnetic.close.zero"].exists)
+        shot("magnetic-close-scan")
+
+        app.buttons["showoff.pill.2"].tap()
+        XCTAssertTrue(app.staticTexts["Close Scan"].waitForExistence(timeout: 8))
+        XCTAssertFalse(mode.exists)
+    }
+
     func testMotionLibraryAndFlightControls() {
         launch(["-appLanguage", "en"])
         app.buttons["showoff.3d.models"].tap()

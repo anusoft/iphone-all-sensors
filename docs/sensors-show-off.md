@@ -176,16 +176,18 @@ Center: a **giant glowing orb** whose size and pulse frequency scale with `|B|` 
 #### Variant 2 — `FIELD LINES` *(camera AR)*
 Live rear-camera feed full-screen. Overlay: **flowing field-line particles** drifting in the direction of the calibrated field vector projected to screen plane. Density proportional to `|B|`. Particles emit from edges, cross the screen, fade. Brings invisible magnetism into reality. Numeric readout in a corner glass capsule. Requires camera permission; gracefully falls back to a synthetic background if not granted.
 
-#### Variant 3 — `METAL DETECTOR`
-Treasure-hunter mode. Big bullseye in the center, the inner dot scaling with how far `|B|` deviates from the **baseline** (sampled when the screen is opened). When the deviation is high, a Geiger-counter click track speeds up (haptic + optional audio). A peak-hold ring locks in the strongest pulse. Calibration banner if needed. The ultimate "find the keys in the couch" demo.
+#### Variant 3 — `METAL` / Close Scan
+Tap **Zero away** with the phone clear of the object and hold it still. Keep the same angle and slide the phone slowly past the object. Close Scan measures change in the three-axis raw magnetic field. The threshold accounts for background noise and small changes in angle. Gyroscope and gravity measurements pause the reading when the phone turns too far from the angle it recorded at zero. Use **Re-zero** after moving to a new background.
+
+Use this mode for small magnets or steel objects that produce a measurable field change. It needs no camera or LiDAR.
 
 #### Variant 4 — `VECTOR`
 Pure 3D arrow rendered with rotation3DEffect, pointing in the direction of the field vector relative to the device. Three orthogonal axes drawn as faint cross-lines. Length of the arrow proportional to magnitude. As you rotate the phone, the arrow holds its real-world direction. Below: numeric components in mono.
 
 #### Variant 5 — `3D MAP`
-Tap **Start mapping** away from magnets. ARKit tracks the camera with inertial sensing and adds a LiDAR mesh and occlusion on supported devices. Move slowly through the space, then step back. Each dot marks the camera position when the phone sampled the calibrated magnetic field. Mint is the starting strength, blue is weaker and red is stronger. Color saturates at ±10 µT. Reset clears the trail and takes a fresh baseline.
+Tap **Start mapping** away from the object and hold still to record a multi-sample baseline. Move slowly through the space, then step back. Each dot marks the phone’s approximate sample position. Mint marks the baseline, blue marks weaker readings, and red marks stronger ones. The color scale reaches its ends at ±10 µT.
 
-The map keeps the latest 240 points, spaced at least 4 cm apart. This spacing is a display filter, not a location accuracy guarantee. The camera position approximates the magnetometer position. The app does not project readings onto walls or infer hidden objects. Leaving this page ends the session and discards the map.
+The map keeps up to 240 samples spaced at least 2.5 cm apart. This is display spacing. The dots have a fixed screen size, and LiDAR hides dots behind surfaces when depth data is available. Use **Close Scan** from the mode picker for small objects.
 
 ---
 
