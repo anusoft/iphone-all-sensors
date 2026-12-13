@@ -32,6 +32,12 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### TestFlight 1.3 (18) — available to Internal on 2026-12-13
+
+- Apple reports build `769b3412-d892-4e97-9d4d-f0c3c504b6c3` as `VALID` and `IN_BETA_TESTING`. App Review still lists build 14 as `WAITING_FOR_REVIEW`.
+- **Sensors → Ride Cockpits** includes 100 simulations across 12 categories. All 166 unit tests and both iPhone simulator walkthroughs passed on `be8d535`. Live steering needs device testing.
+- Archived `5eb6598` with `CURRENT_PROJECT_VERSION=18`. It adds the existing privacy manifest to Copy Bundle Resources. Verify the exported app’s root `PrivacyInfo.xcprivacy` matches the source in addition to checking the GRDB bundle.
+
 ### TestFlight 1.3 (17) — available to Internal on 2026-12-13
 
 - Build `a373b5d6-8750-40de-a741-a833d720ee2b` is `VALID` and `IN_BETA_TESTING`. App Review lists build 14 as `WAITING_FOR_REVIEW`.
