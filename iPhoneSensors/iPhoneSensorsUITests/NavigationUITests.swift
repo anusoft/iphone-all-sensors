@@ -241,7 +241,8 @@ final class NavigationUITests: XCTestCase {
         app.descendants(matching: .any)["ride.power"].firstMatch.press(forDuration: 1.8)
         XCTAssertTrue(panel.label.contains("Pulse"))
         shot("pulse-speed")
-        app.descendants(matching: .any)["ride.brake"].firstMatch.press(forDuration: 0.95)
+        // The iPad simulator delivers a synthesized press about 0.75 s late, so hold well past a full stop.
+        app.descendants(matching: .any)["ride.brake"].firstMatch.press(forDuration: 2.2)
         XCTAssertTrue(panel.label.contains("Brake"))
         XCTAssertTrue(vector.label.contains("100 pts"))
         shot("pulse-reward")
@@ -268,30 +269,32 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(speed.waitForExistence(timeout: 10))
         XCTAssertTrue(speed.label.hasPrefix("0.00 m/s"))
         let chip = app.buttons["controller.scale"].firstMatch
-        XCTAssertTrue(chip.label.contains("Push ×1 "))
-        XCTAssertTrue(chip.label.contains("Drag ×1"))
-        shot("phone-one-to-one")
-        chip.tap()
-        XCTAssertTrue(app.navigationBars["Controller"].waitForExistence(timeout: 8))
         let picker = app.segmentedControls["controller.scalePicker"].firstMatch
-        for _ in 0..<4 {
-            if picker.exists && picker.isHittable { break }
-            app.swipeUp()
+        func choose(_ title: String) {
+            chip.tap()
+            XCTAssertTrue(app.navigationBars["Controller"].waitForExistence(timeout: 8))
+            for _ in 0..<4 {
+                if picker.exists && picker.isHittable { break }
+                app.swipeUp()
+            }
+            picker.buttons[title].tap()
+            if title == "×100" { shot("controller-scale") }
+            app.buttons["Done"].firstMatch.tap()
+            XCTAssertTrue(speed.waitForExistence(timeout: 10))
         }
-        shot("controller-scale")
-        picker.buttons["×100"].tap()
-        XCTAssertTrue(picker.buttons["×100"].isSelected)
-        app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(speed.waitForExistence(timeout: 10))
-        XCTAssertTrue(chip.label.contains("Push ×100"))
-        chip.tap()
-        for _ in 0..<4 {
-            if picker.exists && picker.isHittable { break }
-            app.swipeUp()
+        // Accessibility labels refresh a moment after the panel closes, so wait for them.
+        func expectChip(_ text: String) {
+            let shows = NSPredicate(format: "label CONTAINS %@", text)
+            wait(for: [expectation(for: shows, evaluatedWith: chip)], timeout: 10)
         }
-        picker.buttons["Auto"].tap()
-        app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(chip.label.contains("Push ×1 "))
+        // The choice is stored per ride, so an interrupted run can leave another scale behind.
+        choose("Auto")
+        expectChip("Push ×1 · Drag ×1")
+        shot("phone-one-to-one")
+        choose("×100")
+        expectChip("Push ×100 · Drag ×100")
+        choose("Auto")
+        expectChip("Push ×1 · Drag ×1")
     }
 
     func testRideSearch() {
@@ -340,8 +343,9 @@ final class NavigationUITests: XCTestCase {
         horse.tap()
         let speed = app.staticTexts["ride.speed"].firstMatch
         XCTAssertTrue(speed.waitForExistence(timeout: 10))
-        app.descendants(matching: .any)["ride.power"].firstMatch.press(forDuration: 1.4)
-        XCTAssertFalse(speed.label.hasPrefix("0.0 km/h"))
+        app.descendants(matching: .any)["ride.power"].firstMatch.press(forDuration: 2.4)
+        // The first hold after a ride opens must count in full, not be lost to a loading stall.
+        XCTAssertGreaterThan(Double(speed.label.split(separator: " ").first ?? "") ?? 0, 5)
         shot("ride-horse")
         app.buttons["Pause"].tap()
         app.buttons["Reset"].tap()

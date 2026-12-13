@@ -36,7 +36,9 @@ summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
 - Input now runs through `ControlScale`: sensor readings in SI units times ×1, ×10, ×100 or ×1,000, with Auto per ride. New ride **Human movement → Virtual phone** is the ×1 baseline (101 rides). See [Ride controller](ride-controller.md) for the model, physics and rendering.
 - Shared look for every ride in `RideLook`, new Solar Flight lens and lighting, and a glass HUD (`CockpitHUD.swift`).
-- Unit tests and the ride, solar and Virtual phone simulator walkthroughs passed. Nothing here has run on hardware: the 1:1 claim, steering feel with gyro look-ahead, drag scale and frame rate all need a device. The checklist is at the end of the ride controller doc.
+- All 175 unit tests passed. The Pulse, Ride Cockpits, ride search, Solar Flight and Virtual phone walkthroughs passed on iPhone and iPad simulators. Nothing here has run on hardware: the 1:1 claim, steering feel with gyro look-ahead, drag scale and frame rate all need a device. The checklist is at the end of the ride controller doc.
+- On the iPad simulator a synthesized press reaches the pedals about 0.75 s late, on either pedal and at any touch point. The commit before this work behaves the same, and frames stay at 60 per second, so the walkthroughs now hold longer. Check on a real iPad whether a finger sees the same delay.
+- The iPad simulator often fails to start the UI test runner on the second run in a row ("does not have a process ID"). Restarting that simulator clears it.
 - Build 21 is still the one in review. No version bump or upload was made for this work.
 
 ### App Review 1.3 (21) — waiting for review

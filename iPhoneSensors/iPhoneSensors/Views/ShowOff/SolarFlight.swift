@@ -172,7 +172,7 @@ struct SolarFlight: View {
     @Environment(\.verticalSizeClass) private var verticalSize
     @State private var telemetry = FlightReadout()
 
-    @AppStorage("controller.scale") private var scaleChoice = ScaleChoice.auto
+    @AppStorage("controller.scale.solar") private var scaleChoice = ScaleChoice.auto
     private var scale: ControlScale { .flight(scaleChoice) }
 
     var body: some View {

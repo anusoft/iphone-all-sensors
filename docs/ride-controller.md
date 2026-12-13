@@ -22,9 +22,10 @@ Every input is converted to SI units first, then multiplied by one scale: ×1, �
 | Touch | Finger travel in points | Metres on the glass (nominal 163 points per inch on iPhone, 132 on iPad), times the **drag** scale |
 | Gyroscope | Attitude since neutral, plus rotation rate | Steering angle. The rate adds 50 ms of look-ahead in Wheel mode, which offsets the smoothing delay |
 
-- **×1 is an identity.** Open **Human movement → Virtual phone**. Hold **Move** and push the device away: the virtual phone gains the same speed, and loses it again when your hand stops. Its on-screen model also rotates 1:1 with the device.
+- **×1 is an identity.** Open **Human movement → Virtual phone**. Hold **Move** and push the device away. The virtual phone follows the device's own estimated velocity, so it gains the same speed and stops when your hand stops. It cannot travel backward along the path. Its on-screen model also rotates 1:1 with the device.
+- The scale you choose is remembered per ride, and separately for Solar Flight.
 - **Auto** picks the scale per ride. Push uses top speed ÷ 6 m/s, rounded to the nearest power of ten. Drag uses path half-width ÷ 3 cm. A taxi gets push ×10 and drag ×100. Solar Flight uses ×10.
-- **Mass never shrinks a push.** A literal force model would make a car immovable and an electron uncontrollable. Mass only adds response lag: none up to the device's own mass, 30 ms per power of ten above it, capped at 360 ms. The panel also shows the force that would give that mass the current acceleration, labelled as an estimate.
+- **Mass never shrinks a push.** A literal force model would make a car immovable and an electron uncontrollable. Mass only adds response lag: none up to the device's own mass, 30 ms per power of ten above it, capped at 360 ms. For rides measured in metres, the panel also shows the force that would give that mass the current acceleration, labelled as an estimate.
 - A reading below 0.04 g counts as a still hand. Above it the reading passes whole. Acceleration is clamped at ±2 g.
 - In Solar Flight the push applies on all three axes, and the speed ceiling rises with the scale: 12 u/s up to ×10, 30 u/s at ×100 and 60 u/s at ×1,000.
 - A drag places the ride: finger travel times the drag scale sets a target position, and steering closes the gap. Grip and speed still limit how fast it gets there.
@@ -66,4 +67,5 @@ The simulator has no motion sensors, so everything below is unverified on hardwa
 - In Touch mode, drag 1 cm and compare the ride's sideways travel with the drag scale. Verify that moving the device alone no longer steers.
 - Solar Flight: push sideways and upward while holding Thrust and check the direction of travel. Try ×1,000 and confirm the pilot stops at each planet's surface.
 - Frame rate with shadows and bloom on the oldest supported device, and thermal state after five minutes.
+- On an iPad, hold a pedal for a counted two seconds and compare with the speed gained. The iPad simulator delivers a synthesized press about 0.75 s late. This was already true before the redesign and may be a simulator artifact.
 - Check haptics on a supported device, then switch them off. Lock and unlock the device, resume and check the neutral position.

@@ -623,12 +623,19 @@ struct RideStroke {
                 }
                 phoneDistance += abs(before + velocity) * delta / 2
                 peak = max(peak ?? 0, abs(velocity))
-                // The same samples, in m/s², times the scale. Weight by sensor time so
-                // the simulated speed change equals scale × the device's speed change.
-                // Only the 1:1 ride lets the end of a stroke take speed back off.
-                let directed = scale.acceleration(Float(brake ? -g : g))
-                let applied = ride.mirrorsDevice && !brake ? directed : max(0, directed)
-                if dt > 0 { push = applied * Float(delta) / min(dt, 0.06) }
+                if ride.mirrorsDevice && !brake {
+                    // The 1:1 ride follows the device's own velocity estimate, sign and
+                    // all, so it stops when the hand stops and never runs on after a
+                    // soft finish or a pull. It cannot travel backward along the path.
+                    let target = min(ride.topSpeed, max(0, Float(velocity) * scale.push))
+                    if dt > 0 { push = (target - physics.speed) / min(dt, 0.06) }
+                } else {
+                    // The same samples, in m/s², times the scale. Weight by sensor time so
+                    // the simulated speed change equals scale × the device's speed change.
+                    // The end of a stroke must not take back what the button gave.
+                    let directed = max(0, scale.acceleration(Float(brake ? -g : g)))
+                    if dt > 0 { push = directed * Float(delta) / min(dt, 0.06) }
+                }
             } else if delta < 0 || delta > 0.12 { velocity = 0 }
             timestamp = sample.time
         } else {
@@ -768,8 +775,16 @@ private struct RideScreen: View {
     @State private var showComparison = false
     @AppStorage("ride.deviceGrams") private var deviceGrams = UIDevice.current.userInterfaceIdiom == .pad ? 500 : 200
 
-    @AppStorage("controller.scale") private var scaleChoice = ScaleChoice.auto
+    // Remembered per ride: ×1,000 suits a starship and makes walking unusable.
+    @AppStorage private var scaleChoice: ScaleChoice
     private var scale: ControlScale { ControlScale(ride: ride, choice: scaleChoice) }
+
+    init(ride: Ride, direct: Bool) {
+        self.ride = ride
+        self.direct = direct
+        _scaleChoice = AppStorage(wrappedValue: .auto, "controller.scale." + ride.id)
+    }
+
     private var targets: Bool { challenge && ride.lane > 0 && !ride.mirrorsDevice }
 
     var body: some View {
@@ -1181,7 +1196,9 @@ private struct RideViewport: UIViewRepresentable {
                 var value = RideDisplay(text: text, live: live, ride: input.ride, stroke: stroke)
                 value.vector = vector
                 value.speed = physics.speed
-                if let force = ControlScale.force(mass: input.ride.referenceMass, acceleration: physics.drive), force > 0 {
+                // Newtons need metres. Scaled rides move in scene units, so they show no force.
+                if !input.ride.scaled,
+                   let force = ControlScale.force(mass: input.ride.referenceMass, acceleration: physics.drive), force > 0 {
                     value.force = ControlScale.label(newtons: force)
                 }
                 if value != input.display { input.display = value }

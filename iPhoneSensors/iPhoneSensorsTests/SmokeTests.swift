@@ -103,6 +103,24 @@ final class SmokeTests: XCTestCase {
         hold(-0.25, 0.2)
         XCTAssertEqual(physics.speed, 0, accuracy: 0.002)
 
+        // A real stroke ends softly. A hard push with a long tail below the gate
+        // still comes to rest once the hand has been quiet for a moment.
+        hold(0.5, 0.1)
+        XCTAssertGreaterThan(physics.speed, 0.4)
+        hold(-0.03, 0.3)
+        XCTAssertEqual(physics.speed, 0)
+        // Pulling first and then returning never leaves the phone running forward.
+        hold(-0.3, 0.1)
+        XCTAssertEqual(physics.speed, 0)
+        hold(0.3, 0.1)
+        XCTAssertEqual(physics.speed, 0, accuracy: 0.002)
+        // The scale multiplies the mirrored speed too.
+        physics = RidePhysics()
+        stroke = RideStroke()
+        hold(0, 1 / 60)
+        hold(0.1, 0.1, scale: ControlScale(push: 10, touch: 10))
+        XCTAssertEqual(Double(physics.speed), (stroke.peak ?? 0) * 10, accuracy: 0.01)
+
         // The same stroke at ×10 on a massless object adds ten times the speed.
         physics = RidePhysics()
         stroke = RideStroke()
