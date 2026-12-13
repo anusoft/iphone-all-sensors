@@ -206,6 +206,37 @@ final class NavigationUITests: XCTestCase {
         XCTAssertFalse(mode.exists)
     }
 
+    func testPulseGuide() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch(["-appLanguage", "en"])
+        let open = app.buttons["rides.open"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 20))
+        open.tap()
+        app.buttons["category.Particles & molecules"].tap()
+        app.buttons["ride.Photon"].tap()
+        let guide = app.staticTexts["ride.guide"].firstMatch
+        XCTAssertTrue(guide.waitForExistence(timeout: 15))
+        XCTAssertTrue(guide.label.contains("Hold Pulse"))
+        XCTAssertTrue(guide.label.contains("Brake"))
+        let panel = app.buttons["ride.comparison"].firstMatch
+        XCTAssertTrue(panel.label.contains("0 kg rest mass"))
+        shot("pulse-guide")
+        app.descendants(matching: .any)["ride.power"].firstMatch.press(forDuration: 1.2)
+        XCTAssertTrue(panel.label.contains("Pulse"))
+        shot("pulse-speed")
+        app.descendants(matching: .any)["ride.brake"].firstMatch.press(forDuration: 0.45)
+        XCTAssertTrue(panel.label.contains("Brake"))
+        panel.tap()
+        XCTAssertTrue(app.navigationBars["Motion & mass"].waitForExistence(timeout: 10))
+        shot("pulse-comparison")
+        app.buttons["Done"].firstMatch.tap()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(guide.waitForExistence(timeout: 10))
+        shot("pulse-landscape")
+        app.buttons["Reset"].tap()
+        XCTAssertFalse(panel.label.contains("Brake"))
+    }
+
     func testRideSearch() {
         launch(["-appLanguage", "en"])
         focusSensorSearch().typeText("tuktuk")

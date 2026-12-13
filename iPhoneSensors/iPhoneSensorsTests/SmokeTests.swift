@@ -4,6 +4,46 @@ import SwiftUI
 @testable import iPhoneSensors
 
 final class SmokeTests: XCTestCase {
+    func testPulseAndBrakeMotionComparison() {
+        var physics = RidePhysics()
+        var stroke = RideStroke()
+        func advance(_ t: Double, _ z: Double, brake: Bool = false, held: Bool = true) {
+            stroke.advance(.photon, physics: &physics, dt: 0.05, steer: 0, climb: 0,
+                           power: held && !brake, brake: brake, sample: (t, z))
+        }
+        advance(0, -1, held: false)
+        XCTAssertNil(stroke.peak)
+        XCTAssertEqual(physics.speed, 0)
+        advance(1, -0.2)
+        advance(1.05, -0.2)
+        XCTAssertGreaterThan(stroke.extraSpeed, 0)
+        XCTAssertGreaterThan(stroke.extraDistance, 0)
+        XCTAssertEqual(stroke.peak ?? 0, 0.098, accuracy: 0.001)
+        let distance = stroke.phoneDistance
+        XCTAssertEqual(distance, 0.00245, accuracy: 0.0001)
+        advance(1.05, -0.2)
+        advance(2, -0.2)
+        XCTAssertEqual(stroke.phoneDistance, distance)
+        advance(2.05, 0, held: false)
+        XCTAssertFalse(stroke.active)
+        physics.speed = 10
+        advance(3, 0.25, brake: true)
+        advance(3.05, 0.25, brake: true)
+        XCTAssertLessThan(stroke.extraSpeed, 0)
+        XCTAssertLessThan(stroke.extraDistance, 0)
+        XCTAssertLessThan(stroke.speedChange, 0)
+        XCTAssertGreaterThan(stroke.travel, 0)
+        stroke.end()
+        stroke.advance(.photon, physics: &physics, dt: 0.05, steer: 0, climb: 0,
+                       power: true, brake: false, sample: nil)
+        XCTAssertNil(stroke.peak)
+        XCTAssertEqual(stroke.extraSpeed, 0)
+        XCTAssertGreaterThan(stroke.speedChange, 0)
+        XCTAssertEqual(Ride.photon.referenceMass, 0)
+        XCTAssertNil(Ride.neutrino.referenceMass)
+        XCTAssertTrue(Ride.electron.massLabel.contains("e-31"))
+    }
+
     @MainActor
     func testRideCoursesAndControls() {
         XCTAssertEqual(Ride.allCases.count, 100)
