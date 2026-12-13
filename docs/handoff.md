@@ -32,6 +32,12 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### TestFlight 1.3 (15) — available to Internal on 2026-12-13
+
+- Build `c0b3340e-371e-4166-a81e-fa53cb2e9f08` is `VALID` and `IN_BETA_TESTING`. Testing notes cover **Sensors → Magnetic 3D Map → Close Scan** and the smaller 3D Trail markers.
+- Source commit `bbd1224`. Release used the `CURRENT_PROJECT_VERSION=15` archive override. All 161 unit tests and the iPhone and iPad simulator checks passed. Detection of the user's reference object still needs hardware verification.
+- App Review lists build 14 as `WAITING_FOR_REVIEW`.
+
 ### Release 1.3 (14) — submitted 2026-12-13 at 07:33 ICT
 
 - App Review is `WAITING_FOR_REVIEW` for submission `978ab7f9-dac5-4372-922e-a01a4b01f416`, with automatic release after approval (`AFTER_APPROVAL`). Build 14 replaced build 12 in the review queue.
