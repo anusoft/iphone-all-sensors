@@ -70,6 +70,11 @@ class MotionSensorManager: ObservableObject {
     // SwiftUI invalidation; the inspector polls them on its own timer.
     private(set) var lastAccelerometerData: CMAccelerometerData?
     private(set) var lastGyroData: CMGyroData?
+    private(set) var magneticHistory = MagneticHistory<CMMagnetometerData>()
+    private(set) var motionHistory = MagneticHistory<CMDeviceMotion>()
+    private var magneticArrival: TimeInterval?
+    var magneticTiming: MagneticTiming { MagneticTiming(magneticHistory, received: magneticArrival) }
+
     private(set) var lastMagnetometerData: CMMagnetometerData?
     private(set) var lastDeviceMotion: CMDeviceMotion?
     private(set) var lastAltitudeData: CMAltitudeData?
@@ -355,6 +360,9 @@ class MotionSensorManager: ObservableObject {
                 return
             }
             guard let data = data else { return }
+            guard data.timestamp > (self?.magneticHistory.samples.last?.time ?? -.infinity) else { return }
+            self?.magneticArrival = ProcessInfo.processInfo.systemUptime
+            self?.magneticHistory.append(data, at: data.timestamp)
             self?.lastMagnetometerData = data
             self?.magX = data.magneticField.x
             self?.magY = data.magneticField.y
@@ -399,6 +407,7 @@ class MotionSensorManager: ObservableObject {
                 return
             }
             self.dmUpdateCount += 1
+            self.motionHistory.append(data, at: data.timestamp)
             self.lastDeviceMotion = data
             self.deviceMotionHeading = data.heading
             if #available(iOS 27.0, *) {
@@ -712,6 +721,9 @@ class MotionSensorManager: ObservableObject {
     func stopUpdates() {
         guard isStarted else { return }
         isStarted = false
+        magneticHistory = MagneticHistory()
+        motionHistory = MagneticHistory()
+        magneticArrival = nil
         motionManager.stopAccelerometerUpdates()
         motionManager.stopGyroUpdates()
         motionManager.stopMagnetometerUpdates()

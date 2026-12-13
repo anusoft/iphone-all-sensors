@@ -142,6 +142,8 @@ struct MagneticCloseScan: View {
     @Environment(\.stopShowOffPlayback) private var stopPlayback
     @State private var detector = MagneticCloseDetector()
     @State private var tracker = MagneticInertialPose()
+    @State private var lastRaw = -Double.infinity
+    @State private var offset: Double?
     @State private var reading: MagneticCloseDetector.State = .idle
 
     var body: some View {
@@ -166,6 +168,7 @@ struct MagneticCloseScan: View {
             Text("Close Scan").font(.title2.bold())
             if motion.isMagnetometerAvailable && motion.isDeviceMotionAvailable && !DemoSensorFeed.isEnabled {
                 let details = meterDetails
+                MagneticTelemetry(motion: motion, offset: offset)
                 VStack(spacing: 3) {
                     Text(details.value).font(.system(.largeTitle, design: .monospaced).weight(.bold))
                         .lineLimit(1).minimumScaleFactor(0.55)
@@ -178,6 +181,7 @@ struct MagneticCloseScan: View {
                     .font(.footnote)
                 Button(reading == .idle ? "Zero away" : "Re-zero") {
                     stopPlayback()
+                    lastRaw = ProcessInfo.processInfo.systemUptime
                     detector.zero()
                     tracker = MagneticInertialPose()
                     reading = .zeroing
@@ -205,22 +209,40 @@ struct MagneticCloseScan: View {
         case .changedAngle: ("—", "Return to the angle used to zero", nil, false)
         case .rezero: ("—", "Motion tracking paused · Re-zero to scan", nil, false)
         case .reading(let delta, let peak, let threshold):
-            (String(format: "%.1f µT", delta), delta >= threshold ? "Field change" : "Near baseline",
+            (String(format: "Δ %.1f µT", delta), delta >= threshold ? "Field change" : "Near baseline",
              String(format: "Peak %.1f µT · Threshold %.1f µT", peak, threshold), delta >= threshold)
         }
     }
 
     private func update() {
-        guard detector.started, let raw = motion.lastMagnetometerData,
-              let live = motion.lastDeviceMotion,
-              abs(ProcessInfo.processInfo.systemUptime - raw.timestamp) <= 0.65,
-              abs(ProcessInfo.processInfo.systemUptime - live.timestamp) <= 0.65 else {
+        let now = ProcessInfo.processInfo.systemUptime
+        let timing = motion.magneticTiming
+        guard timing.fresh(at: now) else {
+            offset = nil
             if detector.started {
                 detector.suspend()
-                if reading != .waiting { reading = .waiting }
+                reading = .waiting
             }
             return
         }
+        for raw in motion.magneticHistory.samples where raw.time > lastRaw {
+            guard now - raw.time <= timing.timeout else { continue }
+            if now - raw.time < 0.12, (motion.motionHistory.samples.last?.time ?? 0) < raw.time { break }
+            lastRaw = raw.time
+            guard let matched = motion.motionHistory.nearest(to: raw.time, tolerance: 0.12) else {
+                offset = nil
+                if detector.started {
+                    detector.suspend()
+                    reading = .waiting
+                }
+                continue
+            }
+            offset = abs(matched.time - raw.time)
+            if detector.started { consume(raw.value, live: matched.value) }
+        }
+    }
+
+    private func consume(_ raw: CMMagnetometerData, live: CMDeviceMotion) {
         let field = raw.magneticField
         let g = live.gravity
         let rate = live.rotationRate
@@ -229,7 +251,6 @@ struct MagneticCloseScan: View {
             invalidateBaseline()
             return
         }
-        guard abs(raw.timestamp - live.timestamp) <= 0.18 else { return }
         if let value = detector.sample([field.x, field.y, field.z], measured: raw.timestamp, pose: pose,
                                        angularSpeed: simd_length(rotation)),
            value != reading {
@@ -241,5 +262,96 @@ struct MagneticCloseScan: View {
         detector = MagneticCloseDetector()
         tracker = MagneticInertialPose()
         reading = .rezero
+    }
+}
+
+/// Core Motion and ARKit timestamp samples in seconds since boot. Keep a short
+/// history so delayed callbacks can still be paired with the pose at capture.
+struct MagneticHistory<Value> {
+    private(set) var samples: [(time: Double, value: Value)] = []
+
+    mutating func append(_ value: Value, at time: Double) {
+        guard time.isFinite, time > (samples.last?.time ?? -.infinity) else { return }
+        samples.append((time, value))
+        while samples.count > 64 || time - samples[0].time > 1.5 { samples.removeFirst() }
+    }
+
+    func nearest(to time: Double, tolerance: Double) -> (time: Double, value: Value)? {
+        guard let closest = samples.min(by: { abs($0.time - time) < abs($1.time - time) }),
+              abs(closest.time - time) <= tolerance else { return nil }
+        return closest
+    }
+}
+
+struct MagneticTiming: Equatable {
+    let timestamp: Double?
+    let interval: Double?
+    let delay: Double?
+
+    init<T>(_ history: MagneticHistory<T>, received: Double?) {
+        let samples = history.samples
+        timestamp = samples.last?.time
+        if let last = samples.last, samples.count > 1 {
+            interval = last.time - samples[samples.count - 2].time
+        } else { interval = nil }
+        if let received, let timestamp { delay = max(0, received - timestamp) }
+        else { delay = nil }
+    }
+
+    var timeout: Double { min(1.5, max(0.65, (interval ?? 0) * 2.5)) }
+
+    func fresh(at now: Double) -> Bool {
+        guard let timestamp else { return false }
+        return (0...timeout).contains(now - timestamp)
+    }
+
+    func tooFast(distance: Float, elapsed: Double) -> Bool {
+        guard elapsed > 0 else { return false }
+        // Limit travel to roughly one trail spacing per magnetic sample.
+        return Double(distance) / elapsed > min(0.2, 0.025 / max(0.05, interval ?? elapsed))
+    }
+}
+
+struct MagneticTelemetry: View {
+    let motion: MotionSensorManager
+    let offset: Double?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+            let timing = motion.magneticTiming
+            let now = ProcessInfo.processInfo.systemUptime
+            let age = timing.timestamp.map { max(0, now - $0) }
+            let fresh = timing.fresh(at: now)
+            VStack(spacing: 2) {
+                HStack {
+                    Text(rawLevel(fresh: fresh)).fontWeight(.bold).foregroundStyle(.mint)
+                    Spacer()
+                    if fresh, let gap = timing.interval, gap > 0 {
+                        Text(String(format: "%.1f Hz · %.0f ms apart", 1 / gap, gap * 1000))
+                    } else {
+                        Text(fresh ? "Measuring rate…" : "Waiting for magnetometer")
+                    }
+                }
+                HStack {
+                    Text("Delay " + milliseconds(timing.delay))
+                    Spacer()
+                    Text("Age " + milliseconds(age))
+                    Spacer()
+                    Text("Sync " + milliseconds(fresh ? offset : nil))
+                }
+            }
+            .font(.caption.monospacedDigit()).foregroundStyle(fresh ? Color.white : .orange)
+            .lineLimit(1).minimumScaleFactor(0.65)
+        }
+    }
+
+    private func rawLevel(fresh: Bool) -> String {
+        guard fresh, let b = motion.magneticHistory.samples.last?.value.magneticField else { return "Raw —" }
+        let level = simd_length(SIMD3(b.x, b.y, b.z))
+        return level.isFinite && level > 0 ? String(format: "Raw %.1f µT", level) : "Raw —"
+    }
+
+    private func milliseconds(_ seconds: Double?) -> String {
+        seconds.map { String(format: "%.0f ms", $0 * 1000) } ?? "—"
     }
 }

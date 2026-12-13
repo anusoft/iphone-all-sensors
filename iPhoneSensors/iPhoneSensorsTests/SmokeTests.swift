@@ -230,6 +230,36 @@ final class SmokeTests: XCTestCase {
         XCTAssertThrowsError(try MotionAsset.load(url))
     }
 
+    func testDelayedMagneticSamplesUseCaptureTimeAndRespectTrackingGaps() throws {
+        var positions = MagneticHistory<Float>()
+        positions.append(1, at: 4.98)
+        positions.append(2, at: 5.03)
+        positions.append(3, at: 5.16)
+        positions.append(4, at: 5.16)
+        positions.append(5, at: 4.91)
+        XCTAssertEqual(positions.samples.count, 3)
+        XCTAssertEqual(positions.nearest(to: 5.0, tolerance: 0.065)?.value, 1)
+        XCTAssertNil(positions.nearest(to: 5.4, tolerance: 0.065))
+        positions.append(6, at: 7.0)
+        XCTAssertNil(positions.nearest(to: 5.0, tolerance: 0.065))
+    }
+
+    func testMagneticDelayIsIndependentOfSampleIntervalAndSlowFeedLowersSpeedLimit() throws {
+        var samples = MagneticHistory<Int>()
+        samples.append(1, at: 1)
+        samples.append(2, at: 1.1)
+        let fast = MagneticTiming(samples, received: 1.14)
+        XCTAssertEqual(try XCTUnwrap(fast.interval), 0.1, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(fast.delay), 0.04, accuracy: 0.0001)
+        XCTAssertFalse(fast.tooFast(distance: 0.01, elapsed: 0.1))
+        samples.append(3, at: 1.6)
+        let slow = MagneticTiming(samples, received: 1.64)
+        XCTAssertTrue(slow.tooFast(distance: 0.05, elapsed: 0.5))
+        XCTAssertFalse(slow.tooFast(distance: 0.015, elapsed: 0.5))
+        XCTAssertTrue(slow.fresh(at: 2.1))
+        XCTAssertFalse(slow.fresh(at: 3.2))
+    }
+
     func testMagneticTrailBuildsAStableBaselineAndRejectsStaleOrStationaryPositions() {
         var trail = MagneticTrail()
         XCTAssertNil(trail.add(position: .zero, field: 50, measured: 1, frame: 2))

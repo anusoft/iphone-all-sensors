@@ -115,10 +115,11 @@ struct MagneticMap: View {
     private var activeTrail: some View {
         VStack(spacing: 4) {
             HStack {
-                Text(lidar ? "AR + LiDAR" : "AR Tracking")
+                Text(lidar ? "LiDAR · Cal." : "AR · Cal.")
                 Spacer()
                 Text(readout.reading).monospacedDigit()
             }.font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.6)
+            MagneticTelemetry(motion: motion, offset: readout.offset)
             MagneticCamera(motion: motion, lidar: lidar, reset: reset, readout: $readout,
                            failure: { error in active = false; issue = error })
                 .clipShape(RoundedRectangle(cornerRadius: 18))
@@ -128,7 +129,11 @@ struct MagneticMap: View {
                         .padding(7).background(.black.opacity(0.75), in: Capsule()).padding(6)
                         .allowsHitTesting(false)
                 }
-            Text(readout.status).font(.caption).lineLimit(1).minimumScaleFactor(0.65)
+            Text(readout.status).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.65)
+                .foregroundStyle(readout.warning ? Color.orange : .white)
+            if let detail = readout.detail {
+                Text(detail).font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
+            }
             HStack {
                 Button("Re-zero") {
                     readout = .waiting
@@ -149,6 +154,7 @@ struct MagneticMap: View {
                 Text("AR world tracking is unavailable. Use Close Scan for nearby objects.")
             } else {
                 Text("Start away from the object and hold still to zero. Sweep slowly, then step back to see where the phone took readings.")
+                Text("Move slowly between magnetic readings. Delay measures delivery time, age measures time since capture, and sync shows the timing mismatch.").font(.footnote)
                 Text("Use Close Scan for small objects.").font(.footnote)
                 if let issue { Text(issue).foregroundStyle(.orange) }
                 Button("Start mapping") { stopPlayback(); issue = nil; asking = true }
@@ -165,6 +171,9 @@ struct MagneticMap: View {
 private struct MapReadout: Equatable {
     var reading = "—"
     let status: String
+    var offset: Double?
+    var detail: String?
+    var warning = false
     static let waiting = Self(status: "Move slowly to start tracking")
 }
 
@@ -211,12 +220,18 @@ private struct MagneticCamera: UIViewRepresentable {
         var task: Task<Void, Never>?
         var points: [MagneticTrail.Point] = []
         var trail = MagneticTrail()
-        private var lastMeasured = -Double.infinity
+        private var lastMeasured = ProcessInfo.processInfo.systemUptime
+        private var positions = MagneticHistory<SIMD3<Float>>()
+        private var previous: (time: Double, position: SIMD3<Float>)?
+        private var slowUntil = -Double.infinity
         init(_ parent: MagneticCamera) { self.parent = parent }
 
         func clear() {
             trail = MagneticTrail()
-            lastMeasured = -Double.infinity
+            lastMeasured = ProcessInfo.processInfo.systemUptime
+            positions = MagneticHistory()
+            previous = nil
+            slowUntil = -Double.infinity
             points.removeAll()
             view?.markers.show([])
         }
@@ -227,44 +242,81 @@ private struct MagneticCamera: UIViewRepresentable {
                   abs(ProcessInfo.processInfo.systemUptime - frame.timestamp) < 0.35,
                   case .normal = frame.camera.trackingState else {
                 trail.pauseBaseline()
+                positions = MagneticHistory()
+                previous = nil
+                lastMeasured = ProcessInfo.processInfo.systemUptime
                 view.markers.show([])
                 publish(MapReadout(status: "Tracking paused · Move in good light"))
                 return
             }
-            if let data = parent.motion.lastDeviceMotion,
-               data.magneticField.accuracy != .uncalibrated,
-               abs(data.timestamp - frame.timestamp) <= 0.12 {
-                if data.timestamp > lastMeasured { sample(data, frame: frame) }
-            } else if frame.timestamp - lastMeasured > 0.55 {
-                trail.pauseBaseline()
-                publish(MapReadout(status: "Waiting for compass calibration"))
-            }
+            let p = frame.camera.transform.columns.3
+            positions.append([p.x, p.y, p.z], at: frame.timestamp)
             view.project(points, in: frame)
-        }
-
-        private func sample(_ data: CMDeviceMotion, frame: ARFrame) {
-            lastMeasured = data.timestamp
-            let b = data.magneticField.field
-            let field = simd_length(SIMD3(b.x, b.y, b.z))
-            guard field.isFinite, field > 0 else {
-                publish(MapReadout(status: "Waiting for a field reading"))
+            let now = ProcessInfo.processInfo.systemUptime
+            let timing = parent.motion.magneticTiming
+            guard timing.fresh(at: now) else {
+                trail.pauseBaseline()
+                previous = nil
+                publish(MapReadout(status: "Magnetic reading delayed · Hold still", warning: true))
                 return
             }
-            let p = frame.camera.transform.columns.3
+
+            // Consume the magnetometer clock, never repeat a measurement at camera cadence.
+            for raw in parent.motion.magneticHistory.samples where raw.time > lastMeasured {
+                guard now - raw.time <= timing.timeout else { continue }
+                // Allow the next frame and motion callback to arrive before picking the closest.
+                if now - raw.time < 0.12,
+                   frame.timestamp < raw.time || (parent.motion.motionHistory.samples.last?.time ?? 0) < raw.time { break }
+                lastMeasured = raw.time
+                guard let pose = parent.motion.motionHistory.nearest(to: raw.time, tolerance: 0.12),
+                      let camera = positions.nearest(to: raw.time, tolerance: 0.065) else {
+                    trail.pauseBaseline()
+                    previous = nil
+                    publish(MapReadout(status: "Waiting for matching samples · Move slowly", warning: true))
+                    continue
+                }
+                sample(pose.value, time: raw.time, camera: camera, timing: timing)
+            }
+        }
+
+        private func sample(_ data: CMDeviceMotion, time: Double,
+                            camera: (time: Double, value: SIMD3<Float>), timing: MagneticTiming) {
+            let field = data.magneticField.field
+            let level = simd_length(SIMD3(field.x, field.y, field.z))
+            guard data.magneticField.accuracy != .uncalibrated, level.isFinite, level > 0 else {
+                trail.pauseBaseline()
+                publish(MapReadout(status: "Waiting for compass calibration"))
+                return
+            }
+            let offset = max(abs(time - camera.time), abs(time - data.timestamp))
             let rate = data.rotationRate
-            let steady = simd_length(SIMD3(rate.x, rate.y, rate.z)) < 0.13
-            if let point = trail.add(position: [p.x, p.y, p.z], field: field, measured: data.timestamp,
-                                     frame: frame.timestamp, steady: steady) {
+            let spin = simd_length(SIMD3(rate.x, rate.y, rate.z))
+            var speed: Float?
+            var fast = spin > 0.6
+            if let previous, time > previous.time {
+                let distance = simd_distance(previous.position, camera.value)
+                let elapsed = time - previous.time
+                speed = distance / Float(elapsed)
+                fast = fast || timing.tooFast(distance: distance, elapsed: elapsed)
+            }
+            previous = (time, camera.value)
+            if fast { slowUntil = time + 0.6 }
+            if !fast, let point = trail.add(position: camera.value, field: level, measured: time,
+                                            frame: camera.time, steady: spin < 0.13) {
                 points.append(point)
                 if points.count > MagneticTrail.limit { points.removeFirst() }
+            } else if fast {
+                trail.pauseBaseline()
             }
-            if let baseline = trail.baseline {
-                publish(MapReadout(reading: String(format: "%.1f µT  Δ%+.1f", field, field - baseline),
-                                   status: "\(points.count) positions · Sweep to record"))
-            } else {
-                publish(MapReadout(reading: String(format: "%.1f µT", field),
-                                   status: "Hold still away from the object to zero"))
-            }
+            let movingFast = time < slowUntil
+            let speedText = speed.map { String(format: "%.0f cm/s", $0 * 100) } ?? "—"
+            let baseText = trail.baseline.map { String(format: "%.1f µT", $0) } ?? "—"
+            let delta = trail.baseline.map { String(format: "  Δ%+.1f", level - $0) } ?? ""
+            let guidance = trail.baseline == nil ? "Hold still away from the object to zero" : "Move slowly · Step back to see the trail"
+            publish(MapReadout(reading: String(format: "%.1f µT", level) + delta,
+                               status: movingFast ? "Slow down · Fast samples skipped" : guidance,
+                               offset: offset, detail: "Base \(baseText)  ·  \(speedText)  ·  \(points.count) points",
+                               warning: movingFast))
         }
 
         private func publish(_ value: MapReadout) {
