@@ -104,6 +104,8 @@
 		A10060 /* ShowOffComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20060 /* ShowOffComponents.swift */; };
 		A10061 /* ShowOffMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20061 /* ShowOffMode.swift */; };
 		A10111 /* ShowOff3DShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20111 /* ShowOff3DShortcuts.swift */; };
+		A10118 /* RideCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20118 /* RideCourse.swift */; };
+		A10117 /* RideCockpits.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20117 /* RideCockpits.swift */; };
 		A10116 /* SolarArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20116 /* SolarArt.swift */; };
 		A10115 /* SolarFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20115 /* SolarFlight.swift */; };
 		A10114 /* MagneticScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20114 /* MagneticScan.swift */; };
@@ -299,6 +301,8 @@
 		A20060 /* ShowOffComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffComponents.swift; sourceTree = "<group>"; };
 		A20061 /* ShowOffMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffMode.swift; sourceTree = "<group>"; };
 		A20111 /* ShowOff3DShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOff3DShortcuts.swift; sourceTree = "<group>"; };
+		A20118 /* RideCourse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCourse.swift; sourceTree = "<group>"; };
+		A20117 /* RideCockpits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCockpits.swift; sourceTree = "<group>"; };
 		A20116 /* SolarArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarArt.swift; sourceTree = "<group>"; };
 		A20115 /* SolarFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarFlight.swift; sourceTree = "<group>"; };
 		A20114 /* MagneticScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagneticScan.swift; sourceTree = "<group>"; };
@@ -665,6 +669,8 @@
 				A20060 /* ShowOffComponents.swift */,
 				A20061 /* ShowOffMode.swift */,
 				A20111 /* ShowOff3DShortcuts.swift */,
+				A20118 /* RideCourse.swift */,
+				A20117 /* RideCockpits.swift */,
 				A20116 /* SolarArt.swift */,
 				A20115 /* SolarFlight.swift */,
 				A20114 /* MagneticScan.swift */,
@@ -923,6 +929,8 @@
 				A10060 /* ShowOffComponents.swift in Sources */,
 				A10061 /* ShowOffMode.swift in Sources */,
 				A10111 /* ShowOff3DShortcuts.swift in Sources */,
+				A10118 /* RideCourse.swift in Sources */,
+				A10117 /* RideCockpits.swift in Sources */,
 				A10116 /* SolarArt.swift in Sources */,
 				A10115 /* SolarFlight.swift in Sources */,
 				A10114 /* MagneticScan.swift in Sources */,

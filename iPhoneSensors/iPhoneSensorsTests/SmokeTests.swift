@@ -4,6 +4,45 @@ import SwiftUI
 @testable import iPhoneSensors
 
 final class SmokeTests: XCTestCase {
+    @MainActor
+    func testRideCoursesAndControls() {
+        XCTAssertEqual(Ride.allCases.count, 28)
+        XCTAssertTrue(Ride.tuk.matches("tuktuk"))
+        XCTAssertTrue(Ride.bicycle.matches("bike"))
+        for ride in Ride.allCases where ride != .starship {
+            autoreleasepool {
+                let course = RideCourse(ride)
+                var p = RidePhysics()
+                for _ in 0..<300 {
+                    p.advance(ride, dt: 1/30, steer: 1, push: 0, powered: true, brake: false)
+                }
+                XCTAssertGreaterThan(p.speed, 0, ride.rawValue)
+                XCTAssertLessThanOrEqual(p.speed, ride.topSpeed)
+                XCTAssertEqual(p.lateral, ride.lane, accuracy: 0.01)
+                for size in [CGSize(width: 320, height: 700), CGSize(width: 1024, height: 768)] {
+                    course.fit(size)
+                    course.apply(p, reduce: size.width > 500)
+                    XCTAssertTrue(course.camera.position.y.isFinite)
+                }
+                if let folder = ProcessInfo.processInfo.environment["RIDE_PREVIEWS"] {
+                    let size = CGSize(width: 200, height: 430)
+                    course.fit(size)
+                    course.apply(RidePhysics(), reduce: false)
+                    let renderer = SCNRenderer(device: nil, options: nil)
+                    renderer.scene = course.scene
+                    renderer.pointOfView = course.camera
+                    let image = renderer.snapshot(atTime: 0, with: size, antialiasingMode: .none)
+                    let url = URL(fileURLWithPath: folder).appendingPathComponent(ride.rawValue + ".png")
+                    try? image.pngData()?.write(to: url)
+                }
+                for _ in 0..<30 {
+                    p.advance(ride, dt: 1/30, steer: 0, push: 2, powered: true, brake: true)
+                }
+                XCTAssertEqual(p.speed, 0)
+            }
+        }
+    }
+
     func testGaugeFractionStaysWithinBounds() {
         XCTAssertEqual(gaugeFraction(5, maximum: 10), 0.5)
         XCTAssertEqual(gaugeFraction(11, maximum: 10), 1)

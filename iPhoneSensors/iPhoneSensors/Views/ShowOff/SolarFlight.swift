@@ -117,14 +117,21 @@ struct SolarFlightButton: View {
 }
 
 private enum FlightPOV: String, CaseIterable {
-    case chase = "Chase", helmet = "Helmet", front = "Front"
+    case chase = "Chase", helmet = "Helmet", front = "Front", starship = "Starship"
 }
 
-private struct SolarFlight: View {
+struct SolarFlight: View {
+    private let starship: Bool
+
+    init(starship: Bool = false) {
+        self.starship = starship
+        _pov = State(initialValue: starship ? .starship : .chase)
+    }
+
     @EnvironmentObject var motion: MotionSensorManager
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
-    @State private var pov = FlightPOV.chase
+    @State private var pov: FlightPOV
     @State private var paused = false
     @State private var reset = 0
     @State private var center = 0
@@ -136,7 +143,7 @@ private struct SolarFlight: View {
 
     var body: some View {
         ZStack {
-            FlightViewport(motion: motion, pov: pov, active: phase == .active && !paused,
+            FlightViewport(motion: motion, starship: starship, pov: pov, active: phase == .active && !paused,
                            thrust: thrust, brake: brake, reset: reset, center: center,
                            target: target, aim: aim, telemetry: $telemetry)
                 .ignoresSafeArea()
@@ -145,7 +152,7 @@ private struct SolarFlight: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close flight")
                     Spacer()
                     Picker("Camera", selection: $pov) {
-                        ForEach(FlightPOV.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        ForEach([FlightPOV.chase, starship ? .starship : .helmet, .front], id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented).frame(maxWidth: 285)
                     Spacer()
                     Button { paused.toggle(); center += 1 } label: {
@@ -207,6 +214,7 @@ private struct FlightReadout: Equatable {
 
 private struct FlightViewport: UIViewRepresentable {
     let motion: MotionSensorManager
+    let starship: Bool
     let pov: FlightPOV
     let active: Bool
     let thrust: Bool
@@ -226,7 +234,8 @@ private struct FlightViewport: UIViewRepresentable {
         private var pilot = SolarPilot()
         private var pose = MotionPose()
         private let cameraNode = SCNNode()
-        private let suit = SolarArt.explorer()
+        private let deck: SCNNode
+        private let vehicle: SCNNode
         private var link: CADisplayLink?
         private var lastFrame: Double?
         private var lastHUD = 0.0
@@ -234,6 +243,8 @@ private struct FlightViewport: UIViewRepresentable {
 
         init(input: FlightViewport) {
             self.input = input
+            deck = input.starship ? RideCourse.starshipPanel() : SCNNode()
+            vehicle = input.starship ? RideCourse.starshipExterior() : SolarArt.explorer()
             super.init(frame: .zero, options: nil)
             scene = SolarArt.scene()
             antialiasingMode = .multisampling2X
@@ -242,14 +253,24 @@ private struct FlightViewport: UIViewRepresentable {
             camera.zNear = 0.025
             camera.zFar = 550
             cameraNode.camera = camera
+            cameraNode.addChildNode(deck)
             scene?.rootNode.addChildNode(cameraNode)
-            scene?.rootNode.addChildNode(suit)
+            scene?.rootNode.addChildNode(vehicle)
             pointOfView = cameraNode
             addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag(_:))))
             render()
         }
 
         required init?(coder: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let aspect = Float(bounds.width / max(1,bounds.height))
+            deck.childNode(withName: "canopy", recursively: false)?.simdScale.y =
+                min(1.42, max(1, 0.65 / max(0.01,aspect)))
+            deck.simdScale = SIMD3(repeating: min(1.12, aspect * 1.13) * 0.1)
+            deck.simdPosition = [0,aspect > 1.3 ? -0.01 : -0.021,-0.1]
+        }
 
         func apply(_ next: FlightViewport) {
             if input.reset != next.reset { pilot = SolarPilot() }
@@ -318,19 +339,20 @@ private struct FlightViewport: UIViewRepresentable {
         }
 
         private func render() {
-            suit.simdPosition = pilot.position
+            vehicle.simdPosition = pilot.position
             let bank = min(0.24, max(-0.24, pilot.heading.inverse.act(pilot.velocity).x * -0.045))
-            suit.simdOrientation = pilot.heading * simd_quatf(angle: bank, axis: [0,0,1])
-            suit.isHidden = input.pov == .helmet
+            vehicle.simdOrientation = pilot.heading * simd_quatf(angle: bank, axis: [0,0,1])
+            deck.isHidden = input.pov != .starship
+            vehicle.isHidden = input.pov == .helmet || input.pov == .starship
             let powered = input.thrust && !input.brake && input.active
-            suit.childNode(withName: "jets", recursively: false)?.isHidden = !powered
-            for arm in suit.childNodes where arm.name == "arm" {
+            vehicle.childNode(withName: "jets", recursively: false)?.isHidden = !powered
+            for arm in vehicle.childNodes where arm.name == "arm" {
                 arm.eulerAngles.x = powered ? 0.87 : 0.35
             }
             let offset: SIMD3<Float>
             switch input.pov {
             case .chase: offset = [0, 0.235, 2.3]
-            case .helmet: offset = [0, 0.16, -0.08]
+            case .helmet, .starship: offset = [0, 0.16, -0.08]
             case .front: offset = [0, 0.08, -1.65]
             }
             let desired = pilot.heading.act(offset)

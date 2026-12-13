@@ -206,6 +206,57 @@ final class NavigationUITests: XCTestCase {
         XCTAssertFalse(mode.exists)
     }
 
+    func testRideSearch() {
+        launch(["-appLanguage", "en"])
+        focusSensorSearch().typeText("tuktuk")
+        let match = app.buttons["rides.open"].firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 10))
+        match.tap()
+        XCTAssertTrue(app.buttons["Back to search"].waitForExistence(timeout: 10))
+        app.buttons["Pause"].tap()
+        shot("ride-tuk")
+        app.buttons["Back to search"].tap()
+        XCTAssertTrue(match.waitForExistence(timeout: 10))
+    }
+
+    func testRideCockpits() {
+        launch(["-appLanguage", "en"])
+        let open = app.buttons["rides.open"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 15))
+        open.tap()
+        let horse = app.buttons["ride.Horse"].firstMatch
+        XCTAssertTrue(horse.waitForExistence(timeout: 10))
+        shot("ride-picker")
+        horse.tap()
+        let speed = app.staticTexts["ride.speed"].firstMatch
+        XCTAssertTrue(speed.waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["ride.power"].firstMatch.press(forDuration: 1.4)
+        XCTAssertFalse(speed.label.hasPrefix("0.0 km/h"))
+        shot("ride-horse")
+        app.buttons["Pause"].tap()
+        app.buttons["Reset"].tap()
+        XCTAssertTrue(speed.label.hasPrefix("0.0 km/h"))
+        app.buttons["Back to rides"].tap()
+        let car = app.buttons["ride.VW Beetle"].firstMatch
+        XCTAssertTrue(car.waitForExistence(timeout: 10))
+        car.tap()
+        XCTAssertTrue(speed.waitForExistence(timeout: 10))
+        shot("ride-car")
+        app.buttons["Back to rides"].tap()
+        let ship = app.buttons["ride.SpaceX Starship"].firstMatch
+        for _ in 0..<5 {
+            if ship.exists && ship.isHittable { break }
+            app.swipeUp()
+        }
+        ship.tap()
+        XCTAssertTrue(app.segmentedControls.buttons["Starship"].waitForExistence(timeout: 10))
+        shot("ride-starship")
+        app.segmentedControls.buttons["Chase"].tap()
+        shot("ride-chase")
+        app.buttons["Close flight"].tap()
+        app.buttons["Done"].tap()
+    }
+
     func testSolarFlightControlsAndPOV() {
         launch(["-appLanguage", "en"])
         let open = app.buttons["solar.open"].firstMatch
