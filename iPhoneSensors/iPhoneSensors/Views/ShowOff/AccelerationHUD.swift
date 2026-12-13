@@ -4,6 +4,7 @@ import SceneKit
 /// Signed tangential acceleration is computed from the simulation's actual time step.
 /// Device acceleration stays in screen coordinates, in g, and is never synthesized.
 struct AccelerationState: Equatable {
+    var gauge = SteeringGauge()
     var rate: Float = 0
     var device: SIMD3<Float>?
     var fraction: Float = 0
@@ -57,7 +58,7 @@ struct AccelerationHUD: View {
                 Text(state.status)
                 Text(String(format: "%+.2f", state.rate) + (scaled ? " u/s²" : " m/s²"))
                 Spacer(minLength: 2)
-                Text("\(state.stops * 100) pts")
+                Text("\(state.stops * 100 + state.gauge.hits * 25) pts")
             }
             .foregroundStyle(tint).font(.caption.bold().monospacedDigit())
             HStack(spacing: 8) {

@@ -107,6 +107,7 @@
 		A10111 /* ShowOff3DShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20111 /* ShowOff3DShortcuts.swift */; };
 		A10118 /* RideCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20118 /* RideCourse.swift */; };
 		A10117 /* RideCockpits.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20117 /* RideCockpits.swift */; };
+		A10121 /* RideController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20121 /* RideController.swift */; };
 		A10120 /* AccelerationHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20120 /* AccelerationHUD.swift */; };
 		A10116 /* SolarArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20116 /* SolarArt.swift */; };
 		A10115 /* SolarFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20115 /* SolarFlight.swift */; };
@@ -306,6 +307,7 @@
 		A20111 /* ShowOff3DShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOff3DShortcuts.swift; sourceTree = "<group>"; };
 		A20118 /* RideCourse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCourse.swift; sourceTree = "<group>"; };
 		A20117 /* RideCockpits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCockpits.swift; sourceTree = "<group>"; };
+		A20121 /* RideController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideController.swift; sourceTree = "<group>"; };
 		A20120 /* AccelerationHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccelerationHUD.swift; sourceTree = "<group>"; };
 		A20116 /* SolarArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarArt.swift; sourceTree = "<group>"; };
 		A20115 /* SolarFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarFlight.swift; sourceTree = "<group>"; };
@@ -676,6 +678,7 @@
 				A20111 /* ShowOff3DShortcuts.swift */,
 				A20118 /* RideCourse.swift */,
 				A20117 /* RideCockpits.swift */,
+				A20121 /* RideController.swift */,
 				A20120 /* AccelerationHUD.swift */,
 				A20116 /* SolarArt.swift */,
 				A20115 /* SolarFlight.swift */,
@@ -938,6 +941,7 @@
 				A10111 /* ShowOff3DShortcuts.swift in Sources */,
 				A10118 /* RideCourse.swift in Sources */,
 				A10117 /* RideCockpits.swift in Sources */,
+				A10121 /* RideController.swift in Sources */,
 				A10120 /* AccelerationHUD.swift in Sources */,
 				A10116 /* SolarArt.swift in Sources */,
 				A10115 /* SolarFlight.swift in Sources */,

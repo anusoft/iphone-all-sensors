@@ -176,6 +176,21 @@ class MotionSensorManager: ObservableObject {
     /// Shared CMMotionManager update interval: 0.1 s normally, 0.5 s when throttled.
     /// (Previously each start function re-set 0.1 s, silently undoing the throttle.)
     private var updateInterval: TimeInterval = 0.1
+    private var controllerClients = Set<UUID>()
+    private var lastMotionPublication: TimeInterval?
+    var controllerInterval: TimeInterval {
+        controllerClients.isEmpty || updateInterval > 0.1 ? updateInterval : 1.0 / 60
+    }
+
+    // The cockpit consumes the latest sample on its display link. Keep the
+    // published fields, history and recorder on their normal schedule.
+    func setControllerActive(_ active: Bool, id: UUID) {
+        let previous = controllerInterval
+        if active { controllerClients.insert(id) } else { controllerClients.remove(id) }
+        guard previous != controllerInterval else { return }
+        motionManager.deviceMotionUpdateInterval = controllerInterval
+    }
+
     private var accUpdateCount = 0
     private var gyroUpdateCount = 0
     private var dmUpdateCount = 0
@@ -379,7 +394,7 @@ class MotionSensorManager: ObservableObject {
             appLog("[Motion] ❌ DeviceMotion not available")
             return
         }
-        motionManager.deviceMotionUpdateInterval = updateInterval
+        motionManager.deviceMotionUpdateInterval = controllerInterval
         let available = CMMotionManager.availableAttitudeReferenceFrames()
         availableReferenceFrames = available
         if !available.contains(referenceFrame) {
@@ -406,9 +421,12 @@ class MotionSensorManager: ObservableObject {
                 appLog("[Motion] ⚠ DeviceMotion: nil data")
                 return
             }
+            self.lastDeviceMotion = data
+            if self.controllerInterval < self.updateInterval, let previous = self.lastMotionPublication,
+               data.timestamp >= previous, data.timestamp - previous < self.updateInterval - 0.001 { return }
+            self.lastMotionPublication = data.timestamp
             self.dmUpdateCount += 1
             self.motionHistory.append(data, at: data.timestamp)
-            self.lastDeviceMotion = data
             self.deviceMotionHeading = data.heading
             if #available(iOS 27.0, *) {
                 self.deviceMotionHeadingAccuracy = data.headingAccuracy
@@ -650,7 +668,7 @@ class MotionSensorManager: ObservableObject {
         motionManager.accelerometerUpdateInterval = interval
         motionManager.gyroUpdateInterval = interval
         motionManager.magnetometerUpdateInterval = interval
-        motionManager.deviceMotionUpdateInterval = interval
+        motionManager.deviceMotionUpdateInterval = controllerInterval
         if isStarted {
             // Restart with new interval
             motionManager.stopAccelerometerUpdates()
@@ -724,6 +742,8 @@ class MotionSensorManager: ObservableObject {
         magneticHistory = MagneticHistory()
         motionHistory = MagneticHistory()
         magneticArrival = nil
+        lastMotionPublication = nil
+        lastDeviceMotion = nil
         motionManager.stopAccelerometerUpdates()
         motionManager.stopGyroUpdates()
         motionManager.stopMagnetometerUpdates()

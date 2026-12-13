@@ -4,6 +4,68 @@ import SwiftUI
 @testable import iPhoneSensors
 
 final class SmokeTests: XCTestCase {
+    @MainActor
+    func testControllerCadenceAndPedalRange() {
+        let motion = MotionSensorManager()
+        let a = UUID(), b = UUID()
+        XCTAssertEqual(motion.controllerInterval, 0.1)
+        motion.setControllerActive(true, id: a)
+        motion.setControllerActive(true, id: b)
+        XCTAssertEqual(motion.controllerInterval, 1.0 / 60)
+        motion.setControllerActive(false, id: a)
+        XCTAssertEqual(motion.controllerInterval, 1.0 / 60)
+        motion.setThrottle(true)
+        XCTAssertEqual(motion.controllerInterval, 0.5)
+        motion.setThrottle(false)
+        XCTAssertEqual(motion.controllerInterval, 1.0 / 60)
+        motion.setControllerActive(false, id: b)
+        XCTAssertEqual(motion.controllerInterval, 0.1)
+        XCTAssertEqual(Pedal.amount(0), 1)
+        XCTAssertEqual(Pedal.amount(36), 0.2)
+        XCTAssertEqual(Pedal.amount(-60), 1.65)
+    }
+
+    func testSteeringModesAndRecenter() {
+        let flat = simd_quatf(angle: 0, axis: [0,0,1])
+        let roll = simd_quatf(angle: -0.45, axis: [0,0,1])
+        let yaw = simd_quatf(angle: -0.45, axis: [0,1,0])
+        var input = RideController()
+        func steer(_ q: simd_quatf?, _ mode: SteeringMode, _ screen: UIInterfaceOrientation = .portrait) -> SIMD2<Float> {
+            input.steer(q, screen: screen, mode: mode, sensitivity: 1, dt: 0.05)
+        }
+        XCTAssertEqual(steer(flat, .wheel), .zero)
+        XCTAssertEqual(steer(yaw, .wheel).x, 0, accuracy: 0.001)
+        XCTAssertGreaterThan(steer(roll, .wheel).x, 0.3)
+        XCTAssertEqual(steer(roll, .touch), .zero)
+        XCTAssertEqual(steer(flat, .aim), .zero)
+        XCTAssertGreaterThan(steer(yaw, .aim).x, 0.3)
+        XCTAssertEqual(steer(roll, .aim, .landscapeLeft), .zero)
+        XCTAssertEqual(steer(nil, .wheel), .zero)
+        XCTAssertEqual(steer(yaw, .wheel), .zero)
+        XCTAssertEqual(RideController.axis(0.035, sensitivity: 1.8), 0)
+        XCTAssertGreaterThan(RideController.axis(0.25, sensitivity: 1.8), RideController.axis(0.25, sensitivity: 0.65))
+        XCTAssertEqual(RideController.axis(.nan, sensitivity: 1), 0)
+    }
+
+    func testControllerTargetsAndPedals() {
+        var gauge = SteeringGauge()
+        let left = SIMD2<Float>(gauge.target, 0)
+        for _ in 0..<20 { gauge.update(left, touch: true, moving: false, enabled: true, dt: 0.05) }
+        XCTAssertEqual(gauge.hits, 0)
+        for _ in 0..<20 { gauge.update(left, touch: true, moving: true, enabled: true, dt: 0.05) }
+        XCTAssertEqual(gauge.hits, 1)
+        XCTAssertGreaterThan(gauge.target, 0)
+        var low = RidePhysics(), high = RidePhysics()
+        low.advance(.photon, dt: 0.05, steer: 0, push: 0, powered: true, brake: false, pedal: 0.2)
+        high.advance(.photon, dt: 0.05, steer: 0, push: 0, powered: true, brake: false, pedal: 1.65)
+        XCTAssertGreaterThan(high.speed, low.speed)
+        low.speed = 10
+        high.speed = 10
+        low.advance(.photon, dt: 0.05, steer: 0, push: 0, powered: true, brake: true, pedal: 0.2)
+        high.advance(.photon, dt: 0.05, steer: 0, push: 0, powered: true, brake: true, pedal: 1.65)
+        XCTAssertLessThan(high.speed, low.speed)
+    }
+
     func testAccelerationChallenge() {
         var state = AccelerationState()
         state.update(old: 2.9, speed: 3.1, limit: 10, dt: 0.05, power: true, brake: false, measured: [0.1,0,-0.5])
