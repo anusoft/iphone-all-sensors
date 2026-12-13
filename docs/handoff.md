@@ -32,6 +32,12 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
+### TestFlight 1.3 (20) — available to Internal
+
+- Apple reports build `81853fb7-cb5c-4f2e-8ead-d9b05c6b1266` as `VALID` and `IN_BETA_TESTING`. Build 14 remains `WAITING_FOR_REVIEW`.
+- Archived `0fbdf43` with `CURRENT_PROJECT_VERSION=20`. Testing notes cover 3D acceleration vectors, trails and the clean-stop challenge in Ride Cockpits and Solar Flight.
+- All 169 unit tests and both simulator walkthroughs passed. Live device acceleration still needs hardware verification.
+
 ### TestFlight 1.3 (19) — available to Internal
 
 - Apple reports build `0196f996-7750-4080-b354-41aa0130e939` as `VALID` and `IN_BETA_TESTING`. Build 14 remains `WAITING_FOR_REVIEW`.
