@@ -206,6 +206,35 @@ final class NavigationUITests: XCTestCase {
         XCTAssertFalse(mode.exists)
     }
 
+    func testSolarFlightControlsAndPOV() {
+        launch(["-appLanguage", "en"])
+        let open = app.buttons["solar.open"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 15))
+        open.tap()
+        let camera = app.segmentedControls.firstMatch
+        XCTAssertTrue(camera.waitForExistence(timeout: 15))
+        let speed = app.staticTexts["solar.speed"].firstMatch
+        XCTAssertTrue(speed.waitForExistence(timeout: 5))
+        shot("solar-chase")
+        app.descendants(matching: .any)["solar.thrust"].firstMatch.press(forDuration: 1.0)
+        XCTAssertFalse(speed.label.hasPrefix("0.0 u/s"))
+        app.descendants(matching: .any)["solar.brake"].firstMatch.press(forDuration: 1.1)
+        XCTAssertTrue(speed.label.hasPrefix("0.0 u/s"))
+        camera.buttons["Helmet"].tap()
+        shot("solar-helmet")
+        camera.buttons["Front"].tap()
+        shot("solar-front")
+        app.buttons["solar.target"].firstMatch.tap()
+        app.buttons["Saturn"].firstMatch.tap()
+        camera.buttons["Chase"].tap()
+        shot("solar-saturn")
+        app.buttons["Pause"].tap()
+        XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 4))
+        app.buttons["Reset"].tap()
+        app.buttons["Close flight"].tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+    }
+
     func testMotionLibraryAndFlightControls() {
         launch(["-appLanguage", "en"])
         app.buttons["showoff.3d.models"].tap()

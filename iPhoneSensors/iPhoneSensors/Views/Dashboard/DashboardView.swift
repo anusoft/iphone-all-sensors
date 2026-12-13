@@ -13,6 +13,7 @@ struct DashboardView: View {
                     if searchText.isEmpty {
                         DashboardShowOffButton()
                         ShowOff3DShortcuts()
+                        SolarFlightButton()
                         DashboardARButton()
                         AllSensorsLogSessionBar()
                         DashboardSensorSummary()
@@ -71,7 +72,10 @@ struct DashboardView: View {
         let shortcuts = ShowOff3DShortcut.allCases.filter {
             $0.matches(query, language: locManager.currentLanguage)
         }
-        if matches.isEmpty && shortcuts.isEmpty {
+        let solarMatch = ["Solar Flight", "Space", "Planets", "Astronaut", "3D flight"].contains {
+            $0.localizedStandardContains(query)
+        }
+        if matches.isEmpty && shortcuts.isEmpty && !solarMatch {
             VStack(spacing: 12) {
                 Image(systemName: "magnifyingglass")
                     .font(.largeTitle)
@@ -83,6 +87,7 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 60)
         } else {
+            if solarMatch { SolarFlightButton() }
             if !shortcuts.isEmpty {
                 ShowOff3DShortcuts(shortcuts: shortcuts)
             }

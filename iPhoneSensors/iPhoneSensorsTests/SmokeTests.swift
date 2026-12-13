@@ -169,6 +169,38 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(pose.rotation(end).angle, 0, accuracy: 0.0001)
     }
 
+    func testSolarPilotHoldCoastBrakeAndDirectionalInput() {
+        var pilot = SolarPilot()
+        pilot.advance(seconds: 0.05, steering: .zero, acceleration: [1, 1, -1], thrust: false, brake: false)
+        XCTAssertEqual(pilot.position, .zero)
+        pilot.advance(seconds: 0.05, steering: .zero, acceleration: [0.3, 0.2, -0.3], thrust: true, brake: false)
+        XCTAssertGreaterThan(pilot.velocity.x, 0)
+        XCTAssertGreaterThan(pilot.velocity.y, 0)
+        XCTAssertLessThan(pilot.velocity.z, 0)
+        let coasting = pilot.velocity
+        pilot.advance(seconds: 0.05, steering: .zero, acceleration: [0, 0, 0.5], thrust: false, brake: false)
+        XCTAssertEqual(pilot.velocity, coasting)
+        pilot.advance(seconds: 0.05, steering: .zero, acceleration: [0, 0, 0.5], thrust: true, brake: false)
+        XCTAssertLessThan(simd_length(pilot.velocity), simd_length(coasting))
+        for _ in 0..<5 {
+            pilot.advance(seconds: 0.05, steering: .zero, acceleration: [0, 0, -1], thrust: true, brake: true)
+        }
+        XCTAssertEqual(pilot.velocity, .zero)
+        XCTAssertEqual(SolarPilot.screenAcceleration([1,2,3], orientation: .landscapeLeft), [-2,1,3])
+    }
+
+    func testSolarPilotCanReachEveryPlanetWithoutEnteringItsSurface() {
+        for target in SolarBody.system {
+            var pilot = SolarPilot()
+            pilot.aim(at: target)
+            for _ in 0..<360 {
+                pilot.advance(seconds: 1 / 60, steering: .zero, acceleration: [0,0,-0.5], thrust: true, brake: false)
+                XCTAssertLessThanOrEqual(simd_length(pilot.velocity), 12.001)
+            }
+            XCTAssertEqual(simd_distance(target.position, pilot.position), target.radius + 1.1, accuracy: 0.04, target.name)
+        }
+    }
+
     func testMotionFlightSteersAtCruiseSpeedAndStaysInsideTheRoom() {
         var room = MotionFlightCamera(room: true)
         let start = room.position

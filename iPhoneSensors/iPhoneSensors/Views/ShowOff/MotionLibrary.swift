@@ -52,7 +52,7 @@ struct MotionLibrary: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Room") { row(.livingRoom) }
+                Section("Explore") { SolarFlightButton(); row(.livingRoom) }
                 Section("Animals") { row(.cat); row(.rabbit) }
                 Section("Household") { row(.chair); row(.lamp); row(.mug) }
                 Section("Models") {
