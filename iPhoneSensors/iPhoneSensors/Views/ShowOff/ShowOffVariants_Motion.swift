@@ -569,7 +569,7 @@ private struct GPSAltimap: View {
             .background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(Color.black.opacity(0.85))
-                    .overlay(.ultraThinMaterial.opacity(0.6))
+                    .overlay(.ultraThinMaterial.opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             )
             .soUnitsAction()
         }
@@ -1120,7 +1120,7 @@ private struct GPSTrack: View {
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.85))
-                .overlay(.ultraThinMaterial.opacity(0.6))
+                .overlay(.ultraThinMaterial.opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         )
     }
 
@@ -1170,7 +1170,7 @@ private struct GPSAcquiringSheet: View {
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.85))
-                .overlay(.ultraThinMaterial.opacity(0.6))
+                .overlay(.ultraThinMaterial.opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         )
     }
 }
@@ -1337,7 +1337,7 @@ private struct GPSMap: View {
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.85))
-                .overlay(.ultraThinMaterial.opacity(0.6))
+                .overlay(.ultraThinMaterial.opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         )
     }
 
@@ -1422,7 +1422,7 @@ private struct GPSMap: View {
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.85))
-                .overlay(.ultraThinMaterial.opacity(0.6))
+                .overlay(.ultraThinMaterial.opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         )
     }
 

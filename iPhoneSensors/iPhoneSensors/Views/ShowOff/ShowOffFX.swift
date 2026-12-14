@@ -38,16 +38,6 @@ extension EnvironmentValues {
     }
 }
 
-/// Controls with their own action report their touches here, so the stage can
-/// tell "pressed a button" from "tapped the screen". Main thread only.
-enum SOTouch {
-    private static var stamp: CFTimeInterval = 0
-    static func control() { stamp = CACurrentMediaTime() }
-    static func onControl(within window: CFTimeInterval = 0.3) -> Bool {
-        CACurrentMediaTime() - stamp < window
-    }
-}
-
 /// How one component answers a pulse: when the wave arrives and which way it leans.
 struct SOWave: Equatable {
     /// Points per second.
@@ -169,9 +159,9 @@ extension View {
     }
 
     /// Marks a control that has its own action, so tapping it sends a pulse without
-    /// changing units. `SOPressStyle` buttons report their touches already; this is
-    /// for system buttons, pickers, switches and tap gestures. It goes by the frame,
-    /// so it also works for a control UIKit draws.
+    /// changing units. `SOPressStyle` buttons carry it already; add it to system
+    /// buttons, pickers, switches and tap gestures. It goes by the control's frame,
+    /// not by timing, so a slow press and a control UIKit draws are both covered.
     func soControl() -> some View {
         anchorPreference(key: SOControlRegionsKey.self, value: .bounds) { [$0] }
     }
@@ -292,13 +282,7 @@ struct SOStage: ViewModifier {
                 SpatialTapGesture(coordinateSpace: .named(Self.space)).onEnded { tap(at: $0.location) }
             )
             .keyframeAnimator(initialValue: SOPunch(), trigger: pulse?.id) { view, punch in
-                view
-                    .layerEffect(
-                        ShaderLibrary.SORipple(.float2(pulse?.origin ?? .zero), .float(punch.time),
-                                               .float(rippleAmplitude), .float(16), .float(7),
-                                               .float(SOWave.speed)),
-                        maxSampleOffset: CGSize(width: rippleAmplitude, height: rippleAmplitude),
-                        isEnabled: rippleAmplitude > 0 && punch.time > 0 && punch.time < Self.rippleTime)
+                rippled(view, time: punch.time)
                     .scaleEffect(punch.scale)
                     .rotation3DEffect(.degrees(punch.tilt), axis: axis, perspective: 0.55)
             } keyframes: { _ in
@@ -364,10 +348,28 @@ struct SOStage: ViewModifier {
         return (2.2 + 3.2 * reach) * (1 + 0.12 * Double(pulse.combo - 1))
     }
 
+    /// The ripple, on screens that can take it. A screen that hosts a map, a 3D
+    /// scene or the camera never gets the effect attached: even switched off, a
+    /// layer effect replaces those views with a placeholder. `ripple` is fixed for
+    /// the life of a page, so the branch never changes and no state is lost.
+    @ViewBuilder
+    private func rippled(_ view: some View, time: Double) -> some View {
+        if ripple {
+            view.layerEffect(
+                ShaderLibrary.SORipple(.float2(pulse?.origin ?? .zero), .float(time),
+                                       .float(rippleAmplitude), .float(16), .float(7),
+                                       .float(SOWave.speed)),
+                maxSampleOffset: CGSize(width: rippleAmplitude, height: rippleAmplitude),
+                isEnabled: rippleAmplitude > 0 && time > 0 && time < Self.rippleTime)
+        } else {
+            view
+        }
+    }
+
     private func tap(at point: CGPoint) {
-        // A control under the finger ends on the same touch-up; let it report first.
+        // A control under the finger ends on the same touch-up; let its action run first.
         DispatchQueue.main.async {
-            let onControl = SOTouch.onControl() || regions.controls.contains { $0.contains(point) }
+            let onControl = regions.controls.contains { $0.contains(point) }
             let light = regions.rects.contains { $0.contains(point) }
             fire(at: point, flips: !onControl && !light, light: light, haptic: !onControl)
         }

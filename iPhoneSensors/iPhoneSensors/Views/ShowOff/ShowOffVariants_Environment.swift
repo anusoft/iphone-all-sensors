@@ -255,15 +255,14 @@ private struct EnvTapModifier: ViewModifier {
                     .updating($travel) { g, travel, _ in
                         travel = max(travel ?? 0, hypot(g.translation.width, g.translation.height))
                     }
-                    // A control with its own action: the screen pulses, the units stay.
-                    .onChanged { _ in SOTouch.control() }
                     .onEnded { g in
-                        SOTouch.control()
                         guard hypot(g.translation.width, g.translation.height) <= Self.slop else { return }
                         if haptic { SOHaptics.tap() }
                         action()
                     }
             )
+            // A control with its own action: the screen pulses, the units stay.
+            .soControl()
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }
     }

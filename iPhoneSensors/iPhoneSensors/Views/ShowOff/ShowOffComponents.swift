@@ -843,7 +843,7 @@ struct SOPressStyle: ButtonStyle {
             .brightness(configuration.isPressed ? 0.12 : 0)
             .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
             // The screen still pulses, but a control's own action never changes units.
-            .onChange(of: configuration.isPressed) { _, _ in SOTouch.control() }
+            .soControl()
     }
 }
 
