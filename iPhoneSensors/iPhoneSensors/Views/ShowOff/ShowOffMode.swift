@@ -428,6 +428,8 @@ struct ShowOffMode: View {
 /// written during layout, never observed (so updating it costs no re-render).
 final class SORegionBox {
     var rects: [CGRect] = []
+    /// Frames of controls that have their own action (`.soControl()`).
+    var controls: [CGRect] = []
 }
 
 // MARK: - One sensor's page (resolves to a specific variant view)

@@ -76,6 +76,7 @@ struct MagneticMap: View {
                     Text("Close Scan").tag(Mode.close)
                 }
                 .pickerStyle(.segmented)
+                .soControl()
                 .accessibilityIdentifier("magnetic.mode")
                 .onChange(of: mode) { _, _ in
                     stopPlayback()
@@ -140,7 +141,7 @@ struct MagneticMap: View {
                     reset += 1
                 }
                 Button("Stop") { active = false }
-            }.buttonStyle(.bordered).tint(.mint).frame(minHeight: 44)
+            }.buttonStyle(.bordered).tint(.mint).frame(minHeight: 44).soControl()
         }
     }
 

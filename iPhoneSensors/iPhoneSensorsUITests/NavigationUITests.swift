@@ -11,7 +11,10 @@ final class NavigationUITests: XCTestCase {
     }
 
     private func launch(_ extra: [String] = []) {
-        app.launchArguments = ["-hasCompletedPermissionFlow", "YES", "-hasSeenShowOffTutorial", "YES"] + extra
+        // `-so.units.system 0` starts every run in the metric system, whatever an
+        // earlier test left stored by tapping through the unit systems.
+        app.launchArguments = ["-hasCompletedPermissionFlow", "YES", "-hasSeenShowOffTutorial", "YES",
+                               "-so.units.system", "0"] + extra
         addUIInterruptionMonitor(withDescription: "system alert") { alert in
             for label in ["Allow While Using App", "Allow", "OK", "Continue"] where alert.buttons[label].firstMatch.exists {
                 alert.buttons[label].firstMatch.tap(); return true
@@ -550,15 +553,16 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(used.exists, "a short drag over a tappable must not trigger its tap")
         // A real tap still works.
         centre.withOffset(CGVector(dx: 0, dy: -20)).tap()
-        sleep(1)
+        // The wheel has its own action, so the same tap must not change units too.
+        XCTAssertFalse(app.descendants(matching: .any)["showoff.units"].waitForExistence(timeout: 1.5),
+                       "a tappable with its own action keeps the units")
         XCTAssertFalse(used.exists, "tapping the wheel should change the metric")
         shot("disk_wheel_tapped")
     }
 
     func testTappingTheScreenChangesEveryReadoutUnit() {
         // Disk (13) second screen: free space as a big number plus a ticker bar.
-        // `-so.units.system 0` starts every run in the metric system.
-        launch(["--showoff", "13", "1", "-so.units.system", "0"])
+        launch(["--showoff", "13", "1"])
         XCTAssertTrue(app.buttons["showoff.pill.1"].waitForExistence(timeout: 15))
         func readout(_ text: String) -> XCUIElement {
             app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
@@ -593,7 +597,7 @@ final class NavigationUITests: XCTestCase {
     func testEveryShowOffScreenAnswersATap() {
         // Visits every screen of every sensor, taps it and checks the tap stayed
         // on that screen. With UITEST_SHOTS set, each screen is captured mid-pulse.
-        launch(["--demo-sensors", "--showoff", "01", "0", "-so.units.system", "0"])
+        launch(["--demo-sensors", "--showoff", "01", "0"])
         XCTAssertTrue(app.buttons["showoff.pill.0"].waitForExistence(timeout: 20))
         let screens = [7, 4, 4, 4, 5, 4, 5, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
         for (sensor, count) in screens.enumerated() {
@@ -614,7 +618,7 @@ final class NavigationUITests: XCTestCase {
     }
 
     func testARDisplaysAnswerATap() {
-        launch(["--ar", "1", "-so.units.system", "0"])
+        launch(["--ar", "1"])
         let close = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "close")).firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 20))
         sleep(2)

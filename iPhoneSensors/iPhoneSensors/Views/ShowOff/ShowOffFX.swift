@@ -168,11 +168,19 @@ extension View {
         modifier(SOUnitsAction())
     }
 
-    /// Reports touches on a control that has its own action, so tapping it sends
-    /// a pulse without changing units. `SOPressStyle` buttons do this already.
+    /// Marks a control that has its own action, so tapping it sends a pulse without
+    /// changing units. `SOPressStyle` buttons report their touches already; this is
+    /// for system buttons, pickers, switches and tap gestures. It goes by the frame,
+    /// so it also works for a control UIKit draws.
     func soControl() -> some View {
-        simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in SOTouch.control() }
-            .onEnded { _ in SOTouch.control() })
+        anchorPreference(key: SOControlRegionsKey.self, value: .bounds) { [$0] }
+    }
+}
+
+struct SOControlRegionsKey: PreferenceKey {
+    static var defaultValue: [Anchor<CGRect>] = []
+    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
+        value.append(contentsOf: nextValue())
     }
 }
 
@@ -272,6 +280,14 @@ struct SOStage: ViewModifier {
                         .onChange(of: rects) { _, new in regions.rects = new }
                 }
             }
+            .backgroundPreferenceValue(SOControlRegionsKey.self) { anchors in
+                GeometryReader { geo in
+                    let rects = anchors.map { geo[$0] }
+                    Color.clear
+                        .onAppear { regions.controls = rects }
+                        .onChange(of: rects) { _, new in regions.controls = new }
+                }
+            }
             .simultaneousGesture(
                 SpatialTapGesture(coordinateSpace: .named(Self.space)).onEnded { tap(at: $0.location) }
             )
@@ -351,7 +367,7 @@ struct SOStage: ViewModifier {
     private func tap(at point: CGPoint) {
         // A control under the finger ends on the same touch-up; let it report first.
         DispatchQueue.main.async {
-            let onControl = SOTouch.onControl()
+            let onControl = SOTouch.onControl() || regions.controls.contains { $0.contains(point) }
             let light = regions.rects.contains { $0.contains(point) }
             fire(at: point, flips: !onControl && !light, light: light, haptic: !onControl)
         }

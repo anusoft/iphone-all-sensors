@@ -1217,6 +1217,7 @@ private struct MemMap: View {
                             SOHaptics.tap()
                             selected = selected == name ? nil : name
                         }
+                        .soControl()
                         .accessibilityHidden(true)
                 }
                 SOSysReadout(hint: "Tap the map or a legend to isolate",

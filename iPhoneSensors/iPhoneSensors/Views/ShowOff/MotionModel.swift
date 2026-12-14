@@ -219,6 +219,7 @@ struct Motion3DPhone: View {
         }
         .buttonStyle(.bordered).tint(.cyan).font(.subheadline.weight(.semibold))
         .lineLimit(1).minimumScaleFactor(0.65)
+        .soControl()
     }
 
     private func show(_ scene: MotionExhibit) {

@@ -34,7 +34,7 @@ With Reduce Motion on, nothing moves: the ring still shows, components brighten 
 
 - Use `SOStack` for the main column and the shared primitives for text. Add `.soReactive()` to stand-alone art and `.soReadout()` to a raw `Text` that shows a converted value.
 - Only containers are animated. A needle, a bar or a digit always shows the real reading.
-- A control with its own action uses `SOPressStyle` or `.soTappable`, which report the touch. A plain `Button` needs `.soControl()`. Otherwise tapping it changes units.
+- A control with its own action uses `SOPressStyle` or `.soTappable`, which report the touch. A system button, picker, switch or `onTapGesture` needs `.soControl()`, which marks its frame. Otherwise tapping it changes units.
 - Anything the user drags keeps `.soInteractive()`. That also keeps a tap on it from changing units.
 - A readout that used to be its own unit button gets `.soUnitsAction()`, which keeps a VoiceOver action.
 
@@ -80,4 +80,4 @@ The " · " part that holds the unit is replaced by the symbol in use. The symbol
 ## Tests
 
 - Unit: `testUnitSystemsConvertEveryQuantityAndCycleBackToTheStart`, `testUnitChoiceIsStoredAndLabelsNameTheUnitInUse`, `testPulseReachesFartherComponentsLaterAndBurstsAreRepeatable`.
-- UI: `testTappingTheScreenChangesEveryReadoutUnit`, `testEveryShowOffScreenAnswersATap`, `testARDisplaysAnswerATap`. The launch argument `-so.units.system 0` starts a run in Metric.
+- UI: `testTappingTheScreenChangesEveryReadoutUnit`, `testEveryShowOffScreenAnswersATap`, `testARDisplaysAnswerATap`. `testSwipeAcrossTappableArtDoesNotTriggerItsTap` also checks that tappable art keeps the units. The shared `launch()` helper passes `-so.units.system 0`, so every test starts in Metric whatever an earlier test left stored.

@@ -187,6 +187,7 @@ struct MagneticCloseScan: View {
                     reading = .zeroing
                 }
                 .buttonStyle(.borderedProminent).tint(SO.magAccent)
+                .soControl()
                 .accessibilityIdentifier("magnetic.close.zero")
             } else {
                 Text("A live magnetometer and device motion are required.").font(.subheadline)
