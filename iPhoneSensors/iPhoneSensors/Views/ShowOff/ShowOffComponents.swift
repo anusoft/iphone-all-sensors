@@ -709,9 +709,14 @@ struct SOVariant<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             .background {
-                ZStack {
-                    SOBackground(accent: accent, style: bg)
-                    SensorBackdrop(sensorID: sensor, accent: accent, reduceMotion: reduceMotion)
+                // The reader takes the full-bleed area, so the art inside has that
+                // as its own bounds and the ripple is not cut off at the safe area.
+                GeometryReader { _ in
+                    ZStack {
+                        SOBackground(accent: accent, style: bg)
+                        SensorBackdrop(sensorID: sensor, accent: accent, reduceMotion: reduceMotion)
+                    }
+                    .soRippleFloor()
                 }
                 .ignoresSafeArea()
             }

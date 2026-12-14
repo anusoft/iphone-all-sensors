@@ -204,6 +204,15 @@ enum SOU {
         }
     }
 
+    /// Byte counts as the system reports them: `UInt64` for memory, `Int64` for
+    /// storage. Converting here keeps call sites away from `.map(Double.init)`,
+    /// which for a `UInt64` resolves to `Double(bitPattern:)` and turns gigabytes
+    /// into a number close to zero.
+    static func bytes<Count: BinaryInteger>(_ bytes: Count?, binary: Bool = false,
+                                            in system: SOUnitSystem = system) -> String {
+        Self.bytes(bytes.map { Double($0) }, binary: binary, in: system)
+    }
+
     static func sample(_ system: SOUnitSystem) -> String {
         [SOQuantity.speed, .length, .pressure, .temperature]
             .map { $0.unit(in: system).symbol }

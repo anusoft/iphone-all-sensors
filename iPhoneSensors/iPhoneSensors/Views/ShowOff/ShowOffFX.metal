@@ -1,9 +1,9 @@
 #include <SwiftUI/SwiftUI_Metal.h>
 using namespace metal;
 
-// Bends the screen as a tap's wave passes. `time` is seconds since the tap; the
-// wave front travels at `speed` points per second, so a pixel starts moving when
-// the ring drawn by SOBurst reaches it.
+// Bends the background art as a tap's wave passes. `time` is seconds since the
+// tap; the wave front travels at `speed` points per second, so a pixel starts
+// moving when the ring drawn by SOBurst reaches it.
 [[ stitchable ]]
 half4 SORipple(float2 position, SwiftUI::Layer layer, float2 origin, float time,
                float amplitude, float frequency, float decay, float speed) {

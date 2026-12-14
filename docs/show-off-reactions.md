@@ -20,7 +20,7 @@ Quick repeated taps (less than 0.65 s apart) build a combo up to ×9. The combo 
 ## What reacts
 
 - **The page** dips toward the tap in 3D and springs back (`SOStage`).
-- **The picture** bends as the wave passes (`SORipple` shader). This is off on the four screens that host a map, a SceneKit view or RealityKit: GPS TRACK, GPS MAP, magnetometer 3D MAP and 3D MODELS. A layer effect cannot draw those views. `SOPage.hostsUIKit` holds the list.
+- **The background art** (grid and sensor backdrop) bends and lights up as the wave passes (`SORipple` shader, `.soRippleFloor()`). Screens without that background (the two GPS maps) and the AR displays have no ripple. See "Why only the background ripples" below.
 - **A ring, a flash and sparks** are drawn over the screen (`SOBurst`). The ring travels at `SOWave.speed` (1,500 pt/s), the same speed the components answer at.
 - **Each component** kicks when the ring reaches it: it scales up, leans away from the tap and brightens (`.soReactive()`).
 - **Each readout with a unit** folds away, changes unit while hidden and folds back (`.soReadout()`).
@@ -34,9 +34,28 @@ With Reduce Motion on, nothing moves: the ring still shows, components brighten 
 
 - Use `SOStack` for the main column and the shared primitives for text. Add `.soReactive()` to stand-alone art and `.soReadout()` to a raw `Text` that shows a converted value.
 - Only containers are animated. A needle, a bar or a digit always shows the real reading.
-- A control with its own action uses `SOPressStyle` or `.soTappable`, which report the touch. A system button, picker, switch or `onTapGesture` needs `.soControl()`, which marks its frame. Otherwise tapping it changes units.
+- A control with its own action uses `SOPressStyle` or `.soTappable`, which mark their own frame. A system button, picker, switch or `onTapGesture` needs `.soControl()`. Otherwise tapping it changes units. The stage goes by the frame under the tap, not by timing, so a slow press is covered too.
+- Never put a `layerEffect`, `distortionEffect`, `colorEffect` or `drawingGroup` on a screen's content. Use them on hand-drawn art only.
 - Anything the user drags keeps `.soInteractive()`. That also keeps a tap on it from changing units.
 - A readout that used to be its own unit button gets `.soUnitsAction()`, which keeps a VoiceOver action.
+
+## Why only the background ripples
+
+The first version put the ripple shader on the whole page. That broke screens in ways a simulator run can miss:
+
+- SwiftUI draws whatever a layer effect covers into one offscreen layer, also while the effect is switched off with `isEnabled: false`. The simulator's layer tree showed a whole page as a single layer at rest.
+- In that layer a UIKit-backed view is replaced by a yellow placeholder. The GPS map, a `Slider` and the altimeter's `ProgressView` all did this. The log names them: `Unable to render flattened version of PlatformViewRepresentableAdaptor<…>`.
+- A `ScrollView` loses its content and nothing is logged. The Bluetooth LIST screen only has rows on a real phone, so no simulator run would have shown it.
+
+`SOVariant` now applies `.soRippleFloor()` to its background (`SOBackground` plus `SensorBackdrop`), which is drawn by hand and holds no system views. Page content is rendered as it was before this feature and only gets transforms, brightness and opacity.
+
+To check a screen for the placeholder problem on the simulator:
+
+```bash
+xcrun simctl spawn <udid> log stream --predicate 'process == "iPhoneSensors" AND eventMessage CONTAINS "flattened"'
+```
+
+No line does not prove a screen is fine, because a blank scroll view is silent. Look at the screen with real content in it.
 
 ## Unit systems
 

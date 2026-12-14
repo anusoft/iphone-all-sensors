@@ -96,6 +96,11 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(80, .bitrate, digits: 0, in: $0) },
                        ["80 Mbps", "10 MB/s", "10 MiB/s"])
         XCTAssertEqual(SOU.bytes(2_147_483_648, in: .science), "2.00 GiB")
+        // Memory arrives as UInt64 and storage as Int64; both must keep their size.
+        XCTAssertEqual(SOU.bytes(UInt64(8) << 30, binary: true, in: .science), "8.00 GiB")
+        XCTAssertEqual(SOU.bytes(Int64(3) << 30, in: .science), "3.00 GiB")
+        XCTAssertEqual(SOU.bytes(UInt64(8) << 30, binary: true, in: .imperial).filter(\.isNumber), "8192")
+        XCTAssertEqual(SOU.bytes(UInt64?.none, in: .metric), SOU.missing)
         // Whole megabytes, so three of them fit one ticker bar.
         XCTAssertEqual(SOU.bytes(2_000_400_000, in: .imperial).filter(\.isNumber), "2000")
         XCTAssertTrue(SOU.bytes(2_000_400_000, in: .imperial).hasSuffix(" MB"))

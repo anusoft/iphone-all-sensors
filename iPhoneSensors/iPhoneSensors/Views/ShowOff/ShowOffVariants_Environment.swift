@@ -668,6 +668,8 @@ private struct MotionFlight: View {
             Text(SOU.text(v, .angle, digits: 0, signed: true))
                 .font(.system(size: 24, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
+                // "−0.05 rad" is longer than "−3°": shrink it, never wrap it.
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .foregroundStyle(SO.motionAccent)
                 .soReadout()
         }

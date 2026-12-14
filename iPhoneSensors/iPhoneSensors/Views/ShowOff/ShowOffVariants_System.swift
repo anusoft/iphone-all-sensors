@@ -97,10 +97,10 @@ private enum SOCPUTopology {
 }
 
 private func soBytes(_ b: Int64?) -> String {
-    SOU.bytes(b.map(Double.init))
+    SOU.bytes(b)
 }
 private func soMem(_ b: UInt64?) -> String {
-    SOU.bytes(b.map(Double.init), binary: true)
+    SOU.bytes(b, binary: true)
 }
 
 // MARK: - Touch helpers (private to the System variants)

@@ -218,13 +218,69 @@ private struct SOUnitsAction: ViewModifier {
     }
 }
 
+// MARK: - Ripple
+
+private struct SORippleClock {
+    /// Seconds since the tap.
+    var time = 0.0
+}
+
+/// Bends and lights the background art as a pulse passes through it.
+///
+/// Only the background gets the shader, never a screen's content. SwiftUI draws
+/// whatever a layer effect covers into one offscreen layer, also while the effect
+/// is switched off, and in that layer a map, a 3D view, a slider or a progress bar
+/// becomes a yellow placeholder and a scroll view's content disappears without a
+/// warning. The background is drawn by hand, so none of that can happen to it.
+struct SORippleFloor: ViewModifier {
+    @Environment(\.soPulse) private var pulse
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var box = SOFrameBox()
+
+    func body(content: Content) -> some View {
+        let amplitude = self.amplitude
+        // The pulse is in stage coordinates; the shader works in the view's own.
+        let origin = CGPoint(x: (pulse?.origin.x ?? 0) - box.frame.minX,
+                             y: (pulse?.origin.y ?? 0) - box.frame.minY)
+        content
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .named(SOStage.space))
+            } action: { frame in
+                box.frame = frame
+            }
+            .keyframeAnimator(initialValue: SORippleClock(), trigger: pulse?.id) { view, clock in
+                view.layerEffect(
+                    ShaderLibrary.SORipple(.float2(origin), .float(clock.time), .float(amplitude),
+                                           .float(16), .float(7), .float(SOWave.speed)),
+                    maxSampleOffset: CGSize(width: amplitude, height: amplitude),
+                    isEnabled: amplitude > 0 && clock.time > 0 && clock.time < SOStage.rippleTime)
+            } keyframes: { _ in
+                KeyframeTrack(\.time) {
+                    MoveKeyframe(0)
+                    LinearKeyframe(SOStage.rippleTime, duration: SOStage.rippleTime)
+                }
+            }
+    }
+
+    private var amplitude: CGFloat {
+        guard let pulse, !pulse.light, !reduceMotion else { return 0 }
+        return 14 + 2 * CGFloat(pulse.combo - 1)
+    }
+}
+
+extension View {
+    /// Lets a tap's wave bend this view. For hand-drawn background art only: see
+    /// `SORippleFloor` for why a screen's content must not carry it.
+    func soRippleFloor() -> some View {
+        modifier(SORippleFloor())
+    }
+}
+
 // MARK: - Stage
 
 private struct SOPunch {
     var scale = 1.0
     var tilt = 0.0
-    /// Seconds since the tap, for the ripple shader.
-    var time = 0.0
 }
 
 /// Wraps one screen: turns taps into pulses, tilts the page toward the tap and
@@ -236,17 +292,13 @@ struct SOStage: ViewModifier {
     static let comboWindow: TimeInterval = 0.65
     static let maxCombo = 9
 
-    /// How long the ripple bends the picture.
+    /// How long the ripple bends the background art.
     static let rippleTime = 1.1
 
     let accent: Color
     /// Space to keep clear above the unit toast. It sits under the top bar, away
     /// from the ticker bars and figures lower on the page. Defaults to the chrome.
     var toastInset: CGFloat?
-    /// Bend the picture as the wave passes. Off for screens that host a map, a 3D
-    /// scene or the camera: a layer effect cannot draw those.
-    var ripple = true
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.soChromeInsets) private var chrome
     @State private var pulse: SOPulse?
@@ -282,15 +334,11 @@ struct SOStage: ViewModifier {
                 SpatialTapGesture(coordinateSpace: .named(Self.space)).onEnded { tap(at: $0.location) }
             )
             .keyframeAnimator(initialValue: SOPunch(), trigger: pulse?.id) { view, punch in
-                rippled(view, time: punch.time)
+                view
                     .scaleEffect(punch.scale)
                     .rotation3DEffect(.degrees(punch.tilt), axis: axis, perspective: 0.55)
             } keyframes: { _ in
                 let amount = punchAmount
-                KeyframeTrack(\.time) {
-                    MoveKeyframe(0)
-                    LinearKeyframe(Self.rippleTime, duration: Self.rippleTime)
-                }
                 KeyframeTrack(\.scale) {
                     CubicKeyframe(1 - 0.006 * amount, duration: 0.09)
                     SpringKeyframe(1, duration: 0.6, spring: .bouncy(duration: 0.45, extraBounce: 0.15))
@@ -337,33 +385,10 @@ struct SOStage: ViewModifier {
         return hypot(lean.x, lean.y) < 0.05 ? (1, 0, 0) : (-lean.y, lean.x, 0)
     }
 
-    private var rippleAmplitude: CGFloat {
-        guard ripple, let pulse, !pulse.light, !reduceMotion else { return 0 }
-        return 9 + 1.5 * CGFloat(pulse.combo - 1)
-    }
-
     private var punchAmount: Double {
         guard let pulse, !pulse.light, !reduceMotion else { return 0 }
         let reach = min(1, Double(hypot(lean.x, lean.y)))
         return (2.2 + 3.2 * reach) * (1 + 0.12 * Double(pulse.combo - 1))
-    }
-
-    /// The ripple, on screens that can take it. A screen that hosts a map, a 3D
-    /// scene or the camera never gets the effect attached: even switched off, a
-    /// layer effect replaces those views with a placeholder. `ripple` is fixed for
-    /// the life of a page, so the branch never changes and no state is lost.
-    @ViewBuilder
-    private func rippled(_ view: some View, time: Double) -> some View {
-        if ripple {
-            view.layerEffect(
-                ShaderLibrary.SORipple(.float2(pulse?.origin ?? .zero), .float(time),
-                                       .float(rippleAmplitude), .float(16), .float(7),
-                                       .float(SOWave.speed)),
-                maxSampleOffset: CGSize(width: rippleAmplitude, height: rippleAmplitude),
-                isEnabled: rippleAmplitude > 0 && time > 0 && time < Self.rippleTime)
-        } else {
-            view
-        }
     }
 
     private func tap(at point: CGPoint) {
@@ -398,8 +423,8 @@ struct SOStage: ViewModifier {
 
 extension View {
     /// Makes a full screen answer taps with a pulse. See `SOStage`.
-    func soStage(accent: Color, toastInset: CGFloat? = nil, ripple: Bool = true) -> some View {
-        modifier(SOStage(accent: accent, toastInset: toastInset, ripple: ripple))
+    func soStage(accent: Color, toastInset: CGFloat? = nil) -> some View {
+        modifier(SOStage(accent: accent, toastInset: toastInset))
     }
 }
 
@@ -443,8 +468,8 @@ private struct SOUnitToast: View {
         .lineLimit(1)
         .padding(.horizontal, 14)
         .frame(height: 34)
-        .background(.black.opacity(0.55), in: Capsule())
-        .background(.ultraThinMaterial, in: Capsule())
+        // Opaque enough that the screen's own title does not show through it.
+        .background(.black.opacity(0.88), in: Capsule())
         .overlay(Capsule().strokeBorder(accent.opacity(0.7), lineWidth: 1))
         .shadow(color: accent.opacity(0.5), radius: 12)
         .accessibilityElement(children: .combine)

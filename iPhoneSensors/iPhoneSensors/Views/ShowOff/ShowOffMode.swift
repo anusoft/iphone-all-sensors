@@ -438,17 +438,10 @@ struct SOPage: View {
     let sensor: SOSensorEntry
     let variant: Int
 
-    /// Screens built on a map, a SceneKit or RealityKit view, or the camera.
-    static func hostsUIKit(_ sensorID: String, _ variant: Int) -> Bool {
-        switch (sensorID, variant) {
-        case ("01", 5), ("01", 6), ("05", 4), ("06", 1): true
-        default: false
-        }
-    }
     @Environment(\.soChromeInsets) private var chrome
     var body: some View {
         let content = SOVariantRouter(sensor: sensor, variant: variant)
-            .soStage(accent: sensor.accent, ripple: !Self.hostsUIKit(sensor.id, variant))
+            .soStage(accent: sensor.accent)
             .id("\(sensor.id)-\(variant)")
 
         if UIDevice.current.userInterfaceIdiom == .pad,

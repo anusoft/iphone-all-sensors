@@ -119,7 +119,10 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
   `.soReadout()` to a raw `Text` with a unit, and format every value with a unit through `SOU`
   (`SOUnits.swift`; one choice for Show-Off and AR). A plain `Button` needs `.soControl()`, or
   tapping it changes units. Only containers animate: a needle, bar or digit always shows the real
-  reading. 👉 [`docs/show-off-reactions.md`](docs/show-off-reactions.md).
+  reading. Never put a `layerEffect` or `drawingGroup` on a screen's content: maps, sliders and
+  progress bars turn into a yellow placeholder and a `ScrollView` goes blank with no warning. The
+  ripple shader lives on the hand-drawn background only (`.soRippleFloor()` in `SOVariant`).
+  👉 [`docs/show-off-reactions.md`](docs/show-off-reactions.md).
 - **UI tests** (real taps/swipes; there is no Simulator.app on this Mac):
   `xcodebuild -project iPhoneSensors/iPhoneSensors.xcodeproj -scheme iPhoneSensorsUITests
   -destination 'id=<udid>' test`; set `TEST_RUNNER_UITEST_SHOTS=<dir>` to save screenshots.
