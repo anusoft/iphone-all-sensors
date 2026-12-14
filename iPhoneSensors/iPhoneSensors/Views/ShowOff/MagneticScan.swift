@@ -209,8 +209,9 @@ struct MagneticCloseScan: View {
         case .changedAngle: ("—", "Return to the angle used to zero", nil, false)
         case .rezero: ("—", "Motion tracking paused · Re-zero to scan", nil, false)
         case .reading(let delta, let peak, let threshold):
-            (String(format: "Δ %.1f µT", delta), delta >= threshold ? "Field change" : "Near baseline",
-             String(format: "Peak %.1f µT · Threshold %.1f µT", peak, threshold), delta >= threshold)
+            ("Δ " + SOU.text(Double(delta), .field, delta: true), delta >= threshold ? "Field change" : "Near baseline",
+             "Peak " + SOU.text(Double(peak), .field, delta: true) + " · Threshold " + SOU.text(Double(threshold), .field, delta: true),
+             delta >= threshold)
         }
     }
 
@@ -348,7 +349,7 @@ struct MagneticTelemetry: View {
     private func rawLevel(fresh: Bool) -> String {
         guard fresh, let b = motion.magneticHistory.samples.last?.value.magneticField else { return "Raw —" }
         let level = simd_length(SIMD3(b.x, b.y, b.z))
-        return level.isFinite && level > 0 ? String(format: "Raw %.1f µT", level) : "Raw —"
+        return level.isFinite && level > 0 ? "Raw " + SOU.text(Double(level), .field) : "Raw —"
     }
 
     private func milliseconds(_ seconds: Double?) -> String {

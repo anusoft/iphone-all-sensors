@@ -66,6 +66,112 @@ final class SmokeTests: XCTestCase {
         XCTAssertLessThan(high.speed, low.speed)
     }
 
+    func testUnitSystemsConvertEveryQuantityAndCycleBackToTheStart() {
+        XCTAssertEqual(SOUnitSystem.metric.next, .imperial)
+        XCTAssertEqual(SOUnitSystem.metric.next.next.next, .metric)
+
+        // One reading, three systems. `digits` is what the metric unit shows.
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(10, .speed, digits: 0, in: $0) },
+                       ["36 km/h", "22 mph", "10.0 m/s"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(100, .length, digits: 0, in: $0) },
+                       ["100 m", "328 ft", "100 m"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(1609.344, .distance, digits: 2, in: $0) },
+                       ["1.61 km", "1.00 mi", "1609 m"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(100, .pressure, digits: 1, in: $0) },
+                       ["1000.0 hPa", "29.53 inHg", "100.00 kPa"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(100, .temperature, digits: 0, in: $0) },
+                       ["100°C", "212°F", "373 K"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(1, .acceleration, digits: 2, in: $0) },
+                       ["1.00 g", "32.2 ft/s²", "9.8 m/s²"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(.pi, .rotation, digits: 0, in: $0) },
+                       ["180°/s", "30.0 rpm", "3.14 rad/s"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(0.5, .climb, signed: true, in: $0) },
+                       ["+0.5 m/s", "+98 ft/min", "+0.50 m/s"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(180, .angle, digits: 0, signed: true, in: $0) },
+                       ["+180°", "+180°", "+3.14 rad"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(48.5, .field, digits: 1, in: $0) },
+                       ["48.5 μT", "485 mG", "48500 nT"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(1000, .illuminance, digits: 0, in: $0) },
+                       ["1000 lux", "92.9 fc", "1000 lux"])
+        XCTAssertEqual(SOUnitSystem.allCases.map { SOU.text(80, .bitrate, digits: 0, in: $0) },
+                       ["80 Mbps", "10 MB/s", "10 MiB/s"])
+        XCTAssertEqual(SOU.bytes(2_147_483_648, in: .science), "2.00 GiB")
+        // Whole megabytes, so three of them fit one ticker bar.
+        XCTAssertEqual(SOU.bytes(2_000_400_000, in: .imperial).filter(\.isNumber), "2000")
+        XCTAssertTrue(SOU.bytes(2_000_400_000, in: .imperial).hasSuffix(" MB"))
+
+        // A difference is scaled but never offset; an accuracy is never negative.
+        XCTAssertEqual(SOU.text(1, .temperature, delta: true, in: .imperial), "1.8°F")
+        XCTAssertEqual(SOU.accuracy(5, .length, digits: 0, in: .imperial), "±16 ft")
+        XCTAssertEqual(SOU.accuracy(-1, .length, in: .metric), SOU.missing)
+        // No reading stays a dash in every system.
+        for system in SOUnitSystem.allCases {
+            XCTAssertEqual(SOU.text(nil, .speed, in: system), SOU.missing)
+            XCTAssertEqual(SOU.value(.nan, .pressure, in: system), SOU.missing)
+        }
+        // Every unit converts back to the reading it came from.
+        for quantity in SOQuantity.allCases {
+            for system in SOUnitSystem.allCases {
+                let unit = quantity.unit(in: system)
+                XCTAssertGreaterThan(unit.factor, 0)
+                XCTAssertFalse(unit.symbol.isEmpty)
+                XCTAssertEqual((unit.convert(12.5) - unit.offset) / unit.factor, 12.5, accuracy: 1e-9)
+            }
+        }
+    }
+
+    func testUnitChoiceIsStoredAndLabelsNameTheUnitInUse() throws {
+        let suite = "so.units.test"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let units = SOUnits(defaults: defaults)
+        XCTAssertEqual(units.system, .metric)
+        units.cycle()
+        XCTAssertEqual(SOUnits(defaults: defaults).system, .imperial)
+        defaults.removePersistentDomain(forName: suite)
+
+        let saved = SOUnits.shared.system
+        defer { SOUnits.shared.system = saved }
+        SOUnits.shared.system = .imperial
+        // The unit keeps its case, the rest is upper-cased, the translation is kept.
+        XCTAssertEqual(SOText.label("Ground Speed · km/h", unit: .speed, language: .english), "GROUND SPEED · mph")
+        XCTAssertEqual(SOText.label("ALTITUDE · m (MSL)", unit: .length, language: .english), "ALTITUDE · ft (MSL)")
+        XCTAssertEqual(SOText.label("SPEED · km/h · session time %@", unit: .speed, part: 1, language: .english,
+                                    arguments: ["1:05"]), "SPEED · mph · SESSION TIME 1:05")
+        XCTAssertEqual(SOText.label("Field Strength · μT", unit: .field, language: .spanish), "INTENSIDAD DE CAMPO · mG")
+        SOUnits.shared.system = .metric
+        XCTAssertEqual(SOText.label("Field Strength · μT", unit: .field, language: .english), "FIELD STRENGTH · μT")
+        XCTAssertEqual(SOText.label("Attitude Indicator", unit: nil, language: .english), "ATTITUDE INDICATOR")
+    }
+
+    func testPulseReachesFartherComponentsLaterAndBurstsAreRepeatable() {
+        XCTAssertEqual(SOWave.delay(distance: 0), 0)
+        XCTAssertLessThan(SOWave.delay(distance: 100), SOWave.delay(distance: 400))
+        XCTAssertEqual(SOWave.delay(distance: 100_000), SOWave.maxDelay)
+
+        let size = CGSize(width: 400, height: 800)
+        let pulse = SOPulse(id: 7, origin: CGPoint(x: 200, y: 400), size: size, combo: 1, flips: true, light: false)
+        let touched = SOWave(pulse: pulse, frame: CGRect(x: 150, y: 380, width: 100, height: 40))
+        let far = SOWave(pulse: pulse, frame: CGRect(x: 150, y: 20, width: 100, height: 40))
+        XCTAssertGreaterThan(touched.power, far.power)
+        XCTAssertGreaterThan(far.delay, touched.delay)
+        // A component straight above the tap leans about the horizontal axis.
+        XCTAssertEqual(far.axisX, 1, accuracy: 1e-6)
+        XCTAssertEqual(far.axisY, 0, accuracy: 1e-6)
+        // No pulse, or a view not laid out yet: nothing moves.
+        XCTAssertEqual(SOWave(pulse: nil, frame: CGRect(x: 0, y: 0, width: 10, height: 10)).power, 0)
+        XCTAssertEqual(SOWave(pulse: pulse, frame: .zero).power, 0)
+
+        for index in 0..<64 {
+            let value = SOBurst.noise(7, index, 3)
+            XCTAssertEqual(value, SOBurst.noise(7, index, 3))
+            XCTAssertTrue((0..<1).contains(value))
+        }
+        XCTAssertLessThan(SOBurst.sparkCount(combo: 1, light: false), SOBurst.sparkCount(combo: 5, light: false))
+        XCTAssertLessThanOrEqual(SOBurst.sparkCount(combo: 99, light: false), 64)
+        XCTAssertLessThan(SOBurst.sparkCount(combo: 5, light: true), SOBurst.sparkCount(combo: 1, light: false))
+    }
+
     func testInputScaleIsIdentityAtOneAndFiniteAtEveryMass() {
         XCTAssertEqual(ControlScale.decade(0.2), 1)
         XCTAssertEqual(ControlScale.decade(4), 10)

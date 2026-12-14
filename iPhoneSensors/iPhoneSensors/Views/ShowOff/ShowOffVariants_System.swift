@@ -97,10 +97,10 @@ private enum SOCPUTopology {
 }
 
 private func soBytes(_ b: Int64?) -> String {
-    b.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "—"
+    SOU.bytes(b.map(Double.init))
 }
 private func soMem(_ b: UInt64?) -> String {
-    b.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .memory) } ?? "—"
+    SOU.bytes(b.map(Double.init), binary: true)
 }
 
 // MARK: - Touch helpers (private to the System variants)
@@ -303,7 +303,7 @@ private struct BatLiquid: View {
         let level = sys.soBatteryLevel
         let first = log.samples.first
         SOVariant(sensor: "BATTERY", accent: SO.battAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Charge · Liquid")
                 Spacer().frame(height: 14)
@@ -398,7 +398,7 @@ private struct BatRuntime: View {
             return level * 100 / -rate
         }()
         SOVariant(sensor: "BATTERY", accent: SO.battAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Estimated Runtime")
                 HStack(alignment: .lastTextBaseline, spacing: 4) {
@@ -466,7 +466,7 @@ private struct BatCharging: View {
             LinearGradient(colors: [Color(red: 0.02, green: 0.10, blue: 0.04),
                                     Color(red: 0.0, green: 0.04, blue: 0.02)],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Power Flow · Circuit")
                 Spacer().frame(height: 24)
@@ -586,7 +586,7 @@ private struct ThermThermometer: View {
     var body: some View {
         let level = thermalLevel(sys.thermalState)
         SOVariant(sensor: "THERMAL", accent: SO.thermAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Thermal · State")
                 Spacer().frame(height: 18)
@@ -694,7 +694,7 @@ private struct ThermRadiator: View {
         let st = sys.thermalState
         let base: Double = st == .nominal ? 0.15 : st == .fair ? 0.4 : st == .serious ? 0.65 : 0.85
         SOVariant(sensor: "THERMAL", accent: SO.thermAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Heat Radiator · 8×8 grid")
                 Spacer().frame(height: 18)
@@ -747,7 +747,7 @@ private struct ThermCooling: View {
     var body: some View {
         let history = sys.thermalHistory
         SOVariant(sensor: "THERMAL", accent: SO.thermAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Thermal State · transitions this session")
                 Spacer().frame(height: 14)
@@ -870,7 +870,7 @@ private struct DiskWheel: View {
         let d = SODiskFigures(sys)
         let focusBytes = focus == 0 ? d.used : focus == 1 ? d.purgeable : d.free
         SOVariant(sensor: "DISK", accent: SO.diskAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Storage · used / purgeable / free")
                 Spacer().frame(height: 14)
@@ -883,6 +883,7 @@ private struct DiskWheel: View {
                     .font(.system(size: 16, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(.white)
+                    .soReadout()
                 SOSysHint("Tap the wheel or a legend to switch").padding(.top, 6)
                 Spacer(minLength: 8)
                 HStack(spacing: 0) {
@@ -945,17 +946,17 @@ private struct DiskWheel: View {
 
 private struct DiskTicker: View {
     @ObservedObject var sys: SystemSensorManager
-    /// 0 = bytes, 1 = GB (10⁹ bytes), 2 = GiB (2³⁰ bytes).
-    @State private var unit = 0
     /// Free-byte count the user pinned as a reference.
     @State private var pinned: Int64?
     var body: some View {
         let d = SODiskFigures(sys)
-        let big = unit == 0 ? "\(d.free)"
-            : String(format: "%.3f", Double(d.free) / (unit == 1 ? 1_000_000_000 : 1_073_741_824))
-        let unitName = unit == 0 ? "BYTES" : unit == 1 ? "GB · 10⁹ BYTES" : "GiB · 2³⁰ BYTES"
+        // The same free-byte count in each unit system: GB, raw bytes, GiB.
+        let system = SOU.system
+        let big = system == .imperial ? "\(d.free)"
+            : String(format: "%.3f", Double(d.free) / (system == .metric ? 1_000_000_000 : 1_073_741_824))
+        let unitName = system == .imperial ? "BYTES" : system == .metric ? "GB · 10⁹ BYTES" : "GiB · 2³⁰ BYTES"
         SOVariant(sensor: "DISK", accent: SO.diskAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Free Bytes · live")
                 Spacer().frame(height: 14)
@@ -966,19 +967,20 @@ private struct DiskTicker: View {
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.4)
+                        .soReadout()
                     Text(unitName)
                         .font(.system(size: 10, weight: .heavy)).tracking(2)
                         .foregroundStyle(.white.opacity(0.5))
+                        .soReadout(0.6)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.horizontal, 14)
-                .contentShape(Rectangle())
-                .soTappable { unit = (unit + 1) % 3 }
-                .accessibilityHint("Changes the unit")
+                .soUnitsAction()
                 Text(soBytes(d.free))
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(SO.diskAccent)
                     .padding(.top, 4)
+                    .soReadout()
                 SOSysHint("Tap the number to change units").padding(.top, 6)
                 Spacer().frame(height: 18)
                 SOSysButton(title: pinned == nil ? "Pin free space" : "Unpin",
@@ -994,6 +996,7 @@ private struct DiskTicker: View {
                         .monospacedDigit()
                         .foregroundStyle(.white)
                         .padding(.top, 2)
+                        .soReadout()
                 }
                 Spacer().frame(height: 14)
                 SOLabel(text: "REFRESHED EVERY 2 s", size: 9)
@@ -1026,7 +1029,7 @@ private struct DiskBlueprint: View {
             LinearGradient(colors: [Color(red: 0.06, green: 0.10, blue: 0.18),
                                     Color(red: 0.02, green: 0.04, blue: 0.10)],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Storage · Blueprint")
                 Spacer().frame(height: 18)
@@ -1122,9 +1125,9 @@ private struct MemBars: View {
         let shown: UInt64? = metric == 0 ? vm?.used : metric == 1 ? vm?.wired : metric == 2 ? vm?.compressed
             : metric == 3 ? vm?.free : sys.appMemoryFootprint
         let level = shown.map { min(1, Double($0) / total) }
-        let totalText = ByteCountFormatter.string(fromByteCount: Int64(total), countStyle: .memory)
+        let totalText = SOU.bytes(Double(total), binary: true)
         SOVariant(sensor: "MEM", accent: SO.memAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Memory · Fuel Gauge")
                 Spacer().frame(height: 18)
@@ -1148,6 +1151,7 @@ private struct MemBars: View {
                     .font(.system(size: 36, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(.white)
+                    .soReadout()
                 Group {
                     if metric == 0 {
                         SOFormattedText("USED OF %@", totalText)
@@ -1194,7 +1198,7 @@ private struct MemMap: View {
             ]
         } ?? []
         SOVariant(sensor: "MEM", accent: SO.memAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Allocation Map · 32×32")
                 Spacer().frame(height: 18)
@@ -1284,7 +1288,7 @@ private struct MemPressure: View {
             return "\(soSysClock.string(from: usedPct.times[i])) · " + String(format: "%.1f%%", usedPct.values[i])
         }
         SOVariant(sensor: "MEM", accent: SO.memAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Memory Pressure · ECG")
                 Spacer().frame(height: 14)
@@ -1358,7 +1362,7 @@ private struct CpuCoreGrid: View {
             return "C\(i) · NOW " + String(format: "%.1f%%", loads[i] * 100) + " · PEAK \(peak)"
         }
         SOVariant(sensor: "CPU", accent: SO.cpuAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOFormattedLabel(format: "%d cores · per-core load", value: n)
                 Spacer().frame(height: 18)
@@ -1440,7 +1444,7 @@ private struct CpuSpike: View {
             return "\(soSysClock.string(from: load.times[i])) · " + String(format: "%.1f%%", load.values[i])
         }
         SOVariant(sensor: "CPU", accent: SO.cpuAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "CPU Load · session trace")
                 Spacer().frame(height: 8)
@@ -1502,7 +1506,7 @@ private struct CpuThreadDance: View {
         let cpuReading = held != nil ? held?.cpu : sys.appCPUUsage
         let cpu = cpuReading ?? 0
         SOVariant(sensor: "CPU", accent: SO.cpuAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Thread Dance · orbital")
                 Spacer().frame(height: 18)

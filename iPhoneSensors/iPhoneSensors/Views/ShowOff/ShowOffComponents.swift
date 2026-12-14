@@ -38,6 +38,32 @@ enum SOText {
         return localized == key ? text : localized
     }
 
+    /// Upper-cased label. With `unit`, the last " · " part of the translated text is
+    /// the unit; it is replaced by the symbol in use, which keeps its own case
+    /// ("μT" must not become "ΜT").
+    static func label(_ text: String, unit: SOQuantity?, part: Int? = nil, language: AppLanguage,
+                      arguments: [CVarArg] = []) -> String {
+        func formatted(_ format: String) -> String {
+            arguments.isEmpty ? format
+                : String(format: format, locale: Locale(identifier: language.rawValue), arguments: arguments)
+        }
+        let localized = localized(text, language: language)
+        guard let unit else { return formatted(localized).uppercased() }
+        let separator = " · "
+        let source = text.components(separatedBy: separator)
+        var parts = localized.components(separatedBy: separator)
+        // A translation that dropped or added a part can't be trusted to hold the
+        // unit in the same place; fall back to the source text.
+        if parts.count != source.count { parts = source }
+        let index = min(max(0, part ?? parts.count - 1), parts.count - 1)
+        // Anything after the unit's first word stays ("m (MSL)" → "ft (MSL)").
+        let marker = "\u{FFFC}"
+        let rest = parts[index].split(separator: " ", maxSplits: 1).dropFirst().first.map { " " + $0 } ?? ""
+        parts[index] = marker + rest
+        return formatted(parts.joined(separator: separator)).uppercased()
+            .replacingOccurrences(of: marker, with: SOU.symbol(unit))
+    }
+
     static func localizedFormat(_ format: String, language: AppLanguage, _ values: CVarArg...) -> String {
         localizedFormat(format, language: language, arguments: values)
     }
@@ -92,14 +118,20 @@ struct SOLabel: View {
     let text: String
     var size: CGFloat = 10
     var opacity: Double = 0.55
+    /// The quantity named by the label's last " · " part. That part is replaced by
+    /// the unit in use ("Ground Speed · km/h" reads "GROUND SPEED · mph").
+    var unit: SOQuantity? = nil
+    /// Index of the " · " part that names the unit, when it is not the last one.
+    var unitPart: Int? = nil
     @EnvironmentObject private var locManager: LocalizationManager
 
     var body: some View {
-        Text(SOText.localized(text, language: locManager.currentLanguage).uppercased())
+        Text(SOText.label(text, unit: unit, part: unitPart, language: locManager.currentLanguage))
             .font(.system(size: size, weight: .semibold).width(.condensed))
             .tracking(size * 0.12)
             .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(.white.opacity(opacity))
+            .soReactive(0.6)
     }
 }
 
@@ -108,25 +140,33 @@ struct SOFormattedLabel: View {
     let arguments: [CVarArg]
     var size: CGFloat = 10
     var opacity: Double = 0.55
+    /// See `SOLabel.unit`. `unitPart` is the index of the " · " part that names the unit.
+    var unit: SOQuantity? = nil
+    var unitPart: Int? = nil
     @EnvironmentObject private var locManager: LocalizationManager
 
-    init(format: String, value: CVarArg, size: CGFloat = 10, opacity: Double = 0.55) {
-        self.init(format: format, values: [value], size: size, opacity: opacity)
+    init(format: String, value: CVarArg, size: CGFloat = 10, opacity: Double = 0.55,
+         unit: SOQuantity? = nil, unitPart: Int? = nil) {
+        self.init(format: format, values: [value], size: size, opacity: opacity, unit: unit, unitPart: unitPart)
     }
 
-    init(format: String, values: [CVarArg], size: CGFloat = 10, opacity: Double = 0.55) {
+    init(format: String, values: [CVarArg], size: CGFloat = 10, opacity: Double = 0.55,
+         unit: SOQuantity? = nil, unitPart: Int? = nil) {
         self.format = format
         self.arguments = values
         self.size = size
         self.opacity = opacity
+        self.unit = unit
+        self.unitPart = unitPart
     }
 
     var body: some View {
-        Text(SOText.localizedFormat(format, language: locManager.currentLanguage, arguments: arguments).uppercased())
+        Text(SOText.label(format, unit: unit, part: unitPart, language: locManager.currentLanguage, arguments: arguments))
             .font(.system(size: size, weight: .semibold).width(.condensed))
             .tracking(size * 0.12)
             .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(.white.opacity(opacity))
+            .soReactive(0.6)
     }
 }
 
@@ -145,6 +185,7 @@ struct SOHero: View {
             .lineLimit(1).minimumScaleFactor(0.5)
             .foregroundStyle(color)
             .shadow(color: glow ?? .clear, radius: glow != nil ? 24 : 0)
+            .soReadout()
     }
 }
 
@@ -159,6 +200,7 @@ struct SOMono: View {
             .font(.system(size: size, weight: .semibold, design: .monospaced))
             .monospacedDigit()
             .foregroundStyle(color)
+            .soReadout(0.7)
     }
 }
 
@@ -364,7 +406,9 @@ struct SOTickerBar: View {
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(item.accent ? accent : .white)
+                        .soReadout(0.8)
                 }
+                .padding(.horizontal, 5)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(Color.black.opacity(0.4))
@@ -461,6 +505,7 @@ struct SOSpark: View {
                                                  endPoint: .init(x: 0, y: size.height)))
             ctx.stroke(path, with: .color(accent), lineWidth: 1.5)
         }
+        .soReactive(0.8)
     }
 }
 
@@ -510,6 +555,7 @@ struct SORadialGauge: View {
                         .font(.system(size: size * 0.22, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.white)
+                        .soReadout()
                 }
                 if let label {
                     SOLabel(text: label, size: 9, opacity: 0.5)
@@ -517,6 +563,7 @@ struct SORadialGauge: View {
             }
         }
         .frame(width: size, height: size)
+        .soReactive()
     }
 }
 
@@ -595,6 +642,7 @@ struct SOCompassRose: View {
                 .position(x: size / 2, y: 12)
         }
         .frame(width: size, height: size)
+        .soReactive()
     }
 }
 
@@ -794,6 +842,8 @@ struct SOPressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? scale : 1)
             .brightness(configuration.isPressed ? 0.12 : 0)
             .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+            // The screen still pulses, but a control's own action never changes units.
+            .onChange(of: configuration.isPressed) { _, _ in SOTouch.control() }
     }
 }
 

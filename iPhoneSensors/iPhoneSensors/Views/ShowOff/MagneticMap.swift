@@ -124,7 +124,7 @@ struct MagneticMap: View {
                            failure: { error in active = false; issue = error })
                 .clipShape(RoundedRectangle(cornerRadius: 18))
                 .overlay(alignment: .bottom) {
-                    Text("Blue −10  ·  Mint 0  ·  Red +10 µT")
+                    Text("Blue −\(SOU.value(10, .field, digits: 0))  ·  Mint 0  ·  Red +\(SOU.text(10, .field, digits: 0))")
                         .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.65)
                         .padding(7).background(.black.opacity(0.75), in: Capsule()).padding(6)
                         .allowsHitTesting(false)
@@ -310,10 +310,10 @@ private struct MagneticCamera: UIViewRepresentable {
             }
             let movingFast = time < slowUntil
             let speedText = speed.map { String(format: "%.0f cm/s", $0 * 100) } ?? "—"
-            let baseText = trail.baseline.map { String(format: "%.1f µT", $0) } ?? "—"
-            let delta = trail.baseline.map { String(format: "  Δ%+.1f", level - $0) } ?? ""
+            let baseText = SOU.text(trail.baseline.map { Double($0) }, .field)
+            let delta = trail.baseline.map { "  Δ" + SOU.value(Double(level - $0), .field, signed: true, delta: true) } ?? ""
             let guidance = trail.baseline == nil ? "Hold still away from the object to zero" : "Move slowly · Step back to see the trail"
-            publish(MapReadout(reading: String(format: "%.1f µT", level) + delta,
+            publish(MapReadout(reading: SOU.text(Double(level), .field) + delta,
                                status: movingFast ? "Slow down · Fast samples skipped" : guidance,
                                offset: offset, detail: "Base \(baseText)  ·  \(speedText)  ·  \(points.count) points",
                                warning: movingFast))

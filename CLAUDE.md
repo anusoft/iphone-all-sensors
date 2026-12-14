@@ -113,6 +113,13 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
   scrolls, pinches or scrubs MUST carry `.soInteractive()` so a drag starting on it never
   navigates. Tappables use `SOPressStyle` / `.soTappable` + `SOHaptics`. Content is disabled
   while a swipe is in progress, so swipes never fire taps.
+- **Show-Off reactions and units**: `.soStage` (`ShowOffFX.swift`) turns a tap into a pulse that every
+  component answers; a tap on plain content also moves every readout to the next unit system. Lay
+  out a screen's main column with `SOStack`, add `.soReactive()` to stand-alone art and
+  `.soReadout()` to a raw `Text` with a unit, and format every value with a unit through `SOU`
+  (`SOUnits.swift`; one choice for Show-Off and AR). A plain `Button` needs `.soControl()`, or
+  tapping it changes units. Only containers animate: a needle, bar or digit always shows the real
+  reading. 👉 [`docs/show-off-reactions.md`](docs/show-off-reactions.md).
 - **UI tests** (real taps/swipes; there is no Simulator.app on this Mac):
   `xcodebuild -project iPhoneSensors/iPhoneSensors.xcodeproj -scheme iPhoneSensorsUITests
   -destination 'id=<udid>' test`; set `TEST_RUNNER_UITEST_SHOTS=<dir>` to save screenshots.

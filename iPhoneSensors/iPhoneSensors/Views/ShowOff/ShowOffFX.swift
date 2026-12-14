@@ -1,0 +1,576 @@
+import SwiftUI
+import QuartzCore
+
+// MARK: - Screen-wide reactions
+//
+// A tap anywhere on a Show-Off or AR screen becomes a pulse. The pulse travels
+// outward from the finger: a ring and sparks are drawn over the screen, the whole
+// page dips toward the tap in 3D, and every component marked `.soReactive()` kicks
+// when the wave reaches it. A tap that lands on plain content (not on a control
+// with its own action, not on a map or slider) also moves every readout to the
+// next unit system.
+//
+// Only containers are animated. Needles, bars and digits always show the real
+// reading: a readout folds away, the unit changes while it is hidden, and it folds
+// back with the converted value.
+
+struct SOPulse: Equatable {
+    let id: Int
+    /// Tap point in the stage's coordinate space.
+    let origin: CGPoint
+    let size: CGSize
+    /// 1 for a single tap, rising with quick repeated taps.
+    let combo: Int
+    /// The tap changes the unit system.
+    let flips: Bool
+    /// The tap landed on an element that owns its touches (map, slider): ring only.
+    let light: Bool
+}
+
+private struct SOPulseKey: EnvironmentKey {
+    static let defaultValue: SOPulse? = nil
+}
+
+extension EnvironmentValues {
+    var soPulse: SOPulse? {
+        get { self[SOPulseKey.self] }
+        set { self[SOPulseKey.self] = newValue }
+    }
+}
+
+/// Controls with their own action report their touches here, so the stage can
+/// tell "pressed a button" from "tapped the screen". Main thread only.
+enum SOTouch {
+    private static var stamp: CFTimeInterval = 0
+    static func control() { stamp = CACurrentMediaTime() }
+    static func onControl(within window: CFTimeInterval = 0.3) -> Bool {
+        CACurrentMediaTime() - stamp < window
+    }
+}
+
+/// How one component answers a pulse: when the wave arrives and which way it leans.
+struct SOWave: Equatable {
+    /// Points per second.
+    static let speed: CGFloat = 1500
+    static let maxDelay = 0.6
+
+    var delay = 0.0
+    var axisX: CGFloat = 1
+    var axisY: CGFloat = 0
+    var power = 0.0
+
+    init() {}
+
+    init(pulse: SOPulse?, frame: CGRect) {
+        guard let pulse, !frame.isEmpty else { return }
+        let dx = frame.midX - pulse.origin.x, dy = frame.midY - pulse.origin.y
+        let distance = hypot(dx, dy)
+        delay = Self.delay(distance: distance)
+        if distance > 1 {
+            // Lean away from the tap: the far edge dips.
+            axisX = -dy / distance
+            axisY = dx / distance
+        }
+        let touched = frame.insetBy(dx: -6, dy: -6).contains(pulse.origin)
+        power = touched ? 1.5 : max(0.45, 1 - Double(distance) / 900)
+    }
+
+    static func delay(distance: CGFloat) -> Double {
+        min(maxDelay, Double(max(0, distance) / speed))
+    }
+}
+
+private final class SOFrameBox {
+    var frame = CGRect.zero
+}
+
+private struct SOKick {
+    var scale = 1.0
+    var tilt = 0.0
+    var glow = 0.0
+    var flip = 0.0
+    var fade = 1.0
+}
+
+/// Kicks when a pulse reaches the view. `readout` views also fold away and back
+/// while the unit system changes.
+struct SOReactive: ViewModifier {
+    var strength = 1.0
+    var readout = false
+    @Environment(\.soPulse) private var pulse
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var box = SOFrameBox()
+
+    func body(content: Content) -> some View {
+        let wave = SOWave(pulse: pulse, frame: box.frame)
+        let folds = readout && pulse?.flips == true && !reduceMotion
+        content
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .named(SOStage.space))
+            } action: { frame in
+                box.frame = frame
+            }
+            .keyframeAnimator(initialValue: SOKick(), trigger: pulse?.id) { view, kick in
+                view
+                    .brightness(kick.glow)
+                    .opacity(kick.fade)
+                    .scaleEffect(kick.scale)
+                    .rotation3DEffect(.degrees(kick.tilt), axis: (wave.axisX, wave.axisY, 0), perspective: 0.6)
+                    .rotation3DEffect(.degrees(kick.flip), axis: (1, 0, 0), perspective: 0.4)
+            } keyframes: { _ in
+                let wait = max(0.001, wave.delay)
+                let power = reduceMotion ? 0 : wave.power * strength
+                let fold = folds ? 88.0 : 0
+                KeyframeTrack(\.scale) {
+                    LinearKeyframe(1, duration: wait)
+                    SpringKeyframe(1 + 0.09 * power, duration: 0.12, spring: .snappy)
+                    SpringKeyframe(1, duration: 0.55, spring: .bouncy(duration: 0.4, extraBounce: 0.2))
+                }
+                KeyframeTrack(\.tilt) {
+                    LinearKeyframe(0, duration: wait)
+                    SpringKeyframe(16 * power, duration: 0.14, spring: .snappy)
+                    SpringKeyframe(0, duration: 0.7, spring: .bouncy(duration: 0.5, extraBounce: 0.25))
+                }
+                KeyframeTrack(\.glow) {
+                    LinearKeyframe(0, duration: wait)
+                    LinearKeyframe(0.3 * min(1, wave.power) * strength, duration: 0.08)
+                    CubicKeyframe(0, duration: 0.45)
+                }
+                KeyframeTrack(\.flip) {
+                    CubicKeyframe(fold, duration: SOStage.foldTime)
+                    LinearKeyframe(fold, duration: wait)
+                    MoveKeyframe(-fold)
+                    SpringKeyframe(0, duration: 0.5, spring: .bouncy(duration: 0.38, extraBounce: 0.18))
+                }
+                KeyframeTrack(\.fade) {
+                    CubicKeyframe(folds ? 0 : 1, duration: SOStage.foldTime)
+                    LinearKeyframe(folds ? 0 : 1, duration: wait)
+                    LinearKeyframe(1, duration: 0.12)
+                }
+            }
+    }
+}
+
+extension View {
+    /// The view answers screen taps: it kicks when the pulse reaches it.
+    func soReactive(_ strength: Double = 1) -> some View {
+        modifier(SOReactive(strength: strength))
+    }
+
+    /// A value with a unit: kicks, and folds over while the unit system changes.
+    func soReadout(_ strength: Double = 1) -> some View {
+        modifier(SOReactive(strength: strength, readout: true))
+    }
+
+    /// For a readout that used to be its own "change units" button: keeps that
+    /// action for VoiceOver and Switch Control. Sighted taps go through the stage.
+    func soUnitsAction() -> some View {
+        modifier(SOUnitsAction())
+    }
+
+    /// Reports touches on a control that has its own action, so tapping it sends
+    /// a pulse without changing units. `SOPressStyle` buttons do this already.
+    func soControl() -> some View {
+        simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in SOTouch.control() }
+            .onEnded { _ in SOTouch.control() })
+    }
+}
+
+/// A `VStack` whose children each answer the pulse on their own, so the wave is
+/// seen moving through a screen's layout. Every Show-Off variant lays out its
+/// main column with this.
+struct SOStack<Content: View>: View {
+    var alignment: HorizontalAlignment = .center
+    var spacing: CGFloat?
+    private let content: Content
+
+    init(alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+        self.alignment = alignment
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    var body: some View {
+        _VariadicView.Tree(SOStackRoot(alignment: alignment, spacing: spacing)) { content }
+    }
+}
+
+private struct SOStackRoot: _VariadicView_UnaryViewRoot {
+    let alignment: HorizontalAlignment
+    let spacing: CGFloat?
+
+    func body(children: _VariadicView.Children) -> some View {
+        VStack(alignment: alignment, spacing: spacing) {
+            ForEach(children) { child in
+                child.soReactive(0.7)
+            }
+        }
+    }
+}
+
+private struct SOUnitsAction: ViewModifier {
+    @EnvironmentObject private var locManager: LocalizationManager
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(locManager.t("showoff.units.hint"))
+            .accessibilityAction { SOUnits.shared.cycle() }
+    }
+}
+
+// MARK: - Stage
+
+private struct SOPunch {
+    var scale = 1.0
+    var tilt = 0.0
+    /// Seconds since the tap, for the ripple shader.
+    var time = 0.0
+}
+
+/// Wraps one screen: turns taps into pulses, tilts the page toward the tap and
+/// draws the burst over it.
+struct SOStage: ViewModifier {
+    static let space = "so.stage"
+    /// How long a readout takes to fold away. Units change just after it.
+    static let foldTime = 0.07
+    static let comboWindow: TimeInterval = 0.65
+    static let maxCombo = 9
+
+    /// How long the ripple bends the picture.
+    static let rippleTime = 1.1
+
+    let accent: Color
+    /// Space to keep clear above the unit toast. It sits under the top bar, away
+    /// from the ticker bars and figures lower on the page. Defaults to the chrome.
+    var toastInset: CGFloat?
+    /// Bend the picture as the wave passes. Off for screens that host a map, a 3D
+    /// scene or the camera: a layer effect cannot draw those.
+    var ripple = true
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.soChromeInsets) private var chrome
+    @State private var pulse: SOPulse?
+    @State private var count = 0
+    @State private var combo = 0
+    @State private var lastTap = Date.distantPast
+    @State private var size = CGSize.zero
+    @State private var regions = SORegionBox()
+    @State private var toast: SOUnitSystem?
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.soPulse, pulse)
+            .coordinateSpace(.named(Self.space))
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .backgroundPreferenceValue(SOInteractiveRegionsKey.self) { anchors in
+                GeometryReader { geo in
+                    let rects = anchors.map { geo[$0] }
+                    Color.clear
+                        .onAppear { regions.rects = rects }
+                        .onChange(of: rects) { _, new in regions.rects = new }
+                }
+            }
+            .simultaneousGesture(
+                SpatialTapGesture(coordinateSpace: .named(Self.space)).onEnded { tap(at: $0.location) }
+            )
+            .keyframeAnimator(initialValue: SOPunch(), trigger: pulse?.id) { view, punch in
+                view
+                    .layerEffect(
+                        ShaderLibrary.SORipple(.float2(pulse?.origin ?? .zero), .float(punch.time),
+                                               .float(rippleAmplitude), .float(16), .float(7),
+                                               .float(SOWave.speed)),
+                        maxSampleOffset: CGSize(width: rippleAmplitude, height: rippleAmplitude),
+                        isEnabled: rippleAmplitude > 0 && punch.time > 0 && punch.time < Self.rippleTime)
+                    .scaleEffect(punch.scale)
+                    .rotation3DEffect(.degrees(punch.tilt), axis: axis, perspective: 0.55)
+            } keyframes: { _ in
+                let amount = punchAmount
+                KeyframeTrack(\.time) {
+                    MoveKeyframe(0)
+                    LinearKeyframe(Self.rippleTime, duration: Self.rippleTime)
+                }
+                KeyframeTrack(\.scale) {
+                    CubicKeyframe(1 - 0.006 * amount, duration: 0.09)
+                    SpringKeyframe(1, duration: 0.6, spring: .bouncy(duration: 0.45, extraBounce: 0.15))
+                }
+                KeyframeTrack(\.tilt) {
+                    CubicKeyframe(amount, duration: 0.09)
+                    SpringKeyframe(0, duration: 0.8, spring: .bouncy(duration: 0.55, extraBounce: 0.22))
+                }
+            }
+            .overlay {
+                SOBurstLayer(pulse: pulse, accent: accent)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .overlay(alignment: .top) {
+                if let toast {
+                    SOUnitToast(system: toast, accent: accent)
+                        .padding(.top, toastInset ?? chrome.top + 2)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
+            }
+            .background {
+                SOShakeListener { shake() }
+            }
+            .task(id: toast) {
+                guard toast != nil else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.25)) { toast = nil }
+            }
+    }
+
+    /// Offset of the tap from the centre, −1…1 on each axis.
+    private var lean: CGPoint {
+        guard let pulse, size.width > 0, size.height > 0 else { return .zero }
+        return CGPoint(x: max(-1, min(1, (pulse.origin.x - size.width / 2) / (size.width / 2))),
+                       y: max(-1, min(1, (pulse.origin.y - size.height / 2) / (size.height / 2))))
+    }
+
+    /// The side under the finger dips away.
+    private var axis: (x: CGFloat, y: CGFloat, z: CGFloat) {
+        let lean = lean
+        return hypot(lean.x, lean.y) < 0.05 ? (1, 0, 0) : (-lean.y, lean.x, 0)
+    }
+
+    private var rippleAmplitude: CGFloat {
+        guard ripple, let pulse, !pulse.light, !reduceMotion else { return 0 }
+        return 9 + 1.5 * CGFloat(pulse.combo - 1)
+    }
+
+    private var punchAmount: Double {
+        guard let pulse, !pulse.light, !reduceMotion else { return 0 }
+        let reach = min(1, Double(hypot(lean.x, lean.y)))
+        return (2.2 + 3.2 * reach) * (1 + 0.12 * Double(pulse.combo - 1))
+    }
+
+    private func tap(at point: CGPoint) {
+        // A control under the finger ends on the same touch-up; let it report first.
+        DispatchQueue.main.async {
+            let onControl = SOTouch.onControl()
+            let light = regions.rects.contains { $0.contains(point) }
+            fire(at: point, flips: !onControl && !light, light: light, haptic: !onControl)
+        }
+    }
+
+    /// Shaking the device rattles the screen from its centre. Units stay as they are.
+    private func shake() {
+        guard size.width > 0, Date().timeIntervalSince(lastTap) > 0.9 else { return }
+        fire(at: CGPoint(x: size.width / 2, y: size.height / 2), flips: false, light: false, haptic: true)
+    }
+
+    private func fire(at point: CGPoint, flips: Bool, light: Bool, haptic: Bool) {
+        let now = Date()
+        combo = now.timeIntervalSince(lastTap) < Self.comboWindow ? min(combo + 1, Self.maxCombo) : 1
+        lastTap = now
+        count += 1
+        pulse = SOPulse(id: count, origin: point, size: size, combo: combo, flips: flips, light: light)
+        if haptic { SOHaptics.pulse(combo: combo) }
+        guard flips else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : Self.foldTime + 0.02)) {
+            SOUnits.shared.cycle()
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { toast = SOUnits.shared.system }
+        }
+    }
+}
+
+extension View {
+    /// Makes a full screen answer taps with a pulse. See `SOStage`.
+    func soStage(accent: Color, toastInset: CGFloat? = nil, ripple: Bool = true) -> some View {
+        modifier(SOStage(accent: accent, toastInset: toastInset, ripple: ripple))
+    }
+}
+
+/// Watches the accelerometer for a hard shake. A view of its own, so sensor
+/// updates re-render only this and not the screen it sits behind.
+private struct SOShakeListener: View {
+    /// Total acceleration, in g, that counts as a shake (1 g is the device at rest).
+    static let threshold = 2.6
+    let action: () -> Void
+    @EnvironmentObject private var motion: MotionSensorManager
+
+    var body: some View {
+        Color.clear
+            .onReceive(motion.samplePublisher) { sample in
+                guard sample.sensorID == .accelerometer,
+                      case let .acceleration(x, y, z) = sample.payload,
+                      (x * x + y * y + z * z).squareRoot() > Self.threshold else { return }
+                action()
+            }
+    }
+}
+
+private struct SOUnitToast: View {
+    let system: SOUnitSystem
+    let accent: Color
+    @EnvironmentObject private var locManager: LocalizationManager
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "arrow.triangle.2.circlepath")
+                .font(.system(size: 11, weight: .heavy))
+                .foregroundStyle(accent)
+            Text(locManager.t(system.titleKey).uppercased())
+                .font(.system(size: 11, weight: .heavy).width(.condensed))
+                .tracking(1.4)
+            Text(SOU.sample(system))
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.7))
+        }
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .padding(.horizontal, 14)
+        .frame(height: 34)
+        .background(.black.opacity(0.55), in: Capsule())
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(accent.opacity(0.7), lineWidth: 1))
+        .shadow(color: accent.opacity(0.5), radius: 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("showoff.units")
+        .accessibilityLabel(locManager.t(system.titleKey))
+        .accessibilityValue(SOU.sample(system))
+    }
+}
+
+// MARK: - Burst (ring, flash, sparks) drawn over the stage
+
+private struct SOBurstLayer: View {
+    let pulse: SOPulse?
+    let accent: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bursts: [SOBurst] = []
+
+    var body: some View {
+        ZStack {
+            if !bursts.isEmpty {
+                TimelineView(.animation) { timeline in
+                    Canvas { context, _ in
+                        for burst in bursts {
+                            burst.draw(&context, age: timeline.date.timeIntervalSince(burst.start),
+                                       accent: accent, reduced: reduceMotion)
+                        }
+                    }
+                }
+            }
+        }
+        .task(id: pulse?.id) {
+            guard let pulse else { return }
+            let now = Date()
+            bursts.removeAll { now.timeIntervalSince($0.start) > SOBurst.life }
+            bursts.append(SOBurst(pulse: pulse, start: now))
+            if bursts.count > 4 { bursts.removeFirst(bursts.count - 4) }
+            try? await Task.sleep(for: .seconds(SOBurst.life))
+            guard !Task.isCancelled else { return }
+            bursts.removeAll()
+        }
+    }
+}
+
+struct SOBurst {
+    static let life = 1.3
+    let pulse: SOPulse
+    let start: Date
+
+    /// Deterministic 0…1 value for spark `index`, so a burst looks the same on every frame.
+    static func noise(_ seed: Int, _ index: Int, _ salt: Int) -> Double {
+        var x = UInt64(truncatingIfNeeded: seed &* 73_856_093 ^ index &* 19_349_663 ^ salt &* 83_492_791)
+        x ^= x >> 33; x = x &* 0xff51_afd7_ed55_8ccd
+        x ^= x >> 33; x = x &* 0xc4ce_b9fe_1a85_ec53
+        x ^= x >> 33
+        return Double(x % 10_000) / 10_000
+    }
+
+    static func sparkCount(combo: Int, light: Bool) -> Int {
+        light ? 6 : min(64, 14 + 7 * max(0, combo - 1))
+    }
+
+    func draw(_ context: inout GraphicsContext, age: Double, accent: Color, reduced: Bool) {
+        guard age >= 0, age < Self.life else { return }
+        let origin = pulse.origin
+        let reach = max(240, hypot(pulse.size.width, pulse.size.height))
+        let combo = Double(pulse.combo)
+        var glow = context
+        glow.blendMode = .plusLighter
+
+        // Flash under the finger.
+        let flash = max(0, 1 - age / 0.28)
+        if flash > 0 {
+            let radius = (pulse.light ? 60 : 130) * (1 + 0.1 * combo)
+            let rect = CGRect(x: origin.x - radius, y: origin.y - radius, width: radius * 2, height: radius * 2)
+            glow.fill(Path(ellipseIn: rect), with: .radialGradient(
+                Gradient(colors: [.white.opacity(0.55 * flash), accent.opacity(0.35 * flash), .clear]),
+                center: origin, startRadius: 0, endRadius: radius))
+        }
+
+        // Rings travel at the same speed as the wave the components answer.
+        let ringLife = pulse.light ? 0.5 : 0.95
+        for ring in 0..<(pulse.light ? 1 : 2) {
+            let t = age - Double(ring) * 0.11
+            guard t > 0, t < ringLife else { continue }
+            let radius = pulse.light ? 30 + 240 * t : min(reach, SOWave.speed * t)
+            let alpha = pow(1 - t / ringLife, 1.6)
+            let rect = CGRect(x: origin.x - radius, y: origin.y - radius, width: radius * 2, height: radius * 2)
+            glow.stroke(Path(ellipseIn: rect),
+                        with: .color((ring == 0 ? accent : .white).opacity((ring == 0 ? 0.85 : 0.4) * alpha)),
+                        lineWidth: (ring == 0 ? 2 + 5 * alpha : 1) * (1 + 0.08 * combo))
+        }
+        guard !reduced else { return }
+
+        // Sparks: fast out, slowed by drag, pulled down by gravity.
+        let count = Self.sparkCount(combo: pulse.combo, light: pulse.light)
+        for index in 0..<count {
+            let life = 0.55 + 0.7 * Self.noise(pulse.id, index, 1)
+            guard age < life else { continue }
+            let angle = 2 * Double.pi * (Double(index) + Self.noise(pulse.id, index, 2)) / Double(count)
+            let speed = (260 + 480 * Self.noise(pulse.id, index, 3)) * (1 + 0.07 * combo) * (pulse.light ? 0.5 : 1)
+            let travel = speed * (1 - exp(-3.2 * age)) / 3.2
+            let drop = 260 * age * age
+            let head = CGPoint(x: origin.x + cos(angle) * travel, y: origin.y + sin(angle) * travel + drop)
+            let back = max(0, age - 0.035)
+            let tailTravel = speed * (1 - exp(-3.2 * back)) / 3.2
+            let tail = CGPoint(x: origin.x + cos(angle) * tailTravel, y: origin.y + sin(angle) * tailTravel + 260 * back * back)
+            let alpha = pow(1 - age / life, 1.4)
+            let width = 1.4 + 2.2 * Self.noise(pulse.id, index, 4)
+            let tint: Color = pulse.combo >= 4
+                ? Color(hue: Self.noise(pulse.id, index, 5), saturation: 0.75, brightness: 1)
+                : (index % 3 == 0 ? .white : accent)
+            var streak = Path()
+            streak.move(to: tail)
+            streak.addLine(to: head)
+            glow.stroke(streak, with: .color(tint.opacity(alpha)),
+                        style: StrokeStyle(lineWidth: width, lineCap: .round))
+        }
+
+        // Combo counter drifts up from the finger.
+        if pulse.combo >= 2 {
+            let alpha = min(1, age / 0.08) * max(0, 1 - age / 0.9)
+            guard alpha > 0 else { return }
+            let label = context.resolve(
+                Text(verbatim: "×\(pulse.combo)")
+                    .font(.system(size: 22 + 3 * combo, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white.opacity(alpha)))
+            var point = CGPoint(x: origin.x, y: origin.y - 46 - 60 * age)
+            point.x = min(max(point.x, 40), max(40, pulse.size.width - 40))
+            point.y = max(point.y, 30)
+            var shadowed = context
+            shadowed.addFilter(.shadow(color: accent.opacity(alpha), radius: 10))
+            shadowed.draw(label, at: point)
+        }
+    }
+}
+
+extension SOHaptics {
+    /// Tap feedback that grows with the combo.
+    static func pulse(combo: Int) {
+        switch combo {
+        case ...1: UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        case 2...3: UIImpactFeedbackGenerator(style: .medium).impactOccurred(intensity: 0.8)
+        case 4: UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        default: UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+}

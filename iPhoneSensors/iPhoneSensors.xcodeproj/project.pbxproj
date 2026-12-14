@@ -103,6 +103,9 @@
 		A10047 /* PermissionRequestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20049 /* PermissionRequestView.swift */; };
 		A10048 /* LocalizationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20050 /* LocalizationManager.swift */; };
 		A10060 /* ShowOffComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20060 /* ShowOffComponents.swift */; };
+		A10125 /* ShowOffFX.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20125 /* ShowOffFX.swift */; };
+		A10126 /* ShowOffFX.metal in Sources */ = {isa = PBXBuildFile; fileRef = A20126 /* ShowOffFX.metal */; };
+		A10124 /* SOUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20124 /* SOUnits.swift */; };
 		A10061 /* ShowOffMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20061 /* ShowOffMode.swift */; };
 		A10111 /* ShowOff3DShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20111 /* ShowOff3DShortcuts.swift */; };
 		A10118 /* RideCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20118 /* RideCourse.swift */; };
@@ -305,6 +308,9 @@
 		A20049 /* PermissionRequestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionRequestView.swift; sourceTree = "<group>"; };
 		A20050 /* LocalizationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationManager.swift; sourceTree = "<group>"; };
 		A20060 /* ShowOffComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffComponents.swift; sourceTree = "<group>"; };
+		A20125 /* ShowOffFX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffFX.swift; sourceTree = "<group>"; };
+		A20126 /* ShowOffFX.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = ShowOffFX.metal; sourceTree = "<group>"; };
+		A20124 /* SOUnits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SOUnits.swift; sourceTree = "<group>"; };
 		A20061 /* ShowOffMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffMode.swift; sourceTree = "<group>"; };
 		A20111 /* ShowOff3DShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOff3DShortcuts.swift; sourceTree = "<group>"; };
 		A20118 /* RideCourse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCourse.swift; sourceTree = "<group>"; };
@@ -678,6 +684,9 @@
 			children = (
 				A20072 /* ARDisplays.swift */,
 				A20060 /* ShowOffComponents.swift */,
+				A20125 /* ShowOffFX.swift */,
+				A20126 /* ShowOffFX.metal */,
+				A20124 /* SOUnits.swift */,
 				A20061 /* ShowOffMode.swift */,
 				A20111 /* ShowOff3DShortcuts.swift */,
 				A20118 /* RideCourse.swift */,
@@ -943,6 +952,9 @@
 				A10047 /* PermissionRequestView.swift in Sources */,
 				A10048 /* LocalizationManager.swift in Sources */,
 				A10060 /* ShowOffComponents.swift in Sources */,
+				A10125 /* ShowOffFX.swift in Sources */,
+				A10126 /* ShowOffFX.metal in Sources */,
+				A10124 /* SOUnits.swift in Sources */,
 				A10061 /* ShowOffMode.swift in Sources */,
 				A10111 /* ShowOff3DShortcuts.swift in Sources */,
 				A10118 /* RideCourse.swift in Sources */,

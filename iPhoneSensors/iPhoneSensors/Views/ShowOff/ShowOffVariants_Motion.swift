@@ -34,14 +34,14 @@ struct SOGPS: View {
 // MARK: - GPS shared helpers
 
 fileprivate extension LocationSensorManager {
-    var soSpeedKph: String { speedValid ? String(format: "%.0f", speed * 3.6) : "—" }
-    var soSpeedMS: String { speedValid ? String(format: "%.1f m/s", speed) : "—" }
+    var soSpeedKph: String { speedValid ? SOU.value(speed, .speed, digits: 0) : "—" }
+    var soSpeedMS: String { speedValid ? SOU.text(speed, .speed, digits: 0) : "—" }
     var soCourse: String { courseValid ? String(format: "%.0f°", course) : "—" }
-    var soAlt: String { verticalValid ? String(format: "%.0f m", altitude) : "—" }
-    var soAlt1: String { verticalValid ? String(format: "%.1f m", altitude) : "—" }
-    var soEllipsoidal: String { verticalValid ? String(format: "%.1f m", ellipsoidalAltitude) : "—" }
-    var soHAcc: String { showsFix ? String(format: "%.1f m", horizontalAccuracy) : "—" }
-    var soVAcc: String { verticalValid ? String(format: "%.1f m", verticalAccuracy) : "—" }
+    var soAlt: String { verticalValid ? SOU.text(altitude, .length, digits: 0) : "—" }
+    var soAlt1: String { verticalValid ? SOU.text(altitude, .length) : "—" }
+    var soEllipsoidal: String { verticalValid ? SOU.text(ellipsoidalAltitude, .length) : "—" }
+    var soHAcc: String { showsFix ? SOU.text(horizontalAccuracy, .length, delta: true) : "—" }
+    var soVAcc: String { verticalValid ? SOU.text(verticalAccuracy, .length, delta: true) : "—" }
     var soFloor: String { floor.map(String.init) ?? "—" }
     var soSourceShort: String {
         if isSimulatedBySoftware == true { return "SIM" }
@@ -63,35 +63,6 @@ fileprivate extension LocationSensorManager {
 }
 
 // MARK: - Motion-file touch helpers (private to this file)
-
-/// Speed units the GPS screens can cycle through (all converted from the real m/s reading).
-private enum SOSpeedUnit: Int, CaseIterable {
-    case kmh, ms, mph
-    var label: String {
-        switch self {
-        case .kmh: return "km/h"
-        case .ms:  return "m/s"
-        case .mph: return "mph"
-        }
-    }
-    var factor: Double {
-        switch self {
-        case .kmh: return 3.6
-        case .ms:  return 1
-        case .mph: return 2.2369362921
-        }
-    }
-    var next: SOSpeedUnit { SOSpeedUnit(rawValue: (rawValue + 1) % Self.allCases.count) ?? .kmh }
-    func text(_ metresPerSecond: Double) -> String {
-        String(format: self == .ms ? "%.1f" : "%.0f", metresPerSecond * factor)
-    }
-}
-
-/// Metres → "12.3 m" or "40.4 ft".
-private func soLength(_ metres: Double, imperial: Bool, digits: Int = 1) -> String {
-    imperial ? String(format: "%.\(digits)f ft", metres * 3.280839895)
-             : String(format: "%.\(digits)f m", metres)
-}
 
 private let soUnitsHint = "TAP TO CHANGE UNITS"
 
@@ -329,11 +300,10 @@ private struct GPSHeadingTape: View {
 
 private struct GPSHud: View {
     @ObservedObject var loc: LocationSensorManager
-    @State private var unit: SOSpeedUnit = .kmh
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
             GPSGate(loc: loc) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     HStack {
                         SOLabel(text: "FLR · \(loc.soFloor)", size: 9)
@@ -342,24 +312,21 @@ private struct GPSHud: View {
                     }
                     .padding(.horizontal, 20)
                     Spacer(minLength: 16)
-                    // Tap the read-out to cycle km/h → m/s → mph (same real reading).
+                    // A tap anywhere moves every readout to the next unit system.
                     VStack(spacing: 0) {
-                        SOLabel(text: unit == .kmh ? "Ground Speed · km/h" : unit == .ms ? "Ground Speed · m/s" : "Ground Speed · mph",
-                                opacity: 0.55)
-                        SOHero(text: loc.speedValid ? unit.text(loc.speed) : "—", size: 140, color: .white)
+                        SOLabel(text: "Ground Speed · km/h", opacity: 0.55, unit: .speed)
+                        SOHero(text: loc.speedValid ? SOU.value(loc.speed, .speed, digits: 0) : "—", size: 140, color: .white)
                             .minimumScaleFactor(0.5)
                             .lineLimit(1)
                             .padding(.top, 8)
                         SOMono(text: loc.speedValid && loc.speedAccuracy >= 0
-                               ? String(format: "±%.1f %@", loc.speedAccuracy * unit.factor, unit.label) : "SPEED ACCURACY —",
+                               ? SOU.accuracy(loc.speedAccuracy, .speed) : "SPEED ACCURACY —",
                                size: 11, color: .white.opacity(0.5))
                         SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
                             .padding(.top, 8)
                     }
                     .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                    .soTappable { unit = unit.next }
-                    .accessibilityHint("Changes the speed unit")
+                    .soUnitsAction()
                     Spacer(minLength: 20)
                     GPSHeadingTape(heading: tapeHeading, reference: tapeReference)
                         .padding(.horizontal, 18)
@@ -405,10 +372,11 @@ private struct GPSMinMax: View {
 
     private var content: some View {
         let s = intel.stats
-        return VStack(alignment: .leading, spacing: 0) {
+        return SOStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 16)
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                SOFormattedLabel(format: "SPEED · km/h · session time %@", value: GeoIntelService.elapsed(ctx.date.timeIntervalSince(s.startedAt)), size: 9)
+                SOFormattedLabel(format: "SPEED · km/h · session time %@", value: GeoIntelService.elapsed(ctx.date.timeIntervalSince(s.startedAt)), size: 9,
+                                 unit: .speed, unitPart: 1)
             }
             .padding(.horizontal, 18)
             Spacer().frame(height: 14)
@@ -423,7 +391,7 @@ private struct GPSMinMax: View {
             }
             .padding(.horizontal, 18)
             Spacer(minLength: 24)
-            SOLabel(text: "ALTITUDE · m (MSL)", size: 9).padding(.horizontal, 18)
+            SOLabel(text: "ALTITUDE · m (MSL)", size: 9, unit: .length).padding(.horizontal, 18)
             HStack {
                 altCol("MIN", fmt0(s.altMin), accent: false)
                 Spacer()
@@ -456,8 +424,9 @@ private struct GPSMinMax: View {
         }
     }
 
-    private func fmt(_ v: Double?) -> String { v.map { String(format: "%.1f", $0) } ?? "—" }
-    private func fmt0(_ v: Double?) -> String { v.map { String(format: "%.0f", $0) } ?? "—" }
+    /// Session speeds are stored in km/h.
+    private func fmt(_ kph: Double?) -> String { SOU.value(kph.map { $0 / 3.6 }, .speed, digits: 1) }
+    private func fmt0(_ metres: Double?) -> String { SOU.value(metres, .length, digits: 0) }
 
     private func statRow(_ label: String, _ value: String, color: Color, glow: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -469,6 +438,7 @@ private struct GPSMinMax: View {
                 .minimumScaleFactor(0.5)
                 .foregroundStyle(color)
                 .shadow(color: glow ? SO.gpsAccent : .clear, radius: glow ? 20 : 0)
+                .soReadout()
         }
     }
 
@@ -496,6 +466,7 @@ private struct GPSMinMax: View {
             SOLabel(text: l, size: 8, opacity: 0.5)
             Text(v).font(.system(size: 26, weight: .semibold, design: .monospaced))
                 .foregroundStyle(accent ? SO.gpsAccent : .white)
+                .soReadout()
         }
     }
 }
@@ -503,7 +474,6 @@ private struct GPSMinMax: View {
 private struct GPSAltimap: View {
     @ObservedObject var loc: LocationSensorManager
     @ObservedObject private var intel = GeoIntelService.shared
-    @State private var imperial = false
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent, bg: .custom(
             LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.20),
@@ -513,7 +483,7 @@ private struct GPSAltimap: View {
             GPSGate(loc: loc) {
                 ZStack(alignment: .top) {
                     streets
-                    VStack(spacing: 10) {
+                    SOStack(spacing: 10) {
                         if let place = intel.place {
                             Text(place.title)
                                 .font(.system(size: 13, weight: .semibold))
@@ -585,14 +555,12 @@ private struct GPSAltimap: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     infoRow("LAT",      String(format: "%.6f", loc.latitude))
                     infoRow("LON",      String(format: "%.6f", loc.longitude))
-                    infoRow("ALT · MSL", loc.verticalValid ? soLength(loc.altitude, imperial: imperial) : "—")
-                    infoRow("ALT · WGS84", loc.verticalValid ? soLength(loc.ellipsoidalAltitude, imperial: imperial) : "—")
-                    infoRow("SPEED",    imperial
-                            ? (loc.speedValid ? String(format: "%.1f mph", loc.speed * SOSpeedUnit.mph.factor) : "—")
-                            : loc.soSpeedMS)
+                    infoRow("ALT · MSL", loc.soAlt1)
+                    infoRow("ALT · WGS84", loc.soEllipsoidal)
+                    infoRow("SPEED",    loc.speedValid ? SOU.text(loc.speed, .speed) : "—")
                     infoRow("FLOOR",    loc.soFloor)
-                    infoRow("H.ACC",    loc.showsFix ? soLength(loc.horizontalAccuracy, imperial: imperial) : "—")
-                    infoRow("V.ACC",    loc.verticalValid ? soLength(loc.verticalAccuracy, imperial: imperial) : "—")
+                    infoRow("H.ACC",    loc.soHAcc)
+                    infoRow("V.ACC",    loc.soVAcc)
                 }
                 SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
                     .frame(maxWidth: .infinity)
@@ -603,10 +571,7 @@ private struct GPSAltimap: View {
                     .fill(Color.black.opacity(0.85))
                     .overlay(.ultraThinMaterial.opacity(0.6))
             )
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            // Tap the sheet: metric ↔ imperial for the same real readings.
-            .soTappable { imperial.toggle() }
-            .accessibilityHint("Switches between metric and imperial units")
+            .soUnitsAction()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -616,6 +581,7 @@ private struct GPSAltimap: View {
             SOLabel(text: k, size: 8)
             Text(v).font(.system(size: 18, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.white).monospacedDigit()
+                .soReadout(0.8)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
     }
@@ -633,7 +599,7 @@ private struct GPSCoords: View {
             GPSGate(loc: loc) {
                 ZStack {
                     graticule
-                    VStack(spacing: 0) {
+                    SOStack(spacing: 0) {
                         Spacer().frame(height: 24)
                         SOLabel(text: useDMS ? "COORDINATES · DMS" : "COORDINATES · DD")
                         // Tap the coordinates to copy them (in the format shown).
@@ -660,7 +626,7 @@ private struct GPSCoords: View {
                         .padding(4)
                         .background(Capsule().fill(.black.opacity(0.4)))
                         .padding(.top, 14)
-                        SOMono(text: String(format: "±%.1f m · %@", loc.horizontalAccuracy, loc.soSourceShort),
+                        SOMono(text: SOU.accuracy(loc.horizontalAccuracy, .length) + " · " + loc.soSourceShort,
                                size: 12, color: .white.opacity(0.55))
                             .padding(.top, 14)
                         Spacer()
@@ -753,25 +719,24 @@ private struct GPSCoords: View {
 /// (Formerly a "satellite lock" mock — iOS exposes no satellite data.)
 private struct GPSOrbit: View {
     @ObservedObject var loc: LocationSensorManager
-    @State private var imperial = false
     var body: some View {
         SOVariant(sensor: "GPS", accent: SO.gpsAccent) {
             GPSGate(loc: loc) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 16)
                     SOLabel(text: "Horizontal Accuracy")
-                    Text(String(format: "%.1f", loc.horizontalAccuracy * (imperial ? 3.280839895 : 1)))
+                    (Text(SOU.value(loc.horizontalAccuracy, .length, delta: true))
                         .font(.system(size: 56, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(SO.gpsAccent)
-                    + Text(imperial ? "ft" : "m").font(.system(size: 22, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.6))
+                    + Text(SOU.symbol(.length)).font(.system(size: 22, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.6)))
+                        .soReadout()
                     Spacer(minLength: 8)
-                    // Tap the rings: metres ↔ feet (value + ring labels).
+                    // The ring labels follow the unit system with the value.
                     rings
-                        .contentShape(Circle())
-                        .soTappable { imperial.toggle() }
-                        .accessibilityHint("Switches between metres and feet")
+                        .soReactive()
+                        .soUnitsAction()
                     SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
                     Spacer(minLength: 8)
                     SOTickerBar(accent: SO.gpsAccent, items: [
@@ -807,8 +772,8 @@ private struct GPSOrbit: View {
     private var rings: some View {
         SOTick { t in
             ZStack {
-                ForEach(imperial ? [(280, "328 ft"), (200, "98 ft"), (120, "33 ft")]
-                                 : [(280, "100 m"), (200, "30 m"), (120, "10 m")], id: \.0) { d, label in
+                ForEach([(280, 100.0), (200, 30.0), (120, 10.0)], id: \.0) { d, metres in
+                    let label = SOU.text(metres, .length, digits: 0)
                     Circle()
                         .strokeBorder(SO.gpsAccent.opacity(0.3), style: .init(lineWidth: 1, dash: [3, 4]))
                         .frame(width: CGFloat(d), height: CGFloat(d))
@@ -838,7 +803,7 @@ private struct GPSOrbit: View {
             .frame(width: 320, height: 320)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(format: "Accuracy %.0f meters", loc.horizontalAccuracy))
+        .accessibilityLabel("Accuracy " + SOU.text(loc.horizontalAccuracy, .length, digits: 0))
     }
 }
 
@@ -1162,9 +1127,10 @@ private struct GPSTrack: View {
     private var accBadge: some View {
         let acc = max(0, loc.horizontalAccuracy)
         let (label, color): (String, Color) = {
-            if acc < 10 { return ("OK · \(String(format: "%.1f", acc)) m", .green) }
-            if acc < 30 { return ("FAIR · \(String(format: "%.1f", acc)) m", .yellow) }
-            return ("POOR · \(String(format: "%.1f", acc)) m", .red)
+            let text = SOU.text(acc, .length, delta: true)
+            if acc < 10 { return ("OK · \(text)", .green) }
+            if acc < 30 { return ("FAIR · \(text)", .yellow) }
+            return ("POOR · \(text)", .red)
         }()
         return HStack(spacing: 4) {
             Circle().fill(color).frame(width: 6, height: 6)
@@ -1179,6 +1145,7 @@ private struct GPSTrack: View {
             SOLabel(text: k, size: 8)
             Text(v).font(.system(size: 18, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.white).monospacedDigit()
+                .soReadout(0.8)
         }
     }
 
@@ -1468,7 +1435,7 @@ private struct GPSMap: View {
         }()
         return HStack(spacing: 4) {
             Circle().fill(color).frame(width: 6, height: 6)
-            Text("\(label) \(String(format: "%.1f", acc))m")
+            Text("\(label) \(SOU.text(acc, .length, delta: true))")
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color)
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -1481,6 +1448,7 @@ private struct GPSMap: View {
             Text(v).font(.system(size: 16, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.white).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
+                .soReadout(0.8)
         }
     }
 
@@ -1883,7 +1851,7 @@ private struct HeadingRose: View {
             HeadingGate(loc: loc) {
                 let showTrue = useTrue && loc.trueHeadingValid
                 let deg = showTrue ? loc.trueHeading : loc.magneticHeading
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     // Tap the rose: true ↔ magnetic north (same as the switch below).
                     ZStack {
@@ -1964,7 +1932,7 @@ private struct HeadingRadar: View {
                                     Color(red: 0.01, green: 0.04, blue: 0.03)],
                            startPoint: .top, endPoint: .bottom))) {
             HeadingGate(loc: loc, accent: scope) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 16)
                     Triangle().fill(scope).frame(width: 14, height: 20)
                     Text("\(Int(loc.bestHeading.rounded()) % 360)° \(loc.trueHeadingValid ? "T" : "M")")
@@ -2059,7 +2027,7 @@ private struct HeadingBearing: View {
     var body: some View {
         SOVariant(sensor: "HEADING", accent: SO.headingAccent) {
             HeadingGate(loc: loc) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 16)
                     SOLabel(text: "BEARING TO")
                     SOTextLabel(targetTitle)
@@ -2175,7 +2143,7 @@ private struct HeadingDual: View {
                 let trueNorth = hold?.trueNorth ?? loc.trueHeading
                 let trueValid = hold?.trueValid ?? loc.trueHeadingValid
                 let decl = GeoIntelService.declination(trueHeading: trueNorth, magneticHeading: magnetic)
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 16)
                     HStack(spacing: 30) {
                         halfArc("MAGNETIC", deg: magnetic,
@@ -2342,16 +2310,12 @@ struct SOAccel: View {
 private struct AccelGForce: View {
     @ObservedObject var motion: MotionSensorManager
     @State private var session = AccelSession()
-    /// Hero read-out in m/s² instead of g (1 g = 9.80665 m/s²).
-    @State private var metric = false
     var body: some View {
         let mag = (motion.accX * motion.accX + motion.accY * motion.accY + motion.accZ * motion.accZ).squareRoot()
-        let k = metric ? 9.80665 : 1.0
-        let unit = metric ? "m/s²" : "g"
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
             SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
                        title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "G-Force · Lateral")
                     Spacer().frame(height: 16)
@@ -2364,30 +2328,27 @@ private struct AccelGForce: View {
                         }
                         .accessibilityLabel("Reset session peak")
                     Spacer().frame(height: 10)
-                    // Tap the value: g ↔ m/s².
+                    // A tap anywhere moves every readout to the next unit system.
                     VStack(spacing: 0) {
-                        SOFormattedLabel(format: "PEAK %@ · session", value: session.mag.max.map {
-                            metric ? String(format: "%.1f m/s²", $0 * k)
-                                   : String(format: "%.2f G", $0)
-                        } ?? "—", size: 9)
-                        (Text(String(format: metric ? "%.1f" : "%.2f", mag * k))
+                        SOFormattedLabel(format: "PEAK %@ · session",
+                                         value: SOU.text(session.mag.max, .acceleration, digits: 2), size: 9)
+                        (Text(SOU.value(mag, .acceleration, digits: 2))
                             .font(.system(size: 60, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white)
-                        + Text(unit).font(.system(size: 24, weight: .semibold, design: .rounded))
+                        + Text(SOU.symbol(.acceleration)).font(.system(size: 24, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.5)))
                             .monospacedDigit()
                             .lineLimit(1).minimumScaleFactor(0.5)
+                            .soReadout()
                     }
                     .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                    .soTappable { metric.toggle() }
-                    .accessibilityHint("Switches between g and metres per second squared")
+                    .soUnitsAction()
                     SOLabel(text: "TAP DIAL TO RESET PEAK · TAP VALUE FOR UNITS", size: 8, opacity: 0.4)
                     Spacer(minLength: 10)
                     SOTickerBar(accent: SO.accelAccent, items: [
-                        .init(label: "MAG", value: String(format: "%.2f g", mag)),
-                        .init(label: "MAX", value: SOLiveFormat.opt(session.mag.max, "%.2f g"), accent: true),
-                        .init(label: "RMS Δ", value: SOLiveFormat.opt(session.dyn.rms, "%.2f g")),
+                        .init(label: "MAG", value: SOU.text(mag, .acceleration, digits: 2)),
+                        .init(label: "MAX", value: SOU.text(session.mag.max, .acceleration, digits: 2), accent: true),
+                        .init(label: "RMS Δ", value: SOU.text(session.dyn.rms, .acceleration, digits: 2, delta: true)),
                     ])
                     .padding(.horizontal, 18)
                     SOLiveCaption("MAX and RMS of (|a| − 1 g) since this screen opened. Red ring = 2 g lateral.")
@@ -2436,7 +2397,7 @@ private struct AccelLevel: View {
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
             SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
                        title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Spirit Level · Tilt")
                     Spacer().frame(height: 14)
@@ -2493,11 +2454,12 @@ private struct AccelLevel: View {
     private func tiltCol(_ l: String, value: Double) -> some View {
         VStack(spacing: 4) {
             SOLabel(text: l, size: 9)
-            Text(String(format: "%+.1f°", value))
+            Text(SOU.text(value, .angle, digits: 1, signed: true))
                 .font(.system(size: 36, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundStyle(.white)
+                .soReadout()
         }
     }
     private var horizontalVial: some View {
@@ -2526,7 +2488,7 @@ private struct AccelScope: View {
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
             SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
                        title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Triple-Axis · Oscilloscope")
                     Spacer().frame(height: 12)
@@ -2550,7 +2512,7 @@ private struct AccelScope: View {
                     SOTickerBar(accent: SO.accelAccent, items: [
                         .init(label: "RATE", value: SOLiveFormat.opt(session.rateHz, "%.0f Hz")),
                         .init(label: "SAMPLES", value: "\(session.mag.count)"),
-                        .init(label: "PEAK |a|", value: SOLiveFormat.opt(session.mag.max, "%.2f g"), accent: true),
+                        .init(label: "PEAK |a|", value: SOU.text(session.mag.max, .acceleration, digits: 2), accent: true),
                     ])
                     .padding(.horizontal, 18)
                     Spacer().frame(height: 12)
@@ -2567,10 +2529,11 @@ private struct AccelScope: View {
                 SOLabel(text: axis, size: 9, opacity: 0.85)
                     .foregroundStyle(color)
                 Spacer()
-                Text(String(format: "%+.3f g", value))
+                Text(SOU.text(value, .acceleration, digits: 3, signed: true))
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(color)
+                    .soReadout(0.8)
             }
             SOLiveChart(values: series.values, accent: color, minSpan: 0.2, fill: false)
                 .frame(height: 56)
@@ -2598,7 +2561,7 @@ private struct AccelShake: View {
         SOVariant(sensor: "ACCEL", accent: SO.accelAccent) {
             SOLiveGate(available: motion.isAccelerometerAvailable, icon: "move.3d",
                        title: "No accelerometer", detail: soNoAccelDetail, accent: SO.accelAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Shake Detector")
                     Text(shaking ? "SHAKE" : "STILL")
@@ -2612,11 +2575,11 @@ private struct AccelShake: View {
                     peakBars
                         .frame(height: 80, alignment: .bottom)
                         .padding(.horizontal, 18).padding(.top, 8)
-                    SOLiveCaption("A shake event = |a| crossing \(String(format: "%.1f", threshold)) g, counted since this screen opened.")
+                    SOLiveCaption("A shake event = |a| crossing \(SOU.text(threshold, .acceleration, digits: 1)), counted since this screen opened.")
                         .padding(.horizontal, 24).padding(.top, 8)
                     Spacer(minLength: 10)
                     HStack(spacing: 10) {
-                        SOMotionChip(title: String(format: "THRESHOLD %.1f g", threshold), icon: "slider.horizontal.3",
+                        SOMotionChip(title: "THRESHOLD " + SOU.text(threshold, .acceleration, digits: 1), icon: "slider.horizontal.3",
                                      accent: SO.accelAccent, haptic: SOHaptics.tick) {
                             let all = Self.thresholds
                             let i = all.firstIndex(of: threshold) ?? 0
@@ -2634,8 +2597,8 @@ private struct AccelShake: View {
                     }
                     Spacer().frame(height: 10)
                     SOTickerBar(accent: SO.accelAccent, items: [
-                        .init(label: "THRESH", value: String(format: "%.2f g", threshold)),
-                        .init(label: "CURR",   value: String(format: "%.2f g", mag), accent: shaking),
+                        .init(label: "THRESH", value: SOU.text(threshold, .acceleration, digits: 2)),
+                        .init(label: "CURR",   value: SOU.text(mag, .acceleration, digits: 2), accent: shaking),
                         .init(label: "EVENTS", value: "\(events)"),
                     ])
                     .padding(.horizontal, 18)
@@ -2707,7 +2670,7 @@ private struct GyroCockpit: View {
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
             SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
                        title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Attitude Indicator")
                     Spacer().frame(height: 24)
@@ -2764,33 +2727,31 @@ private struct GyroCockpit: View {
     private func metric(_ l: String, value: Double) -> some View {
         VStack(spacing: 2) {
             SOLabel(text: l, size: 9)
-            Text(String(format: "%+.0f°", value))
+            Text(SOU.text(value, .angle, digits: 0, signed: true))
                 .font(.system(size: 24, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
                 .foregroundStyle(SO.gyroAccent)
+                .soReadout()
         }
     }
 }
 
 private struct GyroGimbal: View {
     @ObservedObject var motion: MotionSensorManager
-    @State private var radians = false
     private func angle(_ rad: Double) -> String {
-        radians ? String(format: "%.2f rad", rad) : String(format: "%.0f°", rad * 180 / .pi)
+        SOU.text(rad * 180 / .pi, .angle, digits: 0)
     }
     var body: some View {
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
             SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
                        title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "3-Axis Gimbal")
                     Spacer().frame(height: 30)
-                    // Tap the gimbal: degrees ↔ radians.
                     gimbal.frame(width: 280, height: 280)
-                        .contentShape(Circle())
-                        .soTappable { radians.toggle() }
-                        .accessibilityLabel("Switch between degrees and radians")
+                        .soReactive()
+                        .soUnitsAction()
                     SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
                         .padding(.top, 6)
                     Spacer(minLength: 12)
@@ -2829,41 +2790,25 @@ private struct GyroGimbal: View {
 }
 
 private struct GyroSpin: View {
-    /// Rotation-rate units, all converted from the real rad/s reading.
-    private enum Unit: Int, CaseIterable {
-        case rad, deg, rpm
-        var label: String { ["rad/s", "°/s", "rpm"][rawValue] }
-        var factor: Double { [1, 180 / .pi, 60 / (2 * .pi)][rawValue] }
-        var format: String { ["%.2f", "%.0f", "%.1f"][rawValue] }
-        var signed: String { ["%+.2f", "%+.0f", "%+.1f"][rawValue] }
-        var next: Unit { Unit(rawValue: (rawValue + 1) % Self.allCases.count) ?? .rad }
-    }
     @ObservedObject var motion: MotionSensorManager
     @State private var peak = SOLiveSeries(capacity: 2)
-    @State private var unit: Unit = .rad
     var body: some View {
         let mag = (motion.rotX * motion.rotX + motion.rotY * motion.rotY + motion.rotZ * motion.rotZ).squareRoot()
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
             SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
                        title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
-                    SOLabel(text: unit == .rad ? "Spin Rate · rad/s" : unit == .deg ? "Spin Rate · °/s" : "Spin Rate · rpm")
+                    SOLabel(text: "Spin Rate · rad/s", unit: .rotation)
                     Spacer().frame(height: 16)
-                    // Tap the gauge: rad/s → °/s → rpm.
                     SORadialGauge(value: min(1.0, mag / 5.0),
                                   label: "rotation rate",
-                                  valueText: String(format: unit.format, mag * unit.factor),
+                                  valueText: SOU.value(mag, .rotation, digits: 0),
                                   accent: SO.gyroAccent, ticks: 14, size: 240)
-                        .contentShape(Circle())
-                        .soTappable(haptic: false) {
-                            SOHaptics.tick()
-                            unit = unit.next
-                        }
-                        .accessibilityHint("Changes the rotation-rate unit")
+                        .soUnitsAction()
                     // Tap the peak: restart the session peak.
                     SOFormattedLabel(format: "PEAK %@ · session",
-                                     value: peak.max.map { String(format: "\(unit.format) %@", $0 * unit.factor, unit.label) } ?? "—",
+                                     value: SOU.text(peak.max, .rotation, digits: 0),
                                      size: 9)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
@@ -2877,9 +2822,9 @@ private struct GyroSpin: View {
                     axisStrip
                     Spacer(minLength: 12)
                     SOTickerBar(accent: SO.gyroAccent, items: [
-                        .init(label: "X",   value: String(format: unit.signed, motion.rotX * unit.factor)),
-                        .init(label: "Y",   value: String(format: unit.signed, motion.rotY * unit.factor)),
-                        .init(label: "Z",   value: String(format: unit.signed, motion.rotZ * unit.factor), accent: true),
+                        .init(label: "X",   value: SOU.value(motion.rotX, .rotation, digits: 0, signed: true)),
+                        .init(label: "Y",   value: SOU.value(motion.rotY, .rotation, digits: 0, signed: true)),
+                        .init(label: "Z",   value: SOU.value(motion.rotZ, .rotation, digits: 0, signed: true), accent: true),
                     ])
                     .padding(.horizontal, 18)
                     Spacer().frame(height: 12)
@@ -2931,7 +2876,7 @@ private struct GyroIntegrator: View {
         SOVariant(sensor: "GYRO", accent: SO.gyroAccent) {
             SOLiveGate(available: motion.isDeviceMotionAvailable, icon: "gyroscope",
                        title: "No gyroscope", detail: soNoGyroDetail, accent: SO.gyroAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Total Rotations · session")
                     Spacer().frame(height: 10)

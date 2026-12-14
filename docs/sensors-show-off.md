@@ -54,6 +54,7 @@ Generate **one SwiftUI view per variant**, in the style of the existing project 
 - **Smoothing:** wrap noisy values in a low-pass filter (`alpha = 0.15`) for visual smoothness; *never* smooth the displayed numbers (they should pop with sensor cadence).
 - **Idle animations:** if the sensor is flat, layer a subtle ambient motion (slow rotating gradient, 30 s loop) so the screen never looks frozen.
 - **Reduce Motion:** honour `accessibilityReduceMotion`. Replace 3D/parallax with crossfade; keep the data visible.
+- **Tap reactions and units:** every screen answers a tap with a pulse that every component reacts to, and a tap on plain content moves every readout to the next unit system. The rules for new screens are in [Show-Off reactions and the unit system](show-off-reactions.md).
 
 ### 1.5 Accessibility
 - Every hero value gets a `accessibilityLabel` that reads "<sensor>, <value>, <unit>".

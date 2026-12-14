@@ -131,10 +131,9 @@ struct Motion3DPhone: View {
                     } else if live {
                         let spin = simd_length(SIMD3(motion.rotX, motion.rotY, motion.rotZ))
                         let acc = simd_length(SIMD3(motion.userAccX, motion.userAccY, motion.userAccZ))
-                        Text(String(format: "Roll %.0f°   Pitch %.0f°   Yaw %.0f°",
-                                    motion.roll * 180 / .pi, motion.pitch * 180 / .pi, motion.yaw * 180 / .pi))
+                        Text("Roll \(SOU.text(motion.roll * 180 / .pi, .angle, digits: 0))   Pitch \(SOU.text(motion.pitch * 180 / .pi, .angle, digits: 0))   Yaw \(SOU.text(motion.yaw * 180 / .pi, .angle, digits: 0))")
                             .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
-                        Text((demo ? "DEMO  " : "") + String(format: "Gyro %.1f°/s   Accel %.2f g", spin * 180 / .pi, acc))
+                        Text((demo ? "DEMO  " : "") + "Gyro \(SOU.text(Double(spin), .rotation))   Accel \(SOU.text(Double(acc), .acceleration, digits: 2))")
                             .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
                     } else {
                         Text("Static preview · No motion data").font(.caption)

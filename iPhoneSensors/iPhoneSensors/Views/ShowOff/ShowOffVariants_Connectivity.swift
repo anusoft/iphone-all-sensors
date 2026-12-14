@@ -177,7 +177,7 @@ private struct BtRadar: View {
     @State private var selected: String?
     var body: some View {
         SOVariant(sensor: "BT", accent: SO.btAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Bluetooth Radar")
                 Spacer().frame(height: 16)
@@ -300,7 +300,7 @@ private struct BtList: View {
             .map { (name: $0.name, id: $0.identifier.uuidString, rssi: rssi[$0.identifier.uuidString]) }
             .sorted { ($0.rssi ?? -999) > ($1.rssi ?? -999) }
         SOVariant(sensor: "BT", accent: SO.btAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Discovered · RSSI sorted")
                 Spacer().frame(height: 12)
@@ -385,7 +385,7 @@ private struct BtBeacon: View {
     var body: some View {
         let on = adv.isAdvertising
         SOVariant(sensor: "BT", accent: SO.btAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Beacon · emit only")
                 Spacer().frame(height: 16)
@@ -501,7 +501,7 @@ private struct NetSignalCity: View {
             LinearGradient(colors: [Color(red: 0.0, green: 0.10, blue: 0.18),
                                     Color(red: 0.0, green: 0.04, blue: 0.10)],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Signal City")
                 Text(localizedNetworkType.uppercased())
@@ -634,33 +634,25 @@ private struct NetThroughput: View {
     @ObservedObject var net: NetworkStatusEngine
     @StateObject private var traffic = SOTrafficMeter()
     @StateObject private var survey = NetworkSurveyor()
-    /// Megabytes per second instead of megabits (tap the speed read-out).
-    @State private var inBytes = false
-
-    private var unit: String { inBytes ? "MB/s" : "Mbps" }
-    /// The meter stores Mbps; 8 Mbit = 1 MB.
+    private var unit: String { SOU.symbol(.bitrate) }
+    /// The meter stores Mbps.
     private func speedText(_ mbps: Double) -> String {
-        let v = inBytes ? mbps / 8 : mbps
+        let v = SOU.converted(mbps, .bitrate)
         return v >= 10 ? String(format: "%.0f", v) : String(format: "%.2f", v)
     }
 
     var body: some View {
         let ping = survey.stats(for: "Internet")
         SOVariant(sensor: "NET", accent: SO.netAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
-                SOLabel(text: inBytes ? "Throughput · MB/s · live traffic" : "Throughput · Mbps · live traffic")
+                SOLabel(text: "Throughput · Mbps · live traffic", unit: .bitrate, unitPart: 1)
                 Spacer().frame(height: 14)
                 HStack(alignment: .top, spacing: 24) {
                     speedBlock(title: "DOWN", value: traffic.down.last, icon: "arrow.down")
                     speedBlock(title: "UP",   value: traffic.up.last,  icon: "arrow.up")
                 }
-                .contentShape(Rectangle())
-                .soTappable(haptic: false) {
-                    SOHaptics.tick()
-                    inBytes.toggle()
-                }
-                .accessibilityHint("Switches between megabits and megabytes per second")
+                .soUnitsAction()
                 .padding(.horizontal, 18)
                 ConnHint("Tap speed for units · drag chart to read").frame(height: 10)
                 SOTextLabel("LIVE TRAFFIC · NOT A SPEED TEST")
@@ -710,6 +702,7 @@ private struct NetThroughput: View {
                 .foregroundStyle(.white.opacity(0.5)))
                 .monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.5)
+                .soReadout()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -780,7 +773,7 @@ private struct NetTree: View {
     var body: some View {
         let path = net.path
         SOVariant(sensor: "NET", accent: SO.netAccent) {
-            VStack(spacing: 14) {
+            SOStack(spacing: 14) {
                 Spacer().frame(height: 4)
                 VStack(spacing: 3) {
                     SOLabel(text: "Network Path · iPhone → World")
@@ -938,7 +931,7 @@ private struct CamLensBoard: View {
     @State private var hasTrueDepth = false
     var body: some View {
         SOVariant(sensor: "CAM", accent: SO.camAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Lens Board · capabilities")
                 Spacer().frame(height: 8)
@@ -1044,7 +1037,7 @@ private struct CamViewfinder: View {
         SOVariant(sensor: "CAM", accent: SO.camAccent, bg: .custom(
             LinearGradient(colors: [Color.black, Color(white: 0.05)],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 8)
                 viewfinder.frame(maxWidth: .infinity)
                     .overlay(alignment: .top) { fovLabel.padding(.top, 26) }
@@ -1258,7 +1251,7 @@ private struct CamAudio: View {
     @StateObject private var mic = SOMicMeter()
     var body: some View {
         SOVariant(sensor: "CAM", accent: SO.camAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: mic.levels.count >= 2 ? "Audio · Stereo VU" : "Audio · Mic VU")
                 peakLine.frame(height: 16)
@@ -1358,7 +1351,7 @@ private struct LightLuxMeter: View {
     var body: some View {
         let val = env.screenBrightness
         SOVariant(sensor: "LIGHT", accent: SO.lightAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Lux Meter · brightness proxy")
                 Spacer().frame(height: 12)
@@ -1414,7 +1407,7 @@ private struct LightLamp: View {
             LinearGradient(colors: [Color(red: 0.18, green: 0.14, blue: 0.05),
                                     Color(red: 0.05, green: 0.04, blue: 0.0)],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Lamp Metaphor")
                 Spacer().frame(height: 8)
@@ -1593,7 +1586,7 @@ private struct LightCamLux: View {
     var body: some View {
         let s = meter.luma
         SOVariant(sensor: "LIGHT", accent: SO.lightAccent) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Camera Luminance")
                 Spacer().frame(height: 10)
@@ -1603,10 +1596,11 @@ private struct LightCamLux: View {
                 SOTextLabel("FRONT-CAM AVG LUMA")
                     .font(.system(size: 12, weight: .heavy)).tracking(3)
                     .foregroundStyle(.white.opacity(0.5))
-                Text(meter.luxEstimate.map { String(format: "≈ %.0f lux (estimate)", $0) } ?? "lux estimate —")
+                Text(meter.luxEstimate.map { "≈ " + SOU.text($0, .illuminance, digits: 0) + " (estimate)" } ?? "lux estimate —")
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.7))
                     .padding(.top, 6)
+                    .soReadout()
                 Spacer().frame(height: 6)
                 ConnHint("Drag chart to read · tap stats to reset").frame(height: 14)
                 SOLabel(text: "LUMA 0–255 · last 30 s · 5 Hz", size: 9).padding(.horizontal, 18)
@@ -1748,7 +1742,7 @@ private struct ProxRipple: View {
         SOVariant(sensor: "PROX", accent: SO.proxAccent) {
             SOLiveGate(available: env.isProximityMonitoringEnabled, icon: "sensor",
                        title: "No proximity sensor", detail: soNoProxDetail, accent: SO.proxAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Proximity · ripple")
                     Spacer().frame(height: 14)
@@ -1827,7 +1821,7 @@ private struct ProxToggle: View {
         SOVariant(sensor: "PROX", accent: SO.proxAccent) {
             SOLiveGate(available: env.isProximityMonitoringEnabled, icon: "sensor",
                        title: "No proximity sensor", detail: soNoProxDetail, accent: SO.proxAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "NEAR / FAR · scoreboard")
                     Spacer().frame(height: 18)
@@ -1914,7 +1908,7 @@ private struct ProxEarpiece: View {
                 TimelineView(.animation(minimumInterval: 1, paused: !env.proximityState)) { ctx in
                     let total = log.totalNear(at: ctx.date)
                     let avg = log.completedNear > 0 ? log.closedNearTime / Double(log.completedNear) : nil
-                    VStack(spacing: 0) {
+                    SOStack(spacing: 0) {
                         Spacer().frame(height: 12)
                         SOLabel(text: "Time near earpiece")
                         Spacer().frame(height: 14)
@@ -1992,7 +1986,7 @@ private struct TorchSwitch: View {
         SOVariant(sensor: "TORCH", accent: SO.torchAccent) {
             SOLiveGate(available: cam.isTorchAvailable, icon: "flashlight.off.fill",
                        title: "No torch", detail: soNoTorchDetail, accent: SO.torchAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Torch Level")
                     Spacer().frame(height: 10)
@@ -2063,7 +2057,7 @@ private struct TorchLighthouse: View {
                            startPoint: .top, endPoint: .bottom))) {
             SOLiveGate(available: cam.isTorchAvailable, icon: "flashlight.off.fill",
                        title: "No torch", detail: soNoTorchDetail, accent: SO.torchAccent) {
-                VStack(spacing: 0) {
+                SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Lighthouse · pattern")
                     ConnHint(sosTask == nil ? "Tap the torch to flash SOS" : "Tap the torch to stop").frame(height: 16)
@@ -2162,7 +2156,7 @@ private struct TorchColorTemp: View {
         SOVariant(sensor: "TORCH", accent: SO.torchAccent, bg: .custom(
             LinearGradient(colors: [colorForTemp(temp).opacity(0.4), .black],
                            startPoint: .top, endPoint: .bottom))) {
-            VStack(spacing: 0) {
+            SOStack(spacing: 0) {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Color Temperature · screen fill")
                 Spacer().frame(height: 10)

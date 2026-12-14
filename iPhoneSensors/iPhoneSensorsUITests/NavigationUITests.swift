@@ -555,6 +555,75 @@ final class NavigationUITests: XCTestCase {
         shot("disk_wheel_tapped")
     }
 
+    func testTappingTheScreenChangesEveryReadoutUnit() {
+        // Disk (13) second screen: free space as a big number plus a ticker bar.
+        // `-so.units.system 0` starts every run in the metric system.
+        launch(["--showoff", "13", "1", "-so.units.system", "0"])
+        XCTAssertTrue(app.buttons["showoff.pill.1"].waitForExistence(timeout: 15))
+        func readout(_ text: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        }
+        XCTAssertTrue(readout("GB · 10⁹ BYTES").waitForExistence(timeout: 5))
+        shot("units_metric")
+        // Tap a plain label, not the number: every readout moves to the next system.
+        let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "REFRESHED EVERY")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["showoff.units"].waitForExistence(timeout: 3))
+        XCTAssertFalse(readout("GB · 10⁹ BYTES").exists, "the big number left the metric unit")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " MB")).firstMatch
+            .waitForExistence(timeout: 3), "the ticker bar changed with it")
+        shot("units_imperial")
+        // A control with its own action pulses the screen but keeps the units.
+        let pin = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "pin")).firstMatch
+        XCTAssertTrue(pin.waitForExistence(timeout: 3))
+        pin.tap()
+        sleep(1)
+        XCTAssertFalse(readout("GiB · 2³⁰ BYTES").exists, "a button must not change units")
+        // Two more taps go through the binary units and back to the start.
+        title.tap()
+        XCTAssertTrue(readout("GiB · 2³⁰ BYTES").waitForExistence(timeout: 3))
+        shot("units_science")
+        sleep(1)
+        title.tap()
+        XCTAssertTrue(readout("GB · 10⁹ BYTES").waitForExistence(timeout: 3))
+        XCTAssertEqual(selectedPill(), 1, "taps never navigate")
+    }
+
+    func testEveryShowOffScreenAnswersATap() {
+        // Visits every screen of every sensor, taps it and checks the tap stayed
+        // on that screen. With UITEST_SHOTS set, each screen is captured mid-pulse.
+        launch(["--demo-sensors", "--showoff", "01", "0", "-so.units.system", "0"])
+        XCTAssertTrue(app.buttons["showoff.pill.0"].waitForExistence(timeout: 20))
+        let screens = [7, 4, 4, 4, 5, 4, 5, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+        for (sensor, count) in screens.enumerated() {
+            for screen in 0..<count {
+                if screen > 0 { app.buttons["showoff.pill.\(screen)"].firstMatch.tap() }
+                usleep(700_000)
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.42)).tap()
+                shot(String(format: "walk_%02d_%d", sensor + 1, screen))
+                usleep(900_000)
+                XCTAssertEqual(selectedPill(), screen, "a tap on sensor \(sensor + 1) screen \(screen) must not navigate")
+            }
+            if sensor < screens.count - 1 {
+                app.buttons["showoff.rail.next"].firstMatch.tap()
+                usleep(600_000)
+            }
+        }
+        XCTAssertEqual(sensorID, "21")
+    }
+
+    func testARDisplaysAnswerATap() {
+        launch(["--ar", "1", "-so.units.system", "0"])
+        let close = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "close")).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 20))
+        sleep(2)
+        shot("ar_before_tap")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["showoff.units"].waitForExistence(timeout: 3))
+        shot("ar_after_tap")
+    }
+
     func testShowOffFromDashboardAndBack() {
         // The real entry path: Dashboard button -> full-screen Show-Off -> close.
         launch()
