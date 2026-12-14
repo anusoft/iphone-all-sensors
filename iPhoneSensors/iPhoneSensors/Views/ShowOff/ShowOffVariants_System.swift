@@ -1229,7 +1229,7 @@ private struct MemMap: View {
                     .padding(.top, 4)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 0) {
                     ForEach(cats.filter { $0.name != "Other" }, id: \.name) { c in
-                        legend("\(c.name) \(soMem(c.bytes))", c.color)
+                        legend(c.name, soMem(c.bytes), c.color)
                             .opacity(selected == nil || selected == c.name ? 1 : 0.45)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -1268,11 +1268,17 @@ private struct MemMap: View {
             }
         }
     }
-    private func legend(_ s: String, _ c: Color) -> some View {
-        HStack(spacing: 4) {
+    /// Name over size: a single line had no room for "Compressed 23.74 GiB" in a third of the width.
+    private func legend(_ name: String, _ size: String, _ c: Color) -> some View {
+        HStack(alignment: .center, spacing: 5) {
             Rectangle().fill(c).frame(width: 8, height: 8)
-            Text(s).font(.system(size: 9, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).font(.system(size: 9, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
+                Text(size).font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .soReadout()
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
         }
     }

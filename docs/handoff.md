@@ -41,6 +41,15 @@ summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 - The iPad simulator often fails to start the UI test runner on the second run in a row ("does not have a process ID"). Restarting that simulator clears it.
 - Build 21 is still the one in review. The project's build number was not changed; build 22 below was archived with an override.
 
+### Show-Off reactions and one unit system 2026-12-14 (on `codex/adaptive-sensors`, not uploaded)
+
+- Every Show-Off screen and AR display answers a tap with a pulse that all components react to, and a tap on plain content moves every readout to the next unit system (metric, imperial, scientific). See [Show-Off reactions and the unit system](show-off-reactions.md) for the tap rules, the unit table and the rules for new screens.
+- One stored unit choice (`so.units.system`) replaces the per-screen unit buttons. Ride Cockpits and Solar Flight keep their own controls and are unchanged.
+- Simulator only (iPhone 17e, iOS 27.2): 178 of 178 unit tests passed, and all seven Show-Off and AR UI tests passed on the final code (the 76-screen walkthrough, every AR display, the unit change, swipes over tappable art, map drag, swipes and playback). Live GPS values were checked in all three unit systems with a simulated 1.5 m/s walk (5.4 km/h, 3.4 mph, 1.50 m/s). The iPad simulator was not run.
+- The ripple shader bends only the hand-drawn background (`.soRippleFloor()` in `SOVariant`). On the whole page it turned maps, sliders and progress bars into a yellow placeholder and could blank a `ScrollView`; see [Why only the background ripples](show-off-reactions.md#why-only-the-background-ripples). AR displays and the two GPS map screens have no ripple.
+- Nothing here has run on hardware. Check on a device: the background ripple and 3D dip at full frame rate, the shake pulse threshold of 2.6 g, haptics on a combo, the Bluetooth LIST rows during a pulse (the simulator has no Bluetooth, so it never shows rows), and that no readout is cut off in imperial or scientific units on a small phone.
+- Known gaps: the altimeter tape and the AR speed and altitude tapes keep their metric tick spacing, so imperial rows are not round numbers. "ASCENT · of 100 m" and a few prose captions stay metric.
+
 ### App Review 1.3 (21) — waiting for review
 
 - Replaced queued build 14 with build 21 (`5a37fc78-01a7-44ec-8c68-1eb19197afee`). Apple reports submission `215f462b-3533-4fd6-b5e0-c49a59884c05` and the version as `WAITING_FOR_REVIEW` with automatic release `AFTER_APPROVAL`.
