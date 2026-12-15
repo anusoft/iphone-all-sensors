@@ -81,6 +81,12 @@ There is no imperial unit for bytes, so whole megabytes stand in.
 
 Not converted: compass headings, bearings and coordinates, percentages, counts, times, Hz, dB and dBm.
 
+### Scales
+
+A tape, gauge or ring converts the reading to the unit in use first and puts its rows on a round step of that unit, so the pointer and the labels always agree. `SOU.step` turns the metric step into the nearest 1, 2 or 5 of the unit in use (5 m rows become 20 ft, 5 km/h rows become 2 mph), and `SOU.tick` prints the row labels. Fixed scales pick round values per system: the Racing Telemetry gauge reads to 300 km/h, 200 mph or 100 m/s, the GPS ORBIT rings are 10/30/100 m or 30/100/300 ft, and the elevator's ascent goal is 100 m or 300 ft. Never relabel a scale without moving its needle in the same unit.
+
+Pitch ladders and compass scales stay in degrees, as on a real head-up display.
+
 Format through `SOU` (`value`, `text`, `accuracy`, `symbol`, `bytes`). `digits` is the number of decimals wanted in the metric unit; other units adjust it. Pass `delta: true` for a difference or an accuracy, so a temperature change is scaled but not offset.
 
 `SOUnits` is `@Observable`, so any view body that formats through `SOU` re-renders when the system changes.
@@ -98,5 +104,5 @@ The " · " part that holds the unit is replaced by the symbol in use. The symbol
 
 ## Tests
 
-- Unit: `testUnitSystemsConvertEveryQuantityAndCycleBackToTheStart`, `testUnitChoiceIsStoredAndLabelsNameTheUnitInUse`, `testPulseReachesFartherComponentsLaterAndBurstsAreRepeatable`.
+- Unit: `testUnitSystemsConvertEveryQuantityAndCycleBackToTheStart`, `testUnitChoiceIsStoredAndLabelsNameTheUnitInUse`, `testScalesStepOnRoundNumbersInEveryUnitSystem`, `testPulseReachesFartherComponentsLaterAndBurstsAreRepeatable`.
 - UI: `testTappingTheScreenChangesEveryReadoutUnit`, `testEveryShowOffScreenAnswersATap`, `testARDisplaysAnswerATap`. `testSwipeAcrossTappableArtDoesNotTriggerItsTap` also checks that tappable art keeps the units. The shared `launch()` helper passes `-so.units.system 0`, so every test starts in Metric whatever an earlier test left stored.

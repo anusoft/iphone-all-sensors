@@ -715,7 +715,7 @@ private struct GPSCoords: View {
     }
 }
 
-/// Accuracy rings: 10 m / 30 m / 100 m bands with the live accuracy dot.
+/// Accuracy rings: 10 / 30 / 100 m (30 / 100 / 300 ft in imperial) with the live accuracy dot.
 /// (Formerly a "satellite lock" mock — iOS exposes no satellite data.)
 private struct GPSOrbit: View {
     @ObservedObject var loc: LocationSensorManager
@@ -759,20 +759,28 @@ private struct GPSOrbit: View {
         return "—"
     }
 
-    private func ringRadius(for acc: Double) -> CGFloat {
-        // 0..10 m → 0..60, 10..30 → 60..100, 30..100 → 100..140, >100 → 150
+    /// Ring distances in metres, round in the unit in use: 10/30/100 m or 30/100/300 ft.
+    private var bands: [Double] {
+        let shown: [Double] = SOU.system == .imperial ? [30, 100, 300] : [10, 30, 100]
+        let perMetre = SOU.converted(1, .length, delta: true)
+        return shown.map { $0 / perMetre }
+    }
+
+    private func ringRadius(for acc: Double, bands b: [Double]) -> CGFloat {
+        // Inner ring → 60, middle → 100, outer → 140, beyond → 150; linear between.
         switch acc {
-        case ..<10: return CGFloat(acc / 10 * 60)
-        case ..<30: return CGFloat(60 + (acc - 10) / 20 * 40)
-        case ..<100: return CGFloat(100 + (acc - 30) / 70 * 40)
+        case ..<b[0]: return CGFloat(acc / b[0] * 60)
+        case ..<b[1]: return CGFloat(60 + (acc - b[0]) / (b[1] - b[0]) * 40)
+        case ..<b[2]: return CGFloat(100 + (acc - b[1]) / (b[2] - b[1]) * 40)
         default: return 150
         }
     }
 
     private var rings: some View {
-        SOTick { t in
+        let b = bands
+        return SOTick { t in
             ZStack {
-                ForEach([(280, 100.0), (200, 30.0), (120, 10.0)], id: \.0) { d, metres in
+                ForEach([(280, b[2]), (200, b[1]), (120, b[0])], id: \.0) { d, metres in
                     let label = SOU.text(metres, .length, digits: 0)
                     Circle()
                         .strokeBorder(SO.gpsAccent.opacity(0.3), style: .init(lineWidth: 1, dash: [3, 4]))
@@ -783,7 +791,7 @@ private struct GPSOrbit: View {
                         .foregroundStyle(.white.opacity(0.45))
                         .offset(y: -CGFloat(d) / 2 - 6)
                 }
-                let r = ringRadius(for: loc.horizontalAccuracy)
+                let r = ringRadius(for: loc.horizontalAccuracy, bands: b)
                 Circle()
                     .fill(SO.gpsAccent.opacity(0.18))
                     .overlay(Circle().strokeBorder(SO.gpsAccent, lineWidth: 1.5))

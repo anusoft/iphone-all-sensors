@@ -898,16 +898,19 @@ private struct AltTape: View {
         }
         .modifier(AltSampler(motion: motion, altitude: $alt, pressure: $press))
     }
-    /// The tape is laid out in metres; only its tick labels follow the unit in use.
+    /// The tape is laid out in the unit in use: rows are 20 pt apart on a round
+    /// step (5 m, 20 ft), so the pointer and the labels always agree.
     private func altTape(_ metres: Double) -> some View {
+        let step = SOU.step(5, .length)
+        let shown = metres.isFinite ? SOU.converted(max(-1e6, min(1e6, metres)), .length, delta: true) : 0
         // The labels follow the reading, so the tape never runs out: `centre` is
-        // the nearest multiple of 10 m and only the remainder scrolls.
-        let centre = metres.isFinite ? Int((max(-1e6, min(1e6, metres)) / 10).rounded()) * 10 : 0
+        // the nearest multiple of two rows and only the remainder scrolls.
+        let centre = (shown / (2 * step)).rounded() * 2 * step
         return ZStack(alignment: .center) {
             VStack(spacing: 0) {
                 ForEach(-10...10, id: \.self) { tick in
                     HStack {
-                        Text(SOU.value(Double(centre - tick * 5), .length, digits: 0, delta: true))
+                        Text(SOU.tick(centre - Double(tick) * step, step: step))
                             .lineLimit(1).minimumScaleFactor(0.6)
                             .font(.system(size: 11, weight: .semibold, design: .monospaced))
                             .foregroundStyle(.white.opacity(tick % 2 == 0 ? 0.6 : 0.2))
@@ -919,8 +922,8 @@ private struct AltTape: View {
                     .frame(height: 20)
                 }
             }
-            // Each row is exactly 20 pt per 5 m → 4 pt / m.
-            .offset(y: CGFloat(metres - Double(centre)) * 4)
+            // Each row is exactly 20 pt per step.
+            .offset(y: CGFloat((shown - centre) / step) * 20)
             .frame(maxWidth: .infinity)
             HStack(spacing: 0) {
                 Spacer()
@@ -971,8 +974,12 @@ private struct AltElevator: View {
                         .padding(.top, 4)
                     EnvHint(zero == nil ? "TAP TO ZERO HERE" : "ZEROED · TAP TO CLEAR").padding(.top, 6)
                     Spacer().frame(height: 16)
-                    SOLabel(text: "ASCENT · of 100 m", size: 9)
-                    ProgressView(value: min(1.0, max(0, rel) / 100))
+                    // The goal is round in the unit in use: 100 m, or 300 ft in imperial.
+                    let goalShown: Double = SOU.system == .imperial ? 300 : 100
+                    let goal = goalShown / SOU.converted(1, .length, delta: true)
+                    SOLabel(text: "ASCENT · of 100 m", size: 9,
+                            replacing: ("100 m", SOU.text(goal, .length, digits: 0)))
+                    ProgressView(value: min(1.0, max(0, rel) / goal))
                         .progressViewStyle(.linear)
                         .tint(SO.altAccent)
                         .frame(maxWidth: 280)

@@ -1315,18 +1315,31 @@ struct ARArtificialHorizon: View {
 /// 270° gauge with needle + redline ticks. `speed` and `maxSpeed` are km/h: the dial
 /// is laid out in km/h and only its printed numbers follow the unit system.
 struct ARSpeedGauge: View {
+    /// km/h.
     var speed: Double
+    /// Metric full scale in km/h. Other systems use a round full scale near it.
     var maxSpeed: Double = 300
     var diameter: CGFloat = 240
     var accent: Color = ARTheme.magenta
     var valid = true
 
+    /// Full scale in the unit in use: 300 km/h, 200 mph, 100 m/s.
+    static func fullScale(_ maxKmh: Double, in system: SOUnitSystem = SOU.system) -> Double {
+        let raw = SOU.converted(maxKmh / 3.6, .speed, in: system)
+        let step = SOU.step(maxKmh / 3.6 / 5, .speed, in: system)
+        // The tolerance keeps 300.0000001 km/h (from the m/s round trip) at 300.
+        return (raw / step - 1e-6).rounded(.up) * step
+    }
+
     var body: some View {
+        // Needle and labels both use the unit in use, so they always agree.
+        let top = Self.fullScale(maxSpeed)
+        let shown = SOU.converted(speed / 3.6, .speed)
         Canvas { ctx, size in
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
             let r = size.width / 2 - 18
             let sweep = 270.0
-            let frac = valid ? min(max(speed / maxSpeed, 0), 1) : 0
+            let frac = valid && top > 0 ? min(max(shown / top, 0), 1) : 0
             let lw = max(5, size.width * 0.036)
 
             ctx.stroke(arc(center: c, radius: r, start: 135, sweep: sweep),
@@ -1351,7 +1364,7 @@ struct ARSpeedGauge: View {
                            lineWidth: big ? 2.5 : 1.5)
                 if big {
                     let lr = r - 22
-                    let mark = SOU.value(Double(Int(maxSpeed / 10) * i) / 3.6, .speed, digits: 0)
+                    let mark = SOU.tick(top / 10 * Double(i), step: top / 5)
                     ctx.draw(Text(mark).font(ARTheme.mono(9)).foregroundColor(ARTheme.textMid),
                              at: CGPoint(x: c.x + lr * cos(a), y: c.y + lr * sin(a)))
                 }
@@ -1382,23 +1395,31 @@ struct ARSpeedGauge: View {
     }
 }
 
-/// Vertical sliding tape (SPD / ALT). Rows sit on `step` in the sensor's own unit;
-/// `format` prints them in the unit system in use.
+/// Vertical sliding tape (SPD / ALT). The reading is converted to the unit in use
+/// first, and the rows sit on a round step of that unit (`SOU.step`), so the
+/// centre row and the labels always agree.
 struct ARVerticalTape: View {
+    /// The reading in the quantity's passed-in unit (m/s, m).
     var value: Double
+    /// The metric row step in the passed-in unit.
     var step: Double
+    var quantity: SOQuantity
+    /// A difference (relative altitude): scaled but not offset.
+    var delta = false
+    var signed = false
     var rowH: CGFloat = 22
     var accent: Color = ARTheme.magenta
-    var format: (Double) -> String
 
     var body: some View {
-        let base = (value / step).rounded() * step
-        let offset = CGFloat((value - base) / step) * rowH
+        let shown = SOU.converted(value, quantity, delta: delta)
+        let rowStep = SOU.step(step, quantity)
+        let base = (shown / rowStep).rounded() * rowStep
+        let offset = CGFloat((shown - base) / rowStep) * rowH
         VStack(spacing: 0) {
             ForEach((-5...5).reversed(), id: \.self) { i in
-                let v = base + Double(i) * step
+                let v = base + Double(i) * rowStep
                 let cur = i == 0
-                Text(format(v))
+                Text(SOU.tick(v, step: rowStep, signed: signed))
                     .font(ARTheme.mono(cur ? rowH * 0.7 : rowH * 0.52, cur ? .bold : .regular))
                     .foregroundStyle(cur ? .white : ARTheme.textHi.opacity(0.4))
                     .lineLimit(1).minimumScaleFactor(0.6)
@@ -1626,8 +1647,9 @@ struct ARRacingDashboard: View {
                         .soReadout()
                     Text(SOU.symbol(.speed)).font(ARTheme.mono(10 * s)).tracking(4).foregroundStyle(ARTheme.textMid)
                     let hasSpeedAcc = r.speedValid && r.speedAcc >= 0
+                    // A speed without an accuracy says so; "NO SPEED" is only for no speed.
                     let accLine = Text(hasSpeedAcc ? SOU.accuracy(r.speedAcc, .speed)
-                                       : (r.hasFix ? "NO SPEED" : "ACQUIRING"))
+                                       : r.speedValid ? "± --" : (r.hasFix ? "NO SPEED" : "ACQUIRING"))
                         .font(ARTheme.mono(9 * s)).foregroundStyle(r.speedValid ? ARTheme.textMid : ARTheme.amber)
                         .lineLimit(1)
                     if hasSpeedAcc { accLine.soReadout(0.6) } else { accLine }
@@ -1780,9 +1802,8 @@ struct ARHeadsUpDashboard: View {
                     HStack {
                         sideTape("SPD " + SOU.symbol(.speed), width: tapeW, height: tapeH) {
                             if r.speedValid {
-                                ARVerticalTape(value: r.speedKmh, step: 5, rowH: 20 * s, accent: ctx.accent) {
-                                    SOU.value($0 / 3.6, .speed, digits: 0)
-                                }
+                                ARVerticalTape(value: r.velMs, step: 5 / 3.6, quantity: .speed,
+                                               rowH: 20 * s, accent: ctx.accent)
                             } else {
                                 Text("--").font(ARTheme.mono(16 * s, .bold)).foregroundStyle(ARTheme.amber)
                             }
@@ -1790,13 +1811,11 @@ struct ARHeadsUpDashboard: View {
                         Spacer()
                         sideTape("ALT " + SOU.symbol(.length), width: tapeW, height: tapeH) {
                             if r.altitudeValid {
-                                ARVerticalTape(value: r.altitude, step: 10, rowH: 20 * s, accent: ctx.accent) {
-                                    SOU.value($0, .length, digits: 0)
-                                }
+                                ARVerticalTape(value: r.altitude, step: 10, quantity: .length,
+                                               rowH: 20 * s, accent: ctx.accent)
                             } else if r.baroLive {
-                                ARVerticalTape(value: r.relAltitude, step: 1, rowH: 20 * s, accent: ctx.accent) {
-                                    SOU.value($0, .length, digits: 0, signed: true, delta: true)
-                                }
+                                ARVerticalTape(value: r.relAltitude, step: 1, quantity: .length, delta: true,
+                                               signed: true, rowH: 20 * s, accent: ctx.accent)
                             } else {
                                 Text("--").font(ARTheme.mono(16 * s, .bold)).foregroundStyle(ARTheme.amber)
                             }

@@ -294,13 +294,11 @@ struct AROrbitalRingDisplay: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
             ZStack {
                 if r.altitudeValid {
-                    ARVerticalTape(value: r.altitude, step: 5, rowH: 20 * s, accent: ctx.accent) {
-                        SOU.value($0, .length, digits: 0)
-                    }
+                    ARVerticalTape(value: r.altitude, step: 5, quantity: .length,
+                                   rowH: 20 * s, accent: ctx.accent)
                 } else if r.baroLive {
-                    ARVerticalTape(value: r.relAltitude, step: 1, rowH: 20 * s, accent: ctx.accent) {
-                        SOU.value($0, .length, digits: 0, signed: true, delta: true)
-                    }
+                    ARVerticalTape(value: r.relAltitude, step: 1, quantity: .length, delta: true,
+                                   signed: true, rowH: 20 * s, accent: ctx.accent)
                 } else {
                     Text("--").font(ARTheme.mono(16 * s, .bold)).foregroundStyle(ARTheme.amber)
                 }

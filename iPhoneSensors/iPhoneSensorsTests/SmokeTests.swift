@@ -125,6 +125,27 @@ final class SmokeTests: XCTestCase {
         }
     }
 
+    func testScalesStepOnRoundNumbersInEveryUnitSystem() {
+        // Metric steps stay as they were; other systems get the nearest 1, 2 or 5.
+        XCTAssertEqual(SOU.step(5, .length, in: .metric), 5, accuracy: 1e-9)
+        XCTAssertEqual(SOU.step(5, .length, in: .imperial), 20, accuracy: 1e-9)      // 16.4 ft
+        XCTAssertEqual(SOU.step(10, .length, in: .imperial), 50, accuracy: 1e-9)     // 32.8 ft
+        XCTAssertEqual(SOU.step(1, .length, in: .imperial), 5, accuracy: 1e-9)       // 3.28 ft
+        XCTAssertEqual(SOU.step(5 / 3.6, .speed, in: .metric), 5, accuracy: 1e-9)
+        XCTAssertEqual(SOU.step(5 / 3.6, .speed, in: .imperial), 2, accuracy: 1e-9)  // 3.1 mph
+        XCTAssertEqual(SOU.step(5 / 3.6, .speed, in: .science), 1, accuracy: 1e-9)   // 1.39 m/s
+        XCTAssertEqual(SOU.step(0.03, .length, in: .metric), 0.02, accuracy: 1e-12)
+
+        XCTAssertEqual(SOU.tick(40.000001, step: 20), "40")
+        XCTAssertEqual(SOU.tick(-0.0000001, step: 5), "0")
+        XCTAssertEqual(SOU.tick(5, step: 5, signed: true), "+5")
+        XCTAssertEqual(SOU.tick(0.3, step: 0.1), "0.3")
+
+        XCTAssertEqual(ARSpeedGauge.fullScale(300, in: .metric), 300, accuracy: 1e-9)
+        XCTAssertEqual(ARSpeedGauge.fullScale(300, in: .imperial), 200, accuracy: 1e-9)
+        XCTAssertEqual(ARSpeedGauge.fullScale(300, in: .science), 100, accuracy: 1e-9)
+    }
+
     func testUnitChoiceIsStoredAndLabelsNameTheUnitInUse() throws {
         let suite = "so.units.test"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

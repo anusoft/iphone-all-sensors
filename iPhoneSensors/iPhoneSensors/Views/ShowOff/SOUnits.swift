@@ -153,6 +153,26 @@ enum SOU {
         return delta ? unit.convert(delta: value) : unit.convert(value)
     }
 
+    /// A round step for a scale in the unit in use. `step` is the metric step in
+    /// the quantity's passed-in unit; the result is in the unit in use and is 1, 2
+    /// or 5 times a power of ten (5 m is 20 ft, 5 km/h is 2 mph).
+    static func step(_ step: Double, _ quantity: SOQuantity, in system: SOUnitSystem = system) -> Double {
+        let raw = abs(quantity.unit(in: system).convert(delta: step))
+        guard raw.isFinite, raw > 0 else { return 1 }
+        let magnitude = pow(10, floor(log10(raw)))
+        let leading = raw / magnitude
+        // Nearest of 1, 2, 5, 10 on a log scale.
+        let nice: Double = leading < 1.42 ? 1 : leading < 3.17 ? 2 : leading < 7.08 ? 5 : 10
+        return nice * magnitude
+    }
+
+    /// A scale label in the unit in use: whole numbers unless the step is below 1.
+    static func tick(_ shown: Double, step: Double, signed: Bool = false) -> String {
+        let places = step >= 1 ? 0 : Int(ceil(-log10(step)))
+        let rounded = (shown / step).rounded() * step
+        return String(format: signed ? "%+.\(places)f" : "%.\(places)f", rounded == 0 ? 0 : rounded)
+    }
+
     /// The number alone, e.g. "12.3".
     static func value(_ value: Double?, _ quantity: SOQuantity, digits: Int = 1, signed: Bool = false,
                       delta: Bool = false, in system: SOUnitSystem = system) -> String {

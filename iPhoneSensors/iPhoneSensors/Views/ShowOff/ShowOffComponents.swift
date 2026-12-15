@@ -123,10 +123,14 @@ struct SOLabel: View {
     var unit: SOQuantity? = nil
     /// Index of the " · " part that names the unit, when it is not the last one.
     var unitPart: Int? = nil
+    /// A value with its unit inside the text ("100 m"), shown in the unit in use.
+    /// Every translation must contain the source value unchanged.
+    var replacing: (source: String, shown: String)? = nil
     @EnvironmentObject private var locManager: LocalizationManager
 
     var body: some View {
-        Text(SOText.label(text, unit: unit, part: unitPart, language: locManager.currentLanguage))
+        let label = SOText.label(text, unit: unit, part: unitPart, language: locManager.currentLanguage)
+        Text(replacing.map { label.replacingOccurrences(of: $0.source.uppercased(), with: $0.shown) } ?? label)
             .font(.system(size: size, weight: .semibold).width(.condensed))
             .tracking(size * 0.12)
             .lineLimit(1).minimumScaleFactor(0.75)
