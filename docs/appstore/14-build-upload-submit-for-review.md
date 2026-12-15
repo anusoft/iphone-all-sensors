@@ -223,8 +223,14 @@ Used for 1.2 (4) on 2026-12-09. Stop after upload; do not run `attach-build`/`su
 
 - If the current version is `READY_FOR_SALE`, bump `MARKETING_VERSION` (1.1 → 1.2) or the upload is rejected.
 - Python's urllib may fail TLS here: `export SSL_CERT_FILE=$(python3 -c "import certifi;print(certifi.where())")`.
+- While a version is in review, builds 19–23 were archived with an override
+  (`xcodebuild … CURRENT_PROJECT_VERSION=<n> archive`) instead of changing `project.pbxproj`.
+  Read the highest build number first with `apple-release.mjs status all-sensors IOS`.
 - `python3 scripts/appstore/asc.py wait-build --build-version <n>` until `VALID`
   (`ITSAppUsesNonExemptEncryption=false` in Info.plist means no compliance step).
+- What to Test: Apple creates one empty `en-US` record per build. Read the new build's own ID with
+  `GET /v1/builds/<build id>/betaBuildLocalizations`, then `PATCH /v1/betaBuildLocalizations/<id>`
+  with `whatsNew`. Never reuse an earlier build's localization ID; that overwrites its notes.
 - Internal group **"Internal"** `dbdf8707-3be3-4464-b4af-4eed4f500502` (hasAccessToAllBuilds) holds
   tester anusoft@gmail.com. New builds join it automatically; check
   `GET /v1/builds/<id>/buildBetaDetail` → `internalBuildState = IN_BETA_TESTING`.
