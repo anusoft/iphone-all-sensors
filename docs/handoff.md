@@ -32,7 +32,7 @@ Text→Translate→Speech, Read aloud, Speech→Summary, Document→Ask, Photo�
 Needs a real device: interpreter echo guard on speaker vs headphones, translation-pack download button, FoundationModels
 summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
-### Ride Cockpits and Solar Flight redesign 2026-12-13 (on `codex/adaptive-sensors`, not uploaded)
+### Ride Cockpits and Solar Flight redesign 2026-12-13 (on `codex/adaptive-sensors`, in TestFlight 1.3 (22))
 
 - Input now runs through `ControlScale`: sensor readings in SI units times ×1, ×10, ×100 or ×1,000, with Auto per ride. New ride **Human movement → Virtual phone** is the ×1 baseline (101 rides). See [Ride controller](ride-controller.md) for the model, physics and rendering.
 - Shared look for every ride in `RideLook`, new Solar Flight lens and lighting, and a glass HUD (`CockpitHUD.swift`).
@@ -41,7 +41,7 @@ summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 - The iPad simulator often fails to start the UI test runner on the second run in a row ("does not have a process ID"). Restarting that simulator clears it.
 - Build 21 is still the one in review. The project's build number was not changed; build 22 below was archived with an override.
 
-### Show-Off reactions and one unit system 2026-12-14 (on `codex/adaptive-sensors`, not uploaded)
+### Show-Off reactions and one unit system 2026-12-14 (on `codex/adaptive-sensors`, in TestFlight 1.3 (23))
 
 - Every Show-Off screen and AR display answers a tap with a pulse that all components react to, and a tap on plain content moves every readout to the next unit system (metric, imperial, scientific). See [Show-Off reactions and the unit system](show-off-reactions.md) for the tap rules, the unit table and the rules for new screens.
 - One stored unit choice (`so.units.system`) replaces the per-screen unit buttons. Ride Cockpits and Solar Flight keep their own controls and are unchanged.
@@ -56,6 +56,12 @@ summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 
 - Replaced queued build 14 with build 21 (`5a37fc78-01a7-44ec-8c68-1eb19197afee`). Apple reports submission `215f462b-3533-4fd6-b5e0-c49a59884c05` and the version as `WAITING_FOR_REVIEW` with automatic release `AFTER_APPROVAL`.
 - Verified the attached build, single review item, reviewer instructions and release notes across all 15 locales. The existing iPhone and iPad screenshot sets remain in place.
+
+### TestFlight 1.3 (23) — available to Internal
+
+- Apple reports build `75e1d53d-e0a3-4151-8fa3-9b78077882cc` as `VALID` and `IN_BETA_TESTING` in the Internal group (checked 2026-12-15). Build 21 remains `WAITING_FOR_REVIEW`.
+- Archived `3071ce8` with `CURRENT_PROJECT_VERSION=23`. Testing notes (en-US) cover the tap reactions in Show-Off Mode and Augmented Reality, the unit switch, the shake pulse and what to report. See [Show-Off reactions and the unit system](show-off-reactions.md).
+- 179 unit tests and the walkthrough, AR and unit-change UI tests passed on the iPhone simulator. The iPad simulator was not run, and nothing in this build has run on hardware.
 
 ### TestFlight 1.3 (22) — available to Internal
 
