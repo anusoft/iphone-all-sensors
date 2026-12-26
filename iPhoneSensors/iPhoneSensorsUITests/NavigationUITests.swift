@@ -454,6 +454,114 @@ final class NavigationUITests: XCTestCase {
         shot("motion-lamp")
     }
 
+    // Permission sheets block hit testing and can hold a scene in portrait.
+    private func dismissPermissionSheet() {
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        guard alert.waitForExistence(timeout: 3) else { return }
+        let decline = alert.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
+        if decline.exists { decline.tap() }
+    }
+
+    func testShortWindowControls() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.launchArguments = ["-hasCompletedPermissionFlow", "NO", "-appLanguage", "en"]
+        app.launch()
+        let action = app.buttons["permission.primary"]
+        XCTAssertTrue(action.waitForExistence(timeout: 15))
+        if !action.isHittable { app.swipeUp() }
+        XCTAssertTrue(action.isHittable)
+        shot("permissions-wide")
+
+        launch(["--showoff", "11", "0"])
+        let close = app.buttons["showoff.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 15))
+        XCTAssertTrue(close.isHittable)
+        shot("battery-wide")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        shot("battery-tall")
+
+        launch(["--toolbox", "camera", "--depth-demo"])
+        let legend = app.descendants(matching: .any)["camera.depth.legend"].firstMatch
+        XCTAssertTrue(legend.waitForExistence(timeout: 15))
+        shot("camera-tall")
+        XCUIDevice.shared.orientation = .landscapeRight
+        XCTAssertTrue(legend.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take photo"].exists)
+        shot("camera-wide")
+        launch(["--ar", "1"])
+        let exit = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "close")).firstMatch
+        XCTAssertTrue(exit.waitForExistence(timeout: 15))
+        dismissPermissionSheet()
+        XCTAssertTrue(exit.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        shot("ar-wide")
+    }
+
+    private func chooseOrientation(_ name: String) {
+        let menu = app.buttons["dashboard.orientation"].firstMatch
+        if !menu.exists && app.buttons["More"].firstMatch.exists {
+            app.buttons["More"].firstMatch.tap()
+        }
+        let option = app.buttons["orientation." + name].firstMatch
+        if !option.exists {
+            let label = menu.exists ? menu : app.buttons["Orientation"].firstMatch
+            guard label.waitForExistence(timeout: 5) else { return XCTFail("Missing orientation menu") }
+            label.tap()
+        }
+        guard option.waitForExistence(timeout: 5) else { return XCTFail("Missing orientation choice " + name) }
+        option.tap()
+    }
+
+    func testDashboardAndInstrumentsRotate() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch(["-appLanguage", "en"])
+        let entry = app.buttons["dashboard.showoff"].firstMatch
+        guard entry.waitForExistence(timeout: 20) else { return XCTFail("Dashboard unavailable") }
+        dismissPermissionSheet()
+        var needsMenu = false
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft, .landscapeRight] {
+            XCUIDevice.shared.orientation = orientation
+            let scene = app.windows.firstMatch
+            let rotated = NSPredicate { _, _ in
+                let frame = scene.frame
+                return (frame.width > frame.height) == orientation.isLandscape
+            }
+            // Some simulator postures do not forward the device turn to the
+            // scene. Exercise the same explicit choice available to the user.
+            if orientation.isLandscape && (needsMenu || scene.frame.width <= scene.frame.height) {
+                needsMenu = true
+                chooseOrientation(orientation == .landscapeLeft ? "landscaperight" : "landscapeleft")
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: rotated, object: nil)],
+                                          timeout: 6), .completed, "Window did not rotate: \(scene.frame)")
+            let window = scene.frame
+            XCTAssertTrue(entry.isHittable)
+            for name in ["dashboard.showoff", "showoff.3d.models", "showoff.3d.magneticMap"] {
+                let button = app.buttons[name].firstMatch
+                XCTAssertTrue(button.waitForExistence(timeout: 5))
+                XCTAssertGreaterThanOrEqual(button.frame.minX, window.minX - 1)
+                XCTAssertLessThanOrEqual(button.frame.maxX, window.maxX + 1)
+            }
+            shot("dashboard-\(orientation.rawValue)")
+        }
+        entry.tap()
+        let close = app.buttons["showoff.close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        XCTAssertTrue(close.isHittable)
+        XCTAssertTrue(app.buttons["showoff.index"].isHittable)
+        shot("instrument-wide")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        if app.frame.width < app.frame.height { shot("instrument-tall") }
+        close.tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        if needsMenu && app.frame.width > app.frame.height {
+            chooseOrientation("portrait")
+            XCTAssertLessThan(app.frame.width, app.frame.height)
+        }
+    }
+
     func testPipelineLayoutAfterRotation() {
         launch(["--toolbox", "pipelines", "-appLanguage", "de"])
         defer { XCUIDevice.shared.orientation = .portrait }

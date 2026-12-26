@@ -13,7 +13,8 @@ struct AccelerometerDetailView: View {
         let mag = sqrt(motion.accX * motion.accX + motion.accY * motion.accY + motion.accZ * motion.accZ)
         
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .accelerometer)
                 ThreeAxisView(x: motion.accX, y: motion.accY, z: motion.accZ, title: locManager.t("sensor.accelerometer"), unit: locManager.t("unit.g"), color: .blue)
 
                 if !motion.isAccelerometerAvailable {
@@ -51,7 +52,6 @@ struct AccelerometerDetailView: View {
                 SeismometerCard()
             }
         }
-        .loggerInlineCard(.accelerometer)
         .showOffEntry(sensorID: "03", accent: SO.accelAccent)
         .sheet(isPresented: $showShareSheet) {
             if let url = exportURL {

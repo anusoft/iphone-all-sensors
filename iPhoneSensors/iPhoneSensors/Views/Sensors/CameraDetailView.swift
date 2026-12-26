@@ -6,7 +6,8 @@ struct CameraDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .camera)
                 VStack(spacing: 16) {
                     Image(systemName: "camera.fill")
                         .font(.system(size: 50))
@@ -69,7 +70,6 @@ struct CameraDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.camera)
         .showOffEntry(sensorID: "18", accent: SO.camAccent)
         .navigationTitle(locManager.t("sensor.camera"))
         .navigationBarTitleDisplayMode(.large)

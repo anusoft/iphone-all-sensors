@@ -18,8 +18,10 @@ struct LoggerOverviewView: View {
                 }
 
                 Section {
-                    LoggerStatusHeaderView(elapsed: sessionElapsed)
-                    LoggerSessionControl(style: .fullWidth)
+                    AdaptiveCardGrid(minWidth: 280) {
+                        LoggerStatusHeaderView(elapsed: sessionElapsed)
+                        LoggerSessionControl(style: .fullWidth)
+                    }
                 }
                 .disabled(!masterEnabled)
 
@@ -202,13 +204,11 @@ struct SensorRowConfigPreview: View {
     var body: some View {
         HStack {
             Image(systemName: iconName(for: sensorID))
-            VStack(alignment: .leading, spacing: 2) {
+            ReadingPair {
                 Text(localization.t(sensorID.localizationKey))
-                let cfg = loggingService.configStore.config(for: sensorID)
-                HStack(spacing: 6) {
-                    pill(cfg: cfg.session)
-                }
-                .font(.caption)
+            } reading: {
+                pill(cfg: loggingService.configStore.config(for: sensorID).session)
+                    .font(.caption)
             }
         }
     }

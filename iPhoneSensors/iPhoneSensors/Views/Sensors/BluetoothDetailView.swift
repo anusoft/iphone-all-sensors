@@ -7,7 +7,8 @@ struct BluetoothDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .bluetoothState)
                 VStack(spacing: 16) {
                     Image(systemName: "antenna.radiowaves.left.and.right")
                         .font(.system(size: 50))
@@ -93,7 +94,6 @@ struct BluetoothDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.bluetoothState)
         .showOffEntry(sensorID: "16", accent: SO.btAccent)
         .navigationTitle(locManager.t("sensor.bluetooth"))
         .navigationBarTitleDisplayMode(.large)

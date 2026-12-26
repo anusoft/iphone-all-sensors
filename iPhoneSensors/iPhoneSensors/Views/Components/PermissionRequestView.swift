@@ -117,15 +117,13 @@ struct PermissionRequestView: View {
                 }
             }
 
-            VStack(spacing: 0) {
-                Spacer()
-
-                VStack(spacing: 24) {
+            PermissionPage {
+                VStack(spacing: 16) {
                     // Glow icon
                     GlowIcon(
                         icon: steps[currentStep].icon,
                         color: steps[currentStep].color,
-                        size: 80
+                        size: 68
                     )
                     .padding(.bottom, 8)
 
@@ -142,19 +140,14 @@ struct PermissionRequestView: View {
                                 .multilineTextAlignment(.center)
                         }
                     }
-
+                }
+                VStack(spacing: 20) {
                     Text(steps[currentStep].description)
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 36)
                         .lineSpacing(4)
-                }
 
-                Spacer()
-                Spacer()
-
-                VStack(spacing: 16) {
                     Button(action: handleMainButton) {
                         HStack(spacing: 8) {
                             if isProcessing {
@@ -164,35 +157,31 @@ struct PermissionRequestView: View {
                             Text(steps[currentStep].buttonTitle)
                         }
                     }
+                    .accessibilityIdentifier("permission.primary")
                     .buttonStyle(AppPrimaryButtonStyle(color: steps[currentStep].color))
 
                     if currentStep > 0 && currentStep < steps.count - 1 {
                         Button(action: skipStep) {
                             Text(locManager.t("permission.notNow"))
                                 .font(.subheadline)
+                                .frame(minHeight: 44)
                                 .foregroundStyle(.secondary)
                         }
                     }
-                }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 24)
-
-                // Page indicators
-                HStack(spacing: 8) {
-                    ForEach(0..<steps.count, id: \.self) { index in
-                        Circle()
-                            .fill(index == currentStep 
-                                  ? steps[currentStep].color 
-                                  : Color.gray.opacity(0.3))
-                            .frame(width: 8, height: 8)
-                            .scaleEffect(index == currentStep ? 1.0 : 0.85)
-                            .animation(.easeInOut(duration: 0.2), value: currentStep)
+                    // Page indicators
+                    HStack(spacing: 8) {
+                        ForEach(0..<steps.count, id: \.self) { index in
+                            Circle()
+                                .fill(index == currentStep
+                                      ? steps[currentStep].color
+                                      : Color.gray.opacity(0.3))
+                                .frame(width: 8, height: 8)
+                                .scaleEffect(index == currentStep ? 1.0 : 0.85)
+                                .animation(.easeInOut(duration: 0.2), value: currentStep)
+                        }
                     }
                 }
-                .padding(.bottom, 20)
             }
-            .frame(maxWidth: 540)
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -308,4 +297,25 @@ struct PermissionStep {
     let color: Color
     let description: String
     let buttonTitle: String
+}
+
+/// The two parts stay together during rotation. Scrolling remains available
+/// for long translations, short windows and accessibility text.
+struct PermissionPage<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        GeometryReader { geo in
+            let paired = geo.size.width >= 620 && !typeSize.isAccessibilitySize
+            let layout = paired ? AnyLayout(HStackLayout(spacing: 32)) : AnyLayout(VStackLayout(spacing: 28))
+            ScrollView {
+                layout { content }
+                    .padding(20)
+                    .frame(maxWidth: paired ? 920 : 520, minHeight: geo.size.height)
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
 }

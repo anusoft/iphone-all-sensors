@@ -19,7 +19,9 @@ struct DataViewerView: View {
                     Text(localization.t("dataviewer.tab.files")).tag(DataViewerTab.files)
                 }
                 .pickerStyle(.segmented)
-                .padding()
+                .frame(maxWidth: 620)
+                .padding(.horizontal)
+                .padding(.vertical, 6)
 
                 switch tab {
                 case .sessions: SessionsListView()
@@ -28,6 +30,7 @@ struct DataViewerView: View {
                 }
             }
             .navigationTitle(localization.t("dataviewer.title"))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(localization.t("logger.settings.done")) { dismiss() }

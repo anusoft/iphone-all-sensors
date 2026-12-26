@@ -695,6 +695,25 @@ struct SOAnno: View {
 
 // MARK: - Variant scaffold — every show-off variant returns one of these.
 
+/// Only the instrument scales. The stage, backdrop, navigation and sensor
+/// rail retain the window's coordinates and native hit targets.
+struct InstrumentCanvas {
+    let width: CGFloat
+    let height: CGFloat
+    let scale: CGFloat
+
+    init(size: CGSize) {
+        let w = max(1, size.width)
+        let h = max(1, size.height)
+        let paired = w >= 580 && w > h * 0.95
+        let targetWidth: CGFloat = paired ? 684 : 320
+        let targetHeight: CGFloat = paired ? 420 : 610
+        scale = min(1.5, w / targetWidth, h / targetHeight)
+        width = min(paired ? 960 : 640, w / scale)
+        height = h / scale
+    }
+}
+
 struct SOVariant<Content: View>: View {
     let sensor: String
     let accent: Color
@@ -706,7 +725,13 @@ struct SOVariant<Content: View>: View {
         // Content lives in the safe-area canvas, cleared of the floating chrome;
         // the background art bleeds edge-to-edge (no black bands under the
         // Dynamic Island / home indicator).
-        content
+        GeometryReader { geo in
+            let fit = InstrumentCanvas(size: geo.size)
+            content
+                .frame(width: fit.width, height: fit.height)
+                .scaleEffect(fit.scale)
+                .position(x: geo.size.width / 2, y: geo.size.height / 2)
+        }
             .padding(.top, chrome.top)
             .padding(.bottom, chrome.bottom)
             .padding(.horizontal, chrome.side)
@@ -732,7 +757,7 @@ struct SOVariant<Content: View>: View {
 // Single source of truth for how much of the full-bleed Show-Off canvas is
 // covered by floating chrome (top bar, bottom pills, mid-right sensor rail).
 // `ShowOffMode` measures the real safe area and publishes these insets in the
-// *canvas* coordinate space (the iPad path divides by its scale factor), and
+// window's safe-area coordinate space, and
 // `SOVariant` pads every variant's content by them — so no variant can draw
 // under the close / index buttons, the pills or the sensor rail.
 
@@ -751,6 +776,7 @@ struct SOChromeInsets: Equatable {
     /// Insets in the safe-area coordinate space the variant pages render in
     /// (the chrome itself is laid out inside the safe area too).
     static let standard = SOChromeInsets(top: topBar, bottom: bottomBar, side: rail + 4)
+    static let compact = SOChromeInsets(top: 48, bottom: 50, side: rail + 4)
 }
 
 private struct SOChromeInsetsKey: EnvironmentKey {

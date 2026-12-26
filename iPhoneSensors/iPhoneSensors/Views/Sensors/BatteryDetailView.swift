@@ -15,7 +15,8 @@ struct BatteryDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .battery)
                 VStack(spacing: 16) {
                     Image(systemName: levelKnown ? batteryIcon(level: sys.batteryLevel) : "battery.0percent")
                         .font(.system(size: 60))
@@ -47,7 +48,6 @@ struct BatteryDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.battery)
         .showOffEntry(sensorID: "11", accent: SO.battAccent)
         .navigationTitle(locManager.t("sensor.battery"))
         .navigationBarTitleDisplayMode(.large)

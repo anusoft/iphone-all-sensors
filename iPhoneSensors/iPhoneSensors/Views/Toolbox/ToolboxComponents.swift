@@ -255,6 +255,7 @@ struct TBPage<Content: View>: View {
     var api: String? = nil
     /// Hub / menu pages with no data of their own turn the copy menu off.
     var showsCopy: Bool = true
+    var wide: Bool = false
     @ViewBuilder var content: Content
 
     @State private var copyBox = CopyBox()
@@ -263,9 +264,10 @@ struct TBPage<Content: View>: View {
         ScrollView {
             VStack(spacing: 14) { content }
                 .padding(16)
-                .frame(maxWidth: 820)
+                .frame(maxWidth: wide ? 1240 : 820)
                 .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.interactively)
         .onPreferenceChange(CopySectionsKey.self) { copyBox.sections = $0 }
         .toolbar {
             if showsCopy {

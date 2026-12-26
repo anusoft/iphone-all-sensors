@@ -8,7 +8,7 @@ struct ConnectivityDashboardCards: View {
     var matches: Set<String>? = nil
 
     var body: some View {
-        AdaptiveCardGrid(spacing: 10) {
+        AdaptiveCardGrid(minWidth: 260, spacing: 10) {
             if matches?.contains("sensor.bluetooth") ?? true {
                 NavigationLink {
                     BluetoothDetailView()

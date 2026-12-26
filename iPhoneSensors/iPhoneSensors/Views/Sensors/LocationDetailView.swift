@@ -8,7 +8,8 @@ struct LocationDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .gps)
                 if loc.showsFix {
                     mapCard
                 } else {
@@ -26,7 +27,6 @@ struct LocationDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.gps)
         .showOffEntry(sensorID: "01", accent: SO.gpsAccent)
         .geoIntelLifecycle(loc)
         .navigationTitle(locManager.t("sensor.gps"))

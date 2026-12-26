@@ -120,21 +120,28 @@ private struct GPSMapScaffold<MapContent: View, Controls: View, Sheet: View>: Vi
             Color.black.ignoresSafeArea()
             map().ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                ZStack(alignment: .topTrailing) {
-                    // The map's own touch region: from the top of the page down to
-                    // the sheet, edge to edge. Never hit-tested itself.
-                    Color.clear
-                        .padding(.top, -chrome.top)
-                        .padding(.horizontal, -chrome.side)
-                        .soInteractive()
-                        .allowsHitTesting(false)
-                    controls()
-                        .padding(.top, 8)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            GeometryReader { geo in
+                let paired = geo.size.width >= 540 && geo.size.width > geo.size.height
+                let layout = paired ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 0))
+                layout {
+                    ZStack(alignment: .topTrailing) {
+                        // The map's own touch region: from the top of the page down to
+                        // the sheet, edge to edge. Never hit-tested itself.
+                        Color.clear
+                            .padding(.top, -chrome.top)
+                            .padding(.horizontal, -chrome.side)
+                            .soInteractive()
+                            .allowsHitTesting(false)
+                        controls()
+                            .padding(.top, 8)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                sheet()
+                    ViewThatFits(in: .vertical) {
+                        sheet()
+                        ScrollView { sheet() }.soInteractive()
+                    }
+                    .frame(width: paired ? min(410, geo.size.width * 0.5) : nil)
                     .background {
                         // Touches beside / below the sheet (around the pills) must
                         // not pan the map while they navigate.
@@ -143,6 +150,7 @@ private struct GPSMapScaffold<MapContent: View, Controls: View, Sheet: View>: Vi
                             .padding(.horizontal, -chrome.side)
                             .padding(.bottom, -chrome.bottom)
                     }
+                }
             }
             .padding(.top, chrome.top)
             .padding(.bottom, chrome.bottom)

@@ -198,11 +198,58 @@ private struct SOStackRoot: _VariadicView_UnaryViewRoot {
     let spacing: CGFloat?
 
     func body(children: _VariadicView.Children) -> some View {
-        VStack(alignment: alignment, spacing: spacing) {
+        InstrumentColumns(stack: VStackLayout(alignment: alignment, spacing: spacing), spacing: spacing ?? 0) {
             ForEach(children) { child in
                 child.soReactive(0.7)
             }
         }
+    }
+}
+
+/// Preserve the reading order and child identities when the window changes.
+/// Split at the item boundary nearest half the stack's natural height.
+private struct InstrumentColumns<Stack: Layout>: Layout {
+    let stack: Stack
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        if let width = proposal.width, let height = proposal.height,
+           width.isFinite, height.isFinite, width >= 660, height > 0, subviews.count >= 2 {
+            return CGSize(width: width, height: height)
+        }
+        var state = stack.makeCache(subviews: subviews)
+        return stack.sizeThatFits(proposal: proposal, subviews: subviews, cache: &state)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        func place(_ items: Subviews, in rect: CGRect) {
+            var state = stack.makeCache(subviews: items)
+            let size = stack.sizeThatFits(proposal: ProposedViewSize(rect.size), subviews: items, cache: &state)
+            let frame = CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2,
+                               width: size.width, height: size.height)
+            stack.placeSubviews(in: frame, proposal: ProposedViewSize(rect.size), subviews: items, cache: &state)
+        }
+        guard bounds.width >= 660, subviews.count >= 2 else {
+            place(subviews, in: bounds)
+            return
+        }
+        let width = (bounds.width - 24) / 2
+        let heights = subviews.map { $0.sizeThatFits(.init(width: width, height: nil)).height + spacing }
+        let total = heights.reduce(0, +)
+        var sum: CGFloat = 0
+        var difference = CGFloat.infinity
+        var split = 1
+        for i in 1..<heights.count {
+            sum += heights[i - 1]
+            let delta = abs(total - 2 * sum)
+            if delta < difference {
+                difference = delta
+                split = i
+            }
+        }
+        place(subviews[0..<split], in: CGRect(origin: bounds.origin, size: CGSize(width: width, height: bounds.height)))
+        place(subviews[split..<subviews.count], in: CGRect(x: bounds.maxX - width, y: bounds.minY,
+                                                          width: width, height: bounds.height))
     }
 }
 

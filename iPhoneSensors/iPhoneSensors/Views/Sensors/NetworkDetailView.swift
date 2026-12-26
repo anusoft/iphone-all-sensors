@@ -147,7 +147,8 @@ struct NetworkDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .network)
                 VStack(spacing: 16) {
                     Image(systemName: conn.isConnectedToNetwork ? "network" : "network.slash")
                         .font(.system(size: 50))
@@ -274,7 +275,6 @@ struct NetworkDetailView: View {
         }
         .appBackground()
         .onAppear { conn.netStatus.refresh() }
-        .loggerInlineCard(.network)
         .showOffEntry(sensorID: "17", accent: SO.netAccent)
         .navigationTitle(locManager.t("sensor.network"))
         .navigationBarTitleDisplayMode(.large)

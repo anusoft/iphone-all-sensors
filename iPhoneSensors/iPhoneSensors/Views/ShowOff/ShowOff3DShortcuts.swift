@@ -35,23 +35,12 @@ struct ShowOff3DShortcuts: View {
     var onSelect: ((ShowOff3DShortcut) -> Void)?
 
     @EnvironmentObject private var localization: LocalizationManager
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    private var layout: AnyLayout {
-        if sizeClass == .regular && !typeSize.isAccessibilitySize {
-            AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        } else {
-            AnyLayout(VStackLayout(spacing: 8))
-        }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localization.t("showoff.3d.title"))
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            layout {
+            AdaptiveCardGrid(minWidth: 254, spacing: 8) {
                 ForEach(shortcuts) { shortcut in
                     ShowOff3DShortcutButton(shortcut: shortcut, onSelect: onSelect)
                 }

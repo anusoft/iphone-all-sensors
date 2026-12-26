@@ -11,7 +11,8 @@ struct HeadingDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .heading)
                 if loc.headingValid {
                     compassCard
                 } else {
@@ -23,7 +24,6 @@ struct HeadingDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.heading)
         .showOffEntry(sensorID: "02", accent: SO.headingAccent)
         .geoIntelLifecycle(loc)
         .navigationTitle(locManager.t("sensor.compass"))

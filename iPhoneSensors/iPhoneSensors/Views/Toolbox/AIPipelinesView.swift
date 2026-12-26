@@ -64,17 +64,21 @@ struct AIPipelinesHubView: View {
     private var blocked: [AIPipelineCase] { AIPipelineCase.all.filter { $0.unavailableReason != nil } }
 
     var body: some View {
-        TBPage(title: "AI Pipelines", api: "Speech · Vision · NaturalLanguage · Translation · AVSpeechSynthesizer · FoundationModels", showsCopy: false) {
+        TBPage(title: "AI Pipelines", api: "Speech · Vision · NaturalLanguage · Translation · AVSpeechSynthesizer · FoundationModels", showsCopy: false, wide: true) {
             TBLimitNote(text: "Each pipeline chains Apple on-device models. Every stage shows how long it took; every stage has a timeout so nothing hangs. Nothing leaves the device.",
                         icon: "lock.iphone")
-            ForEach(usable) { c in card(c) }
+            AdaptiveCardGrid(minWidth: 270) {
+                ForEach(usable) { c in card(c) }
+            }
             if !blocked.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("NOT AVAILABLE ON THIS DEVICE").font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
                 .accessibilityAddTraits(.isHeader)
-                ForEach(blocked) { c in card(c).opacity(0.6) }
+                AdaptiveCardGrid(minWidth: 270) {
+                    ForEach(blocked) { c in card(c).opacity(0.6) }
+                }
             }
         }
     }
@@ -105,15 +109,26 @@ struct AIPipelinesHubView: View {
 struct PipelineChainChips: View {
     let chain: [(String, String)]
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                ForEach(Array(chain.enumerated()), id: \.offset) { i, s in
-                    if i > 0 { Image(systemName: "arrow.right").font(.caption2).foregroundStyle(TB.dim) }
-                    Label(s.0, systemImage: s.1).font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(TB.ai.opacity(0.15), in: Capsule()).foregroundStyle(TB.ai)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { stages(icons: true) }
+            HStack(spacing: 4) { stages(icons: false) }
+            VStack(alignment: .leading, spacing: 4) { stages(icons: true, stacked: true) }
+        }
+    }
+
+    private func stages(icons: Bool, stacked: Bool = false) -> some View {
+        ForEach(Array(chain.enumerated()), id: \.offset) { i, stage in
+            if i > 0 {
+                Image(systemName: stacked ? "arrow.down" : "arrow.forward")
+                    .font(.caption2).foregroundStyle(TB.dim)
             }
+            HStack(spacing: 4) {
+                if icons { Image(systemName: stage.1).accessibilityHidden(true) }
+                Text(stage.0)
+            }
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(TB.ai.opacity(0.15), in: Capsule()).foregroundStyle(TB.ai)
         }
     }
 }

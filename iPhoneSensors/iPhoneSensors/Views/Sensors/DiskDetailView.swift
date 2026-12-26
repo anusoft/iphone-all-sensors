@@ -11,7 +11,8 @@ struct DiskDetailView: View {
         let usagePercent = totalSpace > 0 ? Double(usedSpace) / Double(totalSpace) : 0
 
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .disk)
                 VStack(spacing: 16) {
                     Text(ByteCountFormatter.string(fromByteCount: freeSpace, countStyle: .file))
                         .font(.system(size: 48, weight: .bold, design: .rounded))
@@ -62,7 +63,6 @@ struct DiskDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.disk)
         .showOffEntry(sensorID: "13", accent: SO.diskAccent)
         .navigationTitle(locManager.t("sensor.storage"))
         .navigationBarTitleDisplayMode(.large)

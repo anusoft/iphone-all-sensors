@@ -9,14 +9,13 @@ import SwiftUI
 /// Size-class-derived metrics shared by the adaptive/responsive layer.
 /// Centralizing these keeps the iPhone constants and iPad scale factors in sync.
 private enum AdaptiveLayoutMetrics {
-    static let regularWidthCardScale: CGFloat = 1.25
     static let compactWidthPagePadding: CGFloat = 16
     static let regularWidthPagePadding: CGFloat = 24
     static let compactWidthSensorIconBox: CGFloat = 40
-    static let regularWidthSensorIconBox: CGFloat = 56
-    static let regularWidthGaugeScale: CGFloat = 1.55
+    static let regularWidthSensorIconBox: CGFloat = 44
+    static let regularWidthGaugeScale: CGFloat = 1.2
     static let compactWidthChartHeight: CGFloat = 200
-    static let regularWidthChartHeight: CGFloat = 320
+    static let regularWidthChartHeight: CGFloat = 244
 
     static func isRegularWidth(_ horizontalSizeClass: UserInterfaceSizeClass?) -> Bool {
         horizontalSizeClass == .regular
@@ -24,10 +23,6 @@ private enum AdaptiveLayoutMetrics {
 
     static func pagePadding(for horizontalSizeClass: UserInterfaceSizeClass?) -> CGFloat {
         isRegularWidth(horizontalSizeClass) ? regularWidthPagePadding : compactWidthPagePadding
-    }
-
-    static func cardMinimumWidth(_ minWidth: CGFloat, for horizontalSizeClass: UserInterfaceSizeClass?) -> CGFloat {
-        minWidth * (isRegularWidth(horizontalSizeClass) ? regularWidthCardScale : 1)
     }
 
     static func sensorIconBoxSize(for horizontalSizeClass: UserInterfaceSizeClass?) -> CGFloat {
@@ -58,58 +53,60 @@ enum LocalizedDisplayValue {
     }
 }
 
-/// A grid that collapses to a single column on narrow screens (iPhone portrait / SE)
-/// and reflows into 2–4 columns as the available width grows (iPad, large-iPhone
-/// landscape). Cards are top-aligned so heterogeneous card heights don't stretch
-/// their row-mates. Drop-in replacement for a `VStack(spacing:)` of cards.
-struct AdaptiveCardGrid<Content: View>: View {
-    var minWidth: CGFloat
-    var spacing: CGFloat
-    @ViewBuilder var content: () -> Content
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+/// Small groups of cards use the width proposed by their parent, including
+/// nested panels and split windows. A partial final row shares the full width.
+struct CardRows: Layout {
+    let minimum: CGFloat
+    let spacing: CGFloat
 
-    init(minWidth: CGFloat = 340, spacing: CGFloat = 12, @ViewBuilder content: @escaping () -> Content) {
-        self.minWidth = minWidth
-        self.spacing = spacing
-        self.content = content
+    func columns(width: CGFloat, count: Int) -> Int {
+        guard width.isFinite, width > 0, minimum.isFinite, minimum > 0, count > 1 else { return 1 }
+        let capacity = (width + spacing) / (minimum + spacing)
+        return max(1, Int(min(CGFloat(count), capacity)))
     }
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-    private var effectiveMinimumWidth: CGFloat {
-        AdaptiveLayoutMetrics.cardMinimumWidth(minWidth, for: horizontalSizeClass)
-    }
-
-    var body: some View {
-        LazyVGrid(
-            columns: [GridItem(typeSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: effectiveMinimumWidth), spacing: spacing, alignment: .top)],
-            alignment: .center,
-            spacing: spacing
-        ) {
-            content()
+    private func arrange(width: CGFloat, subviews: Subviews, origin: CGPoint?) -> CGFloat {
+        let count = columns(width: width, count: subviews.count)
+        var y: CGFloat = 0
+        for start in stride(from: 0, to: subviews.count, by: count) {
+            let end = min(start + count, subviews.count)
+            let n = CGFloat(end - start)
+            let cell = max(0, (width - spacing * (n - 1)) / n)
+            let proposal = ProposedViewSize(width: cell, height: nil)
+            if start > 0 { y += spacing }
+            var height: CGFloat = 0
+            for index in start..<end {
+                let view = subviews[index]
+                height = max(height, view.sizeThatFits(proposal).height)
+                if let origin {
+                    let x = CGFloat(index - start) * (cell + spacing) + cell / 2
+                    view.place(at: CGPoint(x: origin.x + x, y: origin.y + y), anchor: .top, proposal: proposal)
+                }
+            }
+            y += height
         }
+        return y
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? (minimum.isFinite ? minimum : 320)
+        return CGSize(width: width, height: arrange(width: width, subviews: subviews, origin: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        _ = arrange(width: bounds.width, subviews: subviews, origin: bounds.origin)
     }
 }
 
-/// Lays its children out vertically in a `.compact` width environment (iPhone portrait)
-/// and horizontally in a `.regular` one (iPad / large-iPhone landscape). Use for
-/// naturally-paired blocks such as side-by-side gauges or summary tiles.
-struct AdaptiveStack<Content: View>: View {
-    var spacing: CGFloat
-    var alignment: VerticalAlignment
-    @ViewBuilder var content: () -> Content
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
-    init(spacing: CGFloat = 16, alignment: VerticalAlignment = .center, @ViewBuilder content: @escaping () -> Content) {
-        self.spacing = spacing
-        self.alignment = alignment
-        self.content = content
-    }
+struct AdaptiveCardGrid<Content: View>: View {
+    var minWidth: CGFloat = 312
+    var spacing: CGFloat = 12
+    @ViewBuilder var content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if horizontalSizeClass == .regular {
-            HStack(alignment: alignment, spacing: spacing) { content() }
-        } else {
-            VStack(spacing: spacing) { content() }
+        CardRows(minimum: typeSize.isAccessibilitySize ? .infinity : minWidth, spacing: spacing) {
+            content
         }
     }
 }
@@ -118,12 +115,14 @@ struct AdaptiveStack<Content: View>: View {
 /// the container (`maxWidth: .infinity`) and applies consistent, size-class-aware padding.
 /// Replaces the bespoke trailing `.padding()` on each page.
 struct ResponsivePageModifier: ViewModifier {
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity)
-            .padding(AdaptiveLayoutMetrics.pagePadding(for: horizontalSizeClass))
+            .padding(.horizontal, AdaptiveLayoutMetrics.pagePadding(for: horizontalSizeClass))
+            .padding(.vertical, verticalSizeClass == .compact ? 8 : 16)
     }
 }
 
@@ -163,19 +162,19 @@ struct SensorCard: View {
                     .foregroundStyle(.primary)
                     .minimumScaleFactor(0.85)
                     .allowsTightening(true)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 valueLine
+                if !isAvailable {
+                    StatusBadge(text: locManager.t("status.unavailable"), color: .gray)
+                }
             }
 
             Spacer(minLength: 0)
 
-            if !isAvailable {
-                StatusBadge(text: locManager.t("status.unavailable"), color: .gray)
-            } else {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.tertiary)
-            }
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.tertiary)
         }
         .frame(minHeight: 68)
         .padding(.vertical, 12)
@@ -447,7 +446,8 @@ struct CircularGauge: View {
                 .minimumScaleFactor(0.65)
                 .padding(.horizontal, 10)
             }
-            .frame(width: scaledSize, height: scaledSize)
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: scaledSize)
             Text(title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -541,6 +541,7 @@ struct GlassCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding()
+            .frame(maxWidth: .infinity)
             .appMaterialSurface(cornerRadius: cornerRadius, material: .ultraThinMaterial)
     }
 }
@@ -857,6 +858,7 @@ class SensorChartData: ObservableObject {
 }
 
 struct SensorChartView: View {
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ObservedObject var chartData: SensorChartData
     let title: String
     let unit: String
@@ -866,7 +868,7 @@ struct SensorChartView: View {
 
     // Taller charts on iPad.
     private var chartHeight: CGFloat {
-        AdaptiveLayoutMetrics.chartHeight(for: horizontalSizeClass)
+        verticalSizeClass == .compact ? 144 : AdaptiveLayoutMetrics.chartHeight(for: horizontalSizeClass)
     }
 
     var body: some View {
@@ -961,6 +963,7 @@ struct LegendItem: View {
 }
 
 struct SingleValueChartView: View {
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ObservedObject var chartData: SensorChartData
     let title: String
     let unit: String
@@ -971,7 +974,7 @@ struct SingleValueChartView: View {
 
     // Taller charts on iPad.
     private var chartHeight: CGFloat {
-        AdaptiveLayoutMetrics.chartHeight(for: horizontalSizeClass)
+        verticalSizeClass == .compact ? 144 : AdaptiveLayoutMetrics.chartHeight(for: horizontalSizeClass)
     }
 
     var body: some View {

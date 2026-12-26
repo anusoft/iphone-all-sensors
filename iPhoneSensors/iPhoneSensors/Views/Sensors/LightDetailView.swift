@@ -6,7 +6,8 @@ struct LightDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .brightness)
                 VStack(spacing: 16) {
                     Image(systemName: "sun.max.fill")
                         .font(.system(size: 60))
@@ -49,7 +50,6 @@ struct LightDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.brightness)
         .showOffEntry(sensorID: "19", accent: SO.lightAccent)
         .navigationTitle(locManager.t("label.ambientLight"))
         .navigationBarTitleDisplayMode(.large)

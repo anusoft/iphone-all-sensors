@@ -2288,8 +2288,10 @@ private struct ARPageView: View {
                 let elapsed = tl.date.timeIntervalSince(startDate)
                 let anim = reduceMotion ? 0 : elapsed
                 let width = max(200, min(geo.size.width - 24, 860))
-                let s = max(0.85, min(1.35, width / 390))
-                VStack(spacing: 8) {
+                let s = max(0.85, min(1.35, width / 390, geo.size.height / 540))
+                let paired = width >= 610 && geo.size.height < 480
+                let layout = paired ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))
+                layout {
                     GeometryReader { inner in
                         let ctx = ARContext(r: r, memory: memory, elapsed: elapsed, anim: anim,
                                             reduceMotion: reduceMotion, clock: wallClock(tl.date),
@@ -2301,6 +2303,7 @@ private struct ARPageView: View {
                     .clipped()
                     ARInstrumentStrip(r: r, accent: display.accent, anim: anim, s: s)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: paired ? width * 0.43 : nil)
                 }
                 .frame(width: width)
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -2338,7 +2341,7 @@ struct DashboardARButton: View {
         Button {
             present = true
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .fill(.white.opacity(0.18))
@@ -2350,22 +2353,22 @@ struct DashboardARButton: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(locManager.t("ar.button.title"))
-                        .font(.headline.weight(.heavy))
-                        .lineLimit(1)
+                        .font(.subheadline.weight(.heavy).width(.condensed))
+                        .lineLimit(2).minimumScaleFactor(0.85)
                     Text(locManager.t("ar.button.subtitle"))
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(2)
+                        .font(.footnote.weight(.medium))
+                        .lineLimit(3).minimumScaleFactor(0.85)
                         .opacity(0.86)
                 }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 2)
 
                 Image(systemName: "chevron.forward")
                     .font(.headline.weight(.bold))
                     .opacity(0.74)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 82)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 96)
             .background(
                 LinearGradient(
                     colors: [accent, ARTheme.magenta],

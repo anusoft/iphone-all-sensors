@@ -23,17 +23,13 @@ struct CameraToolboxView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let wide = geo.size.width > geo.size.height && geo.size.width >= 600
-            if wide {
-                HStack(spacing: 0) {
-                    viewfinder
-                    panel.frame(width: min(440, geo.size.width * 0.42))
-                }
-            } else {
-                VStack(spacing: 0) {
-                    viewfinder.frame(height: max(240, geo.size.height * 0.5))
-                    panel
-                }
+            let wide = geo.size.width >= 560 && (geo.size.height < 540 || geo.size.width >= 820)
+            let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            layout {
+                viewfinder
+                    .frame(height: wide ? nil : geo.size.height * 0.48)
+                panel
+                    .frame(width: wide ? min(440, max(292, geo.size.width * 0.42)) : nil)
             }
         }
         .background(TB.bg.ignoresSafeArea())
@@ -176,8 +172,8 @@ struct CameraToolboxView: View {
     private var panel: some View {
         VStack(spacing: 0) {
             CamShutterBar(cam: cam)
-            CamTabBar(tab: $tab)
             ScrollView {
+                CamTabBar(tab: $tab)
                 VStack(spacing: 12) {
                     tabContent
                 }

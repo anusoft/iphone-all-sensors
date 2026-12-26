@@ -734,34 +734,38 @@ struct GeoAcquiringView: View {
     }
 
     private var content: some View {
-        VStack(spacing: compact ? 10 : 16) {
-            if !compact { GeoScanner(accent: accent, blocked: isBlocked).frame(width: 132, height: 132) }
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                VStack(spacing: 6) {
-                    HStack(spacing: 8) {
-                        if compact { GeoPulseDot(color: isBlocked ? .yellow : accent) }
-                        Text(headline(now: ctx.date))
-                            .font(.system(size: compact ? 15 : 20, weight: .heavy).width(.condensed))
-                            .tracking(2)
-                            .foregroundStyle(isBlocked ? .yellow : .white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
+        AdaptiveCardGrid(minWidth: 290, spacing: compact ? 10 : 16) {
+            VStack(spacing: 14) {
+                if !compact { GeoScanner(accent: accent, blocked: isBlocked).frame(width: 132, height: 132) }
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    VStack(spacing: 6) {
+                        HStack(spacing: 8) {
+                            if compact { GeoPulseDot(color: isBlocked ? .yellow : accent) }
+                            Text(headline(now: ctx.date))
+                                .font(.system(size: compact ? 15 : 20, weight: .heavy).width(.condensed))
+                                .tracking(2)
+                                .foregroundStyle(isBlocked ? .yellow : .white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        Text(reason)
+                            .font(.system(size: compact ? 11 : 13, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.7))
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(reason)
-                        .font(.system(size: compact ? 11 : 13, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
-
-            chips
-            hints
-            actions
+            .frame(maxWidth: .infinity)
+            VStack(spacing: compact ? 10 : 16) {
+                chips
+                hints
+                actions
+            }
         }
         .padding(.horizontal, compact ? 4 : 14)
-        .frame(maxWidth: 520)
+        .frame(maxWidth: compact ? 520 : 860)
         .frame(maxWidth: .infinity)
     }
 

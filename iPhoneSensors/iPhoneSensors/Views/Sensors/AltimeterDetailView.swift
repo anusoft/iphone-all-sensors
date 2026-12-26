@@ -6,7 +6,8 @@ struct AltimeterDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .altimeter)
                 HStack(spacing: 24) {
                     CircularGauge(value: motion.relativeAltitude, maxValue: 500, title: locManager.t("label.relativeAltitude"), unit: locManager.t("unit.meters"), color: .cyan, size: 130)
                     CircularGauge(value: motion.pressure, maxValue: 120, title: locManager.t("label.pressure"), unit: locManager.t("unit.kpa"), color: .orange, size: 130)
@@ -50,7 +51,6 @@ struct AltimeterDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.altimeter)
         .showOffEntry(sensorID: "07", accent: SO.altAccent)
         .navigationTitle(locManager.t("sensor.altimeter"))
         .navigationBarTitleDisplayMode(.large)

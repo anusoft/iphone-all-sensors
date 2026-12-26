@@ -54,8 +54,10 @@ struct ToolboxHubView: View {
     private var unavailable: [ToolboxItem] { ToolboxItem.all.filter { !ToolboxAvailability.check($0.id).ok } }
 
     var body: some View {
-        TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current), showsCopy: false) {
-            ForEach(available) { item in row(item) }
+        TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current), showsCopy: false, wide: true) {
+            AdaptiveCardGrid(minWidth: 270) {
+                ForEach(available) { item in row(item) }
+            }
             if !unavailable.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("NOT AVAILABLE ON THIS DEVICE").font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
@@ -64,7 +66,9 @@ struct ToolboxHubView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 8)
                 .accessibilityAddTraits(.isHeader)
-                ForEach(unavailable) { item in row(item) }
+                AdaptiveCardGrid(minWidth: 270) {
+                    ForEach(unavailable) { item in row(item) }
+                }
             }
             TBLimitNote(text: "Everything runs on this device. Network tools only contact a host when you tap Run.",
                         icon: "lock.iphone")

@@ -14,7 +14,8 @@ struct ActivityDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .motionActivity)
                 VStack(spacing: 16) {
                     Text(locManager.t("section.currentActivity"))
                         .font(.headline)
@@ -25,7 +26,7 @@ struct ActivityDetailView: View {
                 }
                 .glassCard()
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                AdaptiveCardGrid(minWidth: 136, spacing: 12) {
                     ActivityTile(title: locManager.t("activity.stationary"), icon: "figure.stand", isActive: motion.isStationary, color: .gray)
                     ActivityTile(title: locManager.t("activity.walking"), icon: "figure.walk", isActive: motion.isWalking, color: .green)
                     ActivityTile(title: locManager.t("activity.running"), icon: "figure.run", isActive: motion.isRunning, color: .orange)
@@ -87,7 +88,6 @@ struct ActivityDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.motionActivity)
         .showOffEntry(sensorID: "10", accent: SO.activityAccent)
         .navigationTitle(locManager.t("sensor.activity"))
         .navigationBarTitleDisplayMode(.large)

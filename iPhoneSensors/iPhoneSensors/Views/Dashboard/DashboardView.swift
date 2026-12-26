@@ -5,17 +5,24 @@ struct DashboardView: View {
     @EnvironmentObject var locManager: LocalizationManager
     @Environment(\.colorScheme) var colorScheme
     @State private var searchText = ""
+    @State private var rotation = DashboardRotation()
+    @State private var rotationError: String?
+    @Environment(\.verticalSizeClass) private var verticalSize
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 18) {
+                LazyVStack(spacing: verticalSize == .compact ? 10 : 18) {
                     if searchText.isEmpty {
-                        DashboardShowOffButton()
+                        AdaptiveCardGrid(minWidth: 268) {
+                            DashboardShowOffButton()
+                            DashboardARButton()
+                        }
                         ShowOff3DShortcuts()
-                        RideLauncher()
-                        SolarFlightButton()
-                        DashboardARButton()
+                        AdaptiveCardGrid(minWidth: 244) {
+                            RideLauncher()
+                            SolarFlightButton()
+                        }
                         AllSensorsLogSessionBar()
                         DashboardSensorSummary()
 
@@ -50,12 +57,39 @@ struct DashboardView: View {
             .navigationTitle(locManager.t("dashboard.title"))
             .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchText, prompt: locManager.t("dashboard.search"))
+            .background(DashboardWindow(rotation: rotation))
+            .alert(locManager.t("label.orientation"), isPresented: Binding(
+                get: { rotationError != nil }, set: { if !$0 { rotationError = nil } }
+            )) {
+                Button(locManager.t("button.done")) { rotationError = nil }
+            } message: {
+                Text(rotationError ?? "")
+            }
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        orientationButton("orientation.portrait", .portrait)
+                        orientationButton("orientation.landscapeleft", .landscapeLeft)
+                        orientationButton("orientation.landscaperight", .landscapeRight)
+                    } label: {
+                        Label(locManager.t("label.orientation"), systemImage: "rotate.right")
+                    }
+                    .accessibilityIdentifier("dashboard.orientation")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     SettingsToolbarButton()
                 }
             }
         }
+    }
+
+    private func orientationButton(_ key: String, _ mask: UIInterfaceOrientationMask) -> some View {
+        Button(locManager.t(key)) {
+            rotation.anchor?.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { error in
+                rotationError = error.localizedDescription
+            }
+        }
+        .accessibilityIdentifier(key)
     }
 
     @ViewBuilder
@@ -116,6 +150,25 @@ struct DashboardView: View {
             }
         }
     }
+}
+
+/// Resolve the presenting window at tap time, including after a display change.
+@MainActor
+private final class DashboardRotation {
+    weak var anchor: UIView?
+}
+
+private struct DashboardWindow: UIViewRepresentable {
+    let rotation: DashboardRotation
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        rotation.anchor = view
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
 }
 
 struct DashboardSensorSummary: View {
@@ -265,12 +318,13 @@ struct DashboardSummaryTile: View {
                 Text(title)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2).minimumScaleFactor(0.85)
                 Text(value)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }

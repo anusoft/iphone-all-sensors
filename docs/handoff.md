@@ -2,6 +2,15 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## Responsive windows, 2026-12-26
+
+The Sensors toolbar has an Orientation menu for portrait and both landscape directions. Look under More when iOS collapses the toolbar. Each selection requests a geometry change on the current scene. There is no persistent rotation lock. The iPhone Duo simulator sometimes changes device orientation without rotating the window, so verify the window frame and the rendered UI.
+
+- Shared card groups use the width proposed by the parent. Keep the logger inside the scrollable sensor grid. A pinned, expanded logging form can obscure all readings in short windows.
+- Show-Off keeps its navigation at native size. Instrument columns split at a child boundary, and map controls use a side panel in wide windows. Preserve the interactive regions when changing either layout.
+- Use the `iPhoneSensors` scheme for `SmokeTests` and the separate `iPhoneSensorsUITests` scheme for `NavigationUITests`. The focused checks are `testDashboardAndInstrumentsRotate`, `testPipelineLayoutAfterRotation` and `testShortWindowControls`. Set `TEST_RUNNER_UITEST_SHOTS` to an absolute host directory for captures. The camera layout check uses synthetic depth.
+- Physical rotation, folding between Duo displays, split-window gestures, and live sensor and camera behavior still need hardware checks. This work has not been distributed.
+
 ## State at handoff
 | | |
 |---|---|

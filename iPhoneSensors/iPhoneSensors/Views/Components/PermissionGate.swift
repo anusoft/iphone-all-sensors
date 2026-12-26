@@ -94,21 +94,22 @@ struct PermissionDeniedView: View {
     @EnvironmentObject var locManager: LocalizationManager
 
     var body: some View {
-        VStack(spacing: 24) {
-            Image(systemName: icon)
-                .font(.system(size: 60))
-                .foregroundStyle(color)
+        PermissionPage {
+            VStack(spacing: 16) {
+                Image(systemName: icon)
+                    .font(.system(size: 60))
+                    .foregroundStyle(color)
 
-            Text(title)
-                .font(.title2)
-                .fontWeight(.bold)
+                Text(title)
+                    .font(.title2)
+                    .fontWeight(.bold)
 
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+            }
             VStack(spacing: 12) {
                 Button(action: onOpenSettings) {
                     Label(locManager.t("permission.denied.openSettings"), systemImage: "gear")
@@ -127,9 +128,7 @@ struct PermissionDeniedView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
             }
-            .padding(.horizontal, 40)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var icon: String {

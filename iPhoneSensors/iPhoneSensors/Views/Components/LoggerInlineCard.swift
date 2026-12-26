@@ -157,6 +157,7 @@ struct LoggerInlineCard: View {
             } // end master-enabled branch
         }
         .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.secondary.opacity(0.1))
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .onAppear {
@@ -185,26 +186,5 @@ struct LoggerInlineCard: View {
 
     private func intervalLabel(_ ms: Int) -> String {
         ms == 0 ? localization.t("logger.interval.everySample") : LocalizedDisplayValue.number("%.0f", Double(ms), unitKey: "unit.ms", localization: localization)
-    }
-}
-
-private struct LoggerInlineCardModifier: ViewModifier {
-    let sensorID: SensorID
-
-    func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .top, spacing: 0) {
-                LoggerInlineCard(sensorID: sensorID)
-                    .padding(.horizontal)
-                    .padding(.top, 8)
-                    .padding(.bottom, 6)
-                    .background(.thinMaterial)
-            }
-    }
-}
-
-extension View {
-    func loggerInlineCard(_ sensorID: SensorID) -> some View {
-        modifier(LoggerInlineCardModifier(sensorID: sensorID))
     }
 }

@@ -7,7 +7,8 @@ struct PedometerDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .pedometer)
                 HStack(spacing: 24) {
                     CircularGauge(value: Double(motion.steps), maxValue: 10000, title: locManager.t("label.steps"), unit: locManager.t("unit.steps"), color: .green, size: 120)
                     CircularGauge(value: motion.distance, maxValue: 10000, title: locManager.t("label.distance"), unit: locManager.t("unit.meters"), color: .blue, size: 120)
@@ -79,7 +80,6 @@ struct PedometerDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.pedometer)
         .showOffEntry(sensorID: "09", accent: SO.pedAccent)
         .navigationTitle(locManager.t("sensor.pedometer"))
         .navigationBarTitleDisplayMode(.large)

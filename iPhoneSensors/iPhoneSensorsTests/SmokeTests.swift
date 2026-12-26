@@ -4,6 +4,93 @@ import SwiftUI
 @testable import iPhoneSensors
 
 final class SmokeTests: XCTestCase {
+    /// Exercise the app's orientation mask independently of simulator posture.
+    /// A resizable scene can keep its current aspect ratio when the device turns.
+    @MainActor
+    func testWindowAcceptsLandscapeAndPortrait() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive })
+        let window = try XCTUnwrap(scene.windows.first { $0.isKeyWindow })
+        let initial = scene.effectiveGeometry.interfaceOrientation
+        let presenter = try XCTUnwrap(window.rootViewController)
+        let pipelines = UIHostingController(rootView: NavigationStack { AIPipelinesHubView() })
+        pipelines.modalPresentationStyle = .fullScreen
+        defer {
+            if pipelines.presentingViewController != nil { pipelines.dismiss(animated: false) }
+            if initial != .unknown {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .init(rawValue: 1 << initial.rawValue)))
+            }
+        }
+        let rotations: [(UIInterfaceOrientationMask, UIInterfaceOrientation)] = [
+            (.landscapeLeft, .landscapeLeft), (.landscapeRight, .landscapeRight), (.portrait, .portrait)
+        ]
+        for (mask, expected) in rotations {
+            if expected == .landscapeRight {
+                presenter.present(pipelines, animated: false)
+                try await Task.sleep(for: .milliseconds(300))
+            }
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { error in
+                XCTFail("Scene rejected rotation: \(error)")
+            }
+            for _ in 0..<50 {
+                if scene.effectiveGeometry.interfaceOrientation == expected { break }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            XCTAssertEqual(scene.effectiveGeometry.interfaceOrientation, expected)
+            try await Task.sleep(for: .milliseconds(500))
+            let bounds = window.bounds
+            XCTAssertGreaterThan(min(bounds.width, bounds.height), 0)
+            if expected != .landscapeLeft {
+                XCTAssertEqual(pipelines.view.bounds.width, bounds.width, accuracy: 1)
+            }
+            let image = UIGraphicsImageRenderer(bounds: bounds).image { _ in
+                window.drawHierarchy(in: bounds, afterScreenUpdates: true)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "Window-\(expected.rawValue)-\(Int(bounds.width))x\(Int(bounds.height))"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    @MainActor
+    func testResponsiveCardRowsAndInstrumentCanvas() {
+        let rows = CardRows(minimum: 312, spacing: 16)
+        XCTAssertEqual(rows.columns(width: .greatestFiniteMagnitude, count: 3), 3)
+        XCTAssertEqual(rows.columns(width: 639, count: 4), 1)
+        XCTAssertEqual(rows.columns(width: 640, count: 4), 2)
+        XCTAssertEqual(rows.columns(width: 1280, count: 2), 2)
+        XCTAssertEqual(CardRows(minimum: .infinity, spacing: 16).columns(width: 1366, count: 8), 1)
+        for width in stride(from: 240, through: 1400, by: 20) {
+            for height in stride(from: 140, through: 1300, by: 20) {
+                let size = CGSize(width: width, height: height)
+                let canvas = InstrumentCanvas(size: size)
+                XCTAssertGreaterThan(canvas.scale, 0)
+                XCTAssertLessThanOrEqual(canvas.width * canvas.scale, size.width + 0.01)
+                XCTAssertEqual(canvas.height * canvas.scale, size.height, accuracy: 0.01)
+                XCTAssertGreaterThanOrEqual(canvas.height, canvas.width >= 660 ? 419.99 : 609.99)
+            }
+        }
+    }
+
+    @MainActor
+    func testResizeKeepsAllCardsInTheLayout() {
+        let cards = AdaptiveCardGrid(minWidth: 290, spacing: 12) {
+            Color.blue.frame(height: 72)
+            Color.green.frame(height: 96)
+            Color.orange.frame(height: 50)
+        }
+        let host = UIHostingController(rootView: cards)
+        // Resize a single hierarchy, including the two Duo display sizes and
+        // narrow split windows. The incomplete last row must keep its height.
+        for width in [320, 466, 678, 669, 951, 1024, 1366, 540, 320] {
+            let size = host.sizeThatFits(in: CGSize(width: width, height: 2000))
+            XCTAssertEqual(size.width, CGFloat(width), accuracy: 1)
+            let expected: CGFloat = width < 592 ? 242 : (width < 894 ? 158 : 96)
+            XCTAssertEqual(size.height, expected, accuracy: 1)
+        }
+    }
+
     @MainActor
     func testControllerCadenceAndPedalRange() {
         let motion = MotionSensorManager()

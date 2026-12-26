@@ -98,7 +98,8 @@ struct DeviceMotionDetailView: View {
 
     var body: some View {
                 ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .deviceMotion)
                 SensorChartView(chartData: chartData, title: locManager.t("section.attitude"), unit: locManager.t("unit.rad"))
 
                 VStack(spacing: 12) {
@@ -163,7 +164,6 @@ struct DeviceMotionDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.deviceMotion)
         .showOffEntry(sensorID: "06", accent: SO.motionAccent)
         .sheet(isPresented: $showShareSheet) {
             if let url = exportURL {

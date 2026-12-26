@@ -22,15 +22,21 @@ struct AIToolboxView: View {
     @State private var caps: [AICapability] = []
 
     var body: some View {
-        TBPage(title: "On-Device AI", api: "Speech · Vision · NaturalLanguage · Translation · FoundationModels") {
+        TBPage(title: "On-Device AI", api: "Speech · Vision · NaturalLanguage · Translation · FoundationModels", wide: true) {
             TBLimitNote(text: "Every tool here runs locally on this device's Neural Engine / CPU. No audio, image or text leaves the device. Some models are system downloads that you start explicitly.",
                         icon: "lock.iphone")
-            ForEach(orderedTools.usable) { tool in toolLink(tool) }
+            AdaptiveCardGrid(minWidth: 270) {
+                ForEach(orderedTools.usable) { tool in toolLink(tool) }
+            }
             sectionHeader("Utilities", "Models, voices and profiling for the tools above.")
-            ForEach(orderedTools.utilities) { tool in toolLink(tool) }
+            AdaptiveCardGrid(minWidth: 270) {
+                ForEach(orderedTools.utilities) { tool in toolLink(tool) }
+            }
             if !orderedTools.unavailable.isEmpty {
                 sectionHeader("Not available on this device", "Missing hardware, OS version or Apple Intelligence. Open one to see why.")
-                ForEach(orderedTools.unavailable) { tool in toolLink(tool).opacity(0.6) }
+                AdaptiveCardGrid(minWidth: 270) {
+                    ForEach(orderedTools.unavailable) { tool in toolLink(tool).opacity(0.6) }
+                }
             }
         }
         .task { caps = await AICapabilities.probe(includeImagePlayground: false) }

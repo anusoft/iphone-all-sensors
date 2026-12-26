@@ -176,7 +176,7 @@ struct DiagnosticView: View {
                     runAllButton
                     
                     // Individual Tests
-                    VStack(spacing: 8) {
+                    AdaptiveCardGrid(minWidth: 290, spacing: 12) {
                         ForEach(diagnosticManager.tests.indices, id: \.self) { index in
                             DiagnosticTestRow(
                                 test: diagnosticManager.tests[index],

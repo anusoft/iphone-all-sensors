@@ -6,7 +6,8 @@ struct ProximityDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .proximity)
                 VStack(spacing: 16) {
                     Image(systemName: "sensor.tag.radiowaves.forward")
                         .font(.system(size: 60))
@@ -36,7 +37,6 @@ struct ProximityDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.proximity)
         .showOffEntry(sensorID: "20", accent: SO.proxAccent)
         .navigationTitle(locManager.t("label.proximitySensor"))
         .navigationBarTitleDisplayMode(.large)

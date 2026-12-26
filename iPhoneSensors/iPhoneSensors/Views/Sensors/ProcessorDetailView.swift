@@ -6,7 +6,8 @@ struct ProcessorDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .uptime)
                 HStack(spacing: 24) {
                     CircularGauge(value: Double(sys.activeProcessorCount), maxValue: Double(max(1, sys.processorCount)), title: locManager.t("label.activeCores"), unit: locManager.t("unit.cores"), color: .purple, size: 130)
                     CircularGauge(value: sys.appCPUUsage ?? 0, maxValue: Double(max(1, sys.processorCount)) * 100, title: locManager.t("detail.processor.appCpu"), unit: "%", color: .indigo, size: 130)
@@ -65,7 +66,6 @@ struct ProcessorDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.uptime)
         .showOffEntry(sensorID: "15", accent: SO.cpuAccent)
         .navigationTitle(locManager.t("sensor.processor"))
         .navigationBarTitleDisplayMode(.large)

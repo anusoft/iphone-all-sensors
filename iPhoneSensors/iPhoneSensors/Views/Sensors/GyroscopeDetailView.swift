@@ -10,7 +10,8 @@ struct GyroscopeDetailView: View {
     var body: some View {
         let mag = sqrt(motion.gyroX * motion.gyroX + motion.gyroY * motion.gyroY + motion.gyroZ * motion.gyroZ)
                 ScrollView {
-            AdaptiveCardGrid(spacing: 20) {
+            AdaptiveCardGrid(spacing: 16) {
+                LoggerInlineCard(sensorID: .gyroscope)
                 ThreeAxisView(x: motion.gyroX, y: motion.gyroY, z: motion.gyroZ, title: locManager.t("sensor.gyroscope"), unit: locManager.t("unit.rads"), color: .indigo)
 
                 if !motion.isGyroscopeAvailable {
@@ -49,7 +50,6 @@ struct GyroscopeDetailView: View {
             .padding()
         }
         .appBackground()
-        .loggerInlineCard(.gyroscope)
         .showOffEntry(sensorID: "04", accent: SO.gyroAccent)
         .sheet(isPresented: $showShareSheet) {
             if let url = exportURL {

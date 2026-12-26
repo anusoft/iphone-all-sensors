@@ -112,6 +112,7 @@ struct ShowOffMode: View {
     @GestureState private var dragActive = false
     @State private var lastMove: SOSwipeAction = .none
     @State private var regions = SORegionBox()
+    @State private var shortWindow = false
     @AppStorage("hasSeenShowOffTutorial") private var hasSeenShowOffTutorial = false
 
     init(initialSensorID: String, initialVariant: Int = 0, showsTutorial: Bool = true) {
@@ -128,7 +129,7 @@ struct ShowOffMode: View {
         let activeVariant = variantIdx[sensor.id] ?? 0
         let language = locManager.currentLanguage
 
-        let insets = SOChromeInsets.standard
+        let insets = shortWindow ? SOChromeInsets.compact : SOChromeInsets.standard
         ZStack {
             Color.black.ignoresSafeArea()
 
@@ -218,11 +219,11 @@ struct ShowOffMode: View {
                     .accessibilityIdentifier("showoff.index")
                 }
                 .padding(.horizontal, 10)
-                .padding(.top, 8)
+                .padding(.top, shortWindow ? 0 : 8)
 
                 Spacer()
 
-                if sensor.variants.count > 1 {
+                if !shortWindow && sensor.variants.count > 1 {
                     // Left/right affordance — horizontal swipe changes the show-off screen,
                     // naming the previous and next screens flanking the current one.
                     HStack(spacing: 14) {
@@ -262,7 +263,7 @@ struct ShowOffMode: View {
                     selectVariant(newIdx, sensor: sensor)
                 }
                 .padding(.horizontal, 10)
-                .padding(.bottom, 16)
+                .padding(.bottom, shortWindow ? 2 : 16)
             }
 
             // Mid-right sensor rail: previous / next sensor (mirrors vertical swipe).
@@ -290,6 +291,7 @@ struct ShowOffMode: View {
                 .zIndex(10)
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.height < 500 } action: { shortWindow = $0 }
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
         // Cycle only this sensor's views. Manual navigation takes over and
@@ -438,48 +440,10 @@ struct SOPage: View {
     let sensor: SOSensorEntry
     let variant: Int
 
-    @Environment(\.soChromeInsets) private var chrome
     var body: some View {
-        let content = SOVariantRouter(sensor: sensor, variant: variant)
+        SOVariantRouter(sensor: sensor, variant: variant)
             .soStage(accent: sensor.accent)
             .id("\(sensor.id)-\(variant)")
-
-        if UIDevice.current.userInterfaceIdiom == .pad,
-           !(sensor.id == "05" && variant == 4 || sensor.id == "06" && variant == 1) {
-            // Scale the phone-proportioned canvas up to fill the available space
-            // while preserving the design aspect ratio — adaptive across every
-            // iPad size and both orientations (was a hardcoded 430×932 preview).
-            GeometryReader { geo in
-                let baseW: CGFloat = 430
-                let baseH: CGFloat = 932
-                let scale = min(geo.size.width / baseW, geo.size.height / baseH)
-                // Chrome insets arrive in screen points; the canvas is centred and
-                // scaled, so only the part of the chrome that overlaps the canvas
-                // counts, expressed in canvas points.
-                let padX = (geo.size.width - baseW * scale) / 2
-                let padY = (geo.size.height - baseH * scale) / 2
-                let canvasInsets = SOChromeInsets(
-                    top: max(0, chrome.top - padY) / scale + 8,
-                    bottom: max(0, chrome.bottom - padY) / scale + 8,
-                    side: max(0, chrome.side - padX) / scale)
-                ZStack {
-                    Color.black.ignoresSafeArea()
-                    content
-                        .environment(\.soChromeInsets, canvasInsets)
-                        .frame(width: baseW, height: baseH)
-                        .clipShape(RoundedRectangle(cornerRadius: 36))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 36)
-                                .strokeBorder(.white.opacity(0.08), lineWidth: 1)
-                        )
-                        .shadow(color: .black.opacity(0.5), radius: 32)
-                        .scaleEffect(scale)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                }
-            }
-        } else {
-            content
-        }
     }
 }
 
@@ -769,23 +733,22 @@ struct ShowOffEntryModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                ShowOffEntryButton(sensorID: sensorID, accent: accent)
-                SDKInspectorButton(sensorID: sensorID, accent: accent)
-                CopyMenu(box: copyBox,
-                         title: SOSensors.all.first { $0.id == sensorID }?.title ?? "Sensor \(sensorID)",
-                         sensorID: sensorID, accent: accent)
-                    .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(accent.opacity(0.45), lineWidth: 1))
+            AdaptiveCardGrid(minWidth: 270, spacing: 8) {
+                HStack(spacing: 8) {
+                    ShowOffEntryButton(sensorID: sensorID, accent: accent)
+                    SDKInspectorButton(sensorID: sensorID, accent: accent)
+                    CopyMenu(box: copyBox,
+                             title: SOSensors.all.first { $0.id == sensorID }?.title ?? "Sensor \(sensorID)",
+                             sensorID: sensorID, accent: accent)
+                        .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(accent.opacity(0.45), lineWidth: 1))
+                }
+                if let shortcut = ShowOff3DShortcut.allCases.first(where: { $0.sensorID == sensorID }) {
+                    ShowOff3DShortcutButton(shortcut: shortcut)
+                }
             }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 4)
-            if let shortcut = ShowOff3DShortcut.allCases.first(where: { $0.sensorID == sensorID }) {
-                ShowOff3DShortcutButton(shortcut: shortcut)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 4)
-            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
             content
                 .onPreferenceChange(CopySectionsKey.self) { copyBox.sections = $0 }
         }
@@ -813,7 +776,7 @@ struct DashboardShowOffButton: View {
         Button {
             present = true
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .fill(.white.opacity(0.18))
@@ -825,22 +788,22 @@ struct DashboardShowOffButton: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(locManager.t("showoff.button.title"))
-                        .font(.headline.weight(.heavy))
-                        .lineLimit(1)
+                        .font(.subheadline.weight(.heavy).width(.condensed))
+                        .lineLimit(2).minimumScaleFactor(0.85)
                     Text(locManager.t("showoff.button.subtitle"))
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(2)
+                        .font(.footnote.weight(.medium))
+                        .lineLimit(3).minimumScaleFactor(0.85)
                         .opacity(0.86)
                 }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 2)
 
                 Image(systemName: "chevron.forward")
                     .font(.headline.weight(.bold))
                     .opacity(0.74)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 82)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 96)
             .background(
                 LinearGradient(
                     colors: [accent, Color(red: 0.93, green: 0.27, blue: 0.60)],
