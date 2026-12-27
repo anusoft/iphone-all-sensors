@@ -67,7 +67,7 @@ struct NetworkDetailView: View {
     }
 
     private func appendCurrentSignalPoint() {
-        guard loc.isAuthorized else { return }
+        guard loc.isAuthorized, loc.showsFix, loc.fixAge <= 30 else { return }
         let path = conn.netStatus.path
         let state: String
         if !path.satisfied {
@@ -201,6 +201,7 @@ struct NetworkDetailView: View {
                 .glassCard()
 
                 // Signal Map Section
+                NavigationTargetCard()
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         Text(locManager.t("signalMap.title"))
@@ -246,6 +247,13 @@ struct NetworkDetailView: View {
                                 Text(point.timestamp, style: .time)
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
+                                Button {
+                                    NavigationTargets.shared.set(.init(latitude: point.latitude, longitude: point.longitude),
+                                                                 name: locManager.t("signalMap.title"))
+                                } label: {
+                                    Image(systemName: "scope").frame(width: 44, height: 44)
+                                }
+                                .accessibilityLabel("Target this reading")
                             }
                             .padding(.vertical, 2)
                         }

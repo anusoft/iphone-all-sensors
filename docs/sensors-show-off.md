@@ -107,6 +107,26 @@ Pure typography. Latitude and longitude rendered as **monospaced 6-decimal coord
 #### Variant 5 — `ORBIT`
 Stylized "satellites overhead". Concentric circles representing accuracy bands (10 m, 30 m, 100 m). Small orbiting glyphs (sat icons) circle the rings at speeds proportional to `1 / horizontalAccuracy`. The center holds the cardinal `LAT, LON`. When `H.ACC` improves, satellites snap inward with a spring; when it degrades, they drift out. Useful and beautiful — you can *feel* the lock improving.
 
+#### Variants 6–7 — Track and Map
+
+Track and Map show the active target alongside the current position. The scope opens the same destination picker as Compass. Map style persists across GPS pages.
+
+#### Variants 8–16 — Activities
+
+| Activity | Main instrument |
+| --- | --- |
+| Walk | Current pace, steps and cadence |
+| Trail / Hike | GPS ascent and an elevation trace |
+| Bicycle | Estimated grade over recent travel |
+| Run | Last kilometre or mile split and current progress |
+| Motorcycle | Device roll and pitch |
+| Car / Taxi | Peak speed or direct travel time at current speed |
+| Train | Course and peak ground speed |
+| Aircraft | Estimated GPS climb rate, altitude and pressure |
+| Ship / Speedboat / Jet Ski | Speed over ground in knots and course |
+
+Use **Pin** to select a point directly. Use the scope to find a named place. Expand the guidance row to fit the target and track on the map. **Follow** restores the speed-dependent zoom after exploration. Recording continues across Show-Off pages. A saved trail offers both endpoints as destinations.
+
 ---
 
 ### 2.2 Heading / Compass  *(LocationSensorManager — heading fields)*
@@ -121,7 +141,7 @@ Full-screen analog compass rose. The **rose rotates** opposite to heading (like 
 Submarine-style green-on-black radar. The sweep arm rotates at fixed 1 Hz, leaving a fading cone of phosphor. The current heading is a fixed pointer at top; the **rose rotates underneath**. Concentric rings labeled 30°/60°/90° from current heading. Tiny "pings" at cardinal letters when the sweep crosses them. Bottom-left: target lock readout `BRG: 247°`. This one is pure cosplay.
 
 #### Variant 3 — `BEARING TO`
-Choose-a-target screen. Default targets: **Magnetic North**, **True North**, **Mecca (Qibla)**, **a pinned coordinate** (user can long-press anywhere on the map in another variant to set). Renders a single arrow in the center, length 60% of screen, that always points at the chosen target relative to current heading. Distance to target shown in km if coordinate-based. When perfectly aligned (within 2°), the arrow turns gold and a single haptic tick fires.
+Choose a saved or custom destination, Mecca, Magnetic North or True North. Tap the target name to search for a place, enter decimal coordinates or pick a point on a map. The instrument shows the direct bearing, range and reference. A course-relative arrow requires movement. With neither heading nor course it explicitly shows north up. A stale fix cannot drive a target arrow.
 
 #### Variant 4 — `DUAL DIAL`
 Side-by-side dials: **Magnetic** (left, blue) and **True** (right, red), each as a tachometer-style half-arc. Below each, the numeric value. Between them, a thin vertical bar showing the *declination* — the angular difference, animated as it changes. Below: a tiny chart of declination over the last 30 s. For nerdy users.

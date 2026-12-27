@@ -2,6 +2,24 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## Shared destinations, GPS instruments and ป้ายไฟ, 2026-12-27
+
+Open **Set destination** in the Location section or tap the scope on an instrument. Pick a coordinate, a point on the map, a place search result, the current position, a favorite or Mecca. A signal map reading and the start and end of a recorded trail are also valid targets. The active target follows the app session. Only starring a place saves it between launches.
+
+**Compass → Bearing** starts with Mecca if there is no selected target. Choose Target, Magnetic N or True N. An arrow on a rotating compass requires a fresh true heading. The separate direct bearing readout can fall back to travel direction or north up and labels its reference. It suppresses a direction within the fix uncertainty, for an expired fix or for antipodal points. The distance and car travel time are direct estimates. They do not account for roads, traffic or terrain.
+
+The layers button switches between Standard, Hybrid and Satellite. The map style is shared across GPS views. Activity dashboards pair the map with a dedicated instrument. The waveform button describes its readings. Device roll reports the phone's attitude. Grade, ascent and climb rely on successive GPS samples with usable accuracy. Missing or stale readings show a dash.
+
+**Toolbox → ป้ายไฟ · LED Sign** supports text with system and installed fonts, a touch drawing or both. Draw and Effects keep the complete design in view. Motion controls scrolling direction and speed. Tap the full-screen player for playback controls. The renderer uses Core Text and Metal. It requires no scene packs. The app stores one protected draft at `Documents/LightSign/draft.json` and excludes it from backup.
+
+Apple Maps handles map imagery and submitted place searches. The picker parses decimal coordinates locally. Settings → Delete My Data clears saved places, the active destination, trails and the sign draft. Keep this network use in mind when preparing the next public privacy and product copy.
+
+The GPS page uses the spare space beside the map on tall landscape windows for up to one minute of ground speed. A graph segment ends at a missing sample, a pause or a gap over five seconds.
+
+Simulator checks passed on iPhone 17e and iPad Pro 13-inch. Each passed all 194 unit tests. Nine phone and eight tablet UI tests passed across runs. The iPad reruns cover the keyboard resizing fix and a direct tap on the landscape map scope. For repeat runs, use `TEST_RUNNER_GPS_SEARCH=1` for Apple Maps, and `TEST_RUNNER_GPS_ROUTE=1` with a simulated route for the trail test. The tests used a simulated route in Bangkok and a real Apple Maps search for Lumphini Park. Camera input, compass alignment, device roll and live GPS accuracy still need field checks.
+
+Signed Release 1.3 (26) was installed directly on the iPhone 16 Pro Max and iPad mini (A20 Pro). Both reported build 26 and a running process after launch. A local ZIP of the signed app was 15,695,156 bytes. The main bundle includes SceneStarter and the Metal sign shaders. The high-resolution SceneAssets directory is separate. This was a device install only. No TestFlight upload or review submission accompanied the change.
+
 ## 3D artwork and Apple-hosted packs, 2026-12-27
 
 The app embeds 962,980 bytes of starter art and metadata. This includes the first road bike and reduced textures. Every group remains playable offline using procedural models and standard materials. Keep the full-resolution `SceneAssets` folder outside the app target. [Scene pack instructions and receipts](../Scripts/ScenePacks/README.md) cover the generator, simulator checks and App Store Connect. Controller options, the ride picker and Settings open **3D Downloads**. Open the scene again after changing packs.
@@ -20,7 +38,7 @@ Development on `codex/adaptive-sensors`. These changes have not been distributed
 
 - Show-Off has 85 pages. Its title opens a view picker, the chevrons switch sensors and the bottom unit button stays visible while the view strip scrolls. Tap a reading to compare the same sample in two units. See [Show-Off reactions](show-off-reactions.md).
 - GPS keeps the original indices 0–6. Altimap uses a pitched MapKit camera. Indices 7–15 are Walk, Trail / Hike, Bicycle, Run, Motorcycle, Car / Taxi, Train, Aircraft and Watercraft. The waveform opens the additional motion readings. Missing or expired measurements display a dash.
-- Tap **Pin** and then the map to set a destination. The dashed line gives the direct distance and bearing. It does not provide street routing. Panning leaves speed-based zoom, and **Follow** resumes it. The destination lives for the current Show-Off session.
+- Tap **Pin** and then the map to set a destination. The dashed line gives the direct distance and bearing. It does not provide street routing. Panning leaves speed-based zoom, and **Follow** resumes it. The destination stays selected across screens until cleared or the app exits.
 - **Record** starts one GPS trail. Switch screens without losing the recording and tap the red recording icon to return. Recording pauses while the app is inactive. The next accepted point starts a separate segment after a pause or a gap longer than 30 seconds. **Stop** or leaving Show-Off saves the trail. **Trails** opens saved maps and individual deletion. Files in `Documents/GPSTrails` use complete file protection, are excluded from backup and are included in local data deletion.
 - [Ride Cockpits](ride-controller.md) has 100 course scenes plus Starship in Solar Flight. The controller shows tilt or aim and signed push/pull in g only with fresh motion. Dragging is available without motion. Brake cancels Cruise. Check aiming, push/pull, haptics and frame pacing on a device.
 - The five tabs, 21 sensor details, Toolbox, permission flow, AR, map and 3D layouts reflow with the window. Keep the scrollable controls reachable at compact heights. A simulator window rotation cannot verify folding between physical Duo displays.

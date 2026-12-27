@@ -12,6 +12,7 @@ struct HeadingDetailView: View {
     var body: some View {
         ScrollView {
             AdaptivePanelGrid {
+                NavigationTargetCard()
                 LoggerInlineCard(sensorID: .heading)
                 if loc.headingValid {
                     compassCard

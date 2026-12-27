@@ -22,6 +22,9 @@ final class LocalDataDeletionServiceTests: XCTestCase {
         let documents = root.appendingPathComponent("Documents", isDirectory: true)
         let logRoot = documents.appendingPathComponent("Logging", isDirectory: true)
         let trails = documents.appendingPathComponent("GPSTrails", isDirectory: true)
+        let signs = documents.appendingPathComponent("LightSign", isDirectory: true)
+        try FileManager.default.createDirectory(at: signs, withIntermediateDirectories: true)
+        try Data().write(to: signs.appendingPathComponent("draft.json"))
         try FileManager.default.createDirectory(at: trails, withIntermediateDirectories: true)
         try Data().write(to: trails.appendingPathComponent("trail.json"))
         let legacyLogRoot = documents.appendingPathComponent("SensorLogs", isDirectory: true)
@@ -51,6 +54,7 @@ final class LocalDataDeletionServiceTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: logRoot.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: legacyLogRoot.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: trails.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: signs.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: userDocument.path))
     }
 
@@ -66,6 +70,7 @@ final class LocalDataDeletionServiceTests: XCTestCase {
         defaults.set(true, forKey: "logger.disableAutoLockDuringSession")
         defaults.set(false, forKey: "logger.showExportWarning")
         defaults.set(Data([1, 2, 3]), forKey: "loggingConfig.v1")
+        defaults.set(Data([4, 5]), forKey: "navigation.favorites.v1")
         defaults.set(true, forKey: "healthAuthorizationRequested")
         defaults.set(true, forKey: "hasCompletedPermissionFlow")
         defaults.set(true, forKey: "hasSeenShowOffTutorial")
@@ -86,6 +91,7 @@ final class LocalDataDeletionServiceTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "logger.disableAutoLockDuringSession"))
         XCTAssertNil(defaults.object(forKey: "logger.showExportWarning"))
         XCTAssertNil(defaults.data(forKey: "loggingConfig.v1"))
+        XCTAssertNil(defaults.object(forKey: "navigation.favorites.v1"))
         XCTAssertFalse(defaults.bool(forKey: "healthAuthorizationRequested"))
         XCTAssertFalse(defaults.bool(forKey: "hasCompletedPermissionFlow"))
         XCTAssertFalse(defaults.bool(forKey: "hasSeenShowOffTutorial"))

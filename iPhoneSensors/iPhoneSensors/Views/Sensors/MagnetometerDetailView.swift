@@ -12,6 +12,7 @@ struct MagnetometerDetailView: View {
         let totalMag = sqrt(motion.magX * motion.magX + motion.magY * motion.magY + motion.magZ * motion.magZ)
         ScrollView {
             AdaptivePanelGrid {
+                NavigationTargetCard()
                 LoggerInlineCard(sensorID: .magnetometer)
                 ThreeAxisView(x: motion.magX, y: motion.magY, z: motion.magZ, title: locManager.t("sensor.magnetometer"), unit: locManager.t("unit.ut"), color: .purple)
 
@@ -50,7 +51,11 @@ struct MagnetometerDetailView: View {
                 VStack(spacing: 12) {
                     Text(locManager.t("section.compass"))
                         .font(.headline)
-                    CompassView(heading: loc.trueHeading)
+                    if loc.headingValid {
+                        CompassView(heading: loc.bestHeading)
+                    } else {
+                        Text(locManager.t("dashboard.heading.waiting")).foregroundStyle(.secondary)
+                    }
                 }
                 .glassCard()
             }
@@ -89,40 +94,38 @@ struct CompassView: View {
     let heading: Double
 
     var body: some View {
-        ZStack {
-            Circle()
-                .stroke(Color.gray.opacity(0.3), lineWidth: 2)
+        VStack(spacing: 8) {
             ZStack {
-                ForEach(0..<72, id: \.self) { i in
-                    Rectangle()
-                        .fill(i % 18 == 0 ? Color.primary : i % 6 == 0 ? Color.gray.opacity(0.6) : Color.gray.opacity(0.3))
-                        .frame(width: i % 18 == 0 ? 2 : 1, height: i % 18 == 0 ? 15 : i % 6 == 0 ? 10 : 5)
-                        .offset(y: -70)
+                Circle()
+                    .stroke(Color.gray.opacity(0.3), lineWidth: 2)
+                ZStack {
+                    ForEach(0..<72, id: \.self) { i in
+                        Rectangle()
+                            .fill(i % 18 == 0 ? Color.primary : i % 6 == 0 ? Color.gray.opacity(0.6) : Color.gray.opacity(0.3))
+                            .frame(width: i % 18 == 0 ? 2 : 1, height: i % 18 == 0 ? 15 : i % 6 == 0 ? 10 : 5)
+                            .offset(y: -70)
+                            .rotationEffect(.degrees(Double(i) * 5))
+                    }
+                    Text(locManager.t("compass.n")).font(.system(size: 14, weight: .bold)).foregroundStyle(.red).offset(y: -50)
+                    Text(locManager.t("compass.e")).font(.system(size: 12, weight: .semibold)).offset(x: 50)
+                    Text(locManager.t("compass.s")).font(.system(size: 12, weight: .semibold)).offset(y: 50)
+                    Text(locManager.t("compass.w")).font(.system(size: 12, weight: .semibold)).offset(x: -50)
                 }
-                Text(locManager.t("compass.n")).font(.system(size: 14, weight: .bold)).foregroundStyle(.red).offset(y: -50)
-                Text(locManager.t("compass.e")).font(.system(size: 12, weight: .semibold)).offset(x: 50)
-                Text(locManager.t("compass.s")).font(.system(size: 12, weight: .semibold)).offset(y: 50)
-                Text(locManager.t("compass.w")).font(.system(size: 12, weight: .semibold)).offset(x: -50)
+                .rotationEffect(.degrees(-heading))
+
+                VStack(spacing: 0) {
+                    Image(systemName: "triangle.fill").font(.system(size: 16)).foregroundStyle(.red).offset(y: -2)
+                    Image(systemName: "triangle.fill").font(.system(size: 16)).foregroundStyle(.gray).rotationEffect(.degrees(180)).offset(y: 2)
+                }
+                Circle().fill(Color.primary).frame(width: 8, height: 8)
+                TargetCompassMarker(radius: 77)
             }
-            .rotationEffect(.degrees(-heading))
-
-            VStack(spacing: 0) {
-                Image(systemName: "triangle.fill").font(.system(size: 16)).foregroundStyle(.red).rotationEffect(.degrees(180)).offset(y: -2)
-                Image(systemName: "triangle.fill").font(.system(size: 16)).foregroundStyle(.gray).offset(y: 2)
-            }
-            .offset(y: -20)
-
-            Circle().fill(Color.primary).frame(width: 8, height: 8)
-
-            VStack {
-                Spacer()
-                Text(String(format: "%.0f°", heading)).font(.system(size: 16, weight: .bold, design: .monospaced))
+            .frame(width: 170, height: 170)
+            HStack(spacing: 6) {
+                Text("\(Int(heading.rounded()) % 360)°").font(.system(size: 16, weight: .bold, design: .monospaced))
                 Text(cardinalDirection(heading)).font(.caption).foregroundStyle(.secondary)
             }
-            .offset(y: 10)
         }
-        .frame(width: 170, height: 170)
-        .animation(.easeOut(duration: 0.2), value: heading)
     }
 
     private func cardinalDirection(_ h: Double) -> String {

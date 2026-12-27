@@ -15,6 +15,9 @@ struct ToolboxItem: Identifiable, Hashable {
     let accent: Color
 
     static let all: [ToolboxItem] = [
+        .init(id: "sign", title: "ป้ายไฟ · LED Sign",
+              subtitle: "Scrolling text · Touch drawing · Neon, fire, water & 3D",
+              icon: "textformat.abc.dottedunderline", accent: .pink),
         .init(id: "network", title: "Network Toolbox",
               subtitle: "Wi-Fi · VPN · IP geo · ping · trace · dig · secure DNS · netcat · WebSocket · SIP · router",
               icon: "network", accent: TB.network),
@@ -94,6 +97,7 @@ struct ToolboxHubView: View {
     @ViewBuilder
     static func destination(for id: String) -> some View {
         switch id {
+        case "sign": LightSignView()
         case "network": NetworkToolboxView()
         case "bluetooth": BluetoothToolboxView()
         case "nfc": NFCToolboxView()
@@ -113,6 +117,14 @@ struct ToolboxHubView: View {
 private struct ToolboxRow: View {
     let item: ToolboxItem
     var unavailableReason: String?
+    @AppStorage("appLanguage") private var language: AppLanguage = .english
+
+    private var subtitle: String {
+        if item.id == "sign" && language == .thai {
+            return "ข้อความวิ่ง · วาดด้วยนิ้ว · นีออน ไฟ น้ำ และ 3 มิติ"
+        }
+        return item.subtitle
+    }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -125,7 +137,7 @@ private struct ToolboxRow: View {
                 Text(item.title)
                     .font(.headline)
                     .foregroundStyle(.white)
-                Text(unavailableReason ?? item.subtitle)
+                Text(unavailableReason ?? subtitle)
                     .font(.caption)
                     .foregroundStyle(unavailableReason == nil ? TB.dim : .orange)
                     .fixedSize(horizontal: false, vertical: true)
@@ -144,7 +156,7 @@ private struct ToolboxRow: View {
 
 // MARK: - Deep link router
 //
-// `allsensors://1moby.allsensors/toolbox/<id>` (id = network|bluetooth|nfc|camera|ai)
+// `allsensors://1moby.allsensors/toolbox/<id>` (id = sign|network|bluetooth|nfc|camera|ai)
 // opens that toolbox over the current UI — e.g. from an NFC tag written by the
 // NFC Toolbox's "app link" record.
 

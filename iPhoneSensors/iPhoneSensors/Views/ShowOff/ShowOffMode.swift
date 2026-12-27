@@ -107,6 +107,7 @@ struct ShowOffMode: View {
     @EnvironmentObject private var locManager: LocalizationManager
 
     @StateObject private var trails = GPSTrailSession()
+    @ObservedObject private var targets = NavigationTargets.shared
     @State private var sensorIdx: Int
     @State private var variantIdx: [String: Int]
     @Environment(\.scenePhase) private var phase
@@ -140,7 +141,12 @@ struct ShowOffMode: View {
         let activeVariant = variantIdx[sensor.id] ?? 0
         let language = locManager.currentLanguage
 
-        let insets = shortWindow ? SOChromeInsets.compact : SOChromeInsets.standard
+        // Activity cockpits and the dedicated bearing dial place their own controls.
+        let navigation = (sensor.id == "01" && activeVariant < GPSActivity.firstVariant)
+            || (sensor.id == "02" && activeVariant != 2) || (sensor.id == "07" && activeVariant == 4)
+        let guiding = navigation && targets.selected != nil
+        let basis = shortWindow ? SOChromeInsets.compact : SOChromeInsets.standard
+        let insets = SOChromeInsets(top: basis.top + (guiding ? 45 : 0), bottom: basis.bottom, side: basis.side)
         let accent = sensor.id == "01" ? (GPSActivity.variant(activeVariant)?.color ?? sensor.accent) : sensor.accent
         ZStack {
             Color.black.ignoresSafeArea()
@@ -193,6 +199,7 @@ struct ShowOffMode: View {
                     Button { dismiss() } label: { chip(icon: "xmark") }
                         .accessibilityLabel(locManager.t("showoff.accessibility.close"))
                         .accessibilityIdentifier("showoff.close")
+                    if navigation { DestinationPickerButton(onOpen: { playing = false }) }
                     Spacer(minLength: 2)
                     SOSensorSelector(sensor: sensor, index: sensorIdx, active: activeVariant,
                                      step: step, select: { selectVariant($0, sensor: sensor) })
@@ -209,6 +216,12 @@ struct ShowOffMode: View {
                 .padding(.horizontal, 6)
                 .padding(.top, shortWindow ? 0 : 6)
 
+                if guiding {
+                    TargetGuidanceView(compact: true)
+                        .padding(.horizontal, 12).frame(maxWidth: 480)
+                        .background(.black.opacity(0.82), in: Capsule())
+                        .padding(.horizontal, 10)
+                }
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
                     SOUnitButton()

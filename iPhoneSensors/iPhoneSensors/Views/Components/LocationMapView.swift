@@ -2,6 +2,7 @@ import SwiftUI
 import MapKit
 
 struct LocationMapView: UIViewRepresentable {
+    @ObservedObject private var targets = NavigationTargets.shared
     let coordinate: CLLocationCoordinate2D
     let horizontalAccuracy: Double
     let course: Double
@@ -28,10 +29,13 @@ struct LocationMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ map: MKMapView, context: Context) {
+        if map.mapType != mapType { map.mapType = mapType }
+        context.coordinator.target.update(map, target: targets.selected, origin: coordinate)
         context.coordinator.updateMap(map, coordinate: coordinate, horizontalAccuracy: horizontalAccuracy, course: course)
     }
 
     class Coordinator: NSObject, MKMapViewDelegate {
+        let target = TargetMapOverlay()
         private var annotation: MKPointAnnotation?
         private var accuracyCircle: MKCircle?
         private var recenterTimer: Timer?
@@ -88,6 +92,7 @@ struct LocationMapView: UIViewRepresentable {
         }
 
         func mapView(_ map: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            if let renderer = target.renderer(overlay) { return renderer }
             if let circle = overlay as? MKCircle {
                 let r = MKCircleRenderer(circle: circle)
                 let acc = circle.radius
@@ -108,6 +113,7 @@ struct LocationMapView: UIViewRepresentable {
         }
 
         func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if let view = target.view(annotation) { return view }
             guard !(annotation is MKUserLocation) else { return nil }
             let id = "com.allsensors.locationPin"
             let v = MKAnnotationView(annotation: annotation, reuseIdentifier: id)

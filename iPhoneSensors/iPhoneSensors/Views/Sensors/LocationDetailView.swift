@@ -4,11 +4,13 @@ import MapKit
 struct LocationDetailView: View {
     @EnvironmentObject var locManager: LocalizationManager
     @EnvironmentObject var loc: LocationSensorManager
+    @AppStorage(NavigationMapStyle.key) private var style = NavigationMapStyle.standard
     @ObservedObject private var intel = GeoIntelService.shared
 
     var body: some View {
         ScrollView {
             AdaptivePanelGrid {
+                NavigationTargetCard()
                 LoggerInlineCard(sensorID: .gps)
                 if loc.showsFix {
                     mapCard
@@ -45,9 +47,10 @@ struct LocationDetailView: View {
             LocationMapView(
                 coordinate: CLLocationCoordinate2D(latitude: loc.latitude, longitude: loc.longitude),
                 horizontalAccuracy: loc.horizontalAccuracy,
-                course: loc.course
+                course: loc.course, mapType: style.native
             )
             .frame(height: 220)
+            .overlay(alignment: .topLeading) { NavigationMapStyleButton().padding(6) }
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
             AdaptiveCardGrid(minWidth: 116) {

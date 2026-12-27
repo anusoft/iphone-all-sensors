@@ -125,6 +125,7 @@
 		A10062 /* ShowOffVariantRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20062 /* ShowOffVariantRouter.swift */; };
 		A10063 /* ShowOffVariants_Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20063 /* ShowOffVariants_Motion.swift */; };
 		A10127 /* GPSActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20127 /* GPSActivity.swift */; };
+		A10130 /* NavigationTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20130 /* NavigationTarget.swift */; };
 		A10064 /* ShowOffVariants_Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20064 /* ShowOffVariants_Environment.swift */; };
 		A1F091 /* MotionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F091 /* MotionModel.swift */; };
 		A1F092 /* MagneticMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F092 /* MagneticMap.swift */; };
@@ -188,6 +189,9 @@
 		A10085 /* SDKSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20085 /* SDKSnapshot.swift */; };
 		A10086 /* SDKInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20086 /* SDKInspectorView.swift */; };
 		A10087 /* ToolboxHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20087 /* ToolboxHubView.swift */; };
+		A10133 /* LightSignEffects.metal in Sources */ = {isa = PBXBuildFile; fileRef = A20133 /* LightSignEffects.metal */; };
+		A10132 /* LightSignRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20132 /* LightSignRenderer.swift */; };
+		A10131 /* LightSignView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20131 /* LightSignView.swift */; };
 		A10088 /* ToolboxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20088 /* ToolboxComponents.swift */; };
 		A10090 /* NavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20090 /* NavigationUITests.swift */; };
 		A10109 /* ScreenshotPrimeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20109 /* ScreenshotPrimeUITests.swift */; };
@@ -349,6 +353,7 @@
 		A20062 /* ShowOffVariantRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariantRouter.swift; sourceTree = "<group>"; };
 		A20063 /* ShowOffVariants_Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Motion.swift; sourceTree = "<group>"; };
 		A20127 /* GPSActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPSActivity.swift; sourceTree = "<group>"; };
+		A20130 /* NavigationTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationTarget.swift; sourceTree = "<group>"; };
 		A20064 /* ShowOffVariants_Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Environment.swift; sourceTree = "<group>"; };
 		A2F091 /* MotionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionModel.swift; sourceTree = "<group>"; };
 		A2F092 /* MagneticMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagneticMap.swift; sourceTree = "<group>"; };
@@ -409,6 +414,9 @@
 		A20085 /* SDKSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SDKSnapshot.swift; sourceTree = "<group>"; };
 		A20086 /* SDKInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SDKInspectorView.swift; sourceTree = "<group>"; };
 		A20087 /* ToolboxHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxHubView.swift; sourceTree = "<group>"; };
+		A20133 /* LightSignEffects.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = LightSignEffects.metal; sourceTree = "<group>"; };
+		A20132 /* LightSignRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightSignRenderer.swift; sourceTree = "<group>"; };
+		A20131 /* LightSignView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightSignView.swift; sourceTree = "<group>"; };
 		A20088 /* ToolboxComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxComponents.swift; sourceTree = "<group>"; };
 		A20090 /* NavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationUITests.swift; sourceTree = "<group>"; };
 		A20109 /* ScreenshotPrimeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPrimeUITests.swift; sourceTree = "<group>"; };
@@ -735,6 +743,7 @@
 				A20062 /* ShowOffVariantRouter.swift */,
 				A20063 /* ShowOffVariants_Motion.swift */,
 				A20127 /* GPSActivity.swift */,
+				A20130 /* NavigationTarget.swift */,
 				A20064 /* ShowOffVariants_Environment.swift */,
 				A2F091 /* MotionModel.swift */,
 				A2F092 /* MagneticMap.swift */,
@@ -760,6 +769,9 @@
 				A20096 /* AIModelsView.swift */,
 				A20093 /* AIProfileViews.swift */,
 				A20087 /* ToolboxHubView.swift */,
+				A20133 /* LightSignEffects.metal */,
+				A20132 /* LightSignRenderer.swift */,
+				A20131 /* LightSignView.swift */,
 				A20088 /* ToolboxComponents.swift */,
 			);
 			path = Toolbox;
@@ -1022,6 +1034,7 @@
 				A10062 /* ShowOffVariantRouter.swift in Sources */,
 				A10063 /* ShowOffVariants_Motion.swift in Sources */,
 				A10127 /* GPSActivity.swift in Sources */,
+				A10130 /* NavigationTarget.swift in Sources */,
 				A10064 /* ShowOffVariants_Environment.swift in Sources */,
 				A1F091 /* MotionModel.swift in Sources */,
 				A1F092 /* MagneticMap.swift in Sources */,
@@ -1057,6 +1070,9 @@
 				A10085 /* SDKSnapshot.swift in Sources */,
 				A10086 /* SDKInspectorView.swift in Sources */,
 				A10087 /* ToolboxHubView.swift in Sources */,
+				A10133 /* LightSignEffects.metal in Sources */,
+				A10132 /* LightSignRenderer.swift in Sources */,
+				A10131 /* LightSignView.swift in Sources */,
 				A10088 /* ToolboxComponents.swift in Sources */,
 				A10067 /* LocationMapView.swift in Sources */,
 				A7B15E3127C68F71B78B982C /* SensorID.swift in Sources */,

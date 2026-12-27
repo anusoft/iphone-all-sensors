@@ -5,6 +5,114 @@ import SwiftUI
 @testable import iPhoneSensors
 
 final class SmokeTests: XCTestCase {
+    @MainActor
+    func testTargetsSupportAnyCoordinateAndExplicitFavorites() throws {
+        let suite = "targets-" + UUID().uuidString
+        let prefs = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        let targets = NavigationTargets(defaults: prefs)
+        let pin = try XCTUnwrap(NavigationTarget.parse("−13.75°, 100.50°"))
+        XCTAssertEqual(pin.latitude, -13.75)
+        XCTAssertEqual(pin.longitude, 100.50)
+        XCTAssertNotNil(NavigationTarget.parse("0 0"))
+        XCTAssertNotNil(NavigationTarget.parse("-90, -180"))
+        for invalid in ["", "181 14", "-91, 3", "45, 181", "NaN,0", "0 inf", "2 3 4", "Bangkok"] {
+            XCTAssertNil(NavigationTarget.parse(invalid))
+        }
+        targets.set(pin, name: "  บ้าน ")
+        let target = try XCTUnwrap(targets.selected)
+        XCTAssertEqual(target.name, "บ้าน")
+        targets.set(.init(latitude: .infinity, longitude: 0))
+        XCTAssertEqual(targets.selected, target)
+        targets.toggleFavorite(target)
+        targets.clear()
+        XCTAssertNil(targets.selected)
+        let relaunched = NavigationTargets(defaults: prefs)
+        XCTAssertEqual(relaunched.favorites, [target])
+        XCTAssertNil(relaunched.selected)
+        relaunched.reset()
+        XCTAssertTrue(NavigationTargets(defaults: prefs).favorites.isEmpty)
+    }
+
+    func testTargetDirectionReferencesAndFreshness() throws {
+        let now = Date()
+        func sample(_ speed: Double = 3, _ age: Double = 0) -> CLLocation {
+            CLLocation(coordinate: .init(latitude: 0, longitude: 179), altitude: 0, horizontalAccuracy: 5,
+                       verticalAccuracy: -1, course: 135, speed: speed, timestamp: now.addingTimeInterval(-age))
+        }
+        let east = NavigationTarget(.init(latitude: 0, longitude: -179), name: "Across date line")
+        let facing = try XCTUnwrap(TargetDirection(east, fix: sample(), heading: 30, now: now))
+        XCTAssertEqual(facing.reference, .device)
+        XCTAssertEqual(try XCTUnwrap(facing.rotation), 60, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(facing.bearing), 90, accuracy: 0.001)
+        let travel = try XCTUnwrap(TargetDirection(east, fix: sample(), heading: nil, now: now))
+        XCTAssertEqual(travel.reference, .course)
+        XCTAssertEqual(try XCTUnwrap(travel.rotation), -45, accuracy: 0.001)
+        let north = try XCTUnwrap(TargetDirection(east, fix: sample(0), heading: -1, now: now))
+        XCTAssertEqual(north.reference, .north)
+        XCTAssertEqual(north.bearing, north.rotation)
+        XCTAssertNil(TargetDirection(east, fix: sample(1, 31), heading: 0, now: now))
+        XCTAssertNil(TargetDirection(east, fix: nil, heading: 0, now: now))
+        let here = NavigationTarget(sample().coordinate, name: "Here")
+        XCTAssertNil(TargetDirection(here, fix: sample(), heading: 0, now: now)?.rotation)
+        let antipode = NavigationTarget(.init(latitude: 0, longitude: -1), name: "Opposite")
+        let undefined = try XCTUnwrap(TargetDirection(antipode, fix: sample(), heading: 0, now: now))
+        XCTAssertNil(undefined.bearing)
+        XCTAssertNil(undefined.rotation)
+        XCTAssertFalse(undefined.nearby)
+        XCTAssertEqual(TargetDirection.turn(to: 1, from: 359), 2)
+        XCTAssertEqual(TargetDirection.turn(to: 358, from: 1), -3)
+    }
+
+    func testTransportMeasurementsAndMissingSamples() throws {
+        var metrics = GPSTripMetrics()
+        let start = Date()
+        for index in 0...10 {
+            let time = start.addingTimeInterval(10 * Double(index))
+            let location = CLLocation(coordinate: .init(latitude: 13 + 0.001 * Double(index), longitude: 100),
+                                      altitude: Double(index) * 10, horizontalAccuracy: 3, verticalAccuracy: 2,
+                                      course: 0, speed: 11, timestamp: time)
+            metrics.append(try XCTUnwrap(GPSTrailPoint(location, now: time)))
+        }
+        XCTAssertEqual(try XCTUnwrap(metrics.grade), 9.04, accuracy: 0.1)
+        XCTAssertEqual(try XCTUnwrap(metrics.climb), 1, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(metrics.ascent), 100)
+        XCTAssertEqual(try XCTUnwrap(metrics.kilometres.lastTime), 90.4, accuracy: 0.2)
+        XCTAssertEqual(metrics.peakSpeed, 11)
+        XCTAssertEqual(metrics.recentSpeeds.count, 7)
+        metrics.interrupt()
+        XCTAssertTrue(metrics.recentSpeeds.isEmpty)
+        XCTAssertEqual(GPSNavigationEstimate.travelTime(distance: 150, speed: 3), 50)
+        XCTAssertNil(GPSNavigationEstimate.travelTime(distance: 150, speed: 0.1))
+        XCTAssertNil(GPSNavigationEstimate.travelTime(distance: 150, speed: nil))
+        XCTAssertEqual(try XCTUnwrap(GPSNavigationEstimate.knots(1852 / 3600)), 1, accuracy: 0.001)
+        XCTAssertNil(GPSNavigationEstimate.knots(-1))
+    }
+
+    func testSignDraftKeepsThaiAndDrawing() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SignDraftStore(directory: directory)
+        var sign = SignDesign()
+        sign.text = "ป้ายไฟ ✦ สวัสดี"
+        sign.strokes = [SignStroke(points: [.zero, .init(x: 0.75, y: 1)], hue: 0.3, width: 0.04)]
+        sign.motion = .up
+        for effect in SignEffect.allCases {
+            sign.effect = effect
+            try await store.save(sign)
+            let read = try await store.load()
+            XCTAssertEqual(read, sign)
+        }
+        sign.strokes[0].points = [CGPoint(x: 2, y: 0.5)]
+        do {
+            try await store.save(sign)
+            XCTFail("Out-of-bounds stroke persisted")
+        } catch {
+            let read = try await store.load()
+            XCTAssertEqual(read?.strokes[0].points.count, 2)
+        }
+    }
+
     func testTapConversionUsesOneSampleAndDropsUnavailableValues() {
         let speed = SOUnitReading(.speed, value: 10)
         XCTAssertEqual(speed.text(in: .metric), "36.0 km/h")

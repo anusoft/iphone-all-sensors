@@ -2155,6 +2155,7 @@ private struct ARSuiteRoot: View, Equatable {
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel("Display \(page + 1) of \(displays.count): \(current.title). Choose display")
 
+                DestinationPickerButton()
                 chromeButton("circle.lefthalf.filled", label: "HUD opacity",
                              active: showOpacity) {
                     withAnimation(.easeOut(duration: 0.2)) { showOpacity.toggle() }
@@ -2303,9 +2304,12 @@ private struct ARPageView: View {
                             .frame(width: inner.size.width, height: inner.size.height, alignment: .top)
                     }
                     .clipped()
-                    ARInstrumentStrip(r: r, accent: display.accent, anim: anim, s: s)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(width: paired ? width * 0.43 : nil)
+                    VStack(spacing: 4) {
+                        TargetGuidanceView(compact: true)
+                        ARInstrumentStrip(r: r, accent: display.accent, anim: anim, s: s)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: paired ? width * 0.43 : nil)
                 }
                 .frame(width: width)
                 .frame(width: geo.size.width, height: geo.size.height)

@@ -493,6 +493,8 @@ private struct GPSMinMax: View {
 }
 
 private struct GPSAltimap: View {
+    @ObservedObject private var targets = NavigationTargets.shared
+    @AppStorage(NavigationMapStyle.key) private var style = NavigationMapStyle.standard
     @ObservedObject var loc: LocationSensorManager
     @ObservedObject private var intel = GeoIntelService.shared
     @State private var camera = MapCameraPosition.automatic
@@ -532,10 +534,16 @@ private struct GPSAltimap: View {
                     .foregroundStyle(SO.gpsAccent.opacity(0.22))
                     .stroke(SO.gpsAccent, lineWidth: 1)
             }
+            if let target = targets.selected {
+                Marker(target.name, coordinate: target.coordinate).tint(.orange)
+                MapPolyline(coordinates: [coordinate,target.coordinate], contourStyle: .geodesic)
+                    .stroke(.orange, style: StrokeStyle(lineWidth: 3, dash: [6,5]))
+            }
             Marker(intel.place?.title ?? "GPS", systemImage: "mountain.2.fill", coordinate: coordinate)
                 .tint(SO.gpsAccent)
         }
-        .mapStyle(.standard(elevation: .realistic))
+        .mapStyle(style.style)
+        .overlay(alignment: .topLeading) { NavigationMapStyleButton().padding(5) }
         .mapControls { }
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .soInteractive()
@@ -824,6 +832,8 @@ private struct GPSOrbit: View {
 // MARK: - GPS Map View
 
 private struct GPSTrackMapView: UIViewRepresentable {
+    @ObservedObject private var targets = NavigationTargets.shared
+    @AppStorage(NavigationMapStyle.key) private var style = NavigationMapStyle.standard
     var coordinate: CLLocationCoordinate2D
     /// Direction the camera faces while following: course over ground when
     /// moving, compass heading otherwise, nil when neither is known.
@@ -844,7 +854,7 @@ private struct GPSTrackMapView: UIViewRepresentable {
         let mapView = MKMapView()
         mapView.delegate = context.coordinator
         mapView.showsUserLocation = false
-        mapView.mapType = .hybrid
+        mapView.mapType = style.native
         mapView.isPitchEnabled = false
         mapView.isRotateEnabled = true
         mapView.isZoomEnabled = true
@@ -856,6 +866,9 @@ private struct GPSTrackMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
+        if mapView.mapType != style.native { mapView.mapType = style.native }
+        context.coordinator.target.update(mapView, target: targets.selected,
+            origin: coordinate.latitude == 0 && coordinate.longitude == 0 ? nil : coordinate)
         let binding = $following
         context.coordinator.onFollowingChange = { value in
             if binding.wrappedValue != value { binding.wrappedValue = value }
@@ -872,6 +885,7 @@ private struct GPSTrackMapView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
+        let target = TargetMapOverlay()
         var onFollowingChange: (Bool) -> Void = { _ in }
         var trackColor: UIColor = .red
 
@@ -991,6 +1005,7 @@ private struct GPSTrackMapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            if let renderer = target.renderer(overlay) { return renderer }
             if let circle = overlay as? MKCircle {
                 let r = MKCircleRenderer(circle: circle)
                 if circle.radius < 10 {
@@ -1018,6 +1033,7 @@ private struct GPSTrackMapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if let view = target.view(annotation) { return view }
             guard !(annotation is MKUserLocation) else { return nil }
             let id = "com.allsensors.gpsPin"
             var v = mapView.dequeueReusableAnnotationView(withIdentifier: id)
@@ -1076,6 +1092,7 @@ private struct GPSTrack: View {
                              label: "Recenter on my location") {
                     recenterToken += 1
                 }
+                NavigationMapStyleButton()
                 GPSMapButton(icon: "trash", label: "Clear recorded track") {
                     track.removeAll()
                     lastCoord = nil
@@ -1541,6 +1558,7 @@ struct SOMapConfig {
 // MARK: - GPS Map showcase — MKMapView wrapper
 
 private struct GPSShowcaseMapView: UIViewRepresentable {
+    @ObservedObject private var targets = NavigationTargets.shared
     var coordinate: CLLocationCoordinate2D
     var course: Double
     var horizontalAccuracy: Double
@@ -1577,6 +1595,8 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
         context.coordinator.onFollowingChange = { value in
             if binding.wrappedValue != value { binding.wrappedValue = value }
         }
+        context.coordinator.target.update(map, target: targets.selected,
+            origin: coordinate.latitude == 0 && coordinate.longitude == 0 ? nil : coordinate)
         context.coordinator.update(map,
                                    coordinate: coordinate,
                                    course: course,
@@ -1586,6 +1606,7 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
+        let target = TargetMapOverlay()
         weak var map: MKMapView?
         var accent: UIColor = .systemBlue
         private var applied: SOMapConfig?
@@ -1600,6 +1621,14 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
         var onFollowingChange: (Bool) -> Void = { _ in }
 
         deinit { flyoverTimer?.invalidate() }
+
+        func mapView(_ map: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            target.renderer(overlay) ?? MKOverlayRenderer(overlay: overlay)
+        }
+
+        func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            target.view(annotation)
+        }
 
         func teardown() { stopFlyover() }
 
@@ -1819,7 +1848,7 @@ struct SOHeading: View {
             switch variant {
             case 0: HeadingRose(loc: loc)
             case 1: HeadingRadar(loc: loc)
-            case 2: HeadingBearing(loc: loc)
+            case 2: TargetBearingInstrument()
             default: HeadingDual(loc: loc)
             }
         }
@@ -1874,6 +1903,7 @@ private struct HeadingRose: View {
                     // Tap the rose: true ↔ magnetic north (same as the switch below).
                     ZStack {
                         SOCompassRose(heading: deg, accent: SO.headingAccent, size: 300)
+                        TargetCompassMarker(radius: 137)
                         VStack(spacing: 4) {
                             Text("\(Int(deg.rounded()) % 360)°")
                                 .font(.system(size: 72, weight: .semibold, design: .rounded))
@@ -2030,121 +2060,10 @@ private struct HeadingRadar: View {
                         .offset(y: -122)
                         .rotationEffect(.degrees(pinned - loc.bestHeading))
                 }
+                TargetCompassMarker(radius: 84)
             }
             .frame(width: 300, height: 300)
         }
-    }
-}
-
-private struct HeadingBearing: View {
-    enum Target: String, CaseIterable { case magN = "MAG.N", trueN = "TRUE.N", qibla = "QIBLA" }
-    @ObservedObject var loc: LocationSensorManager
-    @State private var target: Target = .qibla
-    private static let mecca = CLLocationCoordinate2D(latitude: 21.4225, longitude: 39.8262)
-
-    var body: some View {
-        SOVariant(sensor: "HEADING", accent: SO.headingAccent) {
-            HeadingGate(loc: loc) {
-                SOStack(spacing: 0) {
-                    Spacer().frame(height: 16)
-                    SOLabel(text: "BEARING TO")
-                    SOTextLabel(targetTitle)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(.white).padding(.top, 4)
-                    Text(targetSubtitle)
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 2)
-                    Spacer(minLength: 16)
-                    if let rot = arrowRotation {
-                        arrow.rotationEffect(.degrees(rot))
-                            .animation(.easeOut(duration: 0.25), value: rot)
-                            .accessibilityLabel("Turn \(Int(((rot.truncatingRemainder(dividingBy: 360)) + 360).truncatingRemainder(dividingBy: 360))) degrees")
-                    } else {
-                        GeoAcquiringView(loc: loc, accent: SO.headingAccent, compact: true)
-                    }
-                    Spacer(minLength: 16)
-                    if let km = distanceKm {
-                        SOLabel(text: "DISTANCE", size: 9)
-                        Text(km.formatted(.number.precision(.fractionLength(0))))
-                            .font(.system(size: 56, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
-                        + Text(" km")
-                            .font(.system(size: 18, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.5))
-                        Spacer().frame(height: 16)
-                    }
-                    HStack(spacing: 6) {
-                        ForEach(Target.allCases, id: \.self) { t in
-                            chip(t, active: target == t, enabled: t != .trueN || loc.trueHeadingValid)
-                        }
-                    }
-                    Spacer().frame(height: 12)
-                }
-            }
-        }
-    }
-
-    private var targetTitle: String {
-        switch target {
-        case .magN: return "MAGNETIC NORTH"
-        case .trueN: return "TRUE NORTH"
-        case .qibla: return "QIBLA · MECCA"
-        }
-    }
-    private var targetSubtitle: String {
-        switch target {
-        case .magN: return String(format: "Heading %.1f° magnetic", loc.magneticHeading)
-        case .trueN: return loc.trueHeadingValid ? String(format: "Heading %.1f° true", loc.trueHeading) : "Needs a location fix"
-        case .qibla:
-            if let b = qiblaBearing { return String(format: "21.4225° N · 39.8262° E · bearing %.1f°", b) }
-            return "21.4225° N · 39.8262° E · needs a location fix"
-        }
-    }
-    private var qiblaBearing: Double? {
-        guard let here = loc.lastLocation?.coordinate else { return nil }
-        return GeoIntelService.bearing(from: here, to: Self.mecca)
-    }
-    private var distanceKm: Double? {
-        guard target == .qibla, let here = loc.lastLocation else { return nil }
-        return here.distance(from: CLLocation(latitude: Self.mecca.latitude, longitude: Self.mecca.longitude)) / 1000
-    }
-    /// Arrow rotation relative to the top of the device.
-    private var arrowRotation: Double? {
-        switch target {
-        case .magN: return -loc.magneticHeading
-        case .trueN: return loc.trueHeadingValid ? -loc.trueHeading : nil
-        case .qibla:
-            guard let b = qiblaBearing else { return nil }
-            return b - loc.bestHeading
-        }
-    }
-
-    private var arrow: some View {
-        Image(systemName: "arrow.up")
-            .font(.system(size: 140, weight: .black))
-            .foregroundStyle(
-                LinearGradient(colors: [SO.headingAccent, SO.headingAccent.opacity(0.4)],
-                               startPoint: .top, endPoint: .bottom))
-            .shadow(color: SO.headingAccent, radius: 16)
-    }
-    private func chip(_ t: Target, active: Bool, enabled: Bool) -> some View {
-        Button {
-            if !active { SOHaptics.tick() }
-            target = t
-        } label: {
-            Text(t.rawValue)
-                .font(.system(size: 9.5, weight: .heavy)).tracking(1)
-                .padding(.horizontal, 12)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(Capsule().fill(active ? SO.headingAccent : Color.white.opacity(0.06)))
-                .foregroundStyle(active ? .white : .white.opacity(enabled ? 0.6 : 0.25))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(SOPressStyle())
-        .disabled(!enabled)
-        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 

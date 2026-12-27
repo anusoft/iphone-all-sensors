@@ -37,6 +37,214 @@ final class NavigationUITests: XCTestCase {
         a.press(forDuration: 0.05, thenDragTo: b)
     }
 
+    // MARK: Destinations, GPS and LED signs
+
+    /// Requires a working connection to Apple Maps.
+    func testPlaceSearch() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["GPS_SEARCH"] == "1")
+        launch(["--showoff", "01", "12", "-appLanguage", "en"])
+        let open = app.buttons["target.open"].firstMatch
+        guard open.waitForExistence(timeout: 15) else { return XCTFail("Destination missing") }
+        open.tap()
+        let query = app.textFields["target.query"].firstMatch
+        guard query.waitForExistence(timeout: 10) else { return XCTFail("Search missing") }
+        query.tap()
+        query.typeText("Lumphini Park Bangkok")
+        let submit = app.buttons["target.search"].firstMatch
+        XCTAssertTrue(submit.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        submit.tap()
+        let result = app.buttons["target.result"].firstMatch
+        guard result.waitForExistence(timeout: 20) else {
+            shot("search-response")
+            return XCTFail("Apple Maps place search has no results")
+        }
+        shot("place-results")
+        result.tap()
+        app.buttons["target.confirm"].firstMatch.tap()
+        guard app.buttons["gps.clearDestination"].waitForExistence(timeout: 7) else {
+            return XCTFail("Destination missing after choosing a place")
+        }
+        app.buttons["gps.targetOverview"].firstMatch.tap()
+        let follow = app.buttons["gps.follow"].firstMatch
+        XCTAssertEqual(follow.value as? String, "Explore")
+        // Give MapKit time to render the tiles for the wider camera.
+        sleep(2)
+        shot("car-overview")
+    }
+
+    func testDestinationOnMapAndAR() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch(["--showoff", "01", "6", "-appLanguage", "en"])
+        let open = app.buttons["target.open"].firstMatch
+        guard open.waitForExistence(timeout: 16) else { return XCTFail("Map destination missing") }
+        open.tap()
+        let mecca = app.buttons["target.mecca"].firstMatch
+        guard mecca.waitForExistence(timeout: 8) else { return XCTFail("Mecca preset missing") }
+        mecca.tap()
+        let set = app.buttons["target.confirm"].firstMatch
+        XCTAssertTrue(set.waitForExistence(timeout: 6))
+        set.tap()
+        let target = app.descendants(matching: .any)["target.guidance"].firstMatch
+        guard target.waitForExistence(timeout: 8) else { return XCTFail("Map guidance missing") }
+        shot("map-guidance")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let wide = NSPredicate { _, _ in self.app.frame.width > self.app.frame.height }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: wide, object: nil)], timeout: 8), .completed)
+        // MapKit can mask the overlay in an iPad accessibility hit test.
+        // Exercise the physical tap point and assert that the picker responds.
+        let frame = open.frame
+        XCTAssertTrue(app.frame.contains(frame))
+        XCTAssertGreaterThanOrEqual(frame.width, 44)
+        XCTAssertGreaterThanOrEqual(frame.height, 44)
+        shot("map-guidance-wide")
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(.init(dx: frame.midX - app.frame.minX, dy: frame.midY - app.frame.minY)).tap()
+        XCTAssertTrue(mecca.waitForExistence(timeout: 6))
+        shot("target-wide")
+        let clear = app.buttons["target.clear"].firstMatch
+        clear.tap()
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 6))
+        XCTAssertFalse(target.exists)
+        launch(["--ar", "1", "-appLanguage", "en"])
+        guard open.waitForExistence(timeout: 15) else { return XCTFail("AR destination missing") }
+        open.tap()
+        guard mecca.waitForExistence(timeout: 8) else { return XCTFail("AR destination picker missing") }
+        mecca.tap()
+        set.tap()
+        XCTAssertTrue(target.waitForExistence(timeout: 6))
+        shot("ar-guidance")
+    }
+
+    func testThaiSignAndFont() {
+        launch(["--toolbox", "sign", "-appLanguage", "th"])
+        let text = app.textFields["sign.text"].firstMatch
+        guard text.waitForExistence(timeout: 15) else { return XCTFail("Sign editor missing") }
+        if app.buttons["sign.clearText"].firstMatch.exists { app.buttons["sign.clearText"].firstMatch.tap() }
+        text.tap()
+        text.typeText("ป้ายไฟ\n")
+        let font = app.buttons["sign.font.Thonburi-Bold"].firstMatch
+        guard font.waitForExistence(timeout: 8) else { return XCTFail("Thai font missing") }
+        font.tap()
+        XCTAssertTrue(font.isSelected)
+        app.buttons["sign.edit.effects"].firstMatch.tap()
+        app.buttons["sign.effect.fire"].firstMatch.tap()
+        shot("thai-fire")
+        app.buttons["sign.edit.motion"].firstMatch.tap()
+        app.buttons["sign.motion.still"].firstMatch.tap()
+        app.buttons["sign.fullscreen"].firstMatch.tap()
+        let player = app.buttons["sign.player"].firstMatch
+        XCTAssertTrue(player.waitForExistence(timeout: 8))
+        XCTAssertEqual(player.value as? String, "ป้ายไฟ")
+        shot("thai-player")
+    }
+
+    func testCustomDestinationAndMapLayers() {
+        launch(["--showoff", "02", "2", "-appLanguage", "en"])
+        let destination = app.buttons["target.open"].firstMatch
+        guard destination.waitForExistence(timeout: 18) else { return XCTFail("Bearing target control missing") }
+        shot("bearing")
+        destination.tap()
+        let query = app.textFields["target.query"].firstMatch
+        guard query.waitForExistence(timeout: 10) else { return XCTFail("Missing destination search") }
+        query.tap()
+        query.typeText("13.7563, 100.5018")
+        let submit = app.buttons["target.search"].firstMatch
+        XCTAssertTrue(submit.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        submit.tap()
+        let save = app.buttons["target.save"].firstMatch
+        guard save.waitForExistence(timeout: 8) else { shot("coordinate-search"); return XCTFail("Coordinate preview missing") }
+        shot("choose-destination")
+        save.tap()
+        app.buttons["target.confirm"].firstMatch.tap()
+        let expected = NSPredicate(format: "value CONTAINS '13.7563'")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expected, object: destination)], timeout: 9), .completed)
+        shot("bearing-custom")
+        app.buttons["showoff.rail.previous"].firstMatch.tap()
+        let title = app.buttons["showoff.title"].firstMatch
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "01"), object: title)], timeout: 8), .completed)
+        XCTAssertTrue((app.buttons["target.open"].firstMatch.value as? String)?.contains("13.7563") == true)
+        shot("gps-shared")
+        app.buttons["target.open"].firstMatch.tap()
+        let clear = app.buttons["target.clear"].firstMatch
+        XCTAssertTrue(clear.waitForExistence(timeout: 7))
+        clear.tap()
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 6))
+        launch(["--showoff", "01", "12", "-appLanguage", "en"])
+        let layers = app.buttons["navigation.layers"].firstMatch
+        XCTAssertTrue(layers.waitForExistence(timeout: 12))
+        layers.tap()
+        let satellite = app.buttons["Satellite"].firstMatch
+        guard satellite.waitForExistence(timeout: 5) else { return XCTFail("Satellite option missing") }
+        satellite.tap()
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Satellite"), object: layers)], timeout: 8), .completed)
+        shot("car-satellite")
+        layers.tap()
+        app.buttons["Standard"].firstMatch.tap()
+    }
+
+    func testActivityInstruments() {
+        launch(["--showoff", "01", "7", "-appLanguage", "en"])
+        for (offset, id) in ["walk","hike","bicycle","run","motorcycle","car","train","aircraft","boat"].enumerated() {
+            if offset > 0 {
+                let pill = app.buttons["showoff.pill.\(offset + 7)"].firstMatch
+                guard pill.waitForExistence(timeout: 8) else { return XCTFail("Missing pill " + id) }
+                pill.tap()
+            }
+            let cockpit = app.descendants(matching: .any)["gps.cockpit." + id].firstMatch
+            guard cockpit.waitForExistence(timeout: 15) else { return XCTFail("Missing cockpit " + id) }
+            XCTAssertTrue(app.buttons["target.open"].firstMatch.isHittable)
+            XCTAssertTrue(app.buttons["navigation.layers"].firstMatch.isHittable)
+            shot("cockpit-" + id)
+        }
+    }
+
+    func testSignEditorAndPlayer() {
+        launch(["--toolbox", "sign", "-appLanguage", "en"])
+        let editor = app.textFields["sign.text"].firstMatch
+        guard editor.waitForExistence(timeout: 15) else { return XCTFail("Sign did not open") }
+        if app.buttons["sign.clearText"].firstMatch.exists { app.buttons["sign.clearText"].firstMatch.tap() }
+        editor.tap()
+        editor.typeText("GLOW\n")
+        shot("sign-text")
+        app.buttons["sign.edit.draw"].firstMatch.tap()
+        let art = app.descendants(matching: .any)["sign.canvas"].firstMatch
+        guard art.waitForExistence(timeout: 6) else { return XCTFail("Drawing board missing") }
+        let start = art.coordinate(withNormalizedOffset: .init(dx: 0.18, dy: 0.76))
+        let end = art.coordinate(withNormalizedOffset: .init(dx: 0.75, dy: 0.24))
+        start.press(forDuration: 0.12, thenDragTo: end)
+        let undo = app.buttons["sign.undo"].firstMatch
+        XCTAssertTrue(undo.isEnabled)
+        shot("sign-draw")
+        undo.tap()
+        XCTAssertTrue(app.buttons["sign.redo"].firstMatch.isEnabled)
+        app.buttons["sign.edit.effects"].firstMatch.tap()
+        for id in ["neon","led","fire","snow","water","rainbow","chrome","orbit"] {
+            let button = app.buttons["sign.effect." + id].firstMatch
+            guard button.waitForExistence(timeout: 5) else { return XCTFail("Missing effect " + id) }
+            if !button.isHittable { app.swipeUp() }
+            button.tap()
+            shot("effect-" + id)
+        }
+        app.buttons["sign.edit.motion"].firstMatch.tap()
+        app.buttons["sign.motion.right"].firstMatch.tap()
+        shot("sign-motion")
+        app.buttons["sign.fullscreen"].firstMatch.tap()
+        let player = app.buttons["sign.player"].firstMatch
+        guard player.waitForExistence(timeout: 7) else { return XCTFail("Sign player missing") }
+        shot("sign-player")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let wide = NSPredicate { _, _ in self.app.frame.width > self.app.frame.height }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: wide, object: nil)], timeout: 8), .completed)
+        shot("sign-wide")
+        if !app.buttons["sign.done"].firstMatch.exists { player.tap() }
+        app.buttons["sign.playerPlayback"].firstMatch.tap()
+        shot("sign-paused")
+        app.buttons["sign.done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["sign.edit.text"].firstMatch.waitForExistence(timeout: 6))
+        shot("sign-editor-wide")
+    }
+
     // MARK: Toolbox
 
     func testToolsTabOpensEveryTool() throws {
@@ -48,7 +256,7 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 15))
         XCTAssertEqual(bar.buttons.count, 5, "five direct tabs, no More overflow")
         bar.buttons.element(boundBy: 1).tap()
-        for id in ["network", "bluetooth", "nfc", "camera", "ai"] {
+        for id in ["sign", "network", "bluetooth", "nfc", "camera", "ai"] {
             let row = app.buttons["toolbox.row.\(id)"]
             XCTAssertTrue(row.waitForExistence(timeout: 5), "row \(id)")
             row.tap()
@@ -717,6 +925,17 @@ final class NavigationUITests: XCTestCase {
         trail.tap()
         XCTAssertTrue(app.descendants(matching: .any)["gps.savedMap"].firstMatch.waitForExistence(timeout: 6))
         shot("saved-trail-map")
+        app.buttons["gps.trailStart"].firstMatch.tap()
+        let target = app.buttons["target.open"].firstMatch
+        XCTAssertTrue(app.buttons.matching(identifier: "target.open").allElementsBoundByIndex.contains {
+            $0.value as? String == "Trail start"
+        })
+        shot("saved-trail-start")
+        if app.buttons["gps.trailEnd"].firstMatch.exists {
+            app.buttons["gps.trailEnd"].firstMatch.tap()
+            XCTAssertEqual(target.value as? String, "Trail end")
+            shot("saved-trail-end")
+        }
     }
 
     func testRideCruiseAndBrake() {

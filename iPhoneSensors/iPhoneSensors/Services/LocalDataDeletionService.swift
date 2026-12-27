@@ -17,7 +17,8 @@ struct LocalDataDeletionService {
     static let generatedDirectoryNames = [
         "Logging",
         "SensorLogs",
-        "GPSTrails"
+        "GPSTrails",
+        "LightSign"
     ]
 
     static let generatedFilePrefixes = [
@@ -35,6 +36,7 @@ struct LocalDataDeletionService {
         "hasCompletedPermissionFlow",
         "hasSeenShowOffTutorial",
         "seismometerAlarmHistory",
+        "navigation.favorites.v1",
         "gpsmap.style",
         "gpsmap.tracking",
         "gpsmap.realistic",

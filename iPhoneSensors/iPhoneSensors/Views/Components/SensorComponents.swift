@@ -904,6 +904,7 @@ struct SettingsSheet: View {
     private func confirmDeleteAllData() {
         SensorRecorder.shared.deleteAllRecordings()
         let result = LocalDataDeletionService().deleteLocalData()
+        NavigationTargets.shared.reset()
         if result.didSucceed {
             appLog("[Privacy] Local generated data deleted")
         } else {

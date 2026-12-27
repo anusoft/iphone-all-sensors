@@ -40,6 +40,7 @@ struct DashboardView: View {
                         }
                         SensorSection(title: locManager.t("dashboard.location"), icon: "location.fill", color: .green) {
                             LocationDashboardCards()
+                            NavigationTargetCard()
                         }
                         SensorSection(title: locManager.t("dashboard.environment"), icon: "thermometer.medium", color: .orange) {
                             EnvironmentDashboardCards()

@@ -74,6 +74,8 @@ enum GPSActivity: String, CaseIterable, Codable {
 struct GPSTrailPoint: Codable, Equatable {
     let latitude, longitude, accuracy: Double
     let altitude, speed, course: Double?
+    // Optional so trails saved by earlier versions continue to decode.
+    let verticalAccuracy: Double?
     let timestamp: Date
 
     init?(_ fix: CLLocation, now: Date) {
@@ -84,17 +86,161 @@ struct GPSTrailPoint: Codable, Equatable {
         latitude = fix.coordinate.latitude
         longitude = fix.coordinate.longitude
         accuracy = fix.horizontalAccuracy
-        altitude = fix.verticalAccuracy > 0 && fix.altitude.isFinite ? fix.altitude : nil
+        verticalAccuracy = fix.verticalAccuracy.isFinite && fix.verticalAccuracy > 0 ? fix.verticalAccuracy : nil
+        altitude = verticalAccuracy != nil && fix.altitude.isFinite ? fix.altitude : nil
         speed = fix.speed.isFinite && fix.speed >= 0 ? fix.speed : nil
         course = (0..<360).contains(fix.course) ? fix.course : nil
         timestamp = fix.timestamp
     }
 
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+    var reliableForDistance: Bool { accuracy <= 30 }
 
     func distance(to target: CLLocationCoordinate2D) -> Double {
         CLLocation(latitude: latitude, longitude: longitude)
             .distance(from: CLLocation(latitude: target.latitude, longitude: target.longitude))
+    }
+}
+
+// MARK: - Activity instruments derived from accepted fixes
+
+/// All distances are metres and times are seconds. Interpolate the crossing
+/// between GPS samples, carrying the uncompleted part into the next split.
+struct GPSSplit {
+    let length: Double
+    private(set) var distance = 0.0
+    private var elapsed = 0.0
+    private(set) var lastTime: TimeInterval?
+
+    init(length: Double) { self.length = length }
+
+    mutating func advance(by step: Double, in duration: TimeInterval) {
+        let total = distance + step
+        guard total >= length else {
+            distance = total
+            elapsed += duration
+            return
+        }
+        let remainder = total.truncatingRemainder(dividingBy: length)
+        let carry = duration * (remainder / step)
+        lastTime = total >= length * 2 ? duration * (length / step) : elapsed + duration - carry
+        distance = remainder
+        elapsed = carry
+    }
+
+    mutating func interrupt() {
+        distance = 0
+        elapsed = 0
+    }
+}
+
+/// A bounded, in-memory window for this activity. The recorder keeps its own
+/// window so switching pages never loses the current run split.
+struct GPSTripMetrics {
+    private struct Sample {
+        let fix: GPSTrailPoint
+        let distance: Double
+    }
+    private var samples: [Sample] = []
+    var recentSpeeds: [GPSTrailPoint] {
+        guard let last = samples.last?.fix.timestamp else { return [] }
+        return samples.compactMap { last.timeIntervalSince($0.fix.timestamp) <= 60 ? $0.fix : nil }
+    }
+    private var distanceFix: GPSTrailPoint?
+    private var elevationFix: GPSTrailPoint?
+    private(set) var kilometres = GPSSplit(length: 1000)
+    private(set) var miles = GPSSplit(length: 1609.344)
+    private(set) var grade: Double?
+    private(set) var climb: Double?
+    private(set) var ascent: Double?
+    private(set) var peakSpeed: Double?
+    private(set) var elevations: [Double] = []
+
+    /// Keep completed readings. Do not interpolate over a pause or a lost fix.
+    mutating func interrupt() {
+        samples.removeAll(keepingCapacity: true)
+        elevations.removeAll(keepingCapacity: true)
+        distanceFix = nil
+        elevationFix = nil
+        grade = nil
+        climb = nil
+        kilometres.interrupt()
+        miles.interrupt()
+    }
+
+    mutating func append(_ point: GPSTrailPoint) {
+        if let last = samples.last {
+            let gap = point.timestamp.timeIntervalSince(last.fix.timestamp)
+            guard gap > 0 else { return }
+            if gap > 30 { interrupt() }
+        }
+        if let speed = point.speed { peakSpeed = max(speed, peakSpeed ?? speed) }
+        guard point.reliableForDistance else { interrupt(); return }
+        var distance = samples.last?.distance ?? 0
+        if let previous = distanceFix {
+            let step = point.distance(to: previous.coordinate)
+            if step >= max(1, point.accuracy * 0.3) {
+                let interval = point.timestamp.timeIntervalSince(previous.timestamp)
+                distance += step
+                kilometres.advance(by: step, in: interval)
+                miles.advance(by: step, in: interval)
+                distanceFix = point
+            }
+        } else {
+            distanceFix = point
+        }
+        samples.append(Sample(fix: point, distance: distance))
+        if samples.count > 180 { samples.removeFirst() }
+        grade = nil
+        climb = nil
+        guard let altitude = point.altitude, let error = point.verticalAccuracy, error <= 20 else {
+            elevationFix = nil
+            elevations.removeAll(keepingCapacity: true)
+            return
+        }
+
+        // Ignore small vertical fluctuations within the uncertainty of the fixes.
+        if let anchor = elevationFix, let start = anchor.altitude, let uncertainty = anchor.verticalAccuracy {
+            let change = altitude - start
+            let significant = abs(change) >= max(3, hypot(error, uncertainty))
+            ascent = (ascent ?? 0) + (significant ? max(0, change) : 0)
+            if significant { elevationFix = point }
+        } else {
+            elevationFix = point
+        }
+        elevations.append(altitude)
+        if elevations.count > 40 { elevations.removeFirst() }
+
+        for sample in samples.reversed() {
+            let age = point.timestamp.timeIntervalSince(sample.fix.timestamp)
+            guard age <= 90, let previous = sample.fix.altitude,
+                  let precision = sample.fix.verticalAccuracy, precision <= 20 else { break }
+            if climb == nil, (8...20).contains(age) { climb = (altitude - previous) / age }
+            let run = distance - sample.distance
+            if grade == nil, run >= 100 {
+                grade = (altitude - previous) / run * 100
+            }
+            if grade != nil && (climb != nil || age > 20) { break }
+        }
+    }
+}
+
+enum GPSNavigationEstimate {
+    static func travelTime(distance: Double, speed: Double?) -> TimeInterval? {
+        guard distance.isFinite, distance > 0, let speed, speed.isFinite, speed > 0.5 else { return nil }
+        return distance / speed
+    }
+
+    static func knots(_ speed: Double?) -> Double? {
+        guard let speed, speed.isFinite, speed >= 0 else { return nil }
+        return speed * (3600.0 / 1852.0)
+    }
+
+    static func pace(_ speed: Double?, system: SOUnitSystem) -> String {
+        guard let speed, speed.isFinite, speed > 0.1 else { return SOU.missing }
+        if system == .science { return String(format: "%.2f s/m", 1 / speed) }
+        let seconds = Int(((system == .imperial ? 1609.344 : 1000) / speed).rounded())
+        return String(format: "%d:%02d/%@", seconds / 60, seconds % 60, SOU.symbol(.distance, in: system))
     }
 }
 
@@ -220,11 +366,11 @@ struct GPSTrailDrawing {
 @MainActor
 final class GPSTrailSession: ObservableObject {
     let archive: GPSTrailArchive
-    @Published var destination: CLLocationCoordinate2D?
     @Published private(set) var recordingActivity: GPSActivity?
     @Published var message: String?
     private(set) var trail: GPSTrail?
     private(set) var drawing = GPSTrailDrawing()
+    private(set) var metrics = GPSTripMetrics()
     private var activeSince: Date?
     private var needsNewLeg = false
     private var lastSave: Task<Void, Never>?
@@ -239,6 +385,7 @@ final class GPSTrailSession: ObservableObject {
         if let point {
             track.append(point)
             drawing.append(point, startsLeg: true)
+            metrics.append(point)
         }
         trail = track
         activeSince = now
@@ -247,8 +394,9 @@ final class GPSTrailSession: ObservableObject {
     }
 
     func record(_ point: GPSTrailPoint) {
-        guard let activeSince, point.timestamp >= activeSince,
-              trail?.append(point, newLeg: needsNewLeg) == true else { return }
+        guard let activeSince, point.timestamp >= activeSince else { return }
+        metrics.append(point)
+        guard trail?.append(point, newLeg: needsNewLeg) == true else { return }
         drawing.append(point, startsLeg: trail?.legs.last?.points.count == 1)
         needsNewLeg = false
         objectWillChange.send()
@@ -262,6 +410,7 @@ final class GPSTrailSession: ObservableObject {
         } else if activeSince != nil {
             activeSince = nil
             needsNewLeg = true
+            metrics.interrupt()
             if trail.count > 0 { save(trail) }
         }
     }
@@ -270,6 +419,7 @@ final class GPSTrailSession: ObservableObject {
         guard let trail else { return }
         self.trail = nil
         drawing = GPSTrailDrawing()
+        metrics = GPSTripMetrics()
         recordingActivity = nil
         activeSince = nil
         guard trail.count > 0 else {
@@ -354,13 +504,18 @@ struct GPSActivityView: View {
     @EnvironmentObject private var trails: GPSTrailSession
     @Environment(\.soChromeInsets) private var chrome
     @Environment(\.stopShowOffPlayback) private var stopPlayback
+    @Environment(\.scenePhase) private var phase
     @State private var picking = false
+    @State private var overviewRequest = 0
+    @State private var metrics = GPSTripMetrics()
     @State private var sheet: GPSActivitySheet?
 
     var body: some View {
         GeometryReader { geo in
             let paired = geo.size.width >= 480 && geo.size.width > geo.size.height
-            let compact = paired ? geo.size.height < 330 : geo.size.height < 470
+            let panelWidth = paired ? min(490, max(250, geo.size.width * 0.49)) : min(760, geo.size.width)
+            let compact = panelWidth < 320 || geo.size.height < (paired ? 345 : 530)
+            let expanded = panelWidth >= 410 && geo.size.height >= (paired ? 470 : 755)
             let layout = paired ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
             TimelineView(.periodic(from: .now, by: 1)) { tick in
                 let state = loc.fixState
@@ -369,21 +524,28 @@ struct GPSActivityView: View {
                     GPSActivityMap(activity: activity, point: point, state: state,
                                    simulated: loc.isSimulatedBySoftware == true,
                                    separateControls: geo.size.width >= 660 && geo.size.height >= 560,
+                                   overviewRequest: overviewRequest,
                                    picking: $picking) {
                         present(.fix)
                     }
                     .frame(maxWidth: .infinity, minHeight: paired ? nil : geo.size.height * 0.35, maxHeight: .infinity)
 
-                    let panel = GPSActivityPanel(activity: activity, point: point, compact: compact,
-                                                 picking: $picking, present: present)
-                    ViewThatFits(in: .vertical) {
-                        panel.fixedSize(horizontal: false, vertical: true)
-                        ScrollView { panel }
-                            .frame(maxHeight: paired ? nil : max(120, geo.size.height * 0.62))
-                            .soInteractive()
-                    }
-                    .frame(width: paired ? min(460, max(250, geo.size.width * 0.49)) : min(625, geo.size.width))
-                    .layoutPriority(1)
+                    GPSActivityPanel(activity: activity, point: point,
+                                     metrics: trails.recordingActivity == activity ? trails.metrics : metrics,
+                                     compact: compact, expanded: expanded,
+                                     showHistory: paired && expanded && geo.size.height >= 680, picking: $picking,
+                                     overviewRequest: $overviewRequest, present: present)
+                        .frame(width: panelWidth)
+                        // The map already reserves 35% of a portrait window.
+                        // Let it take the space left by the actual instruments.
+                        .layoutPriority(1)
+                }
+                .onChange(of: point?.timestamp, initial: true) { _, _ in
+                    if phase == .active, let point { metrics.append(point) }
+                    else { metrics.interrupt() }
+                }
+                .onChange(of: phase) { _, newPhase in
+                    if newPhase != .active { metrics.interrupt() }
                 }
             }
         }
@@ -391,7 +553,7 @@ struct GPSActivityView: View {
         .padding(.bottom, chrome.bottom)
         .padding(.horizontal, chrome.side)
         .background {
-            LinearGradient(colors: [activity.color.opacity(0.13), .black, activity.color.opacity(0.06)],
+            LinearGradient(colors: [activity.color.opacity(0.13), .black, activity.color.opacity(0.09)],
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
         }
         .sheet(item: $sheet) { item in
@@ -399,7 +561,7 @@ struct GPSActivityView: View {
                 Group {
                     switch item {
                     case .trails: GPSTrailLibrary()
-                    case .sensors: GPSMovementDetails()
+                    case .sensors: GPSMovementDetails(activity: activity)
                     case .fix:
                         ScrollView {
                             GeoAcquiringView(loc: loc, accent: activity.color, compact: true)
@@ -439,9 +601,12 @@ private struct GPSActivityMap: View {
     let state: GeoFixState
     let simulated: Bool
     let separateControls: Bool
+    let overviewRequest: Int
     @Binding var picking: Bool
     let status: () -> Void
     @EnvironmentObject private var trails: GPSTrailSession
+    @ObservedObject private var targets = NavigationTargets.shared
+    @AppStorage(NavigationMapStyle.key) private var style = NavigationMapStyle.standard
     @Environment(\.stopShowOffPlayback) private var stopPlayback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var camera: MapCameraPosition = .automatic
@@ -460,11 +625,11 @@ private struct GPSActivityMap: View {
                         Marker("Start", systemImage: "play.fill", coordinate: first.coordinate).tint(.green)
                     }
                 }
-                if let target = trails.destination {
-                    Marker("Destination", systemImage: "flag.fill", coordinate: target)
+                if let target = targets.selected {
+                    Marker(target.name, systemImage: "flag.fill", coordinate: target.coordinate)
                         .tint(.orange)
                     if let point {
-                        MapPolyline(coordinates: [point.coordinate, target], contourStyle: .geodesic)
+                        MapPolyline(coordinates: [point.coordinate, target.coordinate], contourStyle: .geodesic)
                             .stroke(.orange, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
                     }
                 }
@@ -478,18 +643,28 @@ private struct GPSActivityMap: View {
                             .frame(width: 34, height: 34)
                             .background(activity.color, in: Circle())
                             .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                            .overlay {
+                                // This map is north-up. Only show a travel arrow for a valid GPS course.
+                                if let course = point.course {
+                                    Image(systemName: "arrowtriangle.up.fill")
+                                        .font(.system(size: 12, weight: .black))
+                                        .foregroundStyle(activity.color)
+                                        .offset(y: -23)
+                                        .rotationEffect(.degrees(course))
+                                }
+                            }
                             .shadow(radius: 3)
                     }
                     .annotationTitles(.hidden)
                 }
             }
             .mapControls { }
-            .mapStyle(.standard(elevation: activity == .hike ? .realistic : .flat))
+            .mapStyle(style.style)
             .onTapGesture { position in
                 guard picking, let pin = proxy.convert(position, from: .local),
                       CLLocationCoordinate2DIsValid(pin) else { return }
                 SOHaptics.thud()
-                trails.destination = pin
+                targets.set(pin)
                 picking = false
             }
             // A decelerating map can report another user camera update *after*
@@ -500,6 +675,17 @@ private struct GPSActivityMap: View {
             .onChange(of: point?.timestamp, initial: true) { old, _ in
                 if following && !picking { recenter(animated: old != nil) }
             }
+            .onChange(of: overviewRequest) { _, _ in
+                guard let target = targets.selected else { return }
+                explore()
+                if point == nil {
+                    camera = .camera(MapCamera(centerCoordinate: target.coordinate, distance: activity.cameraDistance(speed: nil)))
+                } else {
+                    // Fit the current fix, destination and any recorded legs.
+                    camera = .automatic
+                }
+            }
+            .onChange(of: targets.selected, initial: true) { _, _ in focusWithoutFix() }
             .accessibilityIdentifier("gps.activity.map")
         }
         // Keep the status and follow targets outside MapKit's hit region
@@ -507,66 +693,83 @@ private struct GPSActivityMap: View {
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .padding(.top, separateControls ? 48 : 0)
         .overlay(alignment: .top) {
-            HStack(spacing: 6) {
-                if picking {
-                    Label { SOTextLabel("Tap the map to set a pin") } icon: { Image(systemName: "flag.fill") }
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 10)
-                        .frame(height: 34)
-                        .background(.black.opacity(0.85), in: Capsule())
-                        .allowsHitTesting(false)
-                } else {
-                    Button(action: status) {
-                        HStack(spacing: 5) {
-                            Circle().fill(point == nil ? .yellow : activity.color).frame(width: 6, height: 6)
-                            if let point {
-                                Text((simulated ? "SIM " : "GPS ") + SOU.accuracy(point.accuracy, .length, digits: 0))
-                            } else {
-                                Text(state.isFix ? String(localized: "Invalid fix") : state.hudLabel())
-                            }
-                            Image(systemName: "info.circle")
-                        }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 9)
-                        .frame(height: 34)
-                        .background(.black.opacity(0.82), in: Capsule())
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(SOPressStyle())
-                    .accessibilityIdentifier("gps.fix")
-                    Spacer(minLength: 0)
-                    Button {
-                        SOHaptics.tap()
-                        stopPlayback()
-                        following = true
-                        recenter(animated: false)
-                    } label: {
-                        Label { SOTextLabel(following ? "Auto" : "Follow") } icon: {
-                            Image(systemName: following ? "location.fill" : "location")
-                        }
-                            .foregroundStyle(following ? Color.black : .white)
-                            .padding(.horizontal, 9)
-                            .frame(height: 34)
-                            .background(following ? activity.color : Color.black.opacity(0.82), in: Capsule())
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(SOPressStyle())
-                    .accessibilityLabel("Recenter and zoom with speed")
-                    .accessibilityValue(following ? "Auto" : "Explore")
-                    .accessibilityIdentifier("gps.follow")
-                }
+            GeometryReader { geo in
+                mapControls(narrow: geo.size.width < 310)
+                    .frame(maxWidth: .infinity)
             }
-            .font(.system(size: 12, weight: .bold, design: .rounded))
-            .lineLimit(1)
-            .minimumScaleFactor(0.68)
-            .padding(.horizontal, 7)
-            .padding(.top, 2)
+            .frame(height: 46)
         }
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.12), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.12), lineWidth: 1).allowsHitTesting(false))
         .soInteractive()
         .soControl()
+    }
+
+    private func mapControls(narrow: Bool) -> some View {
+        HStack(spacing: narrow ? 2 : 5) {
+            if picking {
+                Label { SOTextLabel("Tap the map to set a pin") } icon: { Image(systemName: "flag.fill") }
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 10)
+                    .frame(height: 34)
+                    .background(.black.opacity(0.85), in: Capsule())
+                    .allowsHitTesting(false)
+            } else {
+                Button(action: status) {
+                    HStack(spacing: 5) {
+                        Circle().fill(point == nil ? .yellow : activity.color).frame(width: 6, height: 6)
+                        if let point {
+                            Text((simulated ? "SIM " : "GPS ") + SOU.accuracy(point.accuracy, .length, digits: 0))
+                        } else {
+                            Text(state.isFix ? String(localized: "Invalid fix") : state.hudLabel())
+                        }
+                        if !narrow { Image(systemName: "info.circle") }
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 9)
+                    .frame(height: 34)
+                    .background(.black.opacity(0.82), in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(SOPressStyle())
+                .accessibilityIdentifier("gps.fix")
+                Spacer(minLength: 0)
+                NavigationMapStyleButton()
+                DestinationPickerButton()
+                Button {
+                    SOHaptics.tap()
+                    stopPlayback()
+                    following = true
+                    recenter(animated: false)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: following ? "location.fill" : "location")
+                        if !narrow { SOTextLabel(following ? "Auto" : "Follow") }
+                    }
+                        .foregroundStyle(following ? Color.black : .white)
+                        .padding(.horizontal, 9)
+                        .frame(height: 34)
+                        .background(following ? activity.color : Color.black.opacity(0.82), in: Capsule())
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .fixedSize()
+                .buttonStyle(SOPressStyle())
+                .accessibilityLabel("Recenter and zoom with speed")
+                .accessibilityValue(following ? "Auto" : "Explore")
+                .accessibilityIdentifier("gps.follow")
+            }
+        }
+        .font(.system(size: 12, weight: .bold, design: .rounded))
+        .lineLimit(1)
+        .minimumScaleFactor(0.68)
+        .padding(.horizontal, narrow ? 3 : 7)
+        .padding(.top, 2)
+    }
+
+    private func focusWithoutFix() {
+        guard point == nil, let target = targets.selected else { return }
+        camera = .camera(MapCamera(centerCoordinate: target.coordinate, distance: activity.cameraDistance(speed: nil)))
     }
 
     private func explore() {
@@ -684,17 +887,38 @@ private struct GPSDistance: View {
 private struct GPSActivityPanel: View {
     let activity: GPSActivity
     let point: GPSTrailPoint?
+    let metrics: GPSTripMetrics
     let compact: Bool
+    let expanded: Bool
+    let showHistory: Bool
     @Binding var picking: Bool
+    @Binding var overviewRequest: Int
     let present: (GPSActivitySheet) -> Void
+    @ObservedObject private var targets = NavigationTargets.shared
     @EnvironmentObject private var trails: GPSTrailSession
     @EnvironmentObject private var loc: LocationSensorManager
     @Environment(\.stopShowOffPlayback) private var stopPlayback
 
     var body: some View {
-        VStack(spacing: compact ? 4 : 10) {
-            GPSInstrumentReadings(activity: activity, point: point, compact: compact)
+        let spacing: CGFloat = compact ? 5 : expanded ? 15 : 9
+        let dashboard = VStack(spacing: spacing) {
+            if targets.selected != nil {
+                GPSDestinationRow {
+                    stopPlayback()
+                    picking = false
+                    overviewRequest += 1
+                } clear: {
+                    stopPlayback()
+                    targets.clear()
+                    picking = false
+                }
+            }
+            GPSInstrumentReadings(activity: activity, point: point, metrics: metrics,
+                                  target: targets.selected, compact: compact, expanded: expanded)
                 .soReactive(0.7)
+            if showHistory {
+                GPSSpeedHistory(activity: activity, point: point, metrics: metrics)
+            }
             if let trail = trails.trail {
                 HStack(spacing: 6) {
                     Image(systemName: "record.circle.fill").foregroundStyle(.red)
@@ -713,11 +937,13 @@ private struct GPSActivityPanel: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("gps.recording")
             }
-            if let destination = trails.destination {
-                GPSDestinationRow(point: point, destination: destination) {
-                    trails.destination = nil
-                    picking = false
-                }
+        }
+
+        VStack(spacing: spacing) {
+            // Keep the action bar fixed even on the shortest landscape window.
+            ViewThatFits(in: .vertical) {
+                dashboard.fixedSize(horizontal: false, vertical: true)
+                ScrollView { dashboard }.soInteractive()
             }
             HStack(spacing: 6) {
                 let active = trails.recordingActivity != nil
@@ -730,7 +956,7 @@ private struct GPSActivityPanel: View {
                     else { trails.start(activity, point: point) }
                 }
                 .accessibilityIdentifier("gps.record")
-                GPSActivityButton(title: picking ? "Cancel" : (trails.destination == nil ? "Pin" : "Move"),
+                GPSActivityButton(title: picking ? "Cancel" : (targets.selected == nil ? "Pin" : "Move"),
                                   symbol: picking ? "xmark" : "flag.fill", color: picking ? .orange : nil) {
                     stopPlayback()
                     picking.toggle()
@@ -746,11 +972,94 @@ private struct GPSActivityPanel: View {
                     .accessibilityLabel("All movement sensors")
                     .accessibilityIdentifier("gps.sensors")
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
         }
         .foregroundStyle(.white)
-        .padding(compact ? 8 : 12)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(activity.color.opacity(0.22), lineWidth: 1))
+        .padding(compact ? 8 : expanded ? 18 : 12)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+            shape.fill(LinearGradient(colors: [activity.color.opacity(0.13), .white.opacity(0.045), .white.opacity(0.07)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+            shape.strokeBorder(activity.color.opacity(0.27), lineWidth: 1)
+        }
+    }
+}
+
+/// Extra space next to the map on tall, wide windows. Time, not sample index,
+/// determines horizontal position. Never bridge a missing speed or a pause.
+private struct GPSSpeedHistory: View {
+    let activity: GPSActivity
+    let point: GPSTrailPoint?
+    let metrics: GPSTripMetrics
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Label("Ground speed", systemImage: "chart.xyaxis.line")
+                Spacer()
+                Text("60 s").foregroundStyle(.secondary)
+            }
+            .font(.subheadline.weight(.semibold))
+            if let point {
+                let samples = metrics.recentSpeeds
+                let top = samples.compactMap(\.speed).max()
+                Canvas { context, size in
+                    let bottom = size.height - 3
+                    for part in 0...4 {
+                        let y = bottom - (bottom - 3) * CGFloat(part) / 4
+                        var grid = Path()
+                        grid.move(to: CGPoint(x: 0, y: y))
+                        grid.addLine(to: CGPoint(x: size.width, y: y))
+                        context.stroke(grid, with: .color(.white.opacity(0.13)), lineWidth: 1)
+                    }
+                    let scale = max(1, (top ?? 0) * 1.12)
+                    var path = Path()
+                    var previous: Date?
+                    for fix in samples {
+                        let age = point.timestamp.timeIntervalSince(fix.timestamp)
+                        guard let speed = fix.speed, (0...60).contains(age) else {
+                            previous = nil
+                            continue
+                        }
+                        let x = (size.width - 6) * CGFloat(1 - age / 60) + 3
+                        let y = bottom - (bottom - 3) * CGFloat(speed / scale)
+                        let p = CGPoint(x: x, y: y)
+                        if let previous, fix.timestamp.timeIntervalSince(previous) <= 5 {
+                            path.addLine(to: p)
+                        } else {
+                            path.move(to: p)
+                        }
+                        context.fill(Path(ellipseIn: CGRect(x: p.x - 2, y: p.y - 2, width: 4, height: 4)),
+                                     with: .color(activity.color))
+                        previous = fix.timestamp
+                    }
+                    context.stroke(path, with: .color(activity.color), lineWidth: 2)
+                }
+                .frame(height: 98)
+                .overlay { if top == nil { Text("Waiting for GPS speed").foregroundStyle(.secondary) } }
+                .accessibilityHidden(true)
+                HStack {
+                    Text("Peak").foregroundStyle(.secondary)
+                    Text(SOU.text(top, .speed)).soReadout()
+                    Spacer()
+                    Text(GPSMovement.direction(point.course))
+                }
+                .font(.subheadline.bold()).monospacedDigit()
+                Divider()
+                HStack {
+                    Text(String(format: "%.5f, %.5f", point.latitude, point.longitude))
+                    Spacer()
+                    Text(SOU.accuracy(point.accuracy, .length))
+                }
+                .font(.callout.monospacedDigit())
+            } else {
+                Text("Waiting for a fresh GPS fix").foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(14)
+        .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -785,25 +1094,23 @@ private struct GPSActivityButton: View {
 }
 
 private struct GPSDestinationRow: View {
-    let point: GPSTrailPoint?
-    let destination: CLLocationCoordinate2D
+    let overview: () -> Void
     let clear: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "flag.fill").foregroundStyle(.orange)
-            if let point {
-                let distance = point.distance(to: destination)
-                SOTextLabel("Direct")
-                GPSDistance(distance)
-                if distance > 1 {
-                    let bearing = GeoIntelService.bearing(from: point.coordinate, to: destination)
-                    Text("· \(GPSMovement.direction(bearing)) T")
-                }
-            } else {
-                Text(String(format: "%.4f°, %.4f°", destination.latitude, destination.longitude))
+        HStack(spacing: 0) {
+            Button {
+                SOHaptics.tap()
+                overview()
+            } label: {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 15, weight: .bold))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            Spacer(minLength: 0)
+            .accessibilityLabel("Show destination on map")
+            .accessibilityIdentifier("gps.targetOverview")
+            TargetGuidanceView(compact: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 SOHaptics.tap()
                 clear()
@@ -811,65 +1118,73 @@ private struct GPSDestinationRow: View {
                 Image(systemName: "xmark.circle.fill").font(.title3)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .buttonStyle(SOPressStyle())
-            .soControl()
             .accessibilityLabel("Clear destination")
             .accessibilityIdentifier("gps.clearDestination")
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.65)
-        .font(.system(size: 13, weight: .medium, design: .rounded))
+        .buttonStyle(SOPressStyle())
+        .soControl()
+        .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
 private struct GPSInstrumentReadings: View {
     let activity: GPSActivity
     let point: GPSTrailPoint?
+    let metrics: GPSTripMetrics
+    let target: NavigationTarget?
     let compact: Bool
+    let expanded: Bool
     @EnvironmentObject private var sensor: MotionSensorManager
     @EnvironmentObject private var loc: LocationSensorManager
 
     var body: some View {
         let movement = GPSMovement(sensor, loc)
-        VStack(spacing: compact ? 6 : 12) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 5) {
+        let diameter: CGFloat = compact ? 104 : expanded ? 182 : 136
+        VStack(spacing: compact ? 5 : expanded ? 14 : 10) {
+            HStack(spacing: compact ? 8 : 14) {
+                VStack(alignment: .leading, spacing: compact ? 1 : expanded ? 6 : 3) {
+                    HStack(spacing: 6) {
                         Image(systemName: activity.symbol)
                         GPSActivityTitle(activity: activity)
                     }
-                    .font(.system(size: compact ? 14 : 16, weight: .bold, design: .rounded))
+                    .font(.system(size: compact ? 14 : expanded ? 20 : 16, weight: .bold, design: .rounded))
                     .lineLimit(activity == .boat ? 2 : 1)
                     .foregroundStyle(activity.color)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("gps.activity.\(activity.rawValue)")
                     HStack(alignment: .lastTextBaseline, spacing: 5) {
                         Text(SOU.value(point?.speed, .speed))
-                            .font(.system(size: compact ? 42 : 54, weight: .bold, design: .rounded))
+                            .font(.system(size: compact ? 38 : expanded ? 66 : 52, weight: .bold, design: .rounded))
                             .monospacedDigit()
                         Text(SOU.symbol(.speed))
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(.system(size: expanded ? 17 : 13, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.78))
                     }
                     .soReadout()
                     .soUnitReading(.speed, value: point?.speed, digits: 1)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("gps.speed")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(spacing: compact ? 4 : 10) {
                     profile(movement)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                GPSActivityDial(activity: activity, point: point, metrics: metrics,
+                                hasTarget: target != nil,
+                                direction: target.flatMap { TargetDirection($0, fix: point == nil ? nil : loc.lastLocation,
+                                                                             heading: nil, now: Date()) },
+                                roll: movement.motion?.attitude.roll, diameter: diameter)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.56)
-            Divider()
-            HStack(spacing: 4) {
+            HStack(spacing: 3) {
                 GPSMetric(title: "Accel", value: movement.acceleration, unit: .acceleration, digits: 2)
+                Divider()
                 GPSMetric(title: "Gyro", value: movement.rotation, unit: .rotation)
+                Divider()
                 GPSMetric(title: "Compass", text: movement.compass)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, compact ? 3 : 7)
+            .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 13))
         }
     }
 
@@ -886,16 +1201,16 @@ private struct GPSInstrumentReadings: View {
             GPSMetric(title: "Course", text: GPSMovement.direction(point?.course), inline: true)
             GPSMetric(title: "Altitude", value: point?.altitude, unit: .length, inline: true)
         case .run:
-            GPSMetric(title: "Pace", text: pace, inline: true)
+            GPSMetric(title: "Pace", text: GPSNavigationEstimate.pace(point?.speed, system: SOU.system), inline: true)
             GPSMetric(title: "Cadence", text: data.cadence, inline: true)
         case .motorcycle:
-            GPSMetric(title: "Device roll", value: data.motion.map { $0.attitude.roll * 180 / .pi }, unit: .angle, inline: true)
+            GPSMetric(title: "Device pitch", value: data.motion.map { $0.attitude.pitch * 180 / .pi }, unit: .angle, inline: true)
             GPSMetric(title: "Course", text: GPSMovement.direction(point?.course), inline: true)
         case .car:
             GPSMetric(title: "Course", text: GPSMovement.direction(point?.course), inline: true)
             GPSMetric(title: "Accuracy", value: point?.accuracy, unit: .length, inline: true)
         case .train:
-            GPSMetric(title: "Course", text: GPSMovement.direction(point?.course), inline: true)
+            GPSMetric(title: "Peak", value: point == nil ? nil : metrics.peakSpeed, unit: .speed, inline: true)
             GPSMetric(title: "Speed ±", value: point?.speed == nil || loc.speedAccuracy < 0 ? nil : loc.speedAccuracy,
                       unit: .speed, inline: true)
         case .aircraft:
@@ -906,12 +1221,226 @@ private struct GPSInstrumentReadings: View {
             GPSMetric(title: "Device pitch", value: data.motion.map { $0.attitude.pitch * 180 / .pi }, unit: .angle, inline: true)
         }
     }
+}
 
-    private var pace: String {
-        guard let speed = point?.speed, speed > 0.1 else { return SOU.missing }
-        if SOU.system == .science { return String(format: "%.2f s/m", 1 / speed) }
-        let seconds = Int(((SOU.system == .imperial ? 1609.344 : 1000) / speed).rounded())
-        return String(format: "%d:%02d/%@", seconds / 60, seconds % 60, SOU.symbol(.distance))
+/// The dial's text stays upright. Only the actual course, roll, grade, profile
+/// or split progress moves. A missing sample never adds a synthetic pointer.
+private struct GPSActivityDial: View {
+    let activity: GPSActivity
+    let point: GPSTrailPoint?
+    let metrics: GPSTripMetrics
+    let hasTarget: Bool
+    let direction: TargetDirection?
+    let roll: Double?
+    let diameter: CGFloat
+
+    private var split: GPSSplit { SOU.system == .imperial ? metrics.miles : metrics.kilometres }
+    private var hasDistance: Bool { point?.reliableForDistance == true }
+
+    private var timeToTarget: Double? {
+        guard let direction, !direction.nearby else { return nil }
+        return GPSNavigationEstimate.travelTime(distance: direction.distance, speed: point?.speed)
+    }
+
+    var body: some View {
+        let color = activity.color
+        ZStack {
+            Circle().fill(.black.opacity(0.4))
+            Circle().fill(RadialGradient(colors: [color.opacity(0.14), .clear], center: .center,
+                                         startRadius: 0, endRadius: diameter * 0.52))
+            GPSDialScale(activity: activity, course: point?.course, bearing: direction?.bearing, roll: roll,
+                         grade: point == nil ? nil : metrics.grade,
+                         climb: point == nil ? nil : metrics.climb,
+                         elevations: point == nil ? [] : metrics.elevations,
+                         splitFraction: hasDistance ? split.distance / split.length : nil)
+                .accessibilityHidden(true)
+            VStack(spacing: 2) {
+                switch activity {
+                case .walk:
+                    Image(systemName: "stopwatch")
+                    SOLabel(text: "Pace")
+                    Text(GPSNavigationEstimate.pace(point?.speed, system: SOU.system)).soReadout()
+                case .hike:
+                    SOLabel(text: "Ascent")
+                    quantity(point == nil || metrics.elevations.isEmpty ? nil : metrics.ascent, .length, digits: 0)
+                case .bicycle:
+                    SOLabel(text: "Grade")
+                    Text(point.flatMap { _ in metrics.grade }.map { String(format: "%+.1f%%", $0) } ?? SOU.missing)
+                        .soReadout()
+                case .run:
+                    SOLabel(text: SOU.system == .imperial ? "Last mile" : "Last km")
+                    Text(splitTime).soReadout()
+                    GPSDistance(hasDistance ? split.distance : nil)
+                        .font(.system(size: max(11, diameter * 0.1), weight: .medium))
+                        .foregroundStyle(.white.opacity(0.78))
+                case .motorcycle:
+                    SOLabel(text: "Device roll")
+                    quantity(roll.map { $0 * 180 / .pi }, .angle)
+                case .car:
+                    if !hasTarget {
+                        Image(systemName: "speedometer")
+                        SOLabel(text: "Peak")
+                        quantity(point == nil ? nil : metrics.peakSpeed, .speed)
+                    } else {
+                        Image(systemName: "clock")
+                        SOLabel(text: "Direct time")
+                        Text(timeToTarget.map(GeoIntelService.elapsed) ?? SOU.missing).soReadout()
+                    }
+                case .train:
+                    SOLabel(text: "Course")
+                    Text(GPSMovement.direction(point?.course)).soReadout()
+                case .aircraft:
+                    SOLabel(text: "GPS climb")
+                    quantity(point == nil ? nil : metrics.climb, .climb)
+                case .boat:
+                    SOLabel(text: "Over ground")
+                    Text(GPSNavigationEstimate.knots(point?.speed).map { String(format: "%.1f kn", $0) } ?? SOU.missing)
+                        .soReadout()
+                }
+            }
+            .font(.system(size: max(16, diameter * 0.156), weight: .bold, design: .rounded))
+            .foregroundStyle(color)
+            .monospacedDigit()
+            .frame(width: diameter * 0.68)
+            .offset(y: activity == .hike || activity == .bicycle ? -diameter * 0.07 : 0)
+        }
+        .frame(width: diameter, height: diameter)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("gps.cockpit.\(activity.rawValue)")
+    }
+
+    private var splitTime: String {
+        guard hasDistance, let duration = split.lastTime else { return SOU.missing }
+        let seconds = Int(duration.rounded())
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    private func quantity(_ value: Double?, _ unit: SOQuantity, digits: Int = 1) -> some View {
+        Text(SOU.text(value, unit, digits: digits))
+            .soReadout()
+            .soUnitReading(unit, value: value, digits: digits)
+    }
+}
+
+/// Normalized 140-point face. Compass instruments use true north at the top
+/// and the same orange as the target flag. The GPS track is the solid wedge.
+private struct GPSDialScale: View {
+    let activity: GPSActivity
+    let course: Double?
+    let bearing: Double?
+    let roll: Double?
+    let grade: Double?
+    let climb: Double?
+    let elevations: [Double]
+    let splitFraction: Double?
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = min(size.width, size.height) / 140
+            context.scaleBy(x: scale, y: scale)
+            let color = activity.color
+            let compass = activity == .boat || activity == .train || activity == .car
+            let count = compass ? 72 : 60
+            context.stroke(Path(ellipseIn: CGRect(x: 2, y: 2, width: 136, height: 136)),
+                           with: .color(color.opacity(0.4)), lineWidth: 1)
+            var strong = Path(), fine = Path()
+            for index in 0..<count {
+                let angle = Double(index) * 360 / Double(count)
+                if index.isMultiple(of: compass ? 6 : 5) {
+                    strong.move(to: polar(angle, 56))
+                    strong.addLine(to: polar(angle, 64))
+                } else {
+                    fine.move(to: polar(angle, 60))
+                    fine.addLine(to: polar(angle, 64))
+                }
+            }
+            context.stroke(strong, with: .color(color.opacity(0.93)), lineWidth: 2)
+            context.stroke(fine, with: .color(.white.opacity(0.33)), lineWidth: 1.2)
+            switch activity {
+            case .train, .boat, .car:
+                for (angle, label) in [(0.0, "N"), (180.0, "S")] {
+                    context.draw(Text(verbatim: label).font(.system(size: 11, weight: .bold)).foregroundStyle(.white),
+                                 at: polar(angle, 46))
+                }
+                if let course {
+                    var arrow = Path()
+                    arrow.move(to: polar(course, 68))
+                    arrow.addLine(to: polar(course - 8, 51))
+                    arrow.addLine(to: polar(course + 8, 51))
+                    arrow.closeSubpath()
+                    context.fill(arrow, with: .color(color))
+                }
+                if let bearing {
+                    let p = polar(bearing, 62)
+                    let dot = Path(ellipseIn: CGRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10))
+                    context.fill(dot, with: .color(.orange))
+                    context.stroke(dot, with: .color(.white), lineWidth: 1.5)
+                }
+            case .motorcycle:
+                if let roll, roll.isFinite {
+                    let degrees = roll * 180 / .pi
+                    var line = Path()
+                    for edge in [-90.0, 90.0] {
+                        line.move(to: polar(edge - degrees, 48))
+                        line.addLine(to: polar(edge - degrees, 67))
+                    }
+                    context.stroke(line, with: .color(.white), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                }
+            case .bicycle:
+                var baseline = Path()
+                baseline.move(to: CGPoint(x: 34, y: 98))
+                baseline.addLine(to: CGPoint(x: 106, y: 98))
+                context.stroke(baseline, with: .color(.white.opacity(0.48)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                if let grade {
+                    let slope = atan(grade / 100)
+                    let x = 33 * cos(slope), y = 33 * sin(slope)
+                    var road = Path()
+                    road.move(to: CGPoint(x: 70 - x, y: 98 + y))
+                    road.addLine(to: CGPoint(x: 70 + x, y: 98 - y))
+                    context.stroke(road, with: .color(color), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                }
+            case .hike:
+                if elevations.count > 1, let low = elevations.min(), let high = elevations.max() {
+                    let span = max(5, high - low)
+                    var profile = Path()
+                    for (index, altitude) in elevations.enumerated() {
+                        let x = 37 + 66 * Double(index) / Double(elevations.count - 1)
+                        let y = 106 - 20 * (altitude - low) / span
+                        let p = CGPoint(x: x, y: y)
+                        if index == 0 { profile.move(to: p) } else { profile.addLine(to: p) }
+                    }
+                    context.stroke(profile, with: .color(color), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+                    profile.addLine(to: CGPoint(x: 103, y: 108))
+                    profile.addLine(to: CGPoint(x: 37, y: 108))
+                    profile.closeSubpath()
+                    context.fill(profile, with: .color(color.opacity(0.2)))
+                }
+            case .aircraft:
+                for sign in [-1.0, 1.0] {
+                    let active = climb.map { $0 * sign > 0 } ?? false
+                    var chevron = Path()
+                    chevron.move(to: CGPoint(x: 58, y: 70 - sign * 29))
+                    chevron.addLine(to: CGPoint(x: 70, y: 70 - sign * 40))
+                    chevron.addLine(to: CGPoint(x: 82, y: 70 - sign * 29))
+                    context.stroke(chevron, with: .color(active ? color : .white.opacity(0.18)),
+                                   style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                }
+            case .run:
+                if let splitFraction, splitFraction > 0 {
+                    var arc = Path()
+                    arc.addArc(center: CGPoint(x: 70, y: 70), radius: 66, startAngle: .degrees(-90),
+                               endAngle: .degrees(360 * splitFraction - 90), clockwise: false)
+                    context.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                }
+            case .walk:
+                break // The outer marks form a fixed stopwatch bezel.
+            }
+        }
+    }
+
+    private func polar(_ degrees: Double, _ radius: Double) -> CGPoint {
+        let radians = degrees * .pi / 180
+        return CGPoint(x: 70 + radius * sin(radians), y: 70 - radius * cos(radians))
     }
 }
 
@@ -948,6 +1477,7 @@ private struct GPSMetric: View {
 // MARK: - Expanded sensors and saved trail maps
 
 private struct GPSMovementDetails: View {
+    let activity: GPSActivity
     @EnvironmentObject private var locale: LocalizationManager
     @EnvironmentObject private var sensor: MotionSensorManager
     @EnvironmentObject private var loc: LocationSensorManager
@@ -957,6 +1487,32 @@ private struct GPSMovementDetails: View {
             let data = GPSMovement(sensor, loc)
             let point = loc.fixState.isFix ? loc.lastLocation.flatMap { GPSTrailPoint($0, now: tick.date) } : nil
             List {
+                Section {
+                    switch activity {
+                    case .walk:
+                        Text("Pace uses your current GPS speed. Steps and cadence come from the pedometer.")
+                    case .hike:
+                        Text("Ascent adds GPS elevation gains larger than the estimated vertical uncertainty. The graph shows up to 40 recent altitude readings.")
+                    case .bicycle:
+                        Text("Estimated grade compares the GPS elevation change to at least 100 m of travel within 90 seconds. A positive value indicates a climb.")
+                    case .run:
+                        Text("The ring tracks the next kilometre or mile. Its centre shows the last completed split and distance into the current one. A pause or lost fix restarts an unfinished split.")
+                    case .motorcycle:
+                        Text("The white bars show device roll. Mount position affects this reading, so the angle can differ from the rider’s lean.")
+                    case .car:
+                        Text("Choose a destination to replace peak speed with straight-line travel time at current speed. This estimate ignores roads, turns and traffic.")
+                    case .train:
+                        Text("The triangle shows the true course of travel. The orange dot marks the destination bearing. Peak shows the highest GPS speed measured during this activity.")
+                    case .aircraft:
+                        Text("Climb estimates the GPS altitude change per second over 8 to 20 seconds. Pressure is measured inside the cabin. For observation only.")
+                    case .boat:
+                        Text("Knots measure speed over ground. The triangle marks the true course and the orange dot marks the destination bearing. This map does not show navigable channels.")
+                    }
+                } header: {
+                    GPSActivityTitle(activity: activity)
+                } footer: {
+                    Text("Activity statistics start when you open the view. Recording starts a new session and keeps the readings across screen changes.")
+                }
                 Section("Position") {
                     LabeledContent("GPS", value: loc.fixState.hudLabel())
                     LabeledContent("Speed", value: SOU.text(point?.speed, .speed))
@@ -1122,18 +1678,24 @@ private struct GPSTrailLibrary: View {
 private struct GPSSavedMap: View {
     let id: UUID
     let archive: GPSTrailArchive
+    @ObservedObject private var targets = NavigationTargets.shared
+    @AppStorage(NavigationMapStyle.key) private var style = NavigationMapStyle.standard
     @State private var trail: GPSTrail?
     @State private var error: String?
 
     var body: some View {
         VStack {
             if let trail {
-                HStack {
+                HStack(spacing: 6) {
                     Label { GPSActivityTitle(activity: trail.activity) } icon: { Image(systemName: trail.activity.symbol) }
                         .foregroundStyle(trail.activity.color)
-                    Spacer()
+                    Spacer(minLength: 0)
                     Text(GPSDistance(trail.distance).label)
+                    NavigationMapStyleButton()
+                    DestinationPickerButton()
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
                 .font(.headline)
                 .padding(.horizontal)
                 Map {
@@ -1141,9 +1703,26 @@ private struct GPSSavedMap: View {
                     if trail.count > 1, let last = trail.last {
                         Marker("End", systemImage: "flag.fill", coordinate: last.coordinate).tint(.orange)
                     }
+                    if let target = targets.selected,
+                       !matches(target, trail.legs.first?.points.first), !matches(target, trail.last) {
+                        Marker(target.name, systemImage: "scope", coordinate: target.coordinate).tint(.mint)
+                    }
                 }
+                .mapStyle(style.style)
                 .soInteractive()
                 .accessibilityIdentifier("gps.savedMap")
+                HStack(spacing: 8) {
+                    if let first = trail.legs.first?.points.first {
+                        endpoint(first, start: true)
+                    }
+                    if trail.count > 1, let last = trail.last {
+                        endpoint(last, start: false)
+                    }
+                }
+                .padding(.horizontal)
+                if targets.selected != nil {
+                    TargetGuidanceView(compact: true).padding(.horizontal)
+                }
             } else if let error {
                 ContentUnavailableView("Trail unavailable", systemImage: "map", description: Text(error))
             } else { ProgressView() }
@@ -1154,5 +1733,30 @@ private struct GPSSavedMap: View {
             do { trail = try await archive.load(id) }
             catch { self.error = error.localizedDescription }
         }
+    }
+
+    private func matches(_ target: NavigationTarget, _ point: GPSTrailPoint?) -> Bool {
+        target.latitude == point?.latitude && target.longitude == point?.longitude
+    }
+
+    private func endpoint(_ point: GPSTrailPoint, start: Bool) -> some View {
+        let selected = targets.selected?.latitude == point.latitude && targets.selected?.longitude == point.longitude
+        return Button {
+            SOHaptics.tap()
+            targets.set(point.coordinate, name: start ? String(localized: "Trail start") : String(localized: "Trail end"))
+        } label: {
+            Label {
+                Text(start ? "Target start" : "Target end")
+                    .lineLimit(1).minimumScaleFactor(0.68)
+            } icon: {
+                Image(systemName: selected ? "checkmark.circle.fill" : "scope")
+            }
+            .font(.subheadline.bold())
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(selected ? .black : .white)
+            .background(selected ? Color.mint : .white.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(SOPressStyle())
+        .accessibilityIdentifier(start ? "gps.trailStart" : "gps.trailEnd")
     }
 }
