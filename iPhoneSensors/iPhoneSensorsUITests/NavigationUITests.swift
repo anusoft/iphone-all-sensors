@@ -313,6 +313,39 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(match.waitForExistence(timeout: 10))
     }
 
+    func testSceneDownloads() throws {
+        guard #available(iOS 26, *) else { throw XCTSkip("Managed downloads require iOS 26") }
+        launch(["-appLanguage", "en"])
+        let open = app.buttons["rides.open"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 15))
+        open.tap()
+        let packs = app.buttons["scenes.downloads"].firstMatch
+        XCTAssertTrue(packs.waitForExistence(timeout: 10))
+        packs.tap()
+        XCTAssertTrue(app.navigationBars["3D Downloads"].waitForExistence(timeout: 10))
+        let vehicles = app.buttons["scenes.scenes-vehicles-v1"].firstMatch
+        XCTAssertTrue(vehicles.waitForExistence(timeout: 10))
+        shot("scene-packs")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let window = app.windows.firstMatch
+        let rotated = NSPredicate { _, _ in window.frame.width > window.frame.height }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: rotated, object: nil)],
+                                      timeout: 10), .completed)
+        let finish = app.buttons["scenes.scenes-interiors-v1"].firstMatch
+        func visible() -> Bool {
+            guard finish.exists && finish.isHittable else { return false }
+            let bounds = window.frame.inset(by: UIEdgeInsets(top: 52, left: 0, bottom: 12, right: 0))
+            return bounds.contains(finish.frame)
+        }
+        for _ in 0..<5 {
+            if visible() { break }
+            drag(from: CGVector(dx: 0.48, dy: 0.82), to: CGVector(dx: 0.48, dy: 0.19))
+        }
+        XCTAssertTrue(visible(), "Pack action must be on screen after scrolling")
+        shot("scene-packs-wide")
+    }
+
     func testRideCockpits() {
         launch(["-appLanguage", "en"])
         let open = app.buttons["rides.open"].firstMatch

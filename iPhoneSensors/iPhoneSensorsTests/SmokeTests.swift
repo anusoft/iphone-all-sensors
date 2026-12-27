@@ -731,6 +731,51 @@ final class SmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testSceneAssets() throws {
+        XCTAssertEqual(Set(ScenePack.catalog.keys), ["solar","vehicles","landscape","interiors"])
+        let paths = ScenePack.catalog.values.flatMap(\.paths)
+        XCTAssertEqual(paths.count, 80)
+        XCTAssertEqual(Set(paths).count, paths.count)
+        XCTAssertNil(SceneAsset.starter("Models/console.usdz"))
+        XCTAssertNil(SceneAsset.starter("Solar/Mars.jpg"))
+        XCTAssertNotNil(SceneAsset.starter("Models/bicycle.usdz"))
+        XCTAssertNil(Bundle.main.url(forResource: "SceneAssets", withExtension: nil))
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "BAUsesAppleHosting") as? Bool, true)
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "BAHasManagedAssetPacks") as? Bool, true)
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "BAAppGroupID") as? String, "group.com.1moby.allsensors")
+        for group in ["Solar","Models","Surfaces"] {
+            XCTAssertTrue(SceneAsset.credit(group)?.contains("https://") == true, group)
+        }
+        let full = ProcessInfo.processInfo.environment["SCENE_FIXTURES"] != nil
+        for kind in SceneSurface.allCases {
+            for channel in ["color","roughness","normal"] {
+                let image = try XCTUnwrap(kind.map(channel), "\(kind) \(channel)")
+                XCTAssertGreaterThanOrEqual(image.size.width, full ? 256 : 64)
+                if channel != "roughness" {
+                    XCTAssertEqual(image.cgImage?.colorSpace?.model, .rgb, "Metal requires RGB color and normal maps")
+                }
+            }
+        }
+        for model in SimReadyModel.allCases where full || model == .bicycle {
+            let instance = try XCTUnwrap(model.node(), model.rawValue)
+            XCTAssertFalse(instance === model.node())
+            var triangles = 0
+            instance.enumerateChildNodes { node, _ in
+                guard let geometry = node.geometry else { return }
+                XCTAssertFalse(geometry.sources(for: .texcoord).isEmpty, model.rawValue)
+                for element in geometry.elements { triangles += element.primitiveCount }
+            }
+            XCTAssertGreaterThan(triangles, 100, model.rawValue)
+        }
+        if full {
+            for (ride,model) in [(Ride.taxi,"touring"),(.beetle,"sport"),(.kart,"yoke"),(.tractor,"utility"),(.bicycle,"bicycle")] {
+                let root = RideCourse(ride).scene.rootNode
+                XCTAssertNotNil(root.childNode(withName: "simready." + model, recursively: true), ride.rawValue)
+            }
+        }
+    }
+
+    @MainActor
     func testRideCoursesAndControls() {
         XCTAssertEqual(Ride.allCases.count, 101)
         XCTAssertEqual(Set(Ride.allCases.map(\.id)).count, 101)
@@ -768,7 +813,18 @@ final class SmokeTests: XCTestCase {
                     renderer.pointOfView = course.camera
                     let image = renderer.snapshot(atTime: 0, with: size, antialiasingMode: .none)
                     let url = URL(fileURLWithPath: folder).appendingPathComponent(ride.rawValue + ".png")
-                    try? image.pngData()?.write(to: url)
+                    do {
+                        try XCTUnwrap(image.pngData()).write(to: url)
+                        if let detail = ProcessInfo.processInfo.environment["SCENE_HEROES"],
+                           [Ride.taxi,.beetle,.kart,.tractor,.motorcycle,.bicycle,.plane,.ski,.dolphin,.earth,.saturn,.speedboat,.racing,.suv,.cat].contains(ride) {
+                            for viewport in [CGSize(width: 440, height: 860), CGSize(width: 860, height: 440)] {
+                                course.fit(viewport)
+                                let shot = renderer.snapshot(atTime: 0, with: viewport, antialiasingMode: .multisampling2X)
+                                let name = ride.rawValue + "-\(Int(viewport.width)).png"
+                                try XCTUnwrap(shot.pngData()).write(to: URL(fileURLWithPath: detail).appendingPathComponent(name))
+                            }
+                        }
+                    } catch { XCTFail(error.localizedDescription) }
                 }
                 for _ in 0..<150 {
                     p.advance(ride, dt: 1/30, steer: 0, push: 2, powered: true, brake: true)

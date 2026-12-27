@@ -1,0 +1,14 @@
+[package]
+name = "scene-textures"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "scene-textures"
+path = "main.rs"
+
+[dependencies]
+craft-texture = { git = "https://github.com/storytold/craft-libs", rev = "1692910065610368cbbe416056b0fcf86771329f" }
+glam = "0.30"
+png = "0.17.16"

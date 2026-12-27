@@ -824,6 +824,17 @@ struct SettingsSheet: View {
                     .padding(.vertical, 4)
                 }
 
+                Section {
+                    NavigationLink { SceneDownloadsView() } label: {
+                        Label("3D Downloads", systemImage: "arrow.down.circle")
+                    }
+                    NavigationLink {
+                        SceneCreditsView()
+                    } label: {
+                        Label("3D Art Credits", systemImage: "cube.transparent")
+                    }
+                }
+
                 Section(header: Text(locManager.t("privacy.manageConsent"))) {
                     Button(action: deleteAllData) {
                         HStack {

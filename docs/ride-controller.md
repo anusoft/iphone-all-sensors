@@ -53,6 +53,8 @@ Speeds are in m/s for real-world rides and in scene units for particles and spac
 
 ## Rendering
 
+[Scene pack setup and testing](../Scripts/ScenePacks/README.md) covers the offline starter, Apple-hosted assets and the optional high-detail render pass. Road vehicles use matching parts from NVIDIA SimReady. The controller and explorer use articulated joints. Planet rides and Solar Flight use the same textured globe builder. Scale and time in space are compressed for interactive flight.
+
 `RideLook` in `RideCourse.swift` holds the look shared by every ride: physically based materials, a generated sky that also lights the scene, a low sun with soft shadows, haze, distant hills, HDR bloom and a vignette. Change it there, not per ride. Solar Flight has its own lens in `SolarArt.lens()`, with one light at the Sun so each planet has a day and a night side, atmosphere rims, a corona, and drifting dust that shows speed against the fixed stars.
 
 The 100 course rides share a first-person SceneKit camera. The other ride, Starship, uses the Solar Flight scene and starts at the flight yoke. Cockpits use vehicle-mounted hands and forearm joints, articulated animal limbs and wings, or control pods around the particle or planet model. Four different sets of landmarks are reused on the course. A close layer of moving scenery gives a sense of speed even during steady travel. The treadmill moves only the belt. Reduce Motion disables the extra foreground layer, speed streaks, view widening, camera lean and bob.

@@ -1,0 +1,5 @@
+Surface materials
+
+Original procedural maps for All Sensors generated with TextureCraft, MaterialCraft and craft-libs by the ArtCraft Team and contributors (MIT).
+https://github.com/storytold/texturecraft
+https://github.com/storytold/materialcraft

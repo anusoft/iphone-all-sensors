@@ -1,0 +1,34 @@
+{
+  "scenes-vehicles-v1": {
+    "asset": "8e39bfe7-77a5-4a44-88f9-84b290f1cde5",
+    "versionID": "1036a90a-7890-41aa-b230-e7bcbcc0c2b0",
+    "version": "1",
+    "state": "COMPLETE",
+    "archiveBytes": 1521615,
+    "sha256": "36babc4f8bc60eb4a9d93c86193e9f30820997ec06d44a1d84b385779ecae336"
+  },
+  "scenes-landscape-v1": {
+    "asset": "5aae1a3a-1d6c-43b7-bbc2-08d4d77c0594",
+    "versionID": "0659a7fc-6d56-4248-944f-820b679d18bf",
+    "version": "1",
+    "state": "COMPLETE",
+    "archiveBytes": 8167970,
+    "sha256": "452dfc767a57fbd63f2d05f99330f1ed623e0f8bf69405563a4be7bb0ade0b0a"
+  },
+  "scenes-interiors-v1": {
+    "asset": "29effff9-a177-4f33-8c62-38104888b974",
+    "versionID": "83cd4c6c-0ca6-4229-a5b6-3b501bbcfd87",
+    "version": "1",
+    "state": "COMPLETE",
+    "archiveBytes": 2527898,
+    "sha256": "e2faedfa52d8db92d915c062e80a70440e3a9bb79199f08da4f10a1e66a3e48d"
+  },
+  "scenes-solar-v1": {
+    "asset": "e4c7c18a-027b-4f19-8b1c-3230758446e0",
+    "versionID": "2047a0f3-effa-40bc-9a77-32adc6632f97",
+    "version": "1",
+    "state": "COMPLETE",
+    "archiveBytes": 2778384,
+    "sha256": "52fc663bd77b2d01a1d9d40aa1a976686c5dafecc8acedb984826ffd60ae17fd"
+  }
+}

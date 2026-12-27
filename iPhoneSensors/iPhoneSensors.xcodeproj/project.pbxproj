@@ -97,6 +97,7 @@
 		A10042 /* EnvironmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20042 /* EnvironmentView.swift */; };
 		A10043 /* HealthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20043 /* HealthView.swift */; };
 		A10044 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20044 /* Assets.xcassets */; };
+		B10F41 /* SceneStarter in Resources */ = {isa = PBXBuildFile; fileRef = B20F41 /* SceneStarter */; };
 		A10119 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20119 /* PrivacyInfo.xcprivacy */; };
 		A10045 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20047 /* Localizable.xcstrings */; };
 		A10046 /* PermissionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20048 /* PermissionGate.swift */; };
@@ -110,6 +111,7 @@
 		A10061 /* ShowOffMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20061 /* ShowOffMode.swift */; };
 		A10111 /* ShowOff3DShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20111 /* ShowOff3DShortcuts.swift */; };
 		A10118 /* RideCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20118 /* RideCourse.swift */; };
+		A10129 /* SceneAssets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20129 /* SceneAssets.swift */; };
 		A10117 /* RideCockpits.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20117 /* RideCockpits.swift */; };
 		A10121 /* RideController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20121 /* RideController.swift */; };
 		A10123 /* CockpitHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20123 /* CockpitHUD.swift */; };
@@ -189,6 +191,8 @@
 		A10088 /* ToolboxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20088 /* ToolboxComponents.swift */; };
 		A10090 /* NavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20090 /* NavigationUITests.swift */; };
 		A10109 /* ScreenshotPrimeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20109 /* ScreenshotPrimeUITests.swift */; };
+		BA1001 /* SceneDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA2001 /* SceneDownloader.swift */; };
+		BA1002 /* SceneDownloader.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BA2002 /* SceneDownloader.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -206,7 +210,20 @@
 			remoteGlobalIDString = A70001;
 			remoteInfo = iPhoneSensors;
 		};
+		BA3001 = {isa = PBXContainerItemProxy; containerPortal = A40001; proxyType = 1; remoteGlobalIDString = BA7001; remoteInfo = SceneDownloader; };
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BA4001 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (BA1002 /* SceneDownloader.appex in Embed ExtensionKit Extensions */, );
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		03932041F371814AD9569130 /* LoggerInlineCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoggerInlineCard.swift; sourceTree = "<group>"; };
@@ -302,6 +319,7 @@
 		A20042 /* EnvironmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentView.swift; sourceTree = "<group>"; };
 		A20043 /* HealthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthView.swift; sourceTree = "<group>"; };
 		A20044 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B20F41 /* SceneStarter */ = {isa = PBXFileReference; lastKnownFileType = folder; path = SceneStarter; sourceTree = "<group>"; };
 		A20119 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 		A20045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20046 /* iPhoneSensors.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iPhoneSensors.entitlements; sourceTree = "<group>"; };
@@ -317,6 +335,7 @@
 		A20061 /* ShowOffMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffMode.swift; sourceTree = "<group>"; };
 		A20111 /* ShowOff3DShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOff3DShortcuts.swift; sourceTree = "<group>"; };
 		A20118 /* RideCourse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCourse.swift; sourceTree = "<group>"; };
+		A20129 /* SceneAssets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneAssets.swift; sourceTree = "<group>"; };
 		A20117 /* RideCockpits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideCockpits.swift; sourceTree = "<group>"; };
 		A20121 /* RideController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideController.swift; sourceTree = "<group>"; };
 		A20123 /* CockpitHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitHUD.swift; sourceTree = "<group>"; };
@@ -394,6 +413,10 @@
 		A20090 /* NavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationUITests.swift; sourceTree = "<group>"; };
 		A20109 /* ScreenshotPrimeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPrimeUITests.swift; sourceTree = "<group>"; };
 		A30090 /* iPhoneSensorsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iPhoneSensorsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BA2001 /* SceneDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDownloader.swift; sourceTree = "<group>"; };
+		BA2002 /* SceneDownloader.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; path = SceneDownloader.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		BA2003 /* SceneDownloader.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SceneDownloader.entitlements; sourceTree = "<group>"; };
+		BA2004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -514,6 +537,7 @@
 			isa = PBXGroup;
 			children = (
 				A60002 /* iPhoneSensors */,
+				BA6001 /* SceneDownloader */,
 				A60011 /* Products */,
 				E78B278E88A0D101AF6BBDE0 /* Frameworks */,
 				57E98C255E8C202B9D8B722B /* iPhoneSensorsTests */,
@@ -530,6 +554,7 @@
 				A60009 /* Models */,
 				A60010 /* Resources */,
 				A20044 /* Assets.xcassets */,
+				B20F41 /* SceneStarter */,
 				A20119 /* PrivacyInfo.xcprivacy */,
 				A20045 /* Info.plist */,
 				A20046 /* iPhoneSensors.entitlements */,
@@ -676,6 +701,7 @@
 		A60011 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				BA2002 /* SceneDownloader.appex */,
 				A30001 /* iPhoneSensors.app */,
 				F5ED6A2C38BDA9102677340C /* iPhoneSensorsTests.xctest */,
 				A30090 /* iPhoneSensorsUITests.xctest */,
@@ -695,6 +721,7 @@
 				A20061 /* ShowOffMode.swift */,
 				A20111 /* ShowOff3DShortcuts.swift */,
 				A20118 /* RideCourse.swift */,
+				A20129 /* SceneAssets.swift */,
 				A20117 /* RideCockpits.swift */,
 				A20121 /* RideController.swift */,
 				A20123 /* CockpitHUD.swift */,
@@ -780,6 +807,7 @@
 			path = iPhoneSensorsUITests;
 			sourceTree = "<group>";
 		};
+		BA6001 /* SceneDownloader */ = {isa = PBXGroup; children = (BA2001, BA2003, BA2004, ); path = SceneDownloader; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -790,10 +818,12 @@
 				A80001 /* Sources */,
 				A50001 /* Frameworks */,
 				A80002 /* Resources */,
+				BA4001 /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				BA5001 /* PBXTargetDependency */,
 			);
 			name = iPhoneSensors;
 			packageProductDependencies = (
@@ -841,6 +871,17 @@
 			productReference = A30090 /* iPhoneSensorsUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		BA7001 /* SceneDownloader */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA9001;
+			buildPhases = (BA8001 /* Sources */, );
+			buildRules = ();
+			dependencies = ();
+			name = SceneDownloader;
+			productName = SceneDownloader;
+			productReference = BA2002 /* SceneDownloader.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -880,6 +921,7 @@
 			targets = (
 				A70001 /* iPhoneSensors */,
 				DED310FE3586A185A1FE1539 /* iPhoneSensorsTests */,
+				BA7001 /* SceneDownloader */,
 				A70090 /* iPhoneSensorsUITests */,
 			);
 		};
@@ -898,6 +940,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10044 /* Assets.xcassets in Resources */,
+				B10F41 /* SceneStarter in Resources */,
 				A10119 /* PrivacyInfo.xcprivacy in Resources */,
 				A10045 /* Localizable.xcstrings in Resources */,
 			);
@@ -965,6 +1008,7 @@
 				A10061 /* ShowOffMode.swift in Sources */,
 				A10111 /* ShowOff3DShortcuts.swift in Sources */,
 				A10118 /* RideCourse.swift in Sources */,
+				A10129 /* SceneAssets.swift in Sources */,
 				A10117 /* RideCockpits.swift in Sources */,
 				A10121 /* RideController.swift in Sources */,
 				A10123 /* CockpitHUD.swift in Sources */,
@@ -1096,6 +1140,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BA8001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (BA1001 /* SceneDownloader.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -1111,6 +1156,7 @@
 			target = A70001 /* iPhoneSensors */;
 			targetProxy = A50091 /* PBXContainerItemProxy */;
 		};
+		BA5001 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = BA7001; targetProxy = BA3001; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -1392,6 +1438,48 @@
 			};
 			name = Debug;
 		};
+		BA9002 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = SceneDownloader/SceneDownloader.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 11;
+				DEVELOPMENT_TEAM = D62Y8JVXB9;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SceneDownloader/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensors.scenes;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BA9003 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = SceneDownloader/SceneDownloader.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 11;
+				DEVELOPMENT_TEAM = D62Y8JVXB9;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SceneDownloader/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensors.scenes;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1431,6 +1519,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		BA9001 = {isa = XCConfigurationList; buildConfigurations = (BA9002, BA9003, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */

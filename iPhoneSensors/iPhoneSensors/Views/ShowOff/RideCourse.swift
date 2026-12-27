@@ -21,6 +21,15 @@ private extension SCNNode {
         return n
     }
 
+    @discardableResult
+    func model(_ kind: SimReadyModel, at point: V, scale: Float = 1, paint: Int? = nil) -> SCNNode? {
+        guard let node = kind.node(paint: paint.map(color)) else { return nil }
+        addChildNode(node)
+        node.simdScale = V(repeating: scale)
+        node.simdPosition = point
+        return node
+    }
+
     /// Make a subtree self-lit in its own colour so it blooms.
     func glow(_ strength: CGFloat = 1.6) {
         enumerateHierarchy { node, _ in
@@ -68,53 +77,9 @@ enum RideLook {
         }
     }
 
-    /// Soft value noise that breaks up large flat surfaces. Tiles seamlessly.
-    static let grain: UIImage = {
-        let size = 128
-        var seed: UInt64 = 77
-        func random() -> Float {
-            seed = seed &* 6364136223846793005 &+ 1442695040888963407
-            return Float(seed >> 40) / 16777216
-        }
-        let cells = 16
-        let lattice = (0..<cells * cells).map { _ in random() }
-        // RGBA, because single-channel sRGB is not a renderable format everywhere.
-        var pixels = [UInt8](repeating: 255, count: size * size * 4)
-        for y in 0..<size {
-            for x in 0..<size {
-                var value: Float = 0
-                for (octave, weight) in [(1, Float(0.6)), (2, 0.4)] {
-                    let fx = Float(x * octave) * Float(cells) / Float(size)
-                    let fy = Float(y * octave) * Float(cells) / Float(size)
-                    let x0 = Int(fx) % cells, y0 = Int(fy) % cells
-                    let x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells
-                    let tx = fx - floor(fx), ty = fy - floor(fy)
-                    let sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty)
-                    let top = lattice[y0 * cells + x0] * (1 - sx) + lattice[y0 * cells + x1] * sx
-                    let bottom = lattice[y1 * cells + x0] * (1 - sx) + lattice[y1 * cells + x1] * sx
-                    value += (top * (1 - sy) + bottom * sy) * weight
-                }
-                let shade = UInt8(min(255, 196 + value * 59))
-                for channel in 0..<3 { pixels[(y * size + x) * 4 + channel] = shade }
-            }
-        }
-        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
-              let image = CGImage(width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size * 4,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-        else { return UIImage() }
-        return UIImage(cgImage: image)
-    }()
-
-    static func texture(_ node: SCNNode, metres: Float, size: SIMD2<Float>, roughness: CGFloat? = nil) {
-        guard let material = node.geometry?.firstMaterial else { return }
-        material.multiply.contents = grain
-        material.multiply.wrapS = .repeat
-        material.multiply.wrapT = .repeat
-        material.multiply.mipFilter = .linear
-        material.multiply.contentsTransform = SCNMatrix4MakeScale(size.x / metres, size.y / metres, 1)
-        if let roughness { material.roughness.contents = roughness }
+    /// Use whole repeats along the moving axis so adjacent tiles meet at the same phase.
+    static func texture(_ node: SCNNode, _ kind: SceneSurface, metres: Float, size: SIMD2<Float>) {
+        node.surface(kind, tiles: [size.x / metres, max(1,(size.y / metres).rounded())])
     }
 
     /// A 2:1 sky: zenith to horizon to ground haze, with a low sun and optional clouds.
@@ -194,6 +159,7 @@ final class RideCourse {
     private let path = SCNNode()
     private let ring = SCNNode()
     private let stream = SCNNode()
+    private var wheels = [(axle: SCNNode, radius: Float)]()
     private var motes: [SCNNode] = []
     private var articulated = [(joint: SCNNode, side: Float)]()
     private var leds = [SCNNode]()
@@ -267,7 +233,16 @@ final class RideCourse {
             }
         }
         let tile = terrain().flattenedClone()
-        let landmarks = (0..<4).map { scenery($0).flattenedClone() }
+        let landmarks = (0..<4).map { index in
+            let source = scenery(index)
+            // SceneKit can drop nested USD transform pivots while flattening. Keep
+            // those instances intact and batch only the directly authored shapes.
+            let models = source.childNodes.filter { $0.name?.hasPrefix("simready.") == true }
+            models.forEach { $0.removeFromParentNode() }
+            let result = source.flattenedClone()
+            models.forEach { result.addChildNode($0) }
+            return result
+        }
         for i in 0..<16 {
             let segment = tile.clone()
             segment.addChildNode(landmarks[i % landmarks.count].clone())
@@ -338,7 +313,13 @@ final class RideCourse {
         for i in tiles.indices {
             tiles[(head + i) % tiles.count].position.z = offset - Float(i) * 12
         }
-        controls.eulerAngles.z = -p.turn * (ride.group == .road ? 0.63 : 0.42)
+        if ride == .bicycle || ride == .mountain {
+            controls.eulerAngles.y = -p.turn * 0.29
+            controls.eulerAngles.z = -p.turn * 0.065
+        } else {
+            controls.eulerAngles.z = -p.turn * (ride.group == .road ? 0.63 : 0.42)
+        }
+        for wheel in wheels { wheel.axle.eulerAngles.x = -p.distance / wheel.radius }
         if ride.mirrorsDevice {
             controls.simdOrientation = attitude ?? simd_quatf(angle: -p.turn * 0.48, axis: [0, 0, 1])
         }
@@ -451,9 +432,10 @@ final class RideCourse {
                 let r = Float(7 + (index + j) % 4)
                 let radius = CGFloat(2 + (j * 5 + index) % 9) * 0.075
                 let body = SCNSphere(radius: radius)
-                body.isGeodesic = true
+                body.isGeodesic = false
                 body.segmentCount = 7
                 let rock = detail.part([r*cos(a),1.6+r*sin(a),Float(j)-4],body,[0x68628b,0xb48a7c,0x8599ad][j%3])
+                rock.surface(.rock)
                 rock.simdScale = [1.38,0.66,0.87]
                 rock.eulerAngles.z = a
             }
@@ -482,7 +464,16 @@ final class RideCourse {
         } else if ride.group == .road && ![.tractor, .mountain, .bicycle].contains(ride) {
             for side in sides {
                 let pavement = detail.box([4.76*side,-0.014,0],[2.33,0.18,12],0x848798)
-                RideLook.texture(pavement, metres: 2, size: [2.33,12])
+                RideLook.texture(pavement, .concrete, metres: 2, size: [2.33,12])
+                // This is a powered moped. The rider's kick scooter has a different frame.
+                if index == 0 && side < 0 {
+                    detail.model(.scooter, at: [-4.64,0.08,-1], paint: 0xe47046)?.eulerAngles.y = -0.25
+                } else if index == 1 && side > 0 {
+                    detail.model(.barricade, at: [3.94,0.08,0])?.eulerAngles.y = .pi / 2
+                    for end in sides { detail.model(.cone, at: [3.82,0.08,end*1.64], scale: 2.7) }
+                } else {
+                    detail.model(.post, at: [3.86*side,0.08,1.6])
+                }
                 let x: Float = side * 4.2
                 let z = 3 - d * 2
                 detail.bar([x,0,z],[x,4.6,z],0.055,dark)
@@ -537,24 +528,25 @@ final class RideCourse {
         let urban = ride.group == .road && ride != .mountain && ride != .bicycle && ride != .tractor
         let stairs = abs(ride.grade) > 0.4
         let belt = ride == .treadmill
-        let ground = snow ? 0xe9f6ff : water ? 0x168fb9 : 0x67ac75
+        let ground = snow ? 0xe9f6ff : water ? 0x177793 : 0x799459
         if belt {
-            tile.box([0,-0.08,0],[1.35,0.16,12],dark)
+            tile.box([0,-0.08,0],[1.35,0.16,12],dark).surface(.rubber, tiles: [2,16])
             for i in -12..<12 { tile.box([0,0,Float(i)*0.5],[1.25,0.01,0.035],silver) }
             return tile
         }
         let floor = tile.box([0,-0.48,0],[140,0.55,12],ground)
-        RideLook.texture(floor, metres: water ? 5 : 2.2, size: [140,12], roughness: water ? 0.1 : snow ? 0.5 : 0.9)
+        RideLook.texture(floor, water ? .water : snow ? .snow : .grass, metres: water ? 4 : 2, size: [140,12])
         if stairs {
             for i in -15..<15 {
                 let step = tile.box([0,-0.14,Float(i)*0.4+0.2],[2.6,0.28,0.44],i.isMultiple(of: 2) ? 0x94adbd : white)
+                step.surface(.concrete)
                 step.eulerAngles.x = -atan(ride.grade)
             }
         } else {
-            let surface = water ? 0x2bbbd7 : snow ? 0xc7e9ff : urban ? 0x425369 : 0xd7ad79
+            let surface = water ? 0x1998ae : snow ? 0xe0f1ff : urban ? 0x545559 : 0xc39c73
             let track = tile.box([0,-0.12,0],[ride.lane*2+2,0.24,12],surface)
-            RideLook.texture(track, metres: water ? 3 : 1.4, size: [ride.lane*2+2,12],
-                             roughness: water ? 0.18 : snow ? 0.59 : urban ? 0.62 : 0.88)
+            RideLook.texture(track, water ? .water : snow ? .snow : urban ? .asphalt : .soil,
+                             metres: water ? 3 : urban ? 2.5 : 1.7, size: [ride.lane*2+2,12])
         }
         for s in sides {
             let edge = ride.lane + 0.68
@@ -570,7 +562,6 @@ final class RideCourse {
                     tile.box([s*edge,0.002,z],[0.21,0.01,2],ride == .racing && i.isMultiple(of: 2) ? red : white)
                     if s > 0 { tile.box([0,0,z],[0.095,0.012,1],gold) }
                 }
-                if water { tile.box([s*Float(i+3)*1.1,0.002,z],[0.85,0.01,0.065],0x94effb) }
             }
             if ride == .waterSlide || ride == .iceSlide {
                 for i in -3..<3 {
@@ -582,7 +573,10 @@ final class RideCourse {
                 for i in 0...1 {
                     let z = Float(i*6-3)
                     let h: Float = i == 0 ? 8 : 14
-                    tile.box([s*x,h/2-0.25,z],[6,h,5.98],i == 0 ? 0x54708b : 0x917485)
+                    tile.box([s*x,h/2-0.25,z],[6,h,5.98],i == 0 ? 0x748799 : 0xb29b8c).surface(.concrete, tiles: [3,4])
+                    for k in -1...1 {
+                        tile.box([s*5.97,h/2,z+Float(k)*1.18],[0.08,h,0.075],0x303e4d)
+                    }
                     for j in 0..<Int(h/2) {
                         tile.box([s*(x-3),Float(j*2+1),z],[0.03,1,4.7],j == 1 ? 0xffde95 : 0x92c9e3)
                     }
@@ -590,15 +584,23 @@ final class RideCourse {
             } else {
                 if water && ride.group == .marine {
                     tile.oval([s*7,0,2],[0.32,0.55,0.32],red)
-                    tile.box([s*16,-0.15,0],[15,0.4,12],0x70ae72)
+                    tile.box([s*16,-0.15,0],[15,0.4,12],0x84995f).surface(.grass, tiles: [6,4])
                 }
                 for i in 0...2 {
                     let x = s * ((water ? 10 : 5) + Float(i*i))
                     let z = Float(i*4-4)*s
                     tile.bar([x,-0.3,z],[x,1.5,z],0.19,wood)
-                    let cone = SCNCone(topRadius: 0, bottomRadius: 1.5, height: CGFloat(3+i))
-                    cone.radialSegmentCount = 8
-                    tile.part([x,2.4,z],cone,snow ? white : i == 0 ? 0x32806b : 0x1a655a)
+                    for level in 0...3 {
+                        let f = Float(level)
+                        let width = 1.48 - f*0.26
+                        let height = Float(3+i)*0.49
+                        let crown = SCNCone(topRadius: 0, bottomRadius: CGFloat(width), height: CGFloat(height))
+                        crown.radialSegmentCount = 9
+                        let foliage = [0x1e4941,0x255841,0x32684a,0x4a7853][level]
+                        let branch = tile.part([x,0.88+height*(0.42+f*0.37),z],crown,snow && level > 0 ? white : foliage)
+                        branch.eulerAngles.y = f*1.1
+                        branch.surface(snow && level > 0 ? .snow : .grass, tiles: [3,1])
+                    }
                 }
             }
         }
@@ -607,50 +609,65 @@ final class RideCourse {
 
     /// A hand is attached to a grip, never to the camera. Rotate the forearm
     /// about the wrist so the palm remains planted even at full steering lock.
-    private static func glove(on mount: SCNNode, at point: V, side s: Float, trim: Int, open: Bool = false) -> SCNNode {
+    private static func glove(on mount: SCNNode, at point: V, side s: Float, trim: Int,
+                              open: Bool = false, vertical: Bool = false) -> SCNNode {
         let hand = mount.part(point)
         hand.name = s < 0 ? "left-hand" : "right-hand"
         let forearm = hand.part(.zero)
-        let elbow = V(s*0.19, -0.43, 0.39)
+        let elbow = V(s*0.19, -0.46, 0.39)
         let sleeve = SCNNode()
-        let cuff = elbow * 0.21
-        let fabric = 0x213559
-        sleeve.bar(cuff, elbow, 0.071, fabric)
-        sleeve.oval(elbow, [0.088,0.094,0.09], fabric)
-        sleeve.bar(elbow * 0.09, cuff, 0.062, dark)
-        sleeve.bar(elbow * 0.18, elbow * 0.21, 0.067, trim)
-        sleeve.bar(elbow * 0.24, elbow * 0.28, 0.074, white)
-        sleeve.bar(elbow * 0.34, elbow * 0.39, 0.074, trim)
-        let watch = sleeve.part(elbow * 0.16 + V(-s*0.026,0.034,0.046))
-        watch.eulerAngles.y = -s * 0.42
-        watch.box(.zero,[0.066,0.052,0.02],0x071324,0.009)
-        watch.box([0,0,0.012],[0.044,0.01,0.002],teal).glow(1)
+        let fabric = 0x253a57
+        // Cuff, wrist, forearm flexors and a slightly narrower elbow.
+        sleeve.loft([(elbow*0.12,0.047,0.043), (elbow*0.22,0.054,0.05),
+                     (elbow*0.29,0.065,0.062), (elbow*0.36,0.062,0.06),
+                     (elbow*0.64,0.082,0.078), (elbow*0.81,0.087,0.081),
+                     (elbow,0.079,0.08), (elbow*1.29,0.1,0.1)], fabric).surface(.fabric, tiles: [2,3])
+        sleeve.loft([(elbow*0.048,0.048,0.044),(elbow*0.11,0.057,0.051),
+                     (elbow*0.22,0.06,0.055)],0x101b2a,power:0.78).surface(.leather)
+        sleeve.bar(elbow*0.21,elbow*0.232,0.061,trim)
+        sleeve.bar(elbow*0.275,elbow*0.29,0.066,white)
+        sleeve.loft([(elbow*0.41,0.068,0.066),(elbow*0.474,0.073,0.07)],trim).surface(.fabric)
+        if s < 0 {
+            let watch = forearm.part(elbow*0.15 + V(0.013,0.035,0.04))
+            watch.eulerAngles = SCNVector3(-0.56,0.32,-0.28)
+            watch.box(.zero,[0.07,0.059,0.023],silver,0.009)
+            watch.box([0,0,0.009],[0.063,0.052,0.016],0x071324,0.007)
+            watch.ring([0,0,0.018],0.016,0.003,teal)
+            watch.bar([0,0,0.02],[0.01,0.009,0.02],0.002,white)
+        }
         forearm.addChildNode(sleeve.flattenedClone())
 
         let palm = SCNNode()
-        palm.oval([0,0,0.024],[0.064,0.065,0.062],dark)
-        palm.oval([s*0.014,0.009,0.057],[0.046,0.046,0.031],trim)
-        palm.bar([s*0.032,0.019,0.083],[s*0.002,0.001,0.087],0.006,white)
-        let thumb = palm.oval([-s*0.051,0.015,0.041],[0.023,0.046,0.026],white)
-        thumb.eulerAngles.z = s*0.54
+        palm.loft([([s*0.015,-0.065,0.043],0.041,0.037),([0,-0.023,0.036],0.061,0.041),
+                   ([0,0.017,0.038],0.064,0.037),([0,0.042,0.029],0.056,0.027)],0x142338,
+                  power:0.73).surface(.leather)
+        palm.oval([s*0.008,0.002,0.065],[0.048,0.032,0.016],trim).surface(.leather)
+        palm.bar([s*0.027,0.014,0.08],[-s*0.003,-0.007,0.081],0.004,white)
+        palm.loft([([-s*0.035,-0.029,0.044],0.025,0.021),([-s*0.063,-0.007,0.042],0.022,0.019),
+                   ([-s*(open ? 0.085 : 0.074),0.022,0.031],0.017,0.018),
+                   ([-s*(open ? 0.096 : 0.069),0.037,0.009],0.01,0.012)],0xc8d2d3,
+                  steps:10).surface(.leather)
         for finger in 0..<4 {
-            let x = s * (Float(finger) - 1.5) * 0.028
-            let reach: Float = [0.119,0.132,0.12,0.098][finger]
-            let knuckle = V(x,0.043,0.017)
-            let joint = open ? V(x*1.14,reach,0.002) : V(x,0.059,-0.026)
-            let tip = open ? V(x*1.31,reach+0.048,-0.017) : V(x,0.009,-0.043)
-            palm.oval(knuckle,[0.016,0.019,0.026],white)
-            palm.bar(knuckle,joint,0.015,white)
-            palm.bar(joint,tip,0.014,dark)
-            palm.oval(tip,[0.014,0.014,0.014],dark)
+            let x = s * (Float(finger) - 1.5) * 0.029
+            let reach: Float = [0.103,0.117,0.108,0.086][finger]
+            let knuckle = V(x,0.031,0.034)
+            let joint = open ? V(x*1.17,reach,0.013) : V(x,0.056,-0.016)
+            let tip = open ? V(x*1.36,reach+0.032,0) : V(x,0.012,-0.047)
+            let bend = open ? V(x*1.08,0.063,0.029) : V(x,0.057,0.018)
+            palm.loft([(knuckle,0.016,0.019),(bend,0.015,0.017),(joint,0.014,0.015),
+                       (tip,0.012,0.012)],0xd3dbdb,power:0.81,steps:10).surface(.leather)
+            palm.oval(tip,[0.012,0.014,0.013],dark)
+            palm.oval(knuckle + V(0,0,0.021),[0.012,0.015,0.009],0x334054)
         }
-        hand.addChildNode(palm.flattenedClone())
+        let glove = palm.flattenedClone()
+        if vertical { glove.eulerAngles.z = -s*1.38 }
+        hand.addChildNode(glove)
         return forearm
     }
 
     private func grip(_ parent: SCNNode, _ point: V, _ side: Float, _ trim: Int,
-                      open: Bool = false, swinging: Bool = false) {
-        let joint = Self.glove(on: parent, at: point, side: side, trim: trim, open: open)
+                      open: Bool = false, swinging: Bool = false, vertical: Bool = false) {
+        let joint = Self.glove(on: parent, at: point, side: side, trim: trim, open: open, vertical: vertical)
         articulated.append((joint, swinging ? side : 0))
     }
 
@@ -664,17 +681,61 @@ final class RideCourse {
         }
     }
 
+    // Single printed face under the mechanical needle. Keep the scale in phase
+    // with apply(_:reduce:) and use fractions of top speed on every ride.
+    private static let dialFace: UIImage = {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: format).image { renderer in
+            let c = renderer.cgContext
+            c.setFillColor(color(0x091422).cgColor)
+            c.fillEllipse(in: CGRect(x: 0, y: 0, width: 256, height: 256))
+            c.translateBy(x: 128, y: 128)
+            for i in -25...25 {
+                let a = CGFloat(i)*0.088, major = i % 5 == 0
+                let ink = color(i >= 15 ? 0xff6b4d : 0xcaf1fa)
+                c.saveGState()
+                c.rotate(by: a)
+                c.setStrokeColor(ink.cgColor)
+                c.setLineWidth(major ? 5 : 2)
+                c.move(to: CGPoint(x: 0, y: -118))
+                c.addLine(to: CGPoint(x: 0, y: major ? -97 : -108))
+                c.strokePath()
+                c.restoreGState()
+                guard major, i % 10 != 0 else { continue }
+                let label = String((i+25)*2) as NSString
+                let style: [NSAttributedString.Key:Any] = [
+                    .font: UIFont.monospacedDigitSystemFont(ofSize: 19, weight: .semibold),
+                    .foregroundColor: ink
+                ]
+                let size = label.size(withAttributes: style)
+                label.draw(at: CGPoint(x: sin(a)*76-size.width/2, y: -cos(a)*76-size.height/2), withAttributes: style)
+            }
+            let text = "% MAX" as NSString
+            text.draw(at: CGPoint(x: -30, y: 60), withAttributes: [
+                .font: UIFont.boldSystemFont(ofSize: 18), .foregroundColor: color(teal)
+            ])
+        }
+    }()
+
     private func dial(at p: V, radius r: Float) {
         let face = rig.part(p)
-        face.ring(.zero, CGFloat(r), 0.009, silver)
-        face.oval([0,0,-0.008],[r,r,0.012],dark)
-        for i in -5...5 {
-            let a = Float(i)*0.44
-            let v = V(sin(a),cos(a),0)*r
-            face.bar(v*0.73,v*0.92,0.003,i > 3 ? red : white)
-        }
+        face.simdScale = V(repeating:r)
+        face.loft([([0,0,-0.49],1.11,1.11),([0,0,-0.08],1.12,1.12),([0,0,0],1.04,1.04)],
+                  0x1f2c38,steps:40).surface(.rubber)
+        face.ring(.zero,1,0.05,silver)
+        let print = SCNPlane(width: 2, height: 2)
+        let ink = SCNMaterial()
+        ink.diffuse.contents = Self.dialFace
+        ink.lightingModel = .constant
+        print.materials = [ink]
+        let plate = SCNNode(geometry:print)
+        plate.position.z = 0.01
+        face.addChildNode(plate)
         face.addChildNode(needle)
-        needle.bar([0,0,0.01],[0,r*0.72,0.01],0.005,red)
+        needle.loft([([0,-0.21,0.07],0.047,0.025),([0,0,0.07],0.042,0.022),
+                     ([0,0.84,0.07],0.013,0.012)],red,steps:8).glow(0.6)
+        face.oval([0,0,0.09],[0.111,0.111,0.05],silver)
     }
 
     private func cockpit() {
@@ -684,8 +745,13 @@ final class RideCourse {
             let person = ride == .piggyback
             let big = ride == .elephant
             let coat = person ? skin : big ? 0x788ea1 : wood
-            controls.oval([0,-0.14,0],[person ? 0.43 : 0.23,0.24,0.32],person ? 0x17648d : coat)
-            controls.oval([0,0.07,-0.16],big ? [0.29,0.24,0.26] : [0.16,0.2,0.18],coat)
+            let shoulders: Float = person ? 0.429 : big ? 0.349 : 0.229
+            controls.loft([([0,0.011,-0.101],shoulders*0.61,0.138),([0,-0.114,0.052],shoulders,0.214),
+                           ([0,-0.311,0.197],shoulders*1.081,0.224),
+                           ([0,-0.791,0.362],shoulders*1.244,0.248)],person ? 0x17648d : coat)
+                .surface(big ? .leather : person ? .fabric : .fur,tiles:[3,3])
+            let head = controls.oval([0,0.07,-0.16],big ? [0.29,0.24,0.26] : [0.16,0.2,0.18],coat)
+            if !person { head.surface(big ? .leather : .fur) }
             if person {
                 controls.oval([0,0.13,-0.13],[0.175,0.165,0.185],0x3c2526)
                 controls.oval([0,0.21,-0.16],[0.19,0.13,0.2],red)
@@ -695,17 +761,26 @@ final class RideCourse {
                 }
                 controls.box([0,-0.03,0.12],[0.42,0.06,0.09],gold,0.028)
             } else if big {
-                controls.bar([0,0.12,-0.38],[0,0.39,-0.63],0.06,coat)
-                controls.oval([0,0.39,-0.63],[0.075,0.06,0.07],coat)
+                controls.loft([([0,0.092,-0.371],0.089,0.077),([0,0.226,-0.585],0.06,0.055),
+                               ([0,0.325,-0.66],0.044,0.051),([0,0.418,-0.629],0.039,0.035)],
+                              coat).surface(.leather)
             } else {
-                for i in 0..<9 {
-                    controls.oval([0,Float(i)*0.034-0.07,0.23-Float(i)*0.028],[0.06,0.098,0.065],0x3d2020)
-                }
+                controls.loft([([0,0.224,-0.144],0.036,0.077),([0,0.111,0.009],0.064,0.082),
+                               ([0,-0.104,0.213],0.071,0.089),([0,-0.381,0.387],0.118,0.096),
+                               ([0,-0.8,0.492],0.153,0.119)],0x43251e).surface(.fabric,tiles:[2,5])
             }
             for s in sides {
-                let ear = controls.oval([s*(big ? 0.295 : 0.15),person ? 0.07 : 0.23,-0.16],
-                                        big ? [0.19,0.21,0.06] : [0.04,person ? 0.05 : 0.11,0.04],coat)
-                ear.eulerAngles.z = -s*0.38
+                if person {
+                    controls.oval([s*0.154,0.07,-0.16],[0.04,0.05,0.04],coat)
+                } else if big {
+                    controls.loft([([s*0.214,0.085,-0.173],0.129,0.069),([s*0.362,0.041,-0.136],0.216,0.051),
+                                   ([s*0.467,0.012,-0.077],0.17,0.03),([s*0.491,-0.03,-0.08],0.076,0.012)],
+                                  coat,axis:[0,1,0]).surface(.leather)
+                } else {
+                    controls.loft([([s*0.094,0.159,-0.143],0.031,0.039),([s*0.139,0.257,-0.156],0.047,0.042),
+                                   ([s*0.169,0.369,-0.187],0.009,0.009)],coat).surface(.fabric)
+                    controls.oval([s*0.139,0.251,-0.127],[0.021,0.068,0.012],0x5e332d).eulerAngles.z = -s*0.32
+                }
                 if !person { controls.bar([s*0.16,0.08,-0.21],[s*0.29,-0.12,0.3],0.014,gold) }
                 grip(controls, [s*0.25,-0.035,0.18], s, person ? teal : gold)
                 if !person {
@@ -720,12 +795,15 @@ final class RideCourse {
             }
             rig.box([0,-0.07,-0.54],[0.78,0.26,0.06],0xc58145)
             for s in sides {
-                rig.box([s*0.39,-0.08,0],[0.065,0.25,1.1],wood,0.02)
+                rig.loft([([s*0.339,-0.12,-0.56],0.039,0.194),([s*0.395,-0.124,-0.07],0.04,0.185),
+                          ([s*0.371,-0.127,0.611],0.047,0.171)],wood,power:0.51)
+                rig.ring([s*0.383,0.056,0],0.042,0.008,silver)
                 let pivot = rig.part([s*0.38,0.055,0])
                 limbs.append(pivot)
-                pivot.bar([-s*0.31,0,0.06],[s*0.59,-0.08,-0.35],0.024,0xf4b75a)
+                pivot.bar([-s*0.31,0,0.06],[s*0.59,-0.08,-0.35],0.024,wood)
                 grip(pivot, [-s*0.24,0,0.04], s, red)
-                pivot.box([s*0.6,-0.08,-0.35],[0.23,0.11,0.04],red,0.02)
+                pivot.loft([([s*0.445,-0.061,-0.254],0.027,0.023),([s*0.546,-0.078,-0.321],0.066,0.019),
+                            ([s*0.74,-0.096,-0.413],0.062,0.011)],red,axis:[0,1,0],power:0.73).surface(.wood)
             }
         case .bicycle, .mountain, .motorcycle, .jetSki, .tuk:
             handlebars()
@@ -734,15 +812,26 @@ final class RideCourse {
         case .starship: break // Rendered in SolarFlight.
         case .phone:
             controls.simdPosition = [0,-0.03,0.05]
-            controls.box(.zero,[0.3,0.62,0.034],dark,0.045)
-            let screen = controls.box([0,0,0.018],[0.272,0.59,0.004],0x10324f,0.03)
-            screen.glow(0.7)
+            let body = UIBezierPath(roundedRect:CGRect(x:-0.15,y:-0.31,width:0.3,height:0.62),cornerRadius:0.045)
+            let rim = SCNShape(path:body,extrusionDepth:0.034)
+            rim.chamferRadius = 0.003
+            controls.part(.zero,rim,0x647689).surface(.metal)
+            let glass = SCNPlane(width:0.286,height:0.605)
+            glass.cornerRadius = 0.04
+            controls.part([0,0,0.02],glass,0x0c2036).glow(0.4)
             for i in 0..<4 {
-                controls.box([0,0.17-Float(i)*0.085,0.022],[0.2-Float(i%2)*0.06,0.026,0.002],[teal,white,gold,teal][i],0.012).glow(1.2)
+                let ring = controls.part([0,-0.016,0.022])
+                ring.eulerAngles.z = Float(i)*0.39
+                ring.simdScale.y = 0.53
+                ring.ring(.zero,0.119,0.004,[teal,0x359fea,0x5497da,white][i])
+                ring.glow(0.98)
             }
-            controls.oval([0,0.27,0.02],[0.04,0.012,0.004],0x05090f)
+            controls.box([0,0.271,0.022],[0.082,0.023,0.007],0x030608,0.004)
+            controls.oval([0.026,0.271,0.025],[0.007,0.007,0.003],0x233440)
+            controls.box([0,-0.283,0.022],[0.097,0.005,0.003],white,0.001)
+            controls.box([0.15,0.101,0],[0.009,0.074,0.018],silver,0.004)
             for s in sides {
-                grip(controls, [s*0.174,-0.14,0.025], s, teal)
+                grip(controls,[s*0.174,-0.14,0.025],s,teal,vertical:true)
             }
         default: sport()
         }
@@ -761,6 +850,21 @@ final class RideCourse {
             canopy.box([0,0.8,0],[1.1,0.046,0.26],0x193998)
             rig.box([0,-0.14,0],[1,0.22,0.14],0x1855a6)
         }
+        if cycle, let frame = controls.model(.bicycle, at: [0,0.02,0.075], scale: 1.3, paint: paint) {
+            // Undo the parked bike's steering angle, bringing the grips level.
+            frame.eulerAngles.y = 0.19
+            frame.eulerAngles.z = 0.09
+            for side in sides {
+                grip(controls, [side*0.335,0.02,0.095], side, paint)
+            }
+            if ride == .mountain {
+                dial(at: [0,0.075,0.15], radius: 0.061)
+            } else {
+                controls.oval([0.205,0.062,0.076],[0.04,0.032,0.04],gold).surface(.metal)
+                controls.bar([0.185,0.052,0.076],[0.15,0.05,0.114],0.007,dark)
+            }
+            return
+        }
         if cycle {
             rig.bar([0,-0.65,0.48],[0,0,0],0.036,paint)
             for s in sides {
@@ -778,7 +882,7 @@ final class RideCourse {
         } else {
             // Keep the tank below the whole dial, even when the rider leans.
             let water = ride == .jetSki
-            rig.oval([0,-0.54,0.015],[water ? 0.46 : 0.35,0.43,0.46],paint)
+            rig.oval([0,-0.54,0.015],[water ? 0.46 : 0.35,0.43,0.46],paint).surface(.hull)
             rig.oval([0,-0.33,0.43],[0.068,0.064,0.034],silver)
             rig.ring([0,-0.325,0.448],0.043,0.008,dark)
             for side in sides {
@@ -800,7 +904,11 @@ final class RideCourse {
             controls.bar([s*0.26,h,0.06],[s*0.43,h+0.052,-0.01],0.01,silver)
             if ride == .motorcycle || ride == .tuk {
                 controls.bar([s*0.25,h,0],[s*0.37,0.24,0],0.012,dark)
-                controls.box([s*0.37,0.24,0],[0.16,0.092,0.03],silver,0.014)
+                if let mirror = controls.model(.mirror, at: [s*0.37,0.24,0], scale: 0.52, paint: paint) {
+                    mirror.eulerAngles.y = -s * 0.26
+                } else {
+                    controls.box([s*0.37,0.24,0],[0.16,0.092,0.03],silver,0.014)
+                }
             }
         }
     }
@@ -810,50 +918,90 @@ final class RideCourse {
         let race = ride == .racing || ride == .kart
         let boat = ride == .fishing || ride == .speedboat
         let paint = ride.profile?.tint ?? (vintage ? teal : race ? red : boat ? white : gold)
-        rig.oval([0,-0.105,-0.55],[1.24,0.26,0.51],paint)
-        rig.box([0,-0.36,0],[1.8,0.83,0.11],vintage ? teal : dark,0.04)
-        dial(at: [0,0.02,0.084], radius: 0.086)
-        speedLights(at: [0,-0.084,0.074])
-        rig.box([0,-0.041,0.049],[1.4,0.017,0.039],silver,0.007)
-        for side in sides {
-            let vent = rig.part([side*0.34,-0.027,0.063])
-            vent.ring(.zero,0.065,0.008,silver)
-            vent.oval(.zero,[0.061,0.061,0.013],0x070f23)
-            for i in -2...2 { vent.box([0,Float(i)*0.019,0.015],[0.092,0.005,0.006],0x507591) }
-        }
-        controls.simdPosition = [0,-0.09,0.18]
-        if race {
-            controls.box([0,0,0],[0.48,0.12,0.05],dark,0.02)
+        let utility = [Ride.tractor,.bus,.semi,.ambulance,.pickup,.suv].contains(ride)
+        let open = race || ride == .tractor
+        // Close the footwell even on a very tall screen.
+        rig.box([0,-0.78,-0.08],[1.85,0.97,0.31],0x162034,0.018).surface(.rubber, tiles: [4,3])
+        if boat {
+            rig.oval([0,-0.105,-0.55],[1.24,0.26,0.51],paint).surface(.hull)
+            rig.box([0,-0.36,0],[1.8,0.83,0.11],wood,0.04).surface(.wood, tiles: [3,1])
+            rig.box([0,-0.041,0.049],[1.4,0.017,0.039],silver,0.007)
+        } else if open {
+            let width: Float = ride == .tractor ? 0.32 : 0.26
+            rig.loft([([0,0,-1.16],width*0.47,0.06),([0,0.03,-0.43],width,0.13),
+                      ([0,-0.06,0.055],0.39,0.19)],paint,power:0.54).surface(.hull)
             for s in sides {
-                controls.box([s*0.22,0,0],[0.06,0.24,0.085],dark,0.026)
-                for i in 0...2 {
-                    controls.oval([s*0.15,Float(i-1)*0.036,0.03],[0.014,0.014,0.009],[red,gold,teal][i])
+                let scale: Float = ride == .tractor ? 0.87 : 0.56
+                let axle = rig.part([s*0.485,0.012,-0.41])
+                if axle.model(.tire, at: .zero, scale: scale) != nil {
+                    axle.model(.rim, at: .zero, scale: scale)?.eulerAngles.y = s > 0 ? 0 : .pi
+                    wheels.append((axle, scale*0.345))
+                } else {
+                    axle.oval(.zero,[0.1,0.21,0.21],dark).surface(.rubber)
                 }
-                rig.box([s*0.49,0.04,-0.14],[0.22,0.25,0.56],red,0.08)
+                rig.bar([s*width,-0.09,-0.25],axle.simdPosition,0.026,silver)
+                rig.bar([s*width,0.053,-0.63],axle.simdPosition,0.017,dark)
             }
         } else {
-            controls.ring(.zero,0.228,0.026,vintage ? white : boat ? wood : dark)
-            for s in sides { controls.bar(.zero,[s*0.22,0,0],0.019,silver) }
-            controls.bar(.zero,[0,-0.22,0],0.018,silver)
-        }
-        controls.oval([0,0,0.035],[0.065,0.056,0.032],paint)
-        for side in sides {
-            controls.bar([0,0.022,0.067],[side*0.026,-0.009,0.067],0.005,white)
-            grip(controls, [side*0.22,0.045,0.019], side, vintage ? 0xd27342 : paint)
-        }
-        if !boat && !race {
-            canopy.box([0,1.32,0],[3,0.98,0.12],paint)
+            if rig.model(.hood, at: [0,0.015,-0.95], paint: paint) == nil {
+                rig.loft([([0,0,-1.55],0.68,0.046),([0,0.026,-0.88],0.84,0.071),
+                          ([0,-0.02,-0.19],0.92,0.094)],paint,power:0.57).surface(.hull)
+            }
+            rig.box([0,-0.345,-0.135],[2.45,0.78,0.16],dark,0.04).surface(.leather, tiles: [5,2])
+            if rig.model(.console, at: [0.31,-0.105,-0.168], scale: 1.15, paint: paint) == nil {
+                rig.box([0,0.003,-0.016],[1.51,0.155,0.093],dark,0.028).surface(.leather, tiles: [5,1])
+                rig.box([0,-0.042,0.036],[1.46,0.016,0.012],silver)
+                for side in sides {
+                    let vent = rig.part([side*0.33,0.006,0.037])
+                    vent.ring(.zero,0.053,0.006,silver)
+                    vent.oval(.zero,[0.053,0.053,0.009],0x060b15)
+                    for i in -2...2 { vent.box([0,Float(i)*0.014,0.011],[0.08,0.004,0.005],0x45546a) }
+                }
+            }
+            for side in sides {
+                rig.model(.wiper, at: [side*0.27,0.124,-0.28], scale: 1.2)?.eulerAngles.z = side * 0.05
+                canopy.bar([side*0.565,0,-0.04],[side*0.45,0.88,0],0.04,paint)
+            }
+            canopy.box([0,1.32,0],[3,0.98,0.12],vintage ? teal : dark).surface(.fabric, tiles: [4,1])
             canopy.bar([0,0.68,-0.05],[0,0.86,0],0.016,dark)
-            canopy.box([0,0.68,-0.05],[0.33,0.1,0.05],dark,0.024)
-            canopy.box([0,0.68,-0.021],[0.301,0.072,0.01],0x708db5,0.005)
-            canopy.box([0,0.662,-0.013],[0.298,0.024,0.01],0x3b4c6a,0.005)
+            if canopy.model(.rearview, at: [0,0.68,-0.05], scale: 1.72) == nil {
+                canopy.box([0,0.68,-0.05],[0.33,0.092,0.041],dark,0.018)
+                canopy.box([0,0.68,-0.026],[0.304,0.067,0.01],0xa7cdec,0.005).surface(.metal)
+            }
         }
-        for s in sides {
+        if boat || rig.model(.cluster, at: [0,0.082,0.08], paint: paint) == nil {
+            rig.box([0,0.069,0.079],[0.367,0.18,0.069],dark,0.031).surface(.carbon, tiles: [2,1])
+        }
+        dial(at: [0,0.092,0.14], radius: 0.066)
+        speedLights(at: [0,0.184,0.134])
+
+        // Only the steering wheel and hands rotate. The instrument cluster stays fixed.
+        controls.simdPosition = [0,race ? -0.155 : -0.207,0.235]
+        let wheel: SimReadyModel = race ? .yoke : utility ? .utility : vintage ? .sport : .touring
+        let scale: Float = race ? 1.31 : utility ? 1.36 : 1.09
+        if boat || controls.model(wheel, at: .zero, scale: scale, paint: paint) == nil {
+            if race {
+                controls.box(.zero,[0.47,0.099,0.065],dark,0.02).surface(.carbon, tiles: [3,1])
+                for side in sides {
+                    controls.box([side*0.215,0,0],[0.061,0.225,0.075],dark,0.028).surface(.rubber)
+                    for j in -1...1 {
+                        controls.oval([side*0.154,Float(j)*0.032,0.034],[0.013,0.013,0.01],[red,gold,teal][j+1])
+                    }
+                }
+            } else {
+                controls.ring(.zero,0.228,0.026,boat ? wood : dark)
+                for i in 0..<(boat ? 6 : 3) {
+                    let a = Float(i) * .pi / (boat ? 3 : 1.5)
+                    controls.bar(.zero,[0.226*sin(a),-0.226*cos(a),0],0.014,silver)
+                }
+            }
+            controls.oval([0,0,0.035],[0.065,0.056,0.032],paint).surface(.metal)
+        }
+        for side in sides {
+            grip(controls, [side*0.22,0.045,0.019], side, vintage ? 0xd27342 : paint, vertical: true)
             if ride == .fishing {
-                rig.bar([s*0.34,0,0],[s*0.56,0.72,-0.48],0.012,wood)
-                rig.oval([s*0.39,0.16,-0.08],[0.044,0.044,0.03],silver)
-            } else if !race && !boat {
-                canopy.bar([s*0.52,0,-0.04],[s*0.4,0.88,0],0.04,paint)
+                rig.bar([side*0.34,0,0],[side*0.56,0.72,-0.48],0.012,wood)
+                rig.oval([side*0.39,0.16,-0.08],[0.044,0.044,0.03],silver)
             }
         }
         if ride == .taxi {
@@ -869,12 +1017,22 @@ final class RideCourse {
         let board = ride == .snowboard || ride == .skateboard
         let hands = ride.group == .foot
         if board {
-            controls.box([0,-0.064,0],[ride == .snowboard ? 0.96 : 0.77,0.046,0.33],
-                         ride == .snowboard ? teal : gold,0.022)
+            let extent: Float = ride == .snowboard ? 0.59 : 0.48
+            controls.loft([([-extent,0.003,0],0.07,0.011),([-extent*0.88,-0.037,0],0.158,0.018),
+                           ([-0.25,-0.063,0],0.169,0.021),([0,-0.064,0],0.147,0.022),
+                           ([0.25,-0.063,0],0.169,0.021),([extent*0.88,-0.037,0],0.158,0.018),
+                           ([extent,0.003,0],0.07,0.011)],ride == .snowboard ? teal : 0x343f47,
+                          axis:[0,0,1],power:0.5).surface(ride == .snowboard ? .carbon : .rubber,tiles:[1,3])
             controls.eulerAngles.y = 0.37
             controls.eulerAngles.x = 0.48
             for s in sides {
-                controls.oval([s*0.38,-0.047,0],[0.12,0.03,0.164],dark)
+                controls.box([s*0.294,-0.041,0],[0.022,0.012,0.307],ride == .snowboard ? white : gold,0.004)
+                if ride == .skateboard {
+                    controls.bar([s*0.327,-0.086,-0.135],[s*0.327,-0.086,0.135],0.018,silver)
+                    for edge in sides {
+                        controls.bar([s*0.327,-0.09,edge*0.095],[s*0.327,-0.09,edge*0.15],0.049,0xd8d6be)
+                    }
+                }
             }
         }
         if ride == .treadmill {
@@ -900,17 +1058,19 @@ final class RideCourse {
             let boot = n.part(.zero)
             boot.eulerAngles.x = board ? 0.27 : ride == .ski ? 0.59 : 0.87
             if ride == .ski {
-                boot.box([0,-0.054,-0.33],[0.14,0.038,1.12],red,0.017)
-                boot.box([0,-0.03,-0.51],[0.05,0.008,0.62],white)
-                boot.oval([0,-0.02,-0.87],[0.07,0.043,0.12],gold)
+                boot.loft([([0,0.069,-0.974],0.03,0.009),([0,-0.019,-0.873],0.076,0.016),
+                           ([0,-0.054,-0.719],0.072,0.019),([0,-0.054,-0.03],0.061,0.019),
+                           ([0,-0.047,0.238],0.068,0.018)],red,power:0.52).surface(.carbon,tiles:[1,4])
+                boot.box([0,-0.032,-0.48],[0.046,0.008,0.503],white)
                 n.bar([s*0.16,-0.14,-0.48],[s*0.25,0.15,0.12],0.012,dark)
             }
             if slide {
                 let ice = ride == .iceSlide
                 let knee = V(s*0.046,-0.235,0.26)
-                n.bar([0,-0.68,0.57],knee,0.092,ice ? 0x264574 : 0x193c6c)
+                n.loft([([0,-0.68,0.57],0.132,0.123),(knee,0.095,0.094)],0x223b63).surface(.fabric)
                 n.oval(knee,[0.095,0.107,0.095],ice ? dark : skin)
-                n.bar(knee,[0,0,-0.08],0.069,ice ? 0x30416a : skin)
+                n.loft([(knee,0.078,0.071),([s*0.032,-0.16,0.129],0.086,0.08),
+                        ([0,-0.037,0.011],0.056,0.052),([0,0,-0.081],0.061,0.059)],ice ? 0x30416a : skin)
                 n.oval([0,0.042,-0.11],[0.075,0.14,0.065],ice ? dark : skin)
                 if ice {
                     n.box([0,0.032,-0.036],[0.14,0.062,0.025],red,0.01)
@@ -923,13 +1083,17 @@ final class RideCourse {
                 }
                 continue
             }
-            n.bar([0,-0.63,0.49],[0,0.056,0.055],0.062,dark)
-            n.bar([0,-0.11,0.177],[0,-0.14,0.196],0.067,teal)
-            boot.box([0,-0.034,-0.026],[0.145,0.04,0.296],0x14274a,0.015)
-            boot.box([0,0.070,0.084],[0.141,0.085,0.067],red,0.026)
-            boot.box([0,0.034,-0.026],[0.135,0.129,0.29],white,0.042)
+            n.loft([([0,-0.72,0.561],0.094,0.091),([0,-0.389,0.351],0.087,0.083),
+                    ([0,-0.119,0.176],0.054,0.054),([0,0.049,0.061],0.062,0.059)],0x22354a).surface(.fabric)
+            n.bar([0,-0.11,0.177],[0,-0.14,0.196],0.058,teal)
+            boot.box([0,-0.034,-0.026],[0.143,0.04,0.296],0x14274a,0.015).surface(.rubber)
+            boot.loft([([0,0.008,-0.183],0.044,0.027),([0,0.019,-0.146],0.071,0.039),
+                       ([0,0.031,-0.078],0.067,0.055),([0,0.048,0.016],0.068,0.079),
+                       ([0,0.042,0.101],0.063,0.074)],white,power:0.62).surface(.leather)
+            boot.box([0,0.077,0.084],[0.141,0.086,0.067],red,0.025).surface(.rubber)
             for i in 0...2 {
-                boot.box([0,0.099,-Float(i)*0.035],[0.116,0.014,0.018],red)
+                let z = -Float(i)*0.038
+                boot.box([0,0.125+z*0.48,z],[0.113,0.016,0.019],red,0.006).eulerAngles.x = -0.43
             }
             if ride == .skating {
                 n.eulerAngles.z = s*0.32
@@ -948,23 +1112,45 @@ final class RideCourse {
 
     static func starshipExterior() -> SCNNode {
         let hull = SCNNode()
-        hull.bar([0,0,-0.37],[0,0,0.49],0.13,silver)
-        hull.oval([0,0,-0.37],[0.13,0.13,0.29],silver)
-        hull.oval([0,0.084,-0.42],[0.091,0.051,0.092],dark)
-        hull.bar([0,-0.081,-0.36],[0,-0.081,0.49],0.079,dark)
+        // An ogive nose blends into a constant-diameter tank and engine skirt.
+        hull.loft([([0,0,-0.674],0.011,0.011),([0,0,-0.65],0.035,0.035),
+                   ([0,0,-0.57],0.078,0.078),([0,0,-0.47],0.102,0.102),
+                   ([0,0,-0.36],0.111,0.111),([0,0,-0.23],0.113,0.113),
+                   ([0,0,0.455],0.113,0.113),([0,0,0.468],0.111,0.111)],silver,steps:40)
+            .surface(.metal,tiles:[2,5])
+        hull.loft([([0,-0.008,-0.664],0.012,0.013),([0,-0.043,-0.568],0.061,0.044),
+                   ([0,-0.061,-0.39],0.096,0.056),([0,-0.063,0.467],0.097,0.057)],0x1a2231)
+            .surface(.hull,tiles:[2,5])
+        for i in 0..<6 { hull.ring([0,0,Float(i)*0.141-0.248],0.112,0.002,0x728699) }
+        hull.ring([0,0,0.467],0.107,0.007,silver)
+        hull.oval([0,0.092,-0.433],[0.084,0.021,0.062],0x142335)
+        for s in sides {
+            let fin = hull.part([s*0.094,0,0])
+            fin.eulerAngles.z = s*0.31
+            fin.loft([(.init(0,0,0.084),0.15,0.023),([s*0.057,0,0.134],0.191,0.019),
+                      ([s*0.148,0,0.302],0.113,0.012),([s*0.169,0,0.357],0.071,0.008)],
+                     silver,axis:[0,0,1],power:0.56).surface(.hull)
+            fin.loft([([0,0,-0.404],0.127,0.015),([s*0.059,0,-0.367],0.099,0.014),
+                      ([s*0.101,0,-0.324],0.061,0.008)],silver,axis:[0,0,1],power:0.59).surface(.hull)
+            fin.bar([s*0.015,0,0.012],[s*0.015,0,0.376],0.018,0x627586)
+            fin.bar([s*0.007,0,-0.421],[s*0.007,0,-0.267],0.012,0x627586)
+        }
         let jets = hull.part(.zero)
         jets.name = "jets"
-        for s in sides {
-            for z: Float in [-0.36,0.32] {
-                let scale: Float = z < 0 ? 0.63 : 1
-                let fin = hull.box([s*0.155,0,z],[0.21*scale,0.024,0.25*scale],silver,0.012)
-                fin.eulerAngles.y = -s*0.39
-                fin.eulerAngles.z = s*0.26
-            }
-            hull.bar([s*0.055,0,0.47],[s*0.055,0,0.54],0.046,dark)
-            let plume = jets.oval([s*0.055,0,0.63],[0.032,0.032,0.14],0x54dbff)
-            plume.geometry?.firstMaterial?.lightingModel = .constant
-            plume.glow(3)
+        for i in 0..<6 {
+            let outer = i % 2 == 0
+            let angle = Float(i)*Float.pi/3
+            let p = V(sin(angle),cos(angle),0) * (outer ? 0.072 : 0.033)
+            let r: Float = outer ? 0.035 : 0.019
+            let nozzle = hull.part(p)
+            nozzle.loft([([0,0,0.46],r*0.66,r*0.66),([0,0,0.487],r*0.55,r*0.55),
+                         ([0,0,0.539],r,r)],0x506579).surface(.metal)
+            nozzle.ring([0,0,0.538],CGFloat(r),0.0027,silver)
+            nozzle.oval([0,0,0.541],[r*0.91,r*0.91,0.003],0x080f1e)
+            let plume = jets.part(p)
+            plume.loft([([0,0,0.54],r*0.87,r*0.87),([0,0,0.578],r,r),
+                        ([0,0,outer ? 0.83 : 0.745],0.002,0.002)],0x54dbff).glow(2.8)
+            plume.oval([0,0,0.585],[r*0.71,r*0.71,0.079],white).glow(3.5)
         }
         return hull
     }
@@ -973,30 +1159,60 @@ final class RideCourse {
         let deck = SCNNode()
         let yoke = deck.part([0,-0.026,0.21])
         yoke.name = "yoke"
-        for side in sides {
-            yoke.bar([0,-0.16,0],[side*0.245,-0.095,0],0.027,0x435072)
-            yoke.bar([side*0.245,-0.095,0],[side*0.245,0.044,0],0.03,dark)
-            _ = glove(on: yoke, at: [side*0.245,0,0.014], side: side, trim: teal)
-        }
         let frame = deck.part(.zero)
         frame.name = "canopy"
-        deck.box([0,-0.58,0],[3,1.05,0.15],dark)
-        deck.box([0,-0.17,0],[3,0.31,0.16],silver,0.04)
+        deck.box([0,-0.58,0],[3,1.08,0.19],0x1b273e,0.04).surface(.carbon,tiles:[5,2])
+        deck.box([0,-0.124,0.046],[1.51,0.19,0.133],0x495b73,0.032).surface(.hull)
+        yoke.box([0,-0.16,0],[0.158,0.084,0.067],0x273b55,0.025).surface(.carbon)
+        yoke.box([0,-0.143,0.036],[0.076,0.008,0.006],teal,0.003).glow(1.1)
         for s in sides {
-            frame.bar([s*0.52,-0.2,0],[s*0.39,0.85,0],0.046,silver)
-            let display = deck.part([s*0.21,0,0.1])
-            display.eulerAngles.y = -s*0.22
-            display.box(.zero,[0.395,0.26,0.035],dark,0.015)
-            display.ring([0,0,0.021],0.078,0.006,teal)
-            display.ring([0,0,0.021],0.044,0.002,silver)
-            display.bar([0,-0.044,0.025],[0,0.044,0.025],0.007,white)
+            yoke.loft([([0,-0.16,0],0.029,0.03),([s*0.156,-0.137,0],0.021,0.023),
+                       ([s*0.228,-0.084,0],0.032,0.031)],0x7d91a5,axis:[0,0,1],power:0.62).surface(.metal)
+            yoke.loft([([s*0.227,-0.107,0],0.031,0.031),([s*0.237,-0.054,0],0.034,0.032),
+                       ([s*0.245,0.032,0],0.027,0.027),([s*0.241,0.082,-0.018],0.035,0.033)],
+                      0x111f2d,power:0.73).surface(.leather)
+            yoke.oval([s*0.238,0.081,-0.007],[0.017,0.014,0.027],s < 0 ? gold : red)
+            _ = glove(on:yoke,at:[s*0.245,0,0.014],side:s,trim:teal,vertical:true)
+            frame.loft([([s*0.55,-0.18,0],0.079,0.067),([s*0.489,0.18,-0.017],0.039,0.048),
+                        ([s*0.427,0.64,-0.023],0.037,0.055),([s*0.36,0.85,0],0.071,0.075)],
+                       0x556c82,power:0.58).surface(.hull)
+            frame.bar([s*0.507,0.044,0.04],[s*0.421,0.699,0.034],0.009,silver)
+            let display = deck.part([s*0.208,0,0.127])
+            display.eulerAngles.y = -s*0.19
+            display.box(.zero,[0.398,0.265,0.047],0x091422,0.023).surface(.rubber)
+            display.box([0,0,0.022],[0.362,0.23,0.018],0x071e34,0.008).glow(0.45)
+            let scope = display.part([-s*0.035,0,0.035])
+            scope.ring(.zero,0.083,0.003,teal)
+            scope.ring(.zero,0.053,0.0017,0x67bddd)
+            if s < 0 {
+                scope.bar([-0.072,0,0],[0.072,0,0],0.002,white)
+                scope.bar([0,-0.063,0],[0,0.063,0],0.002,white)
+                scope.ring(.zero,0.017,0.003,gold)
+            } else {
+                let orbit = scope.part(.zero)
+                orbit.eulerAngles.z = 0.56
+                orbit.simdScale.y = 0.48
+                orbit.ring(.zero,0.077,0.002,white)
+                scope.oval(.zero,[0.022,0.022,0.008],teal)
+                scope.oval([0.064,0.042,0],[0.009,0.009,0.009],gold)
+            }
+            scope.glow(1.15)
             for i in 0...4 {
-                display.box([s*0.14,0.07-Float(i)*0.035,0.021],[0.06,0.009,0.009],i == 0 ? gold : teal)
+                let y = 0.068-Float(i)*0.034
+                display.box([s*0.119,y,0.034],[0.064,0.009,0.004],i == 0 ? gold : 0x49b1ca).glow(0.82)
+            }
+            let switches = deck.part([s*0.32,-0.205,0.111])
+            switches.eulerAngles.x = -0.26
+            switches.box(.zero,[0.28,0.097,0.039],dark,0.018)
+            for i in -2...2 {
+                let x = Float(i)*0.046
+                switches.box([x,0,0.023],[0.034,0.048,0.023],0x667b94,0.006)
+                switches.box([x,0.012,0.035],[0.019,0.005,0.003],i == 2 ? gold : teal).glow(1.2)
             }
         }
         frame.box([0,1.45,0],[3,1.18,0.12],dark)
-        frame.box([0,0.84,0],[3,0.12,0.15],silver)
-        deck.enumerateChildNodes { node,_ in node.geometry?.firstMaterial?.lightingModel = .constant }
+        frame.box([0,0.84,0],[3,0.12,0.15],0x506179,0.028).surface(.hull)
+        frame.box([0,0.795,0.076],[0.562,0.009,0.007],0x82d4ec).glow(0.8)
         return deck
     }
 }
@@ -1035,7 +1251,7 @@ private extension RideCourse {
             let hill = SCNCone(topRadius: 0, bottomRadius: height * 1.9, height: height)
             hill.radialSegmentCount = 7
             let tone = snow ? [0xdfeaf5, 0xc5d6e8][i % 2] : [0x5f8a76, 0x6f957f, 0x587f7c][i % 3]
-            ring.part([sin(angle) * distance, Float(height) / 2 - 2.5, -cos(angle) * distance], hill, tone)
+            ring.part([sin(angle) * distance, Float(height) / 2 - 2.5, -cos(angle) * distance], hill, tone).surface(snow ? .snow : .rock, tiles: [4,2])
         }
         ring.enumerateChildNodes { node, _ in node.castsShadow = false }
     }
@@ -1067,16 +1283,19 @@ private extension RideCourse {
             }
             tile.glow(2)
             let root = scene.rootNode
-            root.oval([-7,7,-35],[3,3,3],ride == .sun ? 0x297bde : 0xffc764)
-            root.oval([8,2,-29],[1.5,1.5,1.5],0xaf8be1)
-            root.ring([8,2,-29],2.2,0.07,white)
+            let near = SolarArt.globe(ride == .earth ? "Mars" : "Earth", radius: 3.15)
+            near.simdPosition = [-7,7,-35]
+            root.addChildNode(near)
+            let far = SolarArt.globe(ride == .saturn ? "Jupiter" : "Saturn", radius: 1.6)
+            far.simdPosition = [8,2,-29]
+            root.addChildNode(far)
         } else if ride.submerged {
-            tile.box([0,-1.4,0],[80,0.5,12],0x307c90)
+            tile.box([0,-1.4,0],[80,0.5,12],0x477979).surface(.sand, tiles: [32,5])
             for s in sides {
                 for i in 0..<5 {
                     let x = s * Float(5+i%3)
                     let z = Float(i)*2.4-5
-                    tile.oval([x,-1,z],[1.5,0.65,1.2],0x276376)
+                    tile.oval([x,-1,z],[1.5,0.65,1.2],0x276376).surface(.rock)
                     let top = V(x+0.32,Float(i)*0.5,z)
                     tile.bar([x,-1,z],top,0.14,i%2 == 0 ? teal : 0xff7676)
                     tile.bar([x,0,z],top+[s*0.43,0.4,0],0.09,0xffaa61)
@@ -1084,14 +1303,14 @@ private extension RideCourse {
                 }
             }
         } else if ride.airborne {
-            tile.box([0,-10,0],[180,0.2,12],0x519dad)
+            tile.box([0,-10,0],[180,0.2,12],0x307896).surface(.water, tiles: [36,3])
             for s in sides {
                 for i in 0...2 {
                     let x = s * Float(8+i*3)
                     let z = Float(i)*4-4
                     tile.oval([x,-1+s,z],[3.4,1.1,1.8],white)
                     tile.oval([x+1,s,z],[1.7,1,1.3],white)
-                    tile.part([x,-7,z],SCNCone(topRadius: 0, bottomRadius: 5, height: 9),0x35856e)
+                    tile.part([x,-7,z],SCNCone(topRadius: 0, bottomRadius: 5, height: 9),0x35856e).surface(.rock, tiles: [4,2])
                 }
             }
         } else { return false }
@@ -1111,7 +1330,9 @@ private extension RideCourse {
         }
         for (i, limb) in limbs.enumerated() {
             let sign = sides[i%2]
-            if ride == .drone || ride == .biplane || ride == .seaplane {
+            if ride == .drone {
+                limb.eulerAngles.y = reduce ? 0 : sign*p.distance*1.23
+            } else if ride == .biplane || ride == .seaplane {
                 limb.eulerAngles.z = reduce ? 0 : p.distance*0.9
             } else if ride.airborne || ride.group == .ocean {
                 limb.eulerAngles.z = sign*swing*0.55
@@ -1155,36 +1376,54 @@ private extension RideCourse {
         }
         if ride.group == .micro {
             speedLights(at: [0,-0.188,0.16])
-            controls.oval(.zero,[0.105,0.105,0.105],tint)
             switch ride {
             case .photon:
-                for i in -16..<16 {
-                    let x = Float(i)*0.029
-                    let y = x+0.029
-                    controls.bar([x,0.1*sin(x*18),0],[y,0.1*sin(y*18),0],0.011,gold)
+                // Two perpendicular components of the same travelling wave.
+                for i in 0..<2 {
+                    let wave = controls.part(.zero)
+                    wave.eulerAngles.x = Float(i) * .pi/2
+                    let points = (-32...32).map { j -> (V,Float,Float) in
+                        let x = Float(j)*0.014
+                        return ([x,0.109*sin(x*19),0],0.008,0.008)
+                    }
+                    wave.loft(points,i == 0 ? tint : teal,axis:[0,0,1],steps:8)
                 }
-            case .water, .oxygen:
+                controls.oval(.zero,[0.046,0.046,0.046],white)
+            case .water:
+                // H–O–H with a 104.5° bond angle.
+                let halfAngle: Float = 52.25 * .pi/180
+                controls.oval(.zero,[0.125,0.125,0.125],red)
                 for s in sides {
-                    let end = V(s*0.19,ride == .water ? -0.11 : 0,0)
-                    controls.bar(.zero,end,0.023,silver)
-                    controls.oval(end,[0.074,0.074,0.074],ride == .water ? white : tint)
-                    if ride == .oxygen { break }
+                    let end = V(s*sin(halfAngle),-cos(halfAngle),0)*0.224
+                    controls.bar(.zero,end,0.026,silver)
+                    controls.oval(end,[0.074,0.074,0.074],white)
+                }
+            case .oxygen:
+                for s in sides {
+                    controls.oval([s*0.134,0,0],[0.111,0.111,0.111],tint)
+                    controls.bar([-0.134,s*0.034,0],[0.134,s*0.034,0],0.016,silver)
                 }
             case .proton, .neutron:
                 if ride == .proton {
-                    rig.bar([-0.058,0,0.21],[0.058,0,0.21],0.014,white)
-                    rig.bar([0,-0.058,0.21],[0,0.058,0.21],0.014,white)
+                    rig.bar([-0.048,0,0.21],[0.048,0,0.21],0.009,white)
+                    rig.bar([0,-0.048,0.21],[0,0.048,0.21],0.009,white)
                 }
                 for i in 0..<3 {
                     let angle = Float(i)*2.094
-                    controls.oval([0.11*cos(angle),0.11*sin(angle),0.04],[0.082,0.082,0.082],[red,teal,gold][i])
+                    controls.oval([0.094*cos(angle),0.094*sin(angle),0.04],[0.097,0.097,0.097],[red,teal,gold][i])
                 }
             default:
-                for i in 0..<(ride == .atom ? 1 : ride == .electron ? 2 : 3) {
+                controls.oval(.zero,[0.076,0.076,0.076],ride == .atom ? red : tint)
+                if ride == .electron { rig.bar([-0.038,0,0.1],[0.038,0,0.1],0.009,white) }
+                // The diffuse shell suggests the probability distribution around the nucleus.
+                let cloud = controls.oval(.zero,[0.27,0.27,0.27],tint)
+                cloud.opacity = 0.16
+                cloud.geometry?.firstMaterial?.writesToDepthBuffer = false
+                if ride == .atom {
                     let orbit = controls.part(.zero)
-                    orbit.eulerAngles = SCNVector3(0.96,0,Float(i)*1.08)
-                    orbit.ring(.zero,0.32,0.008,tint)
-                    orbit.oval([0.32,0,0],[0.03,0.03,0.03],white)
+                    orbit.eulerAngles = SCNVector3(0.78,0,0.58)
+                    orbit.ring(.zero,0.249,0.003,tint)
+                    orbit.oval([0.249,0,0],[0.027,0.027,0.027],white)
                 }
             }
             controls.glow(0.7)
@@ -1195,177 +1434,261 @@ private extension RideCourse {
             return
         }
         controls.position.y = -0.133
-        controls.simdScale = V(repeating: 0.79)
-        let globe = controls.oval(.zero,[0.38,0.38,0.38],tint)
-        globe.glow(0.23)
-        if ride == .saturn || ride == .uranus {
-            let rings = controls.part(.zero)
-            rings.eulerAngles.z = ride == .uranus ? 1.37 : 0.32
-            for i in 0...4 {
-                rings.part(.zero,SCNTorus(ringRadius: 0.46+CGFloat(i)*0.034, pipeRadius: 0.013),i%2 == 0 ? white : tint)
+        controls.simdScale = V(repeating: ride == .saturn || ride == .uranus ? 0.57 : 0.79)
+        guard ride == .comet else {
+            controls.addChildNode(SolarArt.globe(ride.rawValue, radius: 0.38))
+            return
+        }
+        controls.loft([([-0.29,0.06,0],0.073,0.075),([-0.19,0.041,0],0.157,0.158),
+                       ([-0.078,0.018,0],0.12,0.132),([0.014,-0.033,0],0.17,0.15),
+                       ([0.147,-0.043,0],0.193,0.184),([0.27,0.012,0],0.098,0.13)],
+                      0x8e9fac,axis:[0,1,0],power:0.84,steps:11).surface(.rock)
+        for i in 0...2 {
+            let x = Float(i-1)*0.1
+            let tail = controls.loft([([x,0.056,-0.03],0.061,0.069),([x*1.15,0.245,-0.159],0.117,0.1),
+                                      ([x*1.94,0.45,-0.39],0.084,0.072),([x*2.4,0.71,-0.77],0.009,0.011)],
+                                     i == 0 ? 0xffc995 : tint)
+            tail.glow(0.85)
+            tail.opacity = 0.17
+            tail.geometry?.firstMaterial?.blendMode = .add
+            tail.geometry?.firstMaterial?.writesToDepthBuffer = false
+        }
+    }
+
+    func creature(_ tint: Int) {
+        if ride == .cell {
+            // The membrane folds inward on both sides. The centre stays closed.
+            let disc = controls.loft([([0,0,-0.025],0.041,0.041),([0,0,-0.056],0.132,0.132),
+                                      ([0,0,-0.067],0.186,0.186),([0,0,-0.05],0.227,0.227),
+                                      ([0,0,0],0.249,0.249),([0,0,0.05],0.227,0.227),
+                                      ([0,0,0.067],0.186,0.186),([0,0,0.056],0.132,0.132),
+                                      ([0,0,0.025],0.041,0.041)],tint,steps:48)
+            disc.eulerAngles = SCNVector3(-0.58,0.24,0.44)
+            disc.geometry?.firstMaterial?.roughness.contents = 0.39
+            return
+        }
+        if ride == .pollen {
+            let grain = SCNNode()
+            grain.oval(.zero,[0.196,0.196,0.196],tint).surface(.rock)
+            for i in 0..<38 {
+                let h = (Float(i)+0.5)/19 - 1
+                let r = sqrt(1-h*h), a = Float(i)*2.39996
+                let v = V(r*cos(a),h,r*sin(a))
+                let spine = SCNCone(topRadius: 0.006, bottomRadius: 0.032, height: 0.074)
+                spine.radialSegmentCount = 7
+                grain.part(v*0.218,spine,0xf4b645).simdOrientation = simd_quatf(from:[0,1,0],to:v)
+            }
+            controls.addChildNode(grain.flattenedClone())
+            return
+        }
+        if ride.group == .land {
+            paws(tint)
+        } else if ride.group == .tiny {
+            insect(tint)
+        } else if ride.group == .bird {
+            feathers(tint)
+        } else {
+            flippers(tint)
+        }
+    }
+
+    func paws(_ tint: Int) {
+        let hop = ride == .rabbit || ride == .kangaroo
+        let cat = [.cat,.tiger,.cheetah,.lion].contains(ride)
+        let fur = ride == .panda ? 0x263444 : tint
+        let width: Float = hop ? 0.13 : 0.18
+        rig.loft([([0,-0.075,-0.11],0.094,0.074),([0,-0.16,0.026],0.131,0.109),
+                  ([0,-0.29,0.113],width,0.163),([0,-0.6,0.225],width*1.36,0.207),
+                  ([0,-1.04,0.23],width*2.1,0.241)],tint).surface(.fur,tiles:[4,4])
+        for s in sides {
+            rig.oval([s*0.055,-0.142,0.025],[0.077,0.064,0.079],ride == .panda ? white : 0xe8c6a4)
+            let paw = rig.part([s*0.244,0,0])
+            paw.eulerAngles.z = s*0.16
+            limbs.append(paw)
+            let elbow = V(s*0.047,-0.18,0.11)
+            let radius: Float = hop || ride == .deer ? 0.057 : 0.075
+            paw.loft([([0,-0.95,0.39],radius*1.45,radius*1.4),([0,-0.43,0.26],radius*1.21,radius*1.25),
+                      (elbow,radius,radius),(elbow + V(0,0.048,-0.023),radius*0.82,radius*0.83)],fur)
+                .surface(.fur,tiles:[2,3])
+            let leg = paw.part(elbow)
+            articulated.append((leg,s))
+            leg.loft([([0,-0.041,0.02],radius*0.92,radius*0.94),([0,0,0],radius,radius),
+                      ([0,0.119,-0.109],radius*0.76,radius*0.71),([0,0,-0.09]-elbow,radius*0.83,radius*0.81)],
+                     fur).surface(.fur)
+            let toes = leg.part(-elbow)
+            toes.eulerAngles.x = 0.6
+            if ride == .deer {
+                for edge in sides {
+                    toes.loft([([edge*0.021,0,-0.064],0.021,0.044),([edge*0.031,0,-0.119],0.03,0.053),
+                               ([edge*0.026,-0.012,-0.18],0.021,0.026)],0x443327,power:0.7)
+                }
+                let fork = V(s*0.441,0.148,0)
+                rig.loft([([s*0.624,-0.22,0.22],0.034,0.032),(fork,0.023,0.021),
+                          ([s*0.358,0.33,0.014],0.014,0.013),([s*0.351,0.489,0],0.004,0.004)],wood)
+                rig.loft([(fork,0.016,0.016),([s*0.327,0.229,0],0.01,0.01),
+                          ([s*0.293,0.308,0],0.003,0.003)],wood)
+                continue
+            }
+            toes.oval([0,0,-0.076],[0.091,0.065,0.075],fur).surface(.fur)
+            for j in 0..<4 {
+                let x = Float(j)*0.043-0.0645
+                let z = -0.147+abs(x)*0.35
+                toes.oval([x,0,z],[0.025,0.048,0.064],fur).surface(.fur)
+                if [.dog,.wolf,.cheetah].contains(ride) {
+                    toes.loft([([x,-0.005,z-0.049],0.009,0.016),([x,-0.016,z-0.087],0.003,0.005)],0xdfcda8,steps:8)
+                }
+            }
+            if ride == .tiger || ride == .cheetah {
+                for j in 0...3 {
+                    let t = Float(j)*0.065
+                    paw.oval([s*0.032,-0.22-t,0.214+t*0.58],[ride == .tiger ? 0.064 : 0.022,0.015,0.026],
+                             0x3a261d).eulerAngles.z = s*0.28
+                }
+            }
+            if cat {
+                for j in 0...2 {
+                    rig.bar([s*0.048,-0.141,0.088],[s*0.205,Float(j)*0.036-0.132,0.087],0.002,white)
+                }
             }
         }
-        if [.jupiter,.saturn,.neptune,.venus,.uranus].contains(ride) {
-            if ride == .jupiter {
-                controls.oval([0.13,-0.1,0.34],[0.088,0.046,0.032],0xc55932)
+        rig.oval([0,-0.084,0.051],[cat ? 0.049 : 0.065,0.036,0.044],hop || ride == .cat ? 0xb87069 : dark)
+            .surface(.leather)
+        if ride == .lion {
+            for i in -3...3 {
+                let x = Float(i)*0.063
+                rig.oval([x,-0.455-abs(x)*0.74,0.263],[0.07,0.162,0.088],0x995330).surface(.fur)
             }
-            let bands = ride == .uranus ? 0 : ride == .venus ? 1 : 3
-            for i in -bands...bands {
-                let h = Float(i)*0.084
-                let radius = CGFloat(sqrt(0.38*0.38-h*h))
-                controls.part([0,h,0],SCNTorus(ringRadius: radius, pipeRadius: i%2 == 0 ? 0.017 : 0.009),
-                              i%2 == 0 ? white : ride == .neptune ? 0x194297 : wood)
+        }
+    }
+
+    func insect(_ tint: Int) {
+        let bee = ride == .bee, butterfly = ride == .butterfly, ant = ride == .ant
+        let r: Float = ride == .dragonfly ? 0.062 : 0.104
+        rig.loft([([0,-0.011,-0.056],0.054,0.048),([0,-0.115,0.017],r,r),([0,-0.202,0.056],r*0.61,r*0.66),
+                  ([0,-0.342,0.147],r*1.18,r*1.14),([0,-0.55,0.24],r*0.78,r*0.83),
+                  ([0,-0.72,0.289],r*0.38,r*0.41)],butterfly ? 0x3b213c : tint)
+        if bee {
+            for i in 0..<4 {
+                let u = Float(i)
+                rig.oval([0,-0.247-u*0.078,0.135+u*0.036],[0.109,0.024,0.106],0x281d19).eulerAngles.x = -0.37
             }
-        } else if ride == .sun {
-            for i in 0..<32 {
-                let a = Float(i)*0.19635
-                let ray = V(cos(a),sin(a),0)
-                controls.bar(ray*0.36,ray*(i%2 == 0 ? 0.49 : 0.435),0.014,i%2 == 0 ? red : gold)
+        }
+        for s in sides {
+            let end = V(s*(ant ? 0.216 : 0.148),0.157,0)
+            rig.loft([([s*0.034,-0.071,0],0.008,0.008),([s*0.088,0.093,0],0.006,0.006),
+                      (end,0.004,0.004)],dark,steps:8)
+            rig.oval(end,[0.012,0.021,0.013],dark)
+            let wing = rig.part([s*0.074,-0.096,0])
+            limbs.append(wing)
+            if ant {
+                for i in -1...1 {
+                    let h = Float(i)*0.157
+                    let knee = V(s*(0.264-abs(h)*0.41),h+0.095,0.016)
+                    wing.bar([0,h*0.62-0.075,0],knee,0.013,0x572b1e)
+                    wing.loft([(knee,0.016,0.016),([s*0.331,h-0.043,-0.021],0.011,0.012),
+                               ([s*0.375,h-0.057,-0.049],0.004,0.005)],dark,steps:8)
+                }
+                continue
             }
-            controls.ring(.zero,0.39,0.017,0xff692a)
-            controls.glow(0.8)
-        } else {
-            for i in 0..<21 {
-                let a = Float(i)*2.4
-                let y = Float(i-10)*0.033
-                let r = sqrt(0.38*0.38-y*y)
-                let point = V(r*cos(a),y,r*sin(a))
-                let patch = controls.oval(point,ride == .earth ? [0.115,0.082,0.012] : [0.049,0.049,0.01],
-                                          ride == .earth ? 0x63bc65 : ride == .mars ? wood : 0x657586)
-                patch.simdOrientation = simd_quatf(from: [0,0,1], to: simd_normalize(point))
-            }
-            if ride == .comet {
-                for i in -3...3 {
-                    controls.bar([0,0.18,0],[Float(i)*0.065,0.64,-0.8],0.02,0x7ce8ff)
+            for j in 0...1 {
+                let lift: Float = j == 0 ? -0.074 : 0.197
+                let length: Float = 0.363 + Float(j)*0.062
+                let radius: Float = butterfly ? 0.136 : bee ? 0.082 : 0.044
+                let upper = j == 1
+                let membrane = wing.loft([(.zero,0.023,0.012),([s*length*0.56,lift*0.74,0],radius,0.018),
+                                          ([s*length*0.83,lift,0],radius*0.9,0.013),
+                                          ([s*length,lift*(upper ? 1.31 : 0.55),0],radius*0.31,0.006)],
+                                         butterfly ? (upper ? 0x773ca2 : tint) : 0xb6e6ec,axis:[0,1,0],power:0.93)
+                if !butterfly { membrane.opacity = 0.66 }
+                for n in -1...1 {
+                    let y = lift+Float(n)*radius*0.49
+                    wing.bar([0,0,0.019],[s*length*0.829,y,0.019],0.0024,butterfly ? 0x281638 : 0x699298)
+                }
+                if butterfly {
+                    wing.oval([s*length*0.746,lift,0.02],[0.052,0.062,0.007],0x180d2c)
+                    wing.oval([s*length*0.745,lift,0.028],[0.036,0.04,0.005],0x6db4dc)
+                    wing.oval([s*length*0.746,lift+0.014,0.032],[0.021,0.026,0.005],0x221634)
                 }
             }
         }
     }
 
-    func creature(_ tint: Int) {
-        if ride == .cell || ride == .pollen {
-            controls.oval(.zero,[0.22,0.14,0.14],tint)
-            if ride == .cell { controls.ring(.zero,0.21,0.075,red) }
-            else {
-                for i in 0..<18 {
-                    let a = Float(i)*0.349
-                    controls.oval([0.22*cos(a),0.145*sin(a),0],[0.04,0.04,0.04],gold)
-                }
-            }
-            return
-        }
-        if ride.group == .land {
-            let hop = ride == .rabbit || ride == .kangaroo
-            for s in sides {
-                let paw = rig.part([s*0.24,0,0])
-                paw.eulerAngles.z = s*0.16
-                limbs.append(paw)
-                let fur = ride == .panda ? dark : tint
-                let elbow = V(s*0.047,-0.18,0.11)
-                paw.bar([0,-0.7,0.34],elbow,hop ? 0.061 : 0.085,fur)
-                paw.oval(elbow,[0.086,0.1,0.082],fur)
-                let leg = paw.part(elbow)
-                articulated.append((leg,s))
-                leg.bar(.zero, [0,0,-0.09]-elbow,hop ? 0.056 : 0.076,fur)
-                let toes = leg.part(-elbow)
-                toes.oval([0,0,-0.076],[0.092,0.065,0.075],fur)
-                toes.eulerAngles.x = 0.6
-                for j in -1...1 {
-                    toes.oval([Float(j)*0.058,0,-0.12],[0.034,0.049,0.084],ride == .deer ? dark : tint)
-                    if [.lion,.tiger,.wolf,.cheetah].contains(ride) {
-                        toes.oval([Float(j)*0.058,-0.014,-0.211],[0.011,0.018,0.034],white)
-                    }
-                }
-                for j in 0...3 {
-                    let t = Float(j)*0.06
-                    if ride == .tiger || ride == .cheetah {
-                        paw.oval([s*0.038,-t-0.07,0.074+t*0.95],[ride == .tiger ? 0.065 : 0.022,0.018,0.028],dark)
-                    }
-                }
-                if ride == .deer {
-                    rig.bar([s*0.65,-0.24,0.22],[s*0.46,0.14,0],0.022,wood)
-                    rig.bar([s*0.46,0.14,0],[s*0.33,0.51,0],0.018,wood)
-                    rig.bar([s*0.404,0.3,0],[s*0.29,0.4,0],0.014,wood)
-                } else if ride == .cat || ride == .lion || ride == .tiger {
-                    for j in 0...2 {
-                        rig.bar([0,-0.17,0],[s*0.24,Float(j)*0.036-0.12,0],0.004,white)
-                    }
-                }
-            }
-            rig.oval([0,-0.42,0.09],[hop ? 0.14 : 0.185,0.31,0.27],tint)
-            for s in sides {
-                rig.oval([s*0.06,-0.18,0.016],[0.08,0.096,0.11],ride == .panda ? white : 0xe8c6a4)
-            }
-            rig.oval([0,-0.096,0.064],[0.073,0.049,0.052],hop || ride == .cat ? 0xf596a7 : dark)
-            if ride == .lion { rig.ring([0,-0.38,0],0.22,0.08,wood) }
-            return
-        }
+    func feathers(_ tint: Int) {
+        let duck = ride == .duck, tiny = ride == .hummingbird
+        let throat = ride == .eagle ? white : tint
+        rig.loft([([0,0.009,-0.094],0.071,0.076),([0,-0.112,0.026],0.142,0.114),
+                  ([0,-0.32,0.104],0.182,0.178),([0,-0.774,0.275],0.339,0.255)],throat)
+            .surface(.fabric,tiles:[4,4])
+        let bill: Float = tiny ? 0.014 : duck ? 0.12 : 0.055
+        controls.loft([([0,-0.062,0.012],bill,duck ? 0.038 : bill*0.71),
+                       ([0,0.018,-0.11],bill*0.9,duck ? 0.03 : bill*0.65),
+                       ([0,tiny ? 0.193 : 0.054,-0.264],bill*(duck ? 0.79 : 0.31),0.014),
+                       ([0,tiny ? 0.218 : 0.041,-0.299],bill*(duck ? 0.57 : 0.07),0.006)],
+                      ride == .parrot || tiny ? dark : 0xdf8f16)
         for s in sides {
-            let wing = rig.part([s*0.1,0,0])
+            let wing = rig.part([s*0.08,-0.078,0])
             limbs.append(wing)
-            if ride.group == .bird {
-                if ride == .owl {
-                    rig.ring([s*0.185,0.25,0],0.19,0.018,wood)
-                }
-                if ride == .duck {
-                    controls.oval([0,-0.04,0],[0.15,0.04,0.15],gold)
-                }
-                let tip = wing.part([s*0.22,0.055,0.015])
-                articulated.append((tip, s))
-                let feathers = tip.part([-s*0.22,-0.055,-0.015])
-                for i in 0...6 {
-                    let k = Float(i)
-                    let spread = i < 3 ? wing : feathers
-                    let feather = spread.oval([s*(0.12+k*0.044),k*0.023,-0.16+k*0.052],
-                                            [0.09,0.04,0.22-k*0.01],i < 4 ? tint : ride == .parrot ? 0x2468bf : dark)
-                    feather.eulerAngles.y = -s*0.53
-                }
-            } else if ride.group == .tiny {
-                rig.bar([s*0.055,-0.1,0],[s*0.23,0.18,0],0.009,dark)
-                rig.oval([s*0.23,0.18,0],[0.021,0.021,0.021],tint)
-                for j in 0...1 {
-                    let y = Float(j)*0.18
-                    if ride == .ant {
-                        wing.bar([0,-0.21,0],[s*0.23,y,0],0.016,wood)
-                        wing.bar([s*0.23,y,0],[s*0.34,y-0.16,0],0.014,dark)
-                    } else {
-                        wing.oval([s*0.21,y,0],[0.22,ride == .dragonfly ? 0.04 : 0.12,0.028],j == 0 ? tint : white)
-                        wing.oval([s*0.26,y,0.035],[0.047,0.034,0.008],ride == .butterfly ? 0xb14399 : gold)
+            wing.loft([(.zero,0.13,0.069),([s*0.161,0.093,-0.058],0.176,0.059),
+                       ([s*0.273,0.117,-0.036],0.111,0.049)],tint,axis:[0,0,1]).surface(.fabric)
+            let tip = wing.part([s*0.22,0.093,-0.035])
+            articulated.append((tip,s))
+            for i in 0..<8 {
+                let t = Float(i)/7
+                let y = t*0.22-0.057
+                let end = V(s*(0.168+0.096*sin(t*2.56)),y,0.16-t*0.372)
+                let ink = ride == .parrot ? (i < 3 ? gold : 0x165193) : i < 3 ? tint : ride == .owl ? wood : 0x362e2b
+                tip.loft([([0,0,0.07-t*0.14],0.039,0.022),(end*0.64,0.051,0.024),
+                          (end*0.93,0.023,0.011),(end,0.005,0.003)],ink,axis:[0,0,1],steps:10)
+                    .surface(.fabric)
+            }
+        }
+    }
+
+    func flippers(_ tint: Int) {
+        let ray = ride == .ray, broad = ray || ride == .whale
+        let width: Float = broad ? 0.292 : ride == .turtle ? 0.196 : 0.128
+        rig.loft([([0,0.017,-0.184],width*0.57,0.06),([0,-0.067,-0.045],width,0.097),
+                  ([0,-0.269,0.056],width*1.16,0.178),([0,-0.6,0.186],width*1.5,0.2),
+                  ([0,-1.05,0.31],width*1.73,0.257)],tint)
+        if ride == .dolphin || ride == .penguin {
+            controls.loft([([0,-0.042,-0.023],0.082,0.048),([0,0.044,-0.225],0.058,0.036),
+                           ([0,0.061,-0.378],ride == .dolphin ? 0.038 : 0.008,0.018)],ride == .penguin ? gold : tint)
+        } else if ride == .turtle {
+            rig.oval([0,-0.541,0.169],[0.284,0.372,0.218],0x4a733f).surface(.rock)
+        }
+        for s in sides {
+            let fin = rig.part([s*width*0.71,-0.13,0])
+            limbs.append(fin)
+            if ride == .octopus {
+                for j in 0...3 {
+                    let d = Float(j)
+                    let p = V(s*(0.045+d*0.095),0.26-d*0.075,-0.036)
+                    let elbow = V(p.x*0.86,p.y*0.74-0.078,0.058)
+                    fin.loft([([0,-0.23,0],0.059,0.05),(elbow,0.033,0.031),
+                              (p,0.017,0.015),(p+V(-s*0.04,0.016,-0.016),0.004,0.005)],tint,steps:12)
+                    for n in 0...2 {
+                        let disk = elbow + (p-elbow)*Float(n)*0.31
+                        fin.oval(disk+V(0,0,0.022),[0.014,0.016,0.013],0xfbb8bc)
                     }
                 }
-            } else if ride == .octopus {
-                for j in 0...3 {
-                    let x = Float(j)*0.098
-                    wing.bar([0,-0.25,0],[s*x,0.12-x*0.45,0],0.025,tint)
-                    wing.oval([s*x,0.12-x*0.45,0],[0.026,0.035,0.026],0xffb3cb)
+                continue
+            }
+            let y: Float = ride == .turtle || ride == .penguin ? -0.122 : 0.189
+            let depth: Float = ray ? 0.154 : ride == .clownfish ? 0.078 : 0.052
+            fin.loft([(.zero,0.163,depth),([s*0.13,y*0.44,-0.008],0.163,depth*0.91),
+                      ([s*0.296,y*0.9,0.038],0.103,depth*0.52),([s*0.39,y,0.115],0.018,0.013)],
+                     tint,axis:[0,0,1])
+            if ride == .clownfish {
+                rig.oval([0,-0.197,0.024],[0.159,0.041,0.162],white)
+                fin.oval([s*0.222,0.129,0],[0.035,0.064,0.149],white).eulerAngles.z = s*0.38
+            } else if ray {
+                rig.loft([([s*0.139,-0.132,-0.052],0.063,0.053),([s*0.18,0.045,-0.177],0.044,0.043),
+                          ([s*0.114,0.104,-0.224],0.017,0.018)],tint)
+            } else if ride == .shark || ride == .whale {
+                for i in 0..<3 {
+                    let x = s*(width*0.56+Float(i)*0.021)
+                    rig.bar([x,-0.287,0.179],[x*0.84,-0.141,0.042],0.005,0x344d5b)
                 }
-            } else {
-                let fin = wing.oval([s*0.24,0.03,0],[0.24,ride == .ray ? 0.15 : 0.059,0.12],tint)
-                fin.eulerAngles.z = s*(ride == .turtle ? -0.45 : 0.42)
-                if ride == .clownfish { wing.oval([s*0.27,0.04,0],[0.045,0.092,0.128],white) }
-            }
-        }
-        let beak = ride.group == .bird || ride == .penguin
-        let width: Float = ride == .whale || ride == .ray ? 0.31 : 0.16
-        rig.oval([0,-0.32,0.12],[width,0.35,0.20],tint)
-        for s in sides {
-            let base = V(s*0.18, -0.018,0)
-            rig.oval(base,[0.125,0.062,0.123],tint).eulerAngles.z = s*0.52
-            if ride.group == .ocean {
-                rig.oval([s*0.077,-0.122,0.199],[0.04,0.138,0.03],ride == .clownfish ? white : 0x86c7ce)
-            }
-        }
-        if beak {
-            let bill: Float = ride == .hummingbird ? 0.024 : ride == .duck ? 0.14 : 0.078
-            let cone = SCNCone(topRadius: 0.009, bottomRadius: CGFloat(bill), height: 0.227)
-            let node = controls.part([0,0.026,-0.045],cone,ride == .parrot ? dark : 0xf79a27)
-            node.eulerAngles.x = -0.88
-        } else if ride == .dolphin {
-            controls.oval([0,0.017,-0.135],[0.087,0.094,0.275],tint)
-        }
-        if ride == .shark {
-            for i in -3...3 {
-                controls.part([Float(i)*0.038,0,0],SCNCone(topRadius: 0, bottomRadius: 0.019, height: 0.058),white)
             }
         }
     }
@@ -1375,59 +1698,110 @@ private extension RideCourse {
     func aircraft(_ tint: Int) {
         if ride == .balloon || ride == .paraglider {
             for s in sides {
+                let anchor = V(s*0.284,0.084,0)
                 for j in 0...2 {
-                    rig.bar([s*0.26,-0.18,0],[s*(0.23+Float(j)*0.14),1.6,0],0.009,j == 0 ? tint : dark)
+                    rig.bar(anchor,[s*(0.23+Float(j)*0.14),1.6,0],0.006,j == 0 ? tint : dark)
                 }
-                rig.bar([s*0.19,-0.05,0],[s*0.34,-0.05,0],0.029,red)
+                rig.ring(anchor,0.029,0.006,silver)
+                for edge in sides {
+                    rig.bar(anchor,[s*0.281+edge*0.071,-0.05,0],0.009,dark)
+                }
+                rig.bar([s*0.202,-0.05,0],[s*0.36,-0.05,0],0.023,red)
                 grip(rig,[s*0.28,-0.037,0.015],s,tint)
             }
             if ride == .balloon {
-                for i in 0..<13 {
-                    rig.box([0,-0.08-Float(i)*0.047,0],[2,0.045,0.08],i%2 == 0 ? tint : wood)
+                rig.box([0,-0.625,-0.062],[2.4,1.04,0.115],0xc1814a,0.033).surface(.fabric,tiles:[4,2])
+                rig.box([0,-0.124,-0.017],[2.4,0.084,0.15],0x63341f,0.04).surface(.leather)
+                for i in -2...2 {
+                    rig.box([Float(i)*0.23,-0.55,0.018],[0.038,0.88,0.05],wood,0.011)
                 }
             }
             return
         }
         if ride == .drone {
+            controls.loft([([0,-0.138,-0.23],0.074,0.035),([0,-0.204,-0.083],0.152,0.103),
+                           ([0,-0.314,0.169],0.127,0.106),([0,-0.48,0.32],0.086,0.071)],
+                          tint,power:0.62).surface(.carbon)
             for s in sides {
-                controls.bar([0,-0.25,0],[s*0.33,0,0],0.032,dark)
-                let rotor = controls.part([s*0.33,0,0])
+                controls.loft([([s*0.04,-0.222,0],0.066,0.045),([s*0.163,-0.129,-0.045],0.053,0.028),
+                               ([s*0.346,-0.034,-0.142],0.043,0.024)],dark,axis:[0,0,1],power:0.69)
+                    .surface(.carbon)
+                let motor = controls.part([s*0.346,-0.017,-0.142])
+                motor.bar([0,-0.047,0],[0,0.029,0],0.043,silver)
+                motor.bar([0,-0.016,0],[0,0.011,0],0.046,s < 0 ? red : teal)
+                let rotor = motor.part([0,0.043,0])
                 limbs.append(rotor)
-                rotor.oval(.zero,[0.16,0.023,0.03],tint)
-                rotor.oval(.zero,[0.032,0.032,0.04],teal)
+                rotor.oval(.zero,[0.027,0.024,0.027],dark)
+                for edge in sides {
+                    rotor.loft([(.zero,0.011,0.009),([edge*0.076,0,0.012],0.029,0.007),
+                                ([edge*0.174,0,-0.012],0.012,0.004)],tint,axis:[0,0,1])
+                }
             }
-            controls.ring([0,0.24,0],0.065,0.006,white)
+            controls.ring([0,0.24,0],0.065,0.004,white)
             return
         }
-        rig.box([0,-0.57,0],[3,1.12,0.1],dark,0.04)
-        dial(at: [0,0,0.08], radius: 0.093)
+        let propeller = ride == .biplane || ride == .seaplane
+        let yoke = propeller || ride == .plane
+        rig.box([0,-0.568,0],[3,1.12,0.1],0x263440,0.04).surface(.carbon,tiles:[5,2])
+        rig.box([0,-0.023,-0.006],[1.21,0.076,0.174],ride == .biplane ? wood : dark,0.034)
+        dial(at: [0,0,0.098], radius: 0.093)
+        speedLights(at:[0,-0.128,0.103])
         for s in sides {
-            if ride == .biplane || ride == .seaplane {
-                rig.box([s*0.44,0.03,-0.23],[0.58,0.06,0.32],tint,0.029)
+            if propeller {
+                for y: Float in (ride == .biplane ? [0.016,0.657] : [0.016]) {
+                    rig.loft([([0,y,-0.258],0.196,0.042),([s*0.434,y+0.024,-0.256],0.184,0.035),
+                              ([s*0.9,y+0.047,-0.231],0.125,0.021)],tint,axis:[0,0,1]).surface(.hull)
+                }
                 if ride == .biplane {
-                    rig.bar([s*0.4,0,0],[s*0.4,0.65,0],0.017,dark)
-                    rig.box([s*0.47,0.65,0],[0.98,0.066,0.27],tint)
-                } else { rig.oval([s*0.29,0,-0.4],[0.072,0.15,0.6],silver) }
+                    rig.bar([s*0.4,0.019,-0.15],[s*0.4,0.673,-0.15],0.015,dark)
+                    rig.bar([s*0.123,0.022,-0.143],[s*0.43,0.673,-0.149],0.003,silver)
+                } else {
+                    rig.loft([([s*0.33,0.083,-0.91],0.016,0.031),([s*0.329,-0.008,-0.66],0.071,0.081),
+                              ([s*0.329,-0.062,-0.153],0.079,0.092)],silver)
+                }
             } else {
-                canopy.bar([s*0.51,0,0],[s*(ride == .heli ? 0.23 : 0.37),1.23,0],0.037,tint)
+                let end = V(s*(ride == .heli ? 0.23 : 0.37),1.23,0)
+                canopy.loft([([s*0.512,-0.061,0],0.065,0.081),([s*0.47,0.191,0],0.034,0.041),
+                             (end,0.038,0.055)],tint,power:0.55).surface(.hull)
+                canopy.bar([s*0.452,0.112,0.037],end,0.009,dark)
             }
-            rig.box([s*0.219,-0.04,0.06],[0.154,0.135,0.04],tint,0.018)
-            for i in 0..<3 {
-                rig.box([s*0.22,Float(i)*0.03-0.066,0.086],[0.12-Float(i)*0.025,0.012,0.01],dark)
+            let console = rig.part([s*0.294,-0.122,0.105])
+            console.eulerAngles.y = -s*0.144
+            console.box(.zero,[0.25,0.208,0.076],0x0d1721,0.024).surface(.rubber)
+            for i in -1...1 {
+                let x = Float(i)*0.069
+                console.box([x,0.04,0.038],[0.044,0.053,0.018],0x516275,0.007)
+                console.box([x,0.048,0.049],[0.026,0.007,0.005],i == 1 ? tint : teal).glow(0.9)
+                console.ring([x,-0.039,0.042],0.019,0.004,silver)
+                console.bar([x,-0.039,0.042],[x,-0.024,0.074],0.008,silver)
             }
-            if ride == .plane || ride == .seaplane || ride == .biplane {
-                controls.bar([0,-0.2,0.16],[s*0.2,-0.034,0.16],0.027,silver)
-                grip(controls, [s*0.20,-0.02,0.17], s, tint)
+            if yoke {
+                controls.loft([([0,-0.239,0.174],0.026,0.029),([s*0.158,-0.133,0.181],0.024,0.026),
+                               ([s*0.212,-0.074,0.184],0.027,0.029)],silver,axis:[0,0,1],power:0.71)
+                controls.loft([([s*0.21,-0.094,0.184],0.031,0.032),([s*0.215,0.016,0.186],0.027,0.028),
+                               ([s*0.211,0.062,0.177],0.036,0.039)],0x233344,power:0.73).surface(.leather)
+                controls.oval([s*0.213,0.065,0.206],[0.017,0.018,0.017],red)
+                grip(controls,[s*0.215,-0.014,0.197],s,tint,vertical:true)
             }
         }
-        if ride == .biplane || ride == .seaplane {
-            let prop = rig.part([0,0.105,-0.32])
+        if yoke {
+            controls.box([0,-0.229,0.173],[0.152,0.083,0.068],dark,0.026).surface(.carbon)
+            controls.bar([0,-0.228,0.15],[0,-0.407,0.06],0.049,silver)
+        }
+        if propeller {
+            let prop = rig.part([0,0.111,-0.466])
             limbs.append(prop)
-            prop.oval(.zero,[0.4,0.024,0.035],wood)
+            prop.oval(.zero,[0.048,0.048,0.078],silver)
+            for s in sides {
+                prop.loft([(.zero,0.016,0.019),([s*0.188,0.011,0],0.026,0.015),
+                           ([s*0.412,-0.006,-0.014],0.013,0.009)],wood,axis:[0,1,0])
+            }
         } else if ride == .heli || ride == .glider {
-            controls.bar([0,-0.46,0.2],[0,-0.075,0.2],0.039,silver)
-            controls.oval([0,-0.075,0.2],[0.05,0.056,0.05],tint)
-            grip(controls,[0,-0.074,0.23],1,tint)
+            controls.bar([0,-0.46,0.2],[0,-0.075,0.2],0.033,silver)
+            controls.loft([([0,-0.189,0.2],0.043,0.042),([0,-0.074,0.2],0.034,0.044),
+                           ([0,0.003,0.181],0.047,0.049)],dark,power:0.74).surface(.leather)
+            controls.oval([0,0.005,0.222],[0.017,0.016,0.013],red)
+            grip(controls,[0,-0.074,0.221],1,tint,vertical:true)
         }
     }
 
@@ -1450,8 +1824,13 @@ private extension RideCourse {
             rig.box([0,-0.43,0],[2,0.62,0.09],tint)
             dial(at: [0,-0.123,0.09], radius: 0.1)
             controls.ring([0,-0.18,0.19],0.19,0.023,red)
-            for s in sides { grip(controls, [s*0.18,-0.12,0.21], s, tint) }
+            for i in 0..<16 {
+                let a = Float(i)*Float.pi/8
+                rig.oval([0.536*cos(a),0.24+0.536*sin(a),0.144],[0.015,0.015,0.012],silver)
+            }
+            for s in sides { grip(controls,[s*0.18,-0.12,0.21],s,tint,vertical:true) }
             controls.bar([-0.19,-0.18,0.19],[0.19,-0.18,0.19],0.014,dark)
+            controls.oval([0,-0.18,0.19],[0.04,0.04,0.038],silver)
         } else if ride == .speedboat {
             dashboard()
             rig.bar([-0.56,0.28,0],[0.56,0.28,0],0.015,silver)
@@ -1459,24 +1838,38 @@ private extension RideCourse {
         } else {
             let bow = V(0,0.16,-0.77)
             for s in sides {
-                rig.bar([s*0.48,-0.42,0.32],bow,0.12,tint)
+                let rail = rig.loft([(bow,0.022,0.051),([s*0.21,0.025,-0.471],0.054,0.092),
+                                     ([s*0.339,-0.128,-0.138],0.075,0.12),
+                                     ([s*0.462,-0.385,0.362],0.084,0.153)],tint,power:0.72)
+                rail.surface(ride == .canoe ? .wood : .hull,tiles:[1,3])
+                rig.bar([s*0.195,0.089,-0.472],bow,0.013,ride == .canoe ? wood : silver)
                 if ride == .sail {
                     rig.bar([s*0.3,-0.09,0],[0,1.22,-0.7],0.009,wood)
                 } else {
                     let paddle = rig.part([s*0.24,0,0])
                     limbs.append(paddle)
                     paddle.bar([-s*0.11,0.11,0],[s*0.21,-0.18,-0.11],0.019,wood)
-                    paddle.oval([s*0.21,-0.18,-0.11],[0.064,0.13,0.026],gold)
-                    grip(paddle, .zero, s, tint)
+                    paddle.loft([([s*0.175,-0.15,-0.091],0.024,0.02),([s*0.217,-0.207,-0.124],0.058,0.018),
+                                 ([s*0.31,-0.306,-0.169],0.062,0.018),([s*0.335,-0.337,-0.188],0.049,0.013)],
+                                ride == .canoe ? wood : gold,power:0.64).surface(ride == .canoe ? .wood : .carbon)
+                    grip(paddle,.zero,s,tint)
                 }
             }
-            rig.oval([0,-0.30,-0.3],[0.38,0.145,0.67],tint)
-            rig.oval([0,-0.18,-0.1],[0.25,0.084,0.53],dark)
+            rig.loft([(bow,0.024,0.043),([0,-0.012,-0.461],0.217,0.085),([0,-0.243,0],0.368,0.134),
+                      ([0,-0.652,0.418],0.544,0.2)],tint).surface(ride == .canoe ? .wood : .hull)
+            rig.oval([0,-0.219,0.021],[0.244,0.088,0.388],dark)
             if ride == .sail {
                 rig.bar(bow,[0,1.84,-0.77],0.027,wood)
-                rig.box([0.33,0.82,-0.8],[0.6,0.93,0.02],white).eulerAngles.z = 0.18
+                rig.loft([([0.324,0.283,-0.788],0.307,0.022),([0.281,0.471,-0.889],0.264,0.048),
+                          ([0.141,1.136,-0.87],0.125,0.03),([0.032,1.709,-0.782],0.017,0.009)],
+                         white,power:0.63).surface(.fabric,tiles:[2,3])
                 controls.ring([0,-0.12,0.19],0.19,0.024,wood)
-                for s in sides { grip(controls,[s*0.18,-0.06,0.21],s,teal) }
+                for i in 0..<6 {
+                    let a = Float(i)*Float.pi/3
+                    controls.bar([0,-0.12,0.19],[0.209*cos(a),-0.12+0.209*sin(a),0.19],0.011,wood)
+                }
+                controls.oval([0,-0.12,0.19],[0.041,0.041,0.035],gold)
+                for s in sides { grip(controls,[s*0.18,-0.06,0.21],s,teal,vertical:true) }
             }
         }
     }
@@ -1491,14 +1884,11 @@ private extension RideCourse {
             }
             return
         }
-        if ride == .tractor { handlebars() }
-        else { dashboard() }
-        rig.box([0,0.044,-0.27],[1.42,0.14,0.31],tint,0.035)
+        dashboard()
         for s in sides {
             switch ride {
-            case .tractor, .kart:
-                rig.oval([s*0.46,0.08,-0.26],[0.125,ride == .tractor ? 0.28 : 0.145,0.158],dark)
-                if ride == .tractor && s > 0 { rig.bar([0.23,0,-0.25],[0.23,0.59,-0.25],0.029,dark) }
+            case .tractor:
+                if s > 0 { rig.bar([0.23,0,-0.25],[0.23,0.59,-0.25],0.029,dark) }
             case .bus, .semi:
                 rig.box([s*0.398,0.31,0],[0.125,0.28,0.03],tint,0.015)
                 rig.box([s*0.398,0.31,0.025],[0.103,0.25,0.016],silver)
@@ -1514,5 +1904,73 @@ private extension RideCourse {
             default: break
             }
         }
+    }
+}
+
+private extension SCNNode {
+    @discardableResult
+    func surface(_ kind: SceneSurface, tiles: SIMD2<Float> = [1,1]) -> SCNNode {
+        if let material = geometry?.firstMaterial { SceneSurface.apply(material, kind, tiles: tiles) }
+        return self
+    }
+
+    /// Sweep elliptical sections along the part. Each section gives a centre and two
+    /// radii. A power below one squares off the shoulders of panels and control grips.
+    @discardableResult
+    func loft(_ sections: [(centre: V, width: Float, depth: Float)], _ tint: Int,
+              axis: V = [1,0,0], power: Float = 1, steps: Int = 16) -> SCNNode {
+        guard let first = sections.first, let last = sections.last, steps >= 3,
+              simd_distance_squared(first.centre, last.centre) > 1e-12 else { return part(.zero) }
+        let span = simd_normalize(last.centre - first.centre)
+        let fallback = abs(span.y) < 0.99 ? V(0,1,0) : V(0,0,1)
+        let up = simd_normalize(simd_cross(span, abs(simd_dot(axis, span)) < 0.999 ? axis : fallback))
+        let across = simd_cross(up, span)
+        func profile(_ value: Float) -> Float {
+            abs(value) < 0.00001 ? 0 : copysignf(powf(abs(value), power), value)
+        }
+        let circle = (0...steps).map { i -> SIMD2<Float> in
+            let a = 2 * Float.pi * Float(i % steps) / Float(steps)
+            return [profile(cos(a)), profile(sin(a))]
+        }
+        let stride = steps + 1
+        var positions = [V](), normals = [SCNVector3](), uv = [CGPoint](), indices = [Int32]()
+        let rows = [(first.centre, Float.zero, Float.zero)] + sections +
+            [(last.centre, Float.zero, Float.zero)]
+        var distances = [Float.zero]
+        for i in 1..<rows.count {
+            let (a,x,y) = rows[i-1], (b,w,d) = rows[i]
+            let delta = simd_length(V(simd_distance(a,b),w-x,d-y))
+            distances.append(distances[i-1] + delta)
+        }
+        guard let length = distances.last, length > 0 else { return part(.zero) }
+        for (i, (centre,w,d)) in rows.enumerated() {
+            for (j, p) in circle.enumerated() {
+                positions.append(centre + across * (p.x * w) + up * (p.y * d))
+                uv.append(CGPoint(x: CGFloat(j) / CGFloat(steps), y: CGFloat(distances[i] / length)))
+            }
+        }
+        for i in rows.indices {
+            for j in 0...steps {
+                let k = i * stride + j
+                if i == 0 || i == rows.count - 1 {
+                    normals.append(SCNVector3(i == 0 ? -span : span))
+                } else {
+                    let row = i * stride
+                    let around = positions[row + (j+1)%steps] - positions[row + (j+steps-1)%steps]
+                    let along = positions[k+stride] - positions[k-stride]
+                    normals.append(SCNVector3(simd_normalize(simd_cross(around, along))))
+                }
+                guard i+1 < rows.count, j < steps else { continue }
+                let a = Int32(k), b = Int32(k+stride)
+                if i > 0 { indices.append(contentsOf: [a,a+1,b]) }
+                if i+2 < rows.count { indices.append(contentsOf: [b,a+1,b+1]) }
+            }
+        }
+        let sources: [SCNGeometrySource] = [
+            .init(vertices: positions.map { SCNVector3($0) }), .init(normals: normals), .init(textureCoordinates: uv)
+        ]
+        let mesh = SCNGeometry(sources: sources, elements: [.init(indices: indices, primitiveType: .triangles)])
+        mesh.materials = [SCNMaterial()]
+        return part(.zero, mesh, tint)
     }
 }

@@ -6,20 +6,24 @@ struct SolarBody: Identifiable {
     let name: String
     let radius: Float
     let position: SIMD3<Float>
-    let colors: [UInt32]
+    let tint: UInt32
+    let tilt: Float
+    let polarRatio: Float
+    let rotationHours: Float
     var id: String { name }
 
-    // Distances and sizes are compressed for a short flight. These are scene units.
+    // Positions and equatorial radii use the existing compressed flight scale.
+    // NASA Planetary Fact Sheets, rounded. A tilt > 90° already gives retrograde spin.
     static let system: [SolarBody] = [
-        .init(name: "Sun", radius: 8, position: [-11, 20, -55], colors: [0xff9a30, 0xffdc73, 0xffb139]),
-        .init(name: "Mercury", radius: 1.3, position: [4, -13, -42], colors: [0x71665f, 0xb2a693, 0x998f88]),
-        .init(name: "Venus", radius: 2.6, position: [-16, 2, -24], colors: [0xb56432, 0xffdba2, 0xe99d57]),
-        .init(name: "Earth", radius: 3.8, position: [-3.3, 0, -16], colors: [0x144783, 0x2381ba, 0x659b74]),
-        .init(name: "Mars", radius: 2.1, position: [5, -1, -30], colors: [0x903e2c, 0xe99962, 0xc65839]),
-        .init(name: "Jupiter", radius: 7, position: [23, 1, -42], colors: [0xab6546, 0xffdfbb, 0xd9996d]),
-        .init(name: "Saturn", radius: 5.8, position: [17, 3, -12], colors: [0xb98754, 0xf5dc98, 0xe6b777]),
-        .init(name: "Uranus", radius: 4.5, position: [33, -4, 20], colors: [0x509eb5, 0xa8ecec, 0x7ccad8]),
-        .init(name: "Neptune", radius: 4.3, position: [-24, 5, 37], colors: [0x264692, 0x6ca5fe, 0x3c68c1])
+        .init(name: "Sun", radius: 8, position: [-11, 20, -55], tint: 0xffbc51, tilt: 7.25, polarRatio: 1, rotationHours: 609),
+        .init(name: "Mercury", radius: 1.3, position: [4, -13, -42], tint: 0x998f88, tilt: 0.034, polarRatio: 1, rotationHours: 1407.6),
+        .init(name: "Venus", radius: 2.6, position: [-16, 2, -24], tint: 0xffdba2, tilt: 177.4, polarRatio: 1, rotationHours: 5832.5),
+        .init(name: "Earth", radius: 3.8, position: [-3.3, 0, -16], tint: 0x2381ba, tilt: 23.4, polarRatio: 0.9966, rotationHours: 23.9),
+        .init(name: "Mars", radius: 2.1, position: [5, -1, -30], tint: 0xc65839, tilt: 25.2, polarRatio: 0.9941, rotationHours: 24.6),
+        .init(name: "Jupiter", radius: 7, position: [23, 1, -42], tint: 0xd9996d, tilt: 3.1, polarRatio: 0.9351, rotationHours: 9.9),
+        .init(name: "Saturn", radius: 5.8, position: [17, 3, -12], tint: 0xe6b777, tilt: 26.7, polarRatio: 0.902, rotationHours: 10.7),
+        .init(name: "Uranus", radius: 4.5, position: [33, -4, 20], tint: 0xa8ecec, tilt: 97.8, polarRatio: 0.9771, rotationHours: 17.2),
+        .init(name: "Neptune", radius: 4.3, position: [-24, 5, 37], tint: 0x3c68c1, tilt: 28.3, polarRatio: 0.9829, rotationHours: 16.1)
     ]
 }
 
@@ -352,7 +356,7 @@ private struct FlightViewport: UIViewRepresentable {
         private var lastFrame: Double?
         private var lastHUD = 0.0
         private var orientation = UIInterfaceOrientation.unknown
-        private var worlds = [SCNNode]()
+        private var rotations = [(node: SCNNode, radiansPerSecond: Float)]()
 
         init(input: FlightViewport) {
             self.input = input
@@ -363,7 +367,16 @@ private struct FlightViewport: UIViewRepresentable {
             scene = SolarArt.scene()
             antialiasingMode = .multisampling2X
             cameraNode.camera = SolarArt.lens()
-            worlds = SolarBody.system.dropFirst().compactMap { scene?.rootNode.childNode(withName: $0.name, recursively: false) }
+            // Advance the textured surfaces around their fixed axes. The chosen
+            // time scale gives Earth about one turn in three minutes.
+            for body in SolarBody.system {
+                guard let axis = scene?.rootNode.childNode(withName: body.name, recursively: false),
+                      let surface = axis.childNode(withName: "surface", recursively: false) else { continue }
+                rotations.append((surface, 0.84 / body.rotationHours))
+                if let clouds = surface.childNode(withName: "clouds", recursively: false) {
+                    rotations.append((clouds, 0.002))
+                }
+            }
             cameraNode.addChildNode(deck)
             scene?.rootNode.addChildNode(cameraNode)
             scene?.rootNode.addChildNode(vehicle)
@@ -444,9 +457,8 @@ private struct FlightViewport: UIViewRepresentable {
                 let a = data.userAcceleration
                 acceleration = SolarPilot.screenAcceleration([Float(a.x), Float(a.y), Float(a.z)], orientation: screen)
             }
-            // Planets turn slowly, the outer giants fastest, as they do.
             if !input.reduceMotion {
-                for (index, world) in worlds.enumerated() { world.eulerAngles.y += min(0.06, dt) * (index > 3 ? 0.09 : 0.035) }
+                for (node, rate) in rotations { node.eulerAngles.y += min(0.06, dt) * rate }
             }
             let before = simd_length(pilot.velocity)
             pilot.advance(seconds: dt, steering: [-steering.x * 0.52, steering.y * 0.52],
@@ -502,7 +514,7 @@ private struct FlightViewport: UIViewRepresentable {
                 let toBody = body.position - pilot.position
                 let projected = simd_dot(toBody, simd_normalize(desired))
                 let gap = simd_length_squared(toBody) - projected * projected
-                let radius = body.radius + 0.1
+                let radius = body.radius * SolarArt.atmosphereScale + 0.1
                 if projected > 0 && gap < radius * radius {
                     fraction = min(fraction, (projected - sqrt(radius * radius - gap)) / simd_length(desired))
                 }

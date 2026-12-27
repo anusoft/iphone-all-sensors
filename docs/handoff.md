@@ -2,6 +2,18 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## 3D artwork and Apple-hosted packs, 2026-12-27
+
+The app embeds 962,980 bytes of starter art and metadata. This includes the first road bike and reduced textures. Every group remains playable offline using procedural models and standard materials. Keep the full-resolution `SceneAssets` folder outside the app target. [Scene pack instructions and receipts](../Scripts/ScenePacks/README.md) cover the generator, simulator checks and App Store Connect. Controller options, the ride picker and Settings open **3D Downloads**. Open the scene again after changing packs.
+
+App Store Connect app 6776145177 processed version 1 of `scenes-vehicles-v1`, `scenes-landscape-v1`, `scenes-interiors-v1` and `scenes-solar-v1`. Each was READY_FOR_TESTING in altool and COMPLETE via the API. No app binary or review submission accompanied this asset upload. Keep `group.com.1moby.allsensors` on the app and the iOS 26 SceneDownloader extension. The app target still supports iOS 17 and keeps HealthKit.
+
+An iPhone 17e simulator rendered the 100 ride courses and three Solar Flight views with both the starter and the extracted archives. All 80 packed files matched their originals. A second texture bake reproduced 48 PNGs byte for byte. The offline conversion must preserve RGB color maps or Metal can abort while allocating a texture. Preserve USD hierarchy transforms when batching roadside models.
+
+The final simulator run passed 190 unit tests. UI walkthroughs covered Ride Cockpits, cruise and brake, Solar Flight controls and viewpoints, and the download list. The last needed a separate rerun with a drag inside the list and a visible-frame check in landscape. Xcode reported internal thread-priority warnings. The repository force-unwrap check still reports 12 pre-existing lines outside these changes.
+
+Signed release configuration 1.3 (25) was installed directly on the iPhone 16 Pro Max and iPad mini (A20 Pro). Both devices reported build 25 and a running process after launch. This checks the starter build only. Verify the Apple-hosted download, removal and redownload on TestFlight. Physical sensor input and sustained frame rates remain untested in this pass.
+
 ## Show-Off, GPS activities and first-person rides, 2026-12-27
 
 Development on `codex/adaptive-sensors`. These changes have not been distributed.

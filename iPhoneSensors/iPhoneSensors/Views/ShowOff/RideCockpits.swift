@@ -489,7 +489,14 @@ private struct RidePicker: View {
             .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search rides and activities")
             .navigationTitle("Ride Cockpits")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink { SceneDownloadsView() } label: {
+                        Label("3D Downloads", systemImage: "arrow.down.circle")
+                    }.accessibilityIdentifier("scenes.downloads")
+                }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
         }
         .preferredColorScheme(.dark)
         .fullScreenCover(item: $selected) { RideDestination(ride: $0) }

@@ -1,0 +1,14 @@
+Solar Flight and Ride Cockpits
+
+Planet, Sun, Moon, Saturn ring, cloud and star maps by Solar System Scope (INOVE), based on NASA imagery and elevation data, including Blue Marble.
+https://www.solarsystemscope.com/textures/
+
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+We renamed the maps, reduced selected textures to 1024 pixels and converted the terrain normal and water specular maps to JPEG. The original maps use enhanced colors and reconstructed terrain where coverage was incomplete. The simulation adds lighting, atmospheric effects and independent cloud motion.
+
+Approximate axial tilts, rotation periods, planet shapes and major ring radii follow the NASA Planetary Fact Sheets.
+https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+
+Scene positions, relative sizes and time are compressed for flight. Atmospheric depth and narrow ring widths are exaggerated for visibility. The scene does not show current planetary positions, weather or measurements.

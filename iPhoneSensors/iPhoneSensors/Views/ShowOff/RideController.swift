@@ -138,6 +138,9 @@ struct ControlOptions: View {
                     }
                 }
                 ScaleOptions(choice: $choice, scale: scale, unit: unit, subject: subject)
+                NavigationLink { SceneDownloadsView() } label: {
+                    Label("3D Downloads", systemImage: "arrow.down.circle")
+                }
                 Section("Speed control") {
                     Text("Hold \(action) or Brake. Slide up for more power or down for a softer response. Release to coast.")
                     if mode != .touch {

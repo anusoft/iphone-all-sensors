@@ -1,0 +1,24 @@
+NVIDIA SimReady Assets © NVIDIA. CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/nvidia/simready-assets
+Revision c87614185fef57102b9c9dc1d44b5fa7a2a5d844
+
+Visual meshes extracted, reoriented, simplified, re-mapped and re-materialized for All Sensors. Simulation payloads omitted.
+
+touring — steeringSystem_steering_wheel_d01
+sport — steeringSystem_steering_wheel_b01
+utility — steeringSystem_steering_wheel_e01
+yoke — steeringSystem_steering_wheel_f01
+bicycle — vehicle_bicycle_green_a01
+scooter — vehicle_scooter_white_a01
+cluster — interiorPart_dashboard_a01
+console — interiorPart_dashboard_panel_assembly_b01
+rearview — bodyPart_car_view_mirror_a01
+mirror — bodyPart_car_side_mirror_a01
+hood — bodyPart_hood_a01
+tire — wheelAssembly_tire_a01
+rim — wheelAssembly_wheel_rim_a01
+wiper — bodyPart_wiper_blades_b01
+cone — construction_trafficCone_doubleBand_b01
+post — construction_delineatorPost_chainHook_a01
+barricade — environment_barricade_a01
