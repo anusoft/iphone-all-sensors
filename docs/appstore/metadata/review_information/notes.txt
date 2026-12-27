@@ -2,12 +2,11 @@ Thanks for reviewing All Sensors!
 
 This app is a sensor visualization utility — it reads from device sensors and displays them in real time. There is no account, no sign-in, no in-app purchase, no ads, no remote backend, and no analytics SDK. Sensor visualization, logging, and model import run on device.
 
-To see the headline feature in 30 seconds:
+In version 1.4
 
-1. Launch the app — Dashboard appears with all 21 sensors grouped (Motion, Location, Environment, System, Connectivity, Camera).
-2. Tap any sensor card (e.g. "Accelerometer", "GPS Location", or "Battery"). You'll land on its detail screen with charts and live values.
-3. Tap "Show Off" on the detail screen. The sensor takes over fullscreen as a theatrical visualization.
-4. In Show-Off Mode: Swipe horizontally to switch visualizations and vertically to switch sensors. Tap the top-right grid to pick a sensor. Tap X (top-left) to exit.
+• Open Toolbox → LED Sign. Enter text or draw, choose an effect and start full-screen playback. Tap the sign to show the controls. On iPad the message can rotate independently of the controls.
+• On iOS or iPadOS 26 or later, open Settings → 3D Downloads. The four optional Apple-hosted packs add vehicle models, landscapes, interior surfaces and solar textures. Reopen a ride or Solar Flight after downloading. Standard graphics work offline without the packs.
+• Rotate the device or resize an iPad window to try the updated layouts. Tap a sensor in Sensors and open Show-Off Mode. Swipe horizontally to switch views or vertically to switch sensors.
 
 Motion controller and 3D views
 
@@ -29,7 +28,7 @@ Permissions
 The app requests Location, Motion, Camera, Microphone, Bluetooth, Local Network, and HealthKit (read). Each permission is gated to the screens that need it. The app continues to function even if a permission is denied — that sensor's detail just shows "Unavailable" with a deep-link to iOS Settings.
 
 Network
-The app makes no network requests in the background and has no analytics or remote backend. Off-device traffic only happens after an explicit tap: the Network tools in the Toolbox tab (ping, traceroute, DNS/DoH, HTTP and port checks, and the 1.1.1.1 probes) run only after tapping Run/Start; the public-IP lookup uses Cloudflare trace and ipwho.is; and "Look up place" on the GPS screen reverse-geocodes with Apple (an opt-in "Auto" toggle is off by default). Nothing is logged or transmitted elsewhere.
+Apple manages requested asset downloads, which can continue in the background. These packs contain graphics only. Network tools run on request. Public IP lookup uses Cloudflare trace and ipwho.is. The GPS place lookup uses Apple's reverse geocoding with automatic lookup off by default.
 
 Show-Off Mode includes 76 full-screen visualizations across 21 sensors, including flight HUDs, compass roses, gravity wells, oscilloscopes, and the new spatial magnetic field map.
 

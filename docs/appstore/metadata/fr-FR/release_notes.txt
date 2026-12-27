@@ -1,15 +1,1 @@
-Nouveautés de la version 1.3
-
-• Découvrez 100 simulations dans Ride Cockpits et explorez le système solaire avec Solar Flight. Inclinez votre appareil, visez ou faites glisser le doigt pour piloter. Réglez la sensibilité et observez les flèches 3D à l’accélération et au freinage.
-• Explorez un salon meublé, des animaux et des objets du quotidien dans la bibliothèque 3D. Le mode Vol déplace lentement la caméra. Inclinez l’appareil pour la diriger ou faites glisser pour regarder autour de vous.
-• Visionneuse 3D pilotée par les mouvements, import USDZ et OBJ, et carte du champ magnétique en réalité augmentée avec LiDAR sur les appareils compatibles. Stabilité et mise en page améliorées.
-• AI Pipelines (iOS 26), entièrement sur l'appareil :
-  – Parole → Traduction et interprète en direct
-  – Texte d'une photo → Traduction, affichée sur la photo
-  – Texte → Traduction → Parole, avec contrôle qualité
-  – Lecture à voix haute, Parole → Résumé, Document → Questions, Photo → Description
-• Profileur IA : temps, CPU, mémoire et état thermique pour chaque tâche IA
-• Modèles et voix : ce qui est prêt, ce qui doit être téléchargé, et les voix par langue
-• Chronologie de classification des sons, avec prise en charge des fichiers audio
-• Outils réseau : dig, DNS sécurisé (DoT/DoH), netcat, UDP, WebSocket, SIP, sondes du routeur et des équipements sur le trajet
-• La Toolbox affiche d'abord ce qui fonctionne sur votre appareil
+Créez un panneau LED à partir de textes ou de dessins avec 24 effets animés. Les capteurs et les outils s’adaptent aux modes portrait et paysage et aux petites fenêtres. Dès iOS et iPadOS 26, téléchargez des détails 3D supplémentaires pour les trajets et Solar Flight.

@@ -2,6 +2,12 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## App Review 1.4 (29), 2026-12-27
+
+Apple returned `WAITING_FOR_REVIEW` for submission `f095ef4a-9931-4668-b273-33eb008adb92` and iOS version `54a3720d-6fd5-4752-b59a-909ea28604af` with `AFTER_APPROVAL`. Build `5463aaff-dfc2-43fa-bb20-a490be0851de` was `VALID`. Verified the five items against the app version and the four version IDs in Scripts/ScenePacks/2026-12-27.json. All 15 release notes matched and 300 screenshots were complete. Approval, storefront availability and on-device pack delivery remain pending.
+
+The first validation returned 90360. Added the extension display name to source and the archived extension in a copy, re-signed both bundles and exported again with Xcode. The accepted IPA SHA-256 was `3d902e0a9e27f4b46c7987647b649e02c889241fbeb22db60adf72ec0782d25c`. Privacy, widget and listing checks passed. The prior iPad mini suite passed 200 tests, including language coverage. The Ruby localization validator still expects the old inline extras dictionary.
+
 ## iPad sign orientation, 2026-12-27
 
 In **Toolbox → ป้ายไฟ · LED Sign**, iPadOS controls the window, keyboard and buttons. The orientation menu controls the sign. Auto follows the window. Portrait and Landscape set the message direction in the player and show an upright preview of the selected shape in the editor. Lock remembers the displayed direction through quarter-turns and half-turns. Narrow tiles use a fitted canvas when their proportions differ from the selected direction. The keyboard can shrink the preview while keeping a portrait editor stacked.
@@ -80,15 +86,14 @@ On iPhone the Sensors toolbar has an Orientation menu for portrait and both land
 - Shared card groups use the width proposed by the parent. Keep the logger inside the scrollable sensor grid. A pinned, expanded logging form can obscure all readings in short windows.
 - Show-Off keeps its navigation at native size. Instrument columns split at a child boundary, and map controls use a side panel in wide windows. Preserve the interactive regions when changing either layout.
 - Use the `iPhoneSensors` scheme for `SmokeTests` and the separate `iPhoneSensorsUITests` scheme for `NavigationUITests`. The focused checks are `testDashboardAndInstrumentsRotate`, `testPipelineLayoutAfterRotation` and `testShortWindowControls`. Set `TEST_RUNNER_UITEST_SHOTS` to an absolute host directory for captures. The camera layout check uses synthetic depth.
-- Physical rotation, folding between Duo displays, split-window gestures, and live sensor and camera behavior still need hardware checks. This work has not been distributed.
+- Physical rotation, folding between Duo displays, split-window gestures, and live sensor and camera behavior still need hardware checks.
 
 ## State at handoff
 | | |
 |---|---|
-| App Store | **1.2 (9) is `READY_FOR_SALE`** (checked 2026-12-11 with `asc.py status`). Submitted 2026-12-10, submission `7d4aa683-6974-46aa-9154-f483206076f6` |
-| Repo | `main`, pushed to `origin`. Project version `1.2`, build `9` |
-| Next release | bump `MARKETING_VERSION` (1.2 is live, so an upload with 1.2 is rejected) and `CURRENT_PROJECT_VERSION` to `10` in `project.pbxproj` (both configurations) |
-| Background work | none — no agents, builds or simulators left running by this project |
+| App Store | 1.3 (21) was `READY_FOR_SALE` on 2026-12-27 |
+| Repo | `codex/adaptive-sensors`, project version 1.4, build 29 |
+| Next release | Check the current App Store version, TestFlight and local device builds before choosing numbers. For App Review set and verify automatic release after approval (`AFTER_APPROVAL`). |
 
 ## Open work
 ### Needs a real device (never verified on hardware)
@@ -132,9 +137,9 @@ summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
 - Racing Telemetry now shows "± --" under a live speed that has no accuracy, instead of "NO SPEED".
 - Left as they are: pitch ladders and compass scales stay in degrees, and a few prose captions (such as "3 m per floor") stay metric.
 
-### App Review 1.3 (21) — waiting for review
+### App Review 1.3 (21) — released
 
-- Replaced queued build 14 with build 21 (`5a37fc78-01a7-44ec-8c68-1eb19197afee`). Apple reports submission `215f462b-3533-4fd6-b5e0-c49a59884c05` and the version as `WAITING_FOR_REVIEW` with automatic release `AFTER_APPROVAL`.
+- Replaced queued build 14 with build 21 (`5a37fc78-01a7-44ec-8c68-1eb19197afee`). At submission, Apple reported `215f462b-3533-4fd6-b5e0-c49a59884c05` and the version as `WAITING_FOR_REVIEW` with automatic release `AFTER_APPROVAL`.
 - Verified the attached build, single review item, reviewer instructions and release notes across all 15 locales. The existing iPhone and iPad screenshot sets remain in place.
 
 ### TestFlight 1.3 (23) — available to Internal

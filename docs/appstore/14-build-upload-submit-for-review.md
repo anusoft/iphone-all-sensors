@@ -6,6 +6,16 @@ working flow used for the 2026-06-08 resubmission of `1.0 (2)`.
 
 For background and API gotchas, read [13-api-publish-runbook.md](13-api-publish-runbook.md).
 
+## Release setting for All Sensors
+
+For every App Review submission, set `releaseType` to `AFTER_APPROVAL` on the exact iOS
+app version unless the owner explicitly requests a different release mode. Verify the value
+again after submission along with the attached build, review items and submission state.
+A queued submission still needs Apple approval. TestFlight uploads alone do not authorize
+an App Review submission.
+
+All Sensors 1.4 (29), verified 2026-12-27. Include `CFBundleDisplayName` in the SceneDownloader ExtensionKit Info.plist and inspect the exported extension. Missing this key caused upload validation error 90360. For each new Apple-hosted pack version included with a release, create one `reviewSubmissionItems` record linking the intended draft through `reviewSubmission` and the processed version UUID through `backgroundAssetVersion`. Include the app version as a separate item on that same draft. Read back `GET /v1/reviewSubmissions/{id}/items?include=backgroundAssetVersion,appStoreVersion` and compare all version IDs before and after submitting. The combined submission reached `WAITING_FOR_REVIEW`. Verify the parent submission and app version separately from the individual item states.
+
 ## Constants
 
 | Field | Value |
