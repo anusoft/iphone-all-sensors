@@ -6,7 +6,7 @@ struct LightDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .brightness)
                 VStack(spacing: 16) {
                     Image(systemName: "sun.max.fill")
@@ -47,7 +47,7 @@ struct LightDetailView: View {
 
                 SensorLimitNote(text: "iOS has no public ambient-light sensor (lux) API. This page shows screen brightness, which follows auto-brightness, plus the display's EDR headroom (higher in bright surroundings on HDR screens).")
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "19", accent: SO.lightAccent)

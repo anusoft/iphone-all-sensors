@@ -12,72 +12,44 @@ struct EnvironmentView: View {
         let categoryKey = "audiocategory." + category
         return NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    if hasPressure {
-                        HStack(spacing: 16) {
-                            CircularGauge(value: env.pressure, maxValue: 120, title: locManager.t("label.pressure"), unit: locManager.t("unit.kpa"), color: .orange, size: 120)
-                            CircularGauge(value: env.relativeAltitude, maxValue: 500, title: locManager.t("label.altitude"), unit: locManager.t("unit.meters"), color: .cyan, size: 120)
+                AdaptivePanelGrid(maximumColumns: 2) {
+                    VStack(spacing: 12) {
+                        if hasPressure {
+                            AdaptiveCardGrid(minWidth: 104) {
+                                CircularGauge(value: env.pressure, maxValue: 120, title: locManager.t("label.pressure"), unit: locManager.t("unit.kpa"), color: .orange, size: 120)
+                                CircularGauge(value: env.relativeAltitude, maxValue: 500, title: locManager.t("label.altitude"), unit: locManager.t("unit.meters"), color: .cyan, size: 120)
+                            }
+                            .glassCard()
                         }
-                        .padding()
-                        .glassCard()
-                    }
 
-                    AdaptiveCardGrid {
-                    NavigationLink {
-                        BarometerDetailView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "barometer")
-                                .foregroundStyle(.orange)
-                            Text(locManager.t("sensor.barometer"))
-                                .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                            Spacer()
-                            Text(hasPressure ? LocalizedDisplayValue.number("%.1f", env.pressure, unitKey: "unit.kpa", localization: locManager) : locManager.t(env.isAltimeterAvailable ? "status.waiting" : "status.unavailable"))
-                                .lineLimit(1).minimumScaleFactor(0.75)
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
-                        }
-                        .padding()
-                        .dashboardRow()
-                    }
+                        AdaptiveCardGrid(minWidth: 264) {
+                            NavigationLink {
+                                BarometerDetailView()
+                            } label: {
+                                SystemReadingLabel(
+                                    title: locManager.t("sensor.barometer"), icon: "barometer", color: .orange,
+                                    reading: hasPressure ? LocalizedDisplayValue.number("%.1f", env.pressure, unitKey: "unit.kpa", localization: locManager) : locManager.t(env.isAltimeterAvailable ? "status.waiting" : "status.unavailable")
+                                )
+                            }
 
-                    NavigationLink {
-                        ProximityDetailView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "sensor.tag.radiowaves.forward")
-                                .foregroundStyle(.red)
-                            Text(locManager.t("label.proximitySensor"))
-                                .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                            Spacer()
-                            Text(locManager.t(env.isProximityMonitoringEnabled ? (env.proximityState ? "value.near" : "value.far") : "status.unavailable"))
-                                .lineLimit(1).minimumScaleFactor(0.75)
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
-                        }
-                        .padding()
-                        .dashboardRow()
-                    }
+                            NavigationLink {
+                                ProximityDetailView()
+                            } label: {
+                                SystemReadingLabel(
+                                    title: locManager.t("label.proximitySensor"), icon: "sensor.tag.radiowaves.forward", color: .red,
+                                    reading: locManager.t(env.isProximityMonitoringEnabled ? (env.proximityState ? "value.near" : "value.far") : "status.unavailable")
+                                )
+                            }
 
-                    NavigationLink {
-                        LightDetailView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "sun.max.fill")
-                                .foregroundStyle(.yellow)
-                            Text(locManager.t("sensor.brightness"))
-                                .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                            Spacer()
-                            Text(LocalizedDisplayValue.numberNoSpace("%.0f", env.screenBrightness * 100, unitKey: "unit.percent", localization: locManager))
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
+                            NavigationLink {
+                                LightDetailView()
+                            } label: {
+                                SystemReadingLabel(
+                                    title: locManager.t("sensor.brightness"), icon: "sun.max.fill", color: .yellow,
+                                    reading: LocalizedDisplayValue.numberNoSpace("%.0f", env.screenBrightness * 100, unitKey: "unit.percent", localization: locManager)
+                                )
+                            }
                         }
-                        .padding()
-                        .dashboardRow()
-                    }
                     }
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -91,7 +63,6 @@ struct EnvironmentView: View {
                             DataRow(label: locManager.t("label.audioOutput"), value: device, icon: "speaker.wave.2")
                         }
                     }
-                    .padding()
                     .glassCard()
                 }
                 .responsivePage()

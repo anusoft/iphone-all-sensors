@@ -1,39 +1,34 @@
 # Show-Off reactions and the unit system
 
-Every Show-Off screen and every AR display answers a tap. The tap becomes a pulse that travels outward from the finger, and every component on the screen reacts when the pulse reaches it. A tap on plain content also moves every readout to the next unit system.
+Tap a readout or the unit selector to cycle between Metric, Imperial and Scientific. A comparison beside the tap uses the same sensor sample for both values. The rest of the screen keeps updating. Tap the unit selector when a map or another control occupies most of the screen.
 
-Code: `Views/ShowOff/ShowOffFX.swift` (pulse, stage, effects), `ShowOffFX.metal` (ripple shader), `SOUnits.swift` (unit system).
+The implementation lives in `Views/ShowOff/ShowOffFX.swift` (tap handling and effects), `ShowOffFeedback.swift` (comparison), `ShowOffFX.metal` (background ripple) and `SOUnits.swift` (conversions).
 
 ## What a tap does
 
-| Where the tap lands | Pulse | Units |
+| Touch | Effect | Units |
 |---|---|---|
-| Plain content: a readout, a label, art, empty space | Full | Next system |
-| A control with its own action (reset, pin, zero, torch, pills) | Full | Unchanged |
-| An element that owns its touches (map, slider, scrub chart, 3D view) | Ring only | Unchanged |
-| A swipe or drag | None | Unchanged |
+| Readout, label, art or empty space | Brief ring, highlight and comparison | Next system |
+| Unit selector | Comparison under the top bar | Next system |
+| A control with its own action such as reset, pin or zero | Its own action and press feedback | Unchanged |
+| Interactive surface such as a map or slider | Local feedback | Unchanged |
+| Swipe or drag | Navigation or the surface’s own gesture | Unchanged |
 
-A hard shake of the device (total acceleration above 2.6 g) sends a full pulse from the centre of the screen. It never changes units.
+A hard shake above 2.6 g sends a full pulse from the centre without changing units. Quick taps less than 0.65 s apart build a combo up to ×9. Full pulses can tilt the page, animate the background and send sparks outward.
 
-Quick repeated taps (less than 0.65 s apart) build a combo up to ×9. The combo adds sparks, tilt and ripple strength, shows a "×N" counter at the finger and strengthens the haptic. From ×4 the sparks turn rainbow.
+## What changes on screen
 
-## What reacts
-
-- **The page** dips toward the tap in 3D and springs back (`SOStage`).
-- **The background art** (grid and sensor backdrop) bends and lights up as the wave passes (`SORipple` shader, `.soRippleFloor()`). Screens without that background (the two GPS maps) and the AR displays have no ripple. See "Why only the background ripples" below.
-- **A ring, a flash and sparks** are drawn over the screen (`SOBurst`). The ring travels at `SOWave.speed` (1,500 pt/s), the same speed the components answer at.
-- **Each component** kicks when the ring reaches it: it scales up, leans away from the tap and brightens (`.soReactive()`).
-- **Each readout with a unit** folds away, changes unit while hidden and folds back (`.soReadout()`).
-- **A toast** under the top bar names the new system for 1.5 s (`SOUnitToast`, identifier `showoff.units`). It sits at the top so it never covers a ticker bar.
-
-The shared primitives react on their own: `SOLabel`, `SOFormattedLabel`, `SOHero`, `SOMono`, `SOTickerBar` values, `SORadialGauge`, `SOCompassRose`, `SOSpark`, and in AR every `.arPanel(...)` and `ARDataCell`. Each variant lays out its main column with `SOStack`, a `VStack` whose children each react.
-
-With Reduce Motion on, nothing moves: the ring still shows, components brighten briefly and units change without the fold.
+- `SOStage` resolves the reading under the finger. When the tap falls between readings, it chooses the first visible reading with data. A missing reading can compare unit symbols. If there is no applicable change, the comparison names the old and new systems.
+- `SOChangeOverlay` shows the change for 2.4 seconds. VoiceOver announces the result. Reduce Motion keeps the comparison static and suppresses rotation, scaling and travelling rings.
+- The number stays visible throughout a conversion. A short highlight travels across the other readings. Full pulses still use the background shader on hand-drawn surfaces.
+- The main `SOStack` can place groups in two columns in a wide window. Maps, 3D scenes and controls use the available window at native size.
 
 ## Rules for new screens
 
 - Use `SOStack` for the main column and the shared primitives for text. Add `.soReactive()` to stand-alone art and `.soReadout()` to a raw `Text` that shows a converted value.
-- Only containers are animated. A needle, a bar or a digit always shows the real reading.
+- Put `.soUnitReading(.speed, value: valid ? speed : nil, digits: 1)` on a convertible readout. Match the source value, precision, sign and delta settings used by `SOU`. Supply the original sensor value and let the formatter convert both sides.
+- For a local mode selector use `.soModeFeedback(selectedLabel)` inside a stage. Observe the selected mode only. Live sensor updates should never trigger the comparison.
+- A needle, bar or digit always shows the real reading.
 - A control with its own action uses `SOPressStyle` or `.soTappable`, which mark their own frame. A system button, picker, switch or `onTapGesture` needs `.soControl()`. Otherwise tapping it changes units. The stage goes by the frame under the tap, not by timing, so a slow press is covered too.
 - Never put a `layerEffect`, `distortionEffect`, `colorEffect` or `drawingGroup` on a screen's content. Use them on hand-drawn art only.
 - Anything the user drags keeps `.soInteractive()`. That also keeps a tap on it from changing units.
@@ -104,5 +99,5 @@ The " · " part that holds the unit is replaced by the symbol in use. The symbol
 
 ## Tests
 
-- Unit: `testUnitSystemsConvertEveryQuantityAndCycleBackToTheStart`, `testUnitChoiceIsStoredAndLabelsNameTheUnitInUse`, `testScalesStepOnRoundNumbersInEveryUnitSystem`, `testPulseReachesFartherComponentsLaterAndBurstsAreRepeatable`.
-- UI: `testTappingTheScreenChangesEveryReadoutUnit`, `testEveryShowOffScreenAnswersATap`, `testARDisplaysAnswerATap`. `testSwipeAcrossTappableArtDoesNotTriggerItsTap` also checks that tappable art keeps the units. The shared `launch()` helper passes `-so.units.system 0`, so every test starts in Metric whatever an earlier test left stored.
+- Unit: `testTapConversionUsesOneSampleAndDropsUnavailableValues`, `testUnitSystemsConvertEveryQuantityAndCycleBackToTheStart`, `testUnitChoiceIsStoredAndLabelsNameTheUnitInUse`, `testScalesStepOnRoundNumbersInEveryUnitSystem`, `testPulseReachesFartherComponentsLaterAndBurstsAreRepeatable`.
+- UI: `testGPSActivityControlsAndDestination`, `testTappingTheScreenChangesEveryReadoutUnit`, `testEveryShowOffScreenAnswersATap`, `testARDisplaysAnswerATap`. `testSwipeAcrossTappableArtDoesNotTriggerItsTap` also checks that tappable art keeps the units. The shared `launch()` helper passes `-so.units.system 0`, so every test starts in Metric whatever an earlier test left stored.

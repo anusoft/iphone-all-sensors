@@ -9,7 +9,7 @@ struct SystemInfoView: View {
         let sys = sensorManager.systemManager
         return NavigationStack {
             ScrollView {
-                AdaptiveCardGrid(spacing: 16) {
+                AdaptivePanelGrid(maximumColumns: 2) {
                     VStack(spacing: 12) {
                         Image(systemName: "iphone.gen3")
                             .font(.system(size: 50))
@@ -22,7 +22,6 @@ struct SystemInfoView: View {
                             .font(.headline)
                             .foregroundStyle(.secondary)
                     }
-                    .padding()
                     .glassCard()
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -41,99 +40,55 @@ struct SystemInfoView: View {
                         DataRow(label: locManager.t("label.orientation"), value: locManager.t(sys.orientationKey), icon: "rotate.right")
                         DataRow(label: locManager.t("label.multitasking"), value: sys.isMultitaskingSupported ? locManager.t("value.supported") : locManager.t("value.notSupported"), icon: "square.split.2x2")
                     }
-                    .padding()
                     .glassCard()
 
-                    NavigationLink {
-                        BatteryDetailView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "battery.100")
-                                .foregroundStyle(.green)
-                            Text(locManager.t("label.batteryDetails"))
-                                .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                            Spacer()
-                            Text(sys.batteryLevel >= 0
-                                 ? LocalizedDisplayValue.numberNoSpace("%.0f", Double(sys.batteryLevel) * 100, unitKey: "unit.percent", localization: locManager)
-                                 : "--")
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
+                    AdaptiveCardGrid(minWidth: 264) {
+                        NavigationLink {
+                            BatteryDetailView()
+                        } label: {
+                            SystemReadingLabel(
+                                title: locManager.t("label.batteryDetails"), icon: "battery.100", color: .green,
+                                reading: sys.batteryLevel >= 0
+                                     ? LocalizedDisplayValue.numberNoSpace("%.0f", Double(sys.batteryLevel) * 100, unitKey: "unit.percent", localization: locManager)
+                                     : "--"
+                            )
                         }
-                        .padding()
-                        .dashboardRow()
-                    }
 
-                    NavigationLink {
-                        ProcessorDetailView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "cpu")
-                                .foregroundStyle(.purple)
-                            Text(locManager.t("label.processorDetails"))
-                                .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                            Spacer()
-                            Text("\(sys.activeProcessorCount) \(locManager.t("unit.cores"))")
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
+                        NavigationLink {
+                            ProcessorDetailView()
+                        } label: {
+                            SystemReadingLabel(
+                                title: locManager.t("label.processorDetails"), icon: "cpu", color: .purple,
+                                reading: "\(sys.activeProcessorCount) \(locManager.t("unit.cores"))"
+                            )
                         }
-                        .padding()
-                        .dashboardRow()
-                    }
 
-                    NavigationLink {
-                        MemoryDetailView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "memorychip")
-                                .foregroundStyle(.indigo)
-                            Text(locManager.t("label.memoryDetails"))
-                                .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                            Spacer()
-                            Text(ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory))
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
+                        NavigationLink {
+                            MemoryDetailView()
+                        } label: {
+                            SystemReadingLabel(
+                                title: locManager.t("label.memoryDetails"), icon: "memorychip", color: .indigo,
+                                reading: ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory)
+                            )
                         }
-                        .padding()
-                        .dashboardRow()
-                    }
 
-                    NavigationLink {
-                        DiskDetailView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "internaldrive")
-                                .foregroundStyle(.teal)
-                            Text(locManager.t("label.storageDetails"))
-                                .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                            Spacer()
-                            Text("\(ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .memory)) \(locManager.t("unit.free"))")
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
+                        NavigationLink {
+                            DiskDetailView()
+                        } label: {
+                            SystemReadingLabel(
+                                title: locManager.t("label.storageDetails"), icon: "internaldrive", color: .teal,
+                                reading: "\(ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .memory)) \(locManager.t("unit.free"))"
+                            )
                         }
-                        .padding()
-                        .dashboardRow()
-                    }
 
-                    NavigationLink {
-                        ThermalDetailView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "thermometer.medium")
-                                .foregroundStyle(.orange)
-                            Text(locManager.t("label.thermalState"))
-                                .foregroundStyle(colorScheme == .dark ? .white : .primary)
-                            Spacer()
-                            Text(locManager.t(sys.thermalStateKey))
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
+                        NavigationLink {
+                            ThermalDetailView()
+                        } label: {
+                            SystemReadingLabel(
+                                title: locManager.t("label.thermalState"), icon: "thermometer.medium", color: .orange,
+                                reading: locManager.t(sys.thermalStateKey)
+                            )
                         }
-                        .padding()
-                        .dashboardRow()
                     }
                 }
                 .responsivePage()
@@ -149,6 +104,34 @@ struct SystemInfoView: View {
                 }
             }
         }
+    }
+}
+
+/// Shared by Device and Environment. Keep the value and its unit together
+/// when a translated name needs the whole row.
+struct SystemReadingLabel: View {
+    let title: String
+    let icon: String
+    let color: Color
+    let reading: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+                .frame(width: 24)
+            ReadingPair {
+                Text(title).foregroundStyle(.primary)
+            } reading: {
+                Text(reading).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(minHeight: 36)
+        .dashboardRow()
     }
 }
 
@@ -168,15 +151,32 @@ struct DiagnosticView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    // Overall Score Card
-                    scoreCard
-                    
-                    // Run All Button
-                    runAllButton
-                    
+                AdaptivePanelGrid(maximumColumns: 2) {
+                    VStack(spacing: 14) {
+                        scoreCard
+                        runAllButton
+                        // Share Report Button
+                        if diagnosticManager.overallScore > 0 {
+                            Button(action: {
+                                reportText = diagnosticManager.generateReport()
+                                showShareSheet = true
+                            }) {
+                                HStack {
+                                    Image(systemName: "square.and.arrow.up")
+                                    Text(locManager.t("diagnostic.shareReport"))
+                                }
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(Color.blue)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            }
+                        }
+                    }
+
                     // Individual Tests
-                    AdaptiveCardGrid(minWidth: 290, spacing: 12) {
+                    AdaptiveCardGrid(minWidth: 232, spacing: 12) {
                         ForEach(diagnosticManager.tests.indices, id: \.self) { index in
                             DiagnosticTestRow(
                                 test: diagnosticManager.tests[index],
@@ -196,28 +196,7 @@ struct DiagnosticView: View {
                             )
                         }
                     }
-                    .padding()
                     .glassCard()
-                    
-                    // Share Report Button
-                    if diagnosticManager.overallScore > 0 {
-                        Button(action: {
-                            reportText = diagnosticManager.generateReport()
-                            showShareSheet = true
-                        }) {
-                            HStack {
-                                Image(systemName: "square.and.arrow.up")
-                                Text(locManager.t("diagnostic.shareReport"))
-                            }
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.blue)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                        .padding(.horizontal)
-                    }
                 }
                 .responsivePage()
             }
@@ -261,13 +240,12 @@ struct DiagnosticView: View {
                 }
             }
             
-            HStack(spacing: 12) {
+            AdaptiveCardGrid(minWidth: 80, spacing: 8) {
                 StatItem(count: diagnosticManager.tests.filter { $0.status == .active }.count, label: locManager.t("diagnostic.active"), color: .green)
                 StatItem(count: diagnosticManager.tests.filter { $0.status == .unavailable }.count, label: locManager.t("diagnostic.unavailable"), color: .gray)
                 StatItem(count: diagnosticManager.tests.filter { $0.status == .permissionDenied }.count, label: locManager.t("diagnostic.permissionDenied"), color: .yellow)
             }
         }
-        .padding()
         .glassCard()
     }
     
@@ -302,7 +280,6 @@ struct DiagnosticView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .disabled(diagnosticManager.isRunning)
-        .padding(.horizontal)
     }
 }
 
@@ -409,7 +386,7 @@ struct DiagnosticTestRow: View {
         return Text(text)
             .font(.caption)
             .foregroundStyle(color)
-            .lineLimit(1)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -425,6 +402,7 @@ struct StatItem: View {
                 .fontWeight(.bold)
                 .foregroundStyle(color)
             Text(label)
+                .multilineTextAlignment(.center)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

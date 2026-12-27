@@ -11,7 +11,7 @@ struct DiskDetailView: View {
         let usagePercent = totalSpace > 0 ? Double(usedSpace) / Double(totalSpace) : 0
 
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .disk)
                 VStack(spacing: 16) {
                     Text(ByteCountFormatter.string(fromByteCount: freeSpace, countStyle: .file))
@@ -60,7 +60,7 @@ struct DiskDetailView: View {
                     SensorLimitNote(text: "“Important use” is the capacity iOS will make available for important resources, which can include space it frees on demand. “Available” is space free right now.", icon: "info.circle")
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "13", accent: SO.diskAccent)

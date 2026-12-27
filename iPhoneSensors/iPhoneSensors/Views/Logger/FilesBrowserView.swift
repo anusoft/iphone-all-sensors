@@ -5,6 +5,7 @@ struct FilesBrowserView: View {
     @EnvironmentObject var loggingService: LoggingService
     @EnvironmentObject var localization: LocalizationManager
     @State private var files: [FileItem] = []
+    @State private var sharing: FileItem?
 
     struct FileItem: Identifiable {
         let id: URL
@@ -29,7 +30,7 @@ struct FilesBrowserView: View {
                 }
                 .swipeActions {
                     Button {
-                        presentShare(for: item.url)
+                        sharing = item
                     } label: {
                         Label(localization.t("button.share"), systemImage: "square.and.arrow.up")
                     }
@@ -43,15 +44,10 @@ struct FilesBrowserView: View {
                 }
             }
         }
+        .sheet(item: $sharing) { item in
+            ActivityView(items: [item.url])
+        }
         .onAppear { load() }
-    }
-
-    private func presentShare(for url: URL) {
-        let av = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first?.windows.first?.rootViewController?
-            .present(av, animated: true)
     }
 
     private func load() {

@@ -12,6 +12,11 @@ struct AccelerationState: Equatable {
     var armed = false
     var stops = 0
     var rewardTime: Float = 0
+    var rings = 0
+    var ringReward: Float = 0
+    var points: Int { stops * 100 + gauge.hits * 25 + rings * 50 }
+    /// Acceleration away from the screen is negative Z in Core Motion.
+    var pushG: Float? { device.map { -$0.z } }
     var braking = false
 
     mutating func update(old: Float, speed: Float, limit: Float, dt: Float, power: Bool, brake: Bool,
@@ -27,6 +32,7 @@ struct AccelerationState: Equatable {
         intensity = min(1, abs(rate) / limit)
         braking = brake && rate < 0
         rewardTime = max(0, rewardTime - dt)
+        ringReward = max(0, ringReward - dt)
         if power && !brake && rate > 0 && fraction >= 0.3 { armed = true }
         if speed <= 0.0001 {
             if armed && braking && old > 0.0001 {
@@ -39,6 +45,7 @@ struct AccelerationState: Equatable {
 
     var status: String {
         if rewardTime > 0 && fraction < 0.01 { return "Clean stop  +100" }
+        if ringReward > 0 { return "Ring  +50" }
         if rate > 0.005 { return "Accelerating" }
         if rate < -0.005 { return braking ? "Braking" : "Slowing" }
         return fraction > 0 ? "Cruising" : "Ready"
@@ -48,44 +55,47 @@ struct AccelerationState: Equatable {
 struct AccelerationHUD: View {
     let state: AccelerationState
     let scaled: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var gate: String?
 
     var body: some View {
-        let tint: Color = state.rewardTime > 0 ? .mint : state.rate < 0 ? .orange : .cyan
+        let reward = state.rewardTime > 0 || state.ringReward > 0
+        let tint: Color = reward ? .mint : state.rate < 0 ? .orange : .cyan
+        let rate = String(format: "%+.2f", state.rate) + (scaled ? " u/s²" : " m/s²")
         VStack(spacing: 4) {
-            HStack(spacing: 6) {
-                Image(systemName: state.rewardTime > 0 ? "star.fill" : abs(state.rate) < 0.005 ? "speedometer" : state.rate < 0 ? "arrow.down" : "arrow.up")
+            HStack(spacing: 5) {
                 Text(state.status)
-                Text(String(format: "%+.2f", state.rate) + (scaled ? " u/s²" : " m/s²"))
-                Spacer(minLength: 2)
-                Text("\(state.stops * 100 + state.gauge.hits * 25) pts")
+                Text(rate).foregroundStyle(tint)
+                Spacer(minLength: 0)
+                Text("\(state.points) pts").foregroundStyle(reward ? .mint : .white)
             }
-            .foregroundStyle(tint).font(.caption.bold().monospacedDigit())
+            .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
             HStack(spacing: 8) {
-                Text(state.armed ? "Brake to stop" : "Reach 30% speed")
+                Text(state.armed ? "Brake to stop" : "Reach 30%")
                 GeometryReader { bar in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.17))
+                        Capsule().fill(.white.opacity(0.2))
                         Capsule().fill(tint).frame(width: bar.size.width * CGFloat(state.fraction))
-                        Rectangle().fill(.white).frame(width: 2, height: 9)
-                            .offset(x: bar.size.width * 0.30 - 1)
-                    }
-                    .frame(height: 4)
+                        Rectangle().fill(.white).frame(width: 2, height: 8)
+                            .offset(x: max(0, bar.size.width * 0.30 - 1))
+                    }.frame(height: 4)
                 }
-                .frame(minWidth: 40, maxWidth: .infinity, minHeight: 4, maxHeight: 4)
-                Text("\(Int(state.fraction * 100))%")
+                .frame(minWidth: 24, maxWidth: .infinity, minHeight: 4, maxHeight: 4)
+                if let gate {
+                    HStack(spacing: 3) {
+                        Image(systemName: "circle.circle")
+                        Text(gate)
+                    }
+                    .foregroundStyle(.yellow)
+                    .accessibilityLabel("Next ring, \(gate)")
+                } else {
+                    Text("\(Int(state.fraction * 100))%")
+                }
             }
-            if let g = state.device {
-                Text(String(format: "Device · X %+.2f  Y %+.2f  Z %+.2f g", g.x, g.y, g.z))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            .font(.system(size: 11, weight: .medium).monospacedDigit())
         }
-        .font(.caption2.monospacedDigit())
-        .lineLimit(1).minimumScaleFactor(0.65)
-        .padding(.horizontal, 13).padding(.vertical, 8)
-        .hudGlass(radius: 16, accent: abs(state.rate) < 0.005 && state.rewardTime <= 0 ? nil : tint)
-        .shadow(color: tint.opacity(state.rewardTime > 0 ? 0.55 : 0), radius: 9)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: state.armed)
+        .lineLimit(1).minimumScaleFactor(0.66)
+        .padding(.horizontal, 12).frame(height: 44)
+        .hudGlass(radius: 15, accent: reward ? .mint : nil)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("motion.vector")
         .allowsHitTesting(false)
@@ -195,26 +205,31 @@ final class AccelerationFX {
             deviceArrow.isHidden = false
         }
         dial.isHidden = deviceArrow.isHidden && simArrow.isHidden
-        let reward = state.rewardTime > 0.7
-        let show = !reduce && (reward || state.intensity > 0.08)
+        let reward = state.rewardTime > 0.7 || state.ringReward > 0.7
+        let moving = state.fraction > 0.28
+        let show = !reduce && (reward || moving || state.intensity > 0.08)
         guard show else {
             if streaks.first?.isHidden == false { for n in streaks { n.isHidden = true } }
             return
         }
-        phase = (phase + min(dt, 0.06) * (0.8 + state.intensity)).truncatingRemainder(dividingBy: 1)
-        let ink = reward ? white : material
+        phase = (phase + min(dt, 0.06) * (0.35 + state.fraction * 0.85 + state.intensity)).truncatingRemainder(dividingBy: 1)
+        let ink = reward ? white : state.intensity < 0.06 ? rim : material
         for (i, node) in streaks.enumerated() {
             node.isHidden = false
             if node.geometry?.firstMaterial !== ink { node.geometry?.materials = [ink] }
             let angle = Float(i) * 2.4
             let t = (phase + Float(i) * 0.38197).truncatingRemainder(dividingBy: 1)
-            let depth = state.rate < 0 && !reward ? t : 1 - t
+            let depth = state.braking && !reward ? t : 1 - t
             let ray = SIMD3<Float>(aspect * cos(angle), sin(angle), 0)
-            let radius = reward ? 0.25 + (1.2 - state.rewardTime) * 1.6 : 0.78
+            let bend = state.gauge.input * SIMD2<Float>(aspect, 1) * (0.12 * state.fraction)
+            let elapsed = 1.2 - max(state.ringReward, state.rewardTime)
+            let radius = reward ? 0.25 + elapsed * 1.6 : 0.94
             // Vary depth along each ray so acceleration streams out and braking pulls in.
-            node.simdPosition = ray * radius + [0,0,0.49 - depth * 0.92]
+            node.simdPosition = ray * radius + [bend.x, bend.y, 0.49 - depth * 0.92]
+            node.opacity = reward ? 1 : CGFloat(0.75 * sin(t * .pi))
             node.eulerAngles.z = atan2(ray.y, ray.x)
-            node.simdScale = [reward ? 0.045 : (0.05 + state.intensity * 0.12), 0.006, 0.006]
+            let length: Float = 0.04 + state.intensity * 0.11 + state.fraction * 0.14
+            node.simdScale = [reward ? 0.045 : length, 0.003, 0.003]
         }
     }
 }

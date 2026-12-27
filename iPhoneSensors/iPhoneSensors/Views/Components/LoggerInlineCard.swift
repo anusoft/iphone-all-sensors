@@ -32,7 +32,8 @@ struct LoggerSessionControl: View {
                 systemImage: isRecording ? "stop.fill" : "record.circle.fill"
             )
             .font(.subheadline.weight(.semibold))
-            .lineLimit(1).minimumScaleFactor(0.8)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: style == .fullWidth ? .infinity : nil)
         }
         .buttonStyle(.borderedProminent)
@@ -46,6 +47,7 @@ struct LoggerSessionControl: View {
 struct AllSensorsLogSessionBar: View {
     @EnvironmentObject var loggingService: LoggingService
     @EnvironmentObject var localization: LocalizationManager
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(LoggingService.masterEnabledKey) private var masterEnabled = false
 
     private var isRecording: Bool {
@@ -53,28 +55,31 @@ struct AllSensorsLogSessionBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: isRecording ? "waveform.circle.fill" : "record.circle")
-                .font(.title3.weight(.semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(isRecording ? .red : (masterEnabled ? .blue : .secondary))
-                .frame(width: 42, height: 42)
-                .background(
-                    (isRecording ? Color.red : Color.blue).opacity(masterEnabled ? 0.14 : 0.08),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                )
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(localization.t("tab.logger"))
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text(statusText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            HStack(spacing: 10) {
+                Image(systemName: isRecording ? "waveform.circle.fill" : "record.circle")
+                    .font(.title3.weight(.semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(isRecording ? .red : (masterEnabled ? .blue : .secondary))
+                    .frame(width: 42, height: 42)
+                    .background(
+                        (isRecording ? Color.red : Color.blue).opacity(masterEnabled ? 0.14 : 0.08),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(localization.t("tab.logger"))
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(statusText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-
-            Spacer(minLength: 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             LoggerSessionControl(
                 startTitleKey: "logger.compactStart",

@@ -104,40 +104,50 @@ struct Motion3DPhone: View {
                 } == true
                 let rotation = simd_quatf(ix: Float(motion.quatX), iy: Float(motion.quatY),
                                           iz: Float(motion.quatZ), r: Float(motion.quatW))
-                VStack(spacing: 4) {
-                    if flyMode {
-                        MotionFlightStage(asset: model, room: exhibit == .livingRoom,
-                                          sample: live ? rotation : nil, flying: flying && phase == .active,
-                                          center: center, reset: resetFlight)
-                        .id(generation)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
-                        .soInteractive()
-                        .overlay(alignment: .top) { title.background(.black.opacity(0.5), in: Capsule()).padding(5) }
-                    } else {
-                        VStack(spacing: 0) {
-                            title
-                            ModelStage(asset: model, sample: live ? rotation : nil,
-                                       acceleration: SIMD2(Float(motion.userAccX), Float(motion.userAccY)),
-                                       reset: center, flipped: flipped)
-                            .allowsHitTesting(false)
-                            .overlay { if selection != nil { ProgressView() } }
+                GeometryReader { proxy in
+                    let paired = proxy.size.width >= 600 && proxy.size.width > proxy.size.height
+                    let layout = paired ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 4))
+                    layout {
+                        if flyMode {
+                            MotionFlightStage(asset: model, room: exhibit == .livingRoom,
+                                              sample: live ? rotation : nil, flying: flying && phase == .active,
+                                              center: center, reset: resetFlight)
+                            .id(generation)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .soInteractive()
+                            .overlay(alignment: .top) { title.background(.black.opacity(0.5), in: Capsule()).padding(5) }
+                        } else {
+                            VStack(spacing: 0) {
+                                title
+                                ModelStage(asset: model, sample: live ? rotation : nil,
+                                           acceleration: SIMD2(Float(motion.userAccX), Float(motion.userAccY)),
+                                           reset: center, flipped: flipped)
+                                .allowsHitTesting(false)
+                                .overlay { if selection != nil { ProgressView() } }
+                            }
                         }
+                        VStack(spacing: 5) {
+                            controls(live: live)
+                            if flyMode {
+                                Text(live ? (demo ? "Demo motion · Drag to look" : "Tilt to steer · Drag to look") : "Drag to look · Touch controls")
+                                    .font(.caption).foregroundStyle(.white.opacity(0.78))
+                                    .lineLimit(1).minimumScaleFactor(0.65)
+                            } else if live {
+                                let spin = simd_length(SIMD3(motion.rotX, motion.rotY, motion.rotZ))
+                                let acc = simd_length(SIMD3(motion.userAccX, motion.userAccY, motion.userAccZ))
+                                Text("Roll \(SOU.text(motion.roll * 180 / .pi, .angle, digits: 0))   Pitch \(SOU.text(motion.pitch * 180 / .pi, .angle, digits: 0))   Yaw \(SOU.text(motion.yaw * 180 / .pi, .angle, digits: 0))")
+                                    .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
+                                    .soUnitReading(.angle, value: motion.roll * 180 / .pi, digits: 0)
+                                Text((demo ? "DEMO  " : "") + "Gyro \(SOU.text(Double(spin), .rotation))   Accel \(SOU.text(Double(acc), .acceleration, digits: 2))")
+                                    .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
+                                    .soUnitReading(.rotation, value: Double(spin))
+                            } else {
+                                Text("Static preview · No motion data").font(.caption)
+                            }
+                        }
+                        .frame(width: paired ? min(350, proxy.size.width * 0.46) : nil)
                     }
-                    controls(live: live)
-                    if flyMode {
-                        Text(live ? (demo ? "Demo motion · Drag to look" : "Tilt to steer · Drag to look") : "Drag to look · Touch controls")
-                            .font(.caption).foregroundStyle(.white.opacity(0.78))
-                            .lineLimit(1).minimumScaleFactor(0.65)
-                    } else if live {
-                        let spin = simd_length(SIMD3(motion.rotX, motion.rotY, motion.rotZ))
-                        let acc = simd_length(SIMD3(motion.userAccX, motion.userAccY, motion.userAccZ))
-                        Text("Roll \(SOU.text(motion.roll * 180 / .pi, .angle, digits: 0))   Pitch \(SOU.text(motion.pitch * 180 / .pi, .angle, digits: 0))   Yaw \(SOU.text(motion.yaw * 180 / .pi, .angle, digits: 0))")
-                            .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
-                        Text((demo ? "DEMO  " : "") + "Gyro \(SOU.text(Double(spin), .rotation))   Accel \(SOU.text(Double(acc), .acceleration, digits: 2))")
-                            .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
-                    } else {
-                        Text("Static preview · No motion data").font(.caption)
-                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }

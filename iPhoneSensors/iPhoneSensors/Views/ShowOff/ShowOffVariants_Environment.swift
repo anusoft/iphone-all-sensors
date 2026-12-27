@@ -107,12 +107,13 @@ struct SOLiveChart: View {
 /// Small honest caption (limits, provenance, "session" scope).
 struct SOLiveCaption: View {
     let text: String
+    @Environment(\.soSmallInstrument) private var compact
     @EnvironmentObject private var locManager: LocalizationManager
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(SOText.localized(text, language: locManager.currentLanguage))
-            .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(.white.opacity(0.45))
+            .font(.system(size: compact ? 14 : 12, weight: .medium))
+            .foregroundStyle(.white.opacity(0.68))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -215,6 +216,7 @@ enum SOLiveFormat {
 /// Tiny "what can I touch" caption; `unit` (never upper-cased) shows the unit in use.
 private struct EnvHint: View {
     let text: String
+    @Environment(\.soSmallInstrument) private var compact
     var unit: String? = nil
     @EnvironmentObject private var locManager: LocalizationManager
     init(_ text: String, unit: String? = nil) {
@@ -224,9 +226,9 @@ private struct EnvHint: View {
     var body: some View {
         let hint = SOText.localized(text, language: locManager.currentLanguage).uppercased()
         Text(unit.map { "\($0) · \(hint)" } ?? hint)
-            .font(.system(size: 9, weight: .semibold).width(.condensed))
-            .tracking(1.4)
-            .foregroundStyle(.white.opacity(0.45))
+            .font(.system(size: compact ? 13 : 11, weight: .semibold).width(.condensed))
+            .tracking(0.7)
+            .foregroundStyle(.white.opacity(0.68))
             .lineLimit(1).minimumScaleFactor(0.7)
     }
 }
@@ -414,6 +416,7 @@ private struct MagStrength: View {
                         // The 270° arc is open at the bottom — the hint sits in the gap.
                         .overlay(alignment: .bottom) { EnvHint("TAP TO CHANGE UNITS", unit: SOU.symbol(.field)) }
                         .soUnitsAction()
+                        .soUnitReading(.field, value: f.magnitude)
                     Spacer().frame(height: 12)
                     Text(motion.soCalibrationLabel)
                         .font(.system(size: 11, weight: .heavy))
@@ -712,6 +715,7 @@ private struct MotionGravity: View {
                         EnvHint("TAP TO CHANGE UNITS", unit: SOU.symbol(.acceleration))
                     }
                     .soUnitsAction()
+                    .soUnitReading(.acceleration, value: motion.gravZ, digits: 2, signed: true)
                     Spacer(minLength: 12)
                     SOTickerBar(accent: SO.motionAccent, items: [
                         .init(label: "Gx", value: SOU.value(motion.gravX, .acceleration, digits: 2, signed: true)),
@@ -866,9 +870,10 @@ private struct AltTape: View {
                         // Digits have no descenders — the hint sits in that gap.
                         .overlay(alignment: .bottom) { EnvHint("TAP TO CHANGE UNITS") }
                         .soUnitsAction()
+                        .soUnitReading(.length, value: rel, signed: true, delta: true)
                         .padding(.top, 6)
                     Spacer().frame(height: 12)
-                    altTape(rel).frame(height: 220)
+                    altTape(rel).frame(height: 220).clipped()
                         .soReactive()
                         .overlay(alignment: .bottomTrailing) {
                             EnvHint(zero == nil ? "TAP TO ZERO HERE" : "ZEROED · TAP TO CLEAR").padding(8)
@@ -990,6 +995,7 @@ private struct AltElevator: View {
                         .init(label: "FLR", value: "\(floor)", accent: true),
                         .init(label: "VEL", value: envClimbRate(alt.ratePerSecond(window: 5))),
                     ])
+                    .soUnitReading(.length, value: rel, signed: true, delta: true)
                     .padding(.horizontal, 18)
                     Spacer().frame(height: 12)
                 }
@@ -1030,6 +1036,7 @@ private struct AltPressure: View {
                                   accent: SO.altAccent, ticks: 18, size: 250)
                         .overlay(alignment: .bottom) { EnvHint("TAP TO CHANGE UNITS") }
                         .soUnitsAction()
+                        .soUnitReading(.pressure, value: env.pressure > 0 ? env.pressure : nil)
                     Spacer().frame(height: 14)
                     SOLabel(text: "Pressure · this session", size: 9)
                     EnvScrubChart(series: press, accent: SO.altAccent, minSpan: 0.02) {
@@ -1219,6 +1226,7 @@ private struct AltGeoAlt: View {
                        size: 96, color: SO.altAccent, glow: SO.altAccent)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .soUnitsAction()
+                    .soUnitReading(.length, value: loc.verticalValid ? loc.altitude : nil, signed: true)
                 SOTextLabel(SOU.system == .imperial ? "FEET GPS" : "METERS GPS")
                     .font(.system(size: 12, weight: .heavy))
                     .tracking(3)
@@ -1410,6 +1418,7 @@ private struct BaroStation: View {
                         .lineLimit(1).minimumScaleFactor(0.5)
                         .overlay(alignment: .bottom) { EnvHint("TAP TO CHANGE UNITS") }
                         .soUnitsAction()
+                        .soUnitReading(.pressure, value: env.pressure > 0 ? env.pressure : nil)
                         .padding(.top, 6)
                     Spacer().frame(height: 14)
                     rollingBand(trend: trend, perHour: perHour)
@@ -1487,6 +1496,7 @@ private struct BaroStormGlass: View {
                         .soReactive()
                         .overlay(alignment: .bottom) { EnvHint("TAP TO CHANGE UNITS").padding(.bottom, 10) }
                         .soUnitsAction()
+                        .soUnitReading(.pressure, value: env.pressure > 0 ? env.pressure : nil)
                     Spacer().frame(height: 14)
                     Text("\(trend.label) · \(outlook(trend))")
                         .font(.system(size: 16, weight: .semibold))
@@ -1550,6 +1560,7 @@ private struct BaroElev: View {
                            size: 120, color: SO.baroAccent, glow: SO.baroAccent)
                         .lineLimit(1).minimumScaleFactor(0.5)
                         .soUnitsAction()
+                        .soUnitReading(.length, value: env.relativeAltitude, signed: true, delta: true)
                     SOTextLabel(SOU.system == .imperial ? "FEET" : "METERS")
                         .font(.system(size: 12, weight: .heavy)).tracking(3)
                         .foregroundStyle(.white.opacity(0.5))
@@ -1623,6 +1634,7 @@ private struct PedBig: View {
                         .frame(width: 260, height: 260)
                         .soReactive()
                         .soUnitsAction()
+                        .soUnitReading(.distance, value: distance, digits: 2)
                     Spacer(minLength: 12)
                 }
             }
@@ -1685,6 +1697,7 @@ private struct PedPace: View {
                         .init(label: "PACE",  value: paceText),
                     ])
                     .soUnitsAction()
+                    .soUnitReading(.distance, value: motion.distance, digits: 2)
                     .padding(.horizontal, 18)
                     Spacer().frame(height: 12)
                 }
@@ -1747,6 +1760,7 @@ private struct PedStreak: View {
                             .init(label: "DIST", value: SOU.text(shown.distance, .distance, digits: 2)),
                             .init(label: "FLOORS", value: shown.floorsUp.map { "\($0)" } ?? "—"),
                         ])
+                        .soUnitReading(.distance, value: shown.distance, digits: 2)
                         .padding(.horizontal, 18)
                         Spacer().frame(height: 12)
                     }

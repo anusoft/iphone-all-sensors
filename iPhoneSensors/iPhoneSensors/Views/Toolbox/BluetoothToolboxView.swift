@@ -35,10 +35,10 @@ struct BluetoothToolboxView: View {
     @State private var detail: BTSheetID?
 
     var body: some View {
-        TBPage(title: "Bluetooth Toolbox", api: "CoreBluetooth · CBCentralManager") {
+        TBPage(title: "Bluetooth Toolbox", api: "CoreBluetooth · CBCentralManager", sectioned: true) {
             BTStatusHeader(bt: bt)
             BTSectionBar(selection: $section)
-            sectionContent
+            TBPanelGrid { sectionContent }
         }
         .onAppear {
             bt.activate()
@@ -118,11 +118,10 @@ private struct BTStatusHeader: View {
     var body: some View {
         TBPanel(title: "Bluetooth LE", icon: "antenna.radiowaves.left.and.right", accent: TB.bluetooth,
                 trailing: bt.isScanning ? "SCANNING" : nil) {
-            HStack(spacing: 8) {
+            BadgeRows {
                 TBPill(text: bt.state.btText, color: bt.state == .poweredOn ? .green : (bt.state == .unknown ? TB.dim : .red))
                 TBPill(text: "Auth: \(bt.authorization.btText)", color: bt.authorization == .allowedAlways ? .green : .orange)
                 if bt.gattState == .connected { TBPill(text: "Linked", color: TB.bluetooth) }
-                Spacer(minLength: 0)
             }
             if bt.state == .unsupported {
                 TBLimitNote(text: BluetoothToolbox.isSimulator
@@ -220,7 +219,7 @@ private struct BTScanControls: View {
 
     var body: some View {
         TBPanel(title: "Scanner", icon: "dot.radiowaves.left.and.right", accent: TB.bluetooth) {
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: bt.isScanning ? "Stop scan" : "Start scan",
                          icon: bt.isScanning ? "stop.fill" : "play.fill",
                          accent: bt.isScanning ? .orange : TB.bluetooth) {
@@ -265,7 +264,7 @@ private struct BTFilterPanel: View {
             Picker("Sort", selection: $filter.sort) {
                 ForEach(BTSort.allCases) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented)
+            .toolboxSegments(minWidth: 232)
         }
     }
 }
@@ -397,7 +396,7 @@ private struct BTDeviceDetailSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                TBPanelGrid {
                     if let d = bt.devices[id] {
                         BTDetailContent(device: d, pinned: bt.pinned.contains(id),
                                         togglePin: { bt.togglePin(id) }, connect: connect)
@@ -439,7 +438,7 @@ private struct BTDetailContent: View {
             TBRow(label: "Average", value: String(format: "%.1f dBm", d.averageRSSI))
             TBRow(label: "Smoothed (EMA)", value: String(format: "%.1f dBm", d.smoothed))
             BTRssiChart(series: [(d.displayName, d.history)], height: 140)
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: pinned ? "Unpin" : "Pin to chart", icon: pinned ? "pin.slash" : "pin",
                          accent: Color.white.opacity(0.75), action: togglePin)
                 if d.connectable != false {
@@ -502,10 +501,10 @@ private struct BTUUIDList: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.footnote).foregroundStyle(TB.dim)
                 ForEach(uuids, id: \.self) { u in
-                    HStack {
+                    ReadingPair {
                         Text(BTDecode.serviceName(u) ?? "Unknown").font(.caption.weight(.semibold))
-                        Spacer()
-                        Text(u).font(TB.mono(10)).foregroundStyle(TB.dim).lineLimit(1).minimumScaleFactor(0.6)
+                    } reading: {
+                        Text(u).font(TB.mono(10)).foregroundStyle(TB.dim)
                     }
                 }
             }
@@ -556,7 +555,7 @@ private struct BTRadarSection: View {
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity)
-            HStack(spacing: 12) {
+            BadgeRows(spacing: 10) {
                 BTLegendDot(color: .green, text: "≥ −60")
                 BTLegendDot(color: .yellow, text: "−60…−75")
                 BTLegendDot(color: .orange, text: "−75…−90")
@@ -886,7 +885,7 @@ private struct BTConnectionPanel: View {
     var body: some View {
         TBPanel(title: bt.gattTargetName, icon: "link", accent: TB.bluetooth, trailing: bt.gattState.btText) {
             TBRow(label: "Identifier", value: bt.gattTarget?.uuidString ?? "--")
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 if bt.gattState == .disconnected {
                     TBButton(title: "Reconnect", icon: "arrow.triangle.2.circlepath", accent: TB.bluetooth) {
                         if let id = bt.gattTarget { bt.connect(id) }
@@ -947,7 +946,7 @@ private struct BTServiceBlock: View {
                     Image(systemName: expanded ? "chevron.down" : "chevron.right").font(.caption.weight(.bold))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(service.name ?? "Custom service").font(.subheadline.weight(.bold))
-                        Text(service.uuid).font(TB.mono(10)).foregroundStyle(TB.dim).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(service.uuid).font(TB.mono(10)).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
                     if !service.isPrimary { TBPill(text: "secondary", color: TB.dim) }
@@ -981,7 +980,7 @@ private struct BTCharacteristicRow: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(char.name ?? "Characteristic").font(.footnote.weight(.semibold))
-                    Text(char.uuid).font(TB.mono(9)).foregroundStyle(TB.dim).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(char.uuid).font(TB.mono(10)).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 if isNotifying { TBPill(text: "live", color: .green) }
@@ -992,7 +991,7 @@ private struct BTCharacteristicRow: View {
                 Text("◦ \(d.name)\(d.value.map { ": \($0)" } ?? "")")
                     .font(TB.mono(10)).foregroundStyle(TB.dim).lineLimit(2)
             }
-            HStack(spacing: 8) {
+            BadgeRows(spacing: 8) {
                 if char.canRead {
                     BTSmallButton(title: "Read", icon: "arrow.down") { bt.read(char.id) }
                 }
@@ -1034,12 +1033,8 @@ private struct BTSmallButton: View {
 private struct BTFlowPills: View {
     let items: [String]
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) { ForEach(items, id: \.self) { TBPill(text: $0, color: TB.dim) } }
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 4) { ForEach(items.prefix(3), id: \.self) { TBPill(text: $0, color: TB.dim) } }
-                HStack(spacing: 4) { ForEach(items.dropFirst(3), id: \.self) { TBPill(text: $0, color: TB.dim) } }
-            }
+        BadgeRows(spacing: 4) {
+            ForEach(items, id: \.self) { TBPill(text: $0, color: TB.dim) }
         }
     }
 }
@@ -1122,7 +1117,7 @@ private struct BTL2CAPPanel: View {
                 TBRow(label: "PSM advertised in GATT", value: "\(hint)", accent: TB.bluetooth)
             }
             TBField(placeholder: bt.l2capPSMHint.map { "PSM (default \($0))" } ?? "PSM, e.g. 129", text: $psmText, keyboard: .numberPad)
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: "Open", icon: "bolt.horizontal", accent: TB.bluetooth) {
                     if let psm = UInt16(psmText) ?? bt.l2capPSMHint { bt.openL2CAP(psm: psm) }
                 }
@@ -1144,7 +1139,7 @@ private struct BTChannelSoundingPanel: View {
                 TBRow(label: "Hardware & region support", value: supported ? "Yes" : "No",
                       accent: supported ? .green : .orange)
                 if supported {
-                    HStack(spacing: 10) {
+                    AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                         TBButton(title: bt.csActive ? "Measuring…" : "Start ranging", icon: "dot.radiowaves.right",
                                  accent: TB.bluetooth, busy: bt.csActive) { bt.startChannelSounding() }
                             .disabled(bt.gattState != .connected || bt.csActive)
@@ -1186,13 +1181,12 @@ private struct BTAdvertiseSection: View {
             Picker("Mode", selection: $adv.mode) {
                 ForEach(BTAdvertiser.Mode.allCases) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented)
+            .toolboxSegments(minWidth: 280)
             .disabled(adv.isAdvertising || adv.activeMode != nil)
-            HStack(spacing: 8) {
+            BadgeRows {
                 TBPill(text: "Peripheral: \(adv.state.btText)", color: adv.state == .poweredOn ? .green : TB.dim)
                 if adv.isAdvertising { TBPill(text: "Advertising", color: .green) }
                 if let m = adv.activeMode { TBPill(text: m.rawValue, color: TB.bluetooth) }
-                Spacer(minLength: 0)
             }
             if adv.mode == .beacon {
                 BTBeaconFields(adv: adv)
@@ -1202,7 +1196,7 @@ private struct BTAdvertiseSection: View {
             if let err = adv.lastError {
                 Text(err).font(.caption).foregroundStyle(.orange)
             }
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: adv.activeMode == nil ? "Start advertising" : "Restart", icon: "play.fill", accent: TB.bluetooth) { adv.start() }
                     .disabled(advertisingBlocked)
                     .opacity(advertisingBlocked ? 0.4 : 1)
@@ -1292,16 +1286,15 @@ private struct BTBeaconSection: View {
     var body: some View {
         TBPanel(title: "iBeacon ranging", icon: "sensor.tag.radiowaves.forward", accent: TB.bluetooth,
                 trailing: ranger.isRanging ? "RANGING" : nil) {
-            HStack(spacing: 8) {
+            BadgeRows {
                 TBPill(text: "Location: \(ranger.authorization.btText)",
                        color: ranger.authorization == .authorizedWhenInUse || ranger.authorization == .authorizedAlways ? .green : .orange)
                 TBPill(text: ranger.rangingAvailable ? "Ranging available" : "Ranging unavailable",
                        color: ranger.rangingAvailable ? .green : .red)
-                Spacer(minLength: 0)
             }
             Text("Proximity UUID").font(.footnote).foregroundStyle(TB.dim)
             TBField(placeholder: "UUID", text: $ranger.uuidText, keyboard: .asciiCapable)
-            HStack(spacing: 8) {
+            AdaptiveCardGrid(minWidth: 124, spacing: 8) {
                 TBField(placeholder: "Major (any)", text: $ranger.majorText, keyboard: .numberPad)
                 TBField(placeholder: "Minor (any)", text: $ranger.minorText, keyboard: .numberPad)
             }
@@ -1310,7 +1303,7 @@ private struct BTBeaconSection: View {
                 .frame(minHeight: 44)
                 .tint(TB.bluetooth)
             if let err = ranger.lastError { Text(err).font(.caption).foregroundStyle(.orange) }
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: ranger.isRanging ? "Restart" : "Start ranging", icon: "play.fill", accent: TB.bluetooth) { ranger.start() }
                     .disabled(!ranger.rangingAvailable)
                     .opacity(ranger.rangingAvailable ? 1 : 0.4)

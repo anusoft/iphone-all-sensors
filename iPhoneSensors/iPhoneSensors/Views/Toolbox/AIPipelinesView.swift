@@ -64,7 +64,7 @@ struct AIPipelinesHubView: View {
     private var blocked: [AIPipelineCase] { AIPipelineCase.all.filter { $0.unavailableReason != nil } }
 
     var body: some View {
-        TBPage(title: "AI Pipelines", api: "Speech · Vision · NaturalLanguage · Translation · AVSpeechSynthesizer · FoundationModels", showsCopy: false, wide: true) {
+        TBPage(title: "AI Pipelines", api: "Speech · Vision · NaturalLanguage · Translation · AVSpeechSynthesizer · FoundationModels", showsCopy: false, sectioned: true) {
             TBLimitNote(text: "Each pipeline chains Apple on-device models. Every stage shows how long it took; every stage has a timeout so nothing hangs. Nothing leaves the device.",
                         icon: "lock.iphone")
             AdaptiveCardGrid(minWidth: 270) {
@@ -151,7 +151,7 @@ struct PipelineStageStrip: View {
                         case .running: ProgressView().controlSize(.small)
                         case .done: Text(s.ms.map { AIFormat.duration($0 / 1000) } ?? "").font(TB.mono(11)).foregroundStyle(.green)
                         case .failed: Text("failed").font(TB.mono(11)).foregroundStyle(.orange)
-                        case .skipped(let why): Text(why).font(.caption2).foregroundStyle(TB.dim).lineLimit(1)
+                        case .skipped(let why): Text(why).font(.caption2).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     if let d = s.detail { Text(d).font(.caption2).foregroundStyle(TB.dim).padding(.leading, 26) }
@@ -264,7 +264,7 @@ struct OCRPipelineView: View {
                         Text("Line by line (overlay)").tag(true)
                         Text("Whole text (better grammar)").tag(false)
                     }
-                    .pickerStyle(.segmented)
+                    .toolboxSegments(minWidth: 424)
                     Stepper("Timeout per request: \(Int(timeout)) s", value: $timeout, in: 2...30).font(.footnote)
                 }
                 Toggle(readAloudOnly ? "Speak automatically" : "Speak the translation when done", isOn: $autoSpeak).tint(TB.ai).font(.footnote)
@@ -305,7 +305,7 @@ struct OCRPipelineView: View {
                     .textSelection(.enabled)
                 }
             }
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: speaker.isSpeaking ? "Stop" : "Speak original", icon: "speaker.wave.2", accent: Color.white.opacity(0.7)) {
                     if speaker.isSpeaking { speaker.stop() } else { Task { await speakOriginal() } }
                 }
@@ -429,7 +429,7 @@ struct TextTranslateSpeakView: View {
                                   accent: w <= 0.25 ? .green : .yellow)
                         }
                     }
-                    HStack(spacing: 10) {
+                    AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                         TBButton(title: speaker.isSpeaking ? "Stop" : "Speak again", icon: "speaker.wave.2", accent: TB.ai) {
                             if speaker.isSpeaking { speaker.stop() } else if let target { Task { await speaker.speak(output, language: target.minimalIdentifier) } }
                         }
@@ -522,7 +522,7 @@ struct SpeechSummaryView: View {
                 }
                 .pickerStyle(.menu).tint(TB.ai).disabled(stt.isRunning)
                 AILevelMeter(level: stt.level)
-                HStack(spacing: 10) {
+                AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                     TBButton(title: stt.isRunning ? "Stop" : "Record", icon: stt.isRunning ? "stop.fill" : "mic.fill",
                              accent: stt.isRunning ? .red : TB.ai, busy: stt.isBusy) {
                         Task { await stt.toggle(); if !stt.isRunning { transcript = stt.transcript } }
@@ -540,7 +540,7 @@ struct SpeechSummaryView: View {
                 Text("You can also type or paste a transcript.").font(.caption2).foregroundStyle(TB.dim)
             }
             TBPanel(title: "2 · Apple Intelligence", icon: "sparkles", accent: TB.ai) {
-                Picker("Task", selection: $task) { ForEach(Task_.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
+                Picker("Task", selection: $task) { ForEach(Task_.allCases) { Text($0.rawValue).tag($0) } }.toolboxSegments(minWidth: 348)
                 Picker("Answer in", selection: $answerLang) {
                     Text("Same as the transcript").tag("")
                     ForEach(PipelineLLM.supportedLanguages(), id: \.minimalIdentifier) { l in Text(PipelineLang.name(l)).tag(l.minimalIdentifier) }
@@ -637,7 +637,7 @@ struct DocumentAskView: View {
                 }
             }
             TBPanel(title: "Ask Apple Intelligence", icon: "sparkles", accent: TB.ai) {
-                Picker("Mode", selection: $mode) { ForEach(Mode.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
+                Picker("Mode", selection: $mode) { ForEach(Mode.allCases) { Text($0.rawValue).tag($0) } }.toolboxSegments(minWidth: 264)
                 if mode == .ask { TBField(placeholder: "Your question", text: $question, keyboard: .default) }
                 Picker("Answer in", selection: $answerLang) {
                     Text("Same as the document").tag("")
@@ -652,7 +652,7 @@ struct DocumentAskView: View {
                     Text(answer).font(.system(size: 15)).foregroundStyle(.white).textSelection(.enabled)
                         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
-                    HStack(spacing: 10) {
+                    AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                         TBButton(title: speaker.isSpeaking ? "Stop" : "Read aloud", icon: "speaker.wave.2", accent: Color.white.opacity(0.7)) {
                             if speaker.isSpeaking { speaker.stop() }
                             else { Task { await speaker.speak(answer, language: answerLang.isEmpty ? (PipelineLang.detect(answer)?.minimalIdentifier ?? "en") : answerLang) } }

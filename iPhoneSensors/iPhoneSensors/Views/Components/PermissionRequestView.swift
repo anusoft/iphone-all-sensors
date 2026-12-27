@@ -307,11 +307,14 @@ struct PermissionPage<Content: View>: View {
 
     var body: some View {
         GeometryReader { geo in
-            let paired = geo.size.width >= 620 && !typeSize.isAccessibilitySize
-            let layout = paired ? AnyLayout(HStackLayout(spacing: 32)) : AnyLayout(VStackLayout(spacing: 28))
+            let short = geo.size.height < 480
+            let paired = geo.size.width >= (short ? 524 : 620) && !typeSize.isAccessibilitySize
+            let layout = paired
+                ? AnyLayout(HStackLayout(spacing: short ? 16 : 32))
+                : AnyLayout(VStackLayout(spacing: short ? 12 : 28))
             ScrollView {
                 layout { content }
-                    .padding(20)
+                    .padding(short ? 12 : 20)
                     .frame(maxWidth: paired ? 920 : 520, minHeight: geo.size.height)
                     .frame(maxWidth: .infinity)
             }

@@ -8,7 +8,7 @@ struct TorchDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .torch)
                 VStack(spacing: 16) {
                     Image(systemName: torchLevel > 0 ? "flashlight.on.fill" : "flashlight.off.fill")
@@ -56,7 +56,7 @@ struct TorchDetailView: View {
                     }
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "21", accent: SO.torchAccent)

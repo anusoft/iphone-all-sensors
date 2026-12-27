@@ -25,6 +25,26 @@ enum TB {
     }
 }
 
+/// Independent panels keep their controls and state through rotation. Section
+/// headings and navigation strips live outside the grid and span the page.
+struct TBPanelGrid<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        AdaptivePanelGrid(minWidth: 300, maximumColumns: 2) { content }
+    }
+}
+
+extension View {
+    /// Keep all options accessible when equal-width segments would truncate.
+    func toolboxSegments(minWidth: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            self.pickerStyle(.segmented).frame(minWidth: minWidth)
+            self.pickerStyle(.menu).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+    }
+}
+
 /// Rounded translucent container used for every Toolbox section.
 struct TBPanel<Content: View>: View {
     var title: String? = nil
@@ -45,18 +65,17 @@ struct TBPanel<Content: View>: View {
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(accent)
                     }
-                    Text(title.uppercased())
-                        .font(.caption.weight(.heavy))
-                        .tracking(0.8)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 4)
-                    if let trailing {
-                        Text(trailing)
-                            .font(TB.mono(11))
-                            .foregroundStyle(TB.dim)
-                            .lineLimit(1)
+                    ReadingPair {
+                        Text(title.uppercased())
+                            .font(.caption.weight(.heavy))
+                            .tracking(0.8)
+                            .foregroundStyle(.white.opacity(0.85))
+                    } reading: {
+                        if let trailing {
+                            Text(trailing)
+                                .font(TB.mono(11))
+                                .foregroundStyle(TB.dim)
+                        }
                     }
                     if hasCopyable {
                         Button {
@@ -126,7 +145,8 @@ struct TBPill: View {
         Text(text.uppercased())
             .font(.system(size: 10, weight: .heavy).width(.condensed))
             .tracking(1)
-            .lineLimit(1).minimumScaleFactor(0.8)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .foregroundStyle(color)
@@ -220,7 +240,7 @@ struct TBButton: View {
             }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(.black)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 10)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -248,24 +268,33 @@ struct TBField: View {
     }
 }
 
-/// Page scaffold: dark background + scrolling column + inline title.
+/// Page scaffold with one scroll view. Hubs and sectioned tools arrange
+/// their own panel groups under page-wide navigation and headings.
 struct TBPage<Content: View>: View {
     let title: String
     /// Apple framework / class the page is built on — offered by the copy menu.
     var api: String? = nil
     /// Hub / menu pages with no data of their own turn the copy menu off.
     var showsCopy: Bool = true
-    var wide: Bool = false
+    var sectioned: Bool = false
     @ViewBuilder var content: Content
 
     @State private var copyBox = CopyBox()
+    @Environment(\.verticalSizeClass) private var verticalSize
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) { content }
-                .padding(16)
-                .frame(maxWidth: wide ? 1240 : 820)
-                .frame(maxWidth: .infinity)
+            VStack(spacing: 14) {
+                if sectioned {
+                    content
+                } else {
+                    TBPanelGrid { content }
+                }
+            }
+            .padding(.horizontal, verticalSize == .compact ? 12 : 16)
+            .padding(.vertical, verticalSize == .compact ? 8 : 16)
+            .frame(maxWidth: 1240)
+            .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .onPreferenceChange(CopySectionsKey.self) { copyBox.sections = $0 }

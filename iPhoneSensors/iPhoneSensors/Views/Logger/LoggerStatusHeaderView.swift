@@ -19,12 +19,16 @@ struct LoggerStatusHeaderView: View {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)
-                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            ProgressView(value: storageRatio()) {
-                Text(localization.t("logger.storage") + ": " + storageDescription())
+            ReadingPair {
+                Text(localization.t("logger.storage"))
+            } reading: {
+                Text(storageDescription()).monospacedDigit()
             }
+            ProgressView(value: storageRatio())
+                .accessibilityLabel(localization.t("logger.storage"))
         }
         .font(.subheadline)
     }

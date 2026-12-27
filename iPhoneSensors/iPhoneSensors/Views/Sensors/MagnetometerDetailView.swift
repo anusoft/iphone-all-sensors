@@ -10,8 +10,8 @@ struct MagnetometerDetailView: View {
 
     var body: some View {
         let totalMag = sqrt(motion.magX * motion.magX + motion.magY * motion.magY + motion.magZ * motion.magZ)
-                ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+        ScrollView {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .magnetometer)
                 ThreeAxisView(x: motion.magX, y: motion.magY, z: motion.magZ, title: locManager.t("sensor.magnetometer"), unit: locManager.t("unit.ut"), color: .purple)
 
@@ -54,7 +54,7 @@ struct MagnetometerDetailView: View {
                 }
                 .glassCard()
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "05", accent: SO.magAccent)

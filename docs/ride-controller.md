@@ -1,6 +1,6 @@
 # Using the iPhone as a controller
 
-Open **Sensors → Ride Cockpits** and pick a ride, or open **Solar Flight**. Tap the steering gauge above the pedals, or the **×** chip at the top, to pause and open the controller panel.
+Open **Sensors → Ride Cockpits** and pick a ride, or open **Solar Flight**. Tap the steering gauge near the pedals or the **×** chip at the top to pause and open the controller panel. In a ride, the **ⓘ** button opens Motion & mass. It shows the last controller snapshot, device and ride comparison, and the previous pedal hold. In short landscape windows the gauges and controls sit between the pedals.
 
 | Mode | How to steer |
 | --- | --- |
@@ -8,9 +8,15 @@ Open **Sensors → Ride Cockpits** and pick a ride, or open **Solar Flight**. Ta
 | Aim | Point the rear camera toward the turn. |
 | Touch | Drag on the scene. The accelerometer and gyro no longer control the ride. |
 
-The practice pad follows your steering input. In either motion mode the push and pull meter uses gravity-free acceleration along the screen normal. With no fresh motion signal, drag to steer. In flight and underwater, tip up or down to change height. Closing the panel sets neutral again. **Center** resets it during a ride.
+The practice pad follows your steering input. The ride shows your **Tilt** angle in Wheel mode or **Aim** angle in Aim mode, relative to the last neutral position. The displayed angle comes from the motion attitude before sensitivity, dead zone and prediction. The white dot shows the resulting steering input. During a touch override the gauge reports drag as a percentage instead.
+
+The **Pull / Push** meter fills left in orange when the device accelerates toward you and right in cyan when it accelerates away. The bar reaches the end at 0.35 g. Its signed reading continues beyond that range. It uses the negative of the gravity-free device Z axis. The separate speed bar and acceleration reading show what happens in the simulation. The device meter disappears in Touch mode or when samples stop arriving.
+
+With no fresh motion signal, drag to steer. In flight and underwater, tip up or down to change height. Closing the panel sets neutral again. **Center** resets it during a ride.
 
 Hold the right pedal to accelerate. Slide up to increase power or down to ease off. Hold **Brake** to slow down. In the motion modes a short push away from you adds power and pulling toward you increases braking. Keep a secure grip and use small movements. Releasing the controls lets the ride coast.
+
+**Cruise** holds a simulated 65% pedal so you can steer with one hand. A manual press overrides it until you lift your finger. Tap Cruise again to coast, or use Brake. Pausing, opening a panel and resetting all cancel Cruise. Virtual phone has no Cruise option and Solar Flight has its own thrust controls.
 
 ## Input scale
 
@@ -39,14 +45,17 @@ Speeds are in m/s for real-world rides and in scene units for particles and spac
 - Two-wheelers, boards, aircraft and swimmers bank into a turn. Other vehicles roll slightly outward. The view tips back under power and forward under braking, and widens with speed. Reduce Motion turns these off.
 - Solar Flight turns with inertia: the commanded rate is approached over about 0.1 s. Movement is sub-stepped so a fast pass cannot skip through a planet.
 
-## Two ways to score
+## Scoring
 
 - While moving, steer the white dot into the mint zone for about 0.4 seconds. Each hit scores 25 points and moves the target. This measures steering precision, so it works with touch as well. The fixed treadmill and the Virtual phone have no lateral target.
+- Pass through the gold ring for 50 points. The gold arrow and distance tell you where the next ring is. A bullseye means your current position would clear the opening. The game tests lateral position and height at the crossing, interpolating between frames. Air and underwater courses also have high and low rings. This challenge runs on rides with lateral steering except Virtual phone. Solar Flight and Starship use open space without rings. Turn off **Target steering** to hide both the steering target and rings.
 - Reach 30% of top speed, then use Brake to come to a full stop for 100 points. Reset starts a new score.
 
 ## Rendering
 
 `RideLook` in `RideCourse.swift` holds the look shared by every ride: physically based materials, a generated sky that also lights the scene, a low sun with soft shadows, haze, distant hills, HDR bloom and a vignette. Change it there, not per ride. Solar Flight has its own lens in `SolarArt.lens()`, with one light at the Sun so each planet has a day and a night side, atmosphere rims, a corona, and drifting dust that shows speed against the fixed stars.
+
+The 100 course rides share a first-person SceneKit camera. The other ride, Starship, uses the Solar Flight scene and starts at the flight yoke. Cockpits use vehicle-mounted hands and forearm joints, articulated animal limbs and wings, or control pods around the particle or planet model. Four different sets of landmarks are reused on the course. A close layer of moving scenery gives a sense of speed even during steady travel. The treadmill moves only the belt. Reduce Motion disables the extra foreground layer, speed streaks, view widening, camera lean and bob.
 
 To review every ride without launching the app, set `TEST_RUNNER_RIDE_PREVIEWS=<dir>` and `TEST_RUNNER_SOLAR_PREVIEWS=<dir>` and run `SmokeTests/testRideCoursesAndControls` and `SmokeTests/testSolarFlightRendering`. Each writes PNG files to that folder.
 
@@ -68,4 +77,6 @@ The simulator has no motion sensors, so everything below is unverified on hardwa
 - Solar Flight: push sideways and upward while holding Thrust and check the direction of travel. Try ×1,000 and confirm the pilot stops at each planet's surface.
 - Frame rate with shadows and bloom on the oldest supported device, and thermal state after five minutes.
 - On an iPad, hold a pedal for a counted two seconds and compare with the speed gained. The iPad simulator delivers a synthesized press about 0.75 s late. This was already true before the redesign and may be a simulator artifact.
+- Compare the signed Wheel/Aim angle and push/pull direction with your hand movement. Hold Cruise while steering through low and high rings. Check that pausing or braking cancels Cruise.
+- Check steering and both pedals together in portrait, landscape and narrow iPad windows. Check the change of display on a folding device.
 - Check haptics on a supported device, then switch them off. Lock and unlock the device, resume and check the neutral position.

@@ -22,7 +22,7 @@ struct AIToolboxView: View {
     @State private var caps: [AICapability] = []
 
     var body: some View {
-        TBPage(title: "On-Device AI", api: "Speech · Vision · NaturalLanguage · Translation · FoundationModels", wide: true) {
+        TBPage(title: "On-Device AI", api: "Speech · Vision · NaturalLanguage · Translation · FoundationModels", sectioned: true) {
             TBLimitNote(text: "Every tool here runs locally on this device's Neural Engine / CPU. No audio, image or text leaves the device. Some models are system downloads that you start explicitly.",
                         icon: "lock.iphone")
             AdaptiveCardGrid(minWidth: 270) {
@@ -185,11 +185,11 @@ private struct AIToolRow: View {
                 .background(TB.ai.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(tool.title).font(.headline).foregroundStyle(.white)
-                Text(tool.subtitle).font(.caption).foregroundStyle(TB.dim).lineLimit(2)
+                Text(tool.subtitle).font(.caption).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
+                if let capability { AIStatePill(state: capability.state) }
             }
             Spacer(minLength: 6)
-            if let capability { AIStatePill(state: capability.state) }
-            Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(TB.dim)
+            Image(systemName: "chevron.forward").font(.footnote.weight(.bold)).foregroundStyle(TB.dim)
         }
         .padding(12)
         .frame(minHeight: 64)
@@ -219,9 +219,8 @@ struct AIPermissionRow: View {
     var request: (() async -> Void)?
 
     var body: some View {
-        HStack(spacing: 8) {
+        BadgeRows(spacing: 8) {
             Text(title).font(.footnote).foregroundStyle(TB.dim)
-            Spacer()
             TBPill(text: state.rawValue, color: state.color)
             if state == .notDetermined, let request {
                 Button("Ask") { Task { await request() } }
@@ -278,9 +277,9 @@ struct AIChip: View {
         Button(action: action) {
             Text(title)
                 .font(.caption.weight(.semibold))
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .foregroundStyle(selected ? .black : .white)
                 .background(selected ? TB.ai : Color.white.opacity(0.08), in: Capsule())
         }
@@ -332,7 +331,7 @@ struct AIImageInput: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 124, spacing: 10) {
                 PhotosPicker(selection: $pickerItem, matching: .images) {
                     Label("Photo", systemImage: "photo.on.rectangle")
                         .font(.subheadline.weight(.bold))
@@ -598,7 +597,7 @@ private struct SpeechToTextToolView: View {
                 }
             }
             Text("White = finalized · purple italic = volatile (partial) result").font(.caption2).foregroundStyle(TB.dim)
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: engine.isRunning ? "Stop" : "Start", icon: engine.isRunning ? "stop.fill" : "mic.fill",
                          accent: engine.isRunning ? .red : TB.ai, busy: engine.isBusy) {
                     Task {
@@ -657,13 +656,12 @@ private struct TextToSpeechToolView: View {
 
     private var inputPanel: some View {
         TBPanel(title: "Text", icon: "text.quote", accent: TB.ai) {
-            HStack {
+            BadgeRows(spacing: 8) {
                 AIChip(title: "Plain text", selected: !ssml) { ssml = false }
                 AIChip(title: "SSML", selected: ssml) {
                     ssml = true
                     if !text.contains("<speak") { text = Self.ssmlSample }
                 }
-                Spacer()
             }
             if tts.isSpeaking {
                 highlighted
@@ -673,7 +671,7 @@ private struct TextToSpeechToolView: View {
             } else {
                 AITextEditor(text: $text)
             }
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: tts.isSpeaking ? "Stop" : "Speak", icon: tts.isSpeaking ? "stop.fill" : "play.fill",
                          accent: tts.isSpeaking ? .red : TB.ai) {
                     if tts.isSpeaking { tts.stop() } else { tts.speak(text, ssml: ssml) }
@@ -813,10 +811,9 @@ private struct OCRToolView: View {
 
     private var optionsPanel: some View {
         TBPanel(title: "Recognition", icon: "gearshape", accent: TB.ai, trailing: OCREngine.engineName) {
-            HStack {
+            BadgeRows(spacing: 8) {
                 AIChip(title: "Accurate", selected: accurate) { accurate = true }
                 AIChip(title: "Fast", selected: !accurate) { accurate = false }
-                Spacer()
             }
             Toggle("Language correction", isOn: $correction).tint(TB.ai).font(.footnote)
             Toggle("Auto-detect language", isOn: $autoDetect).tint(TB.ai).font(.footnote)
@@ -1268,11 +1265,10 @@ private struct NaturalLanguageToolView: View {
 
     private var tokensPanel: some View {
         TBPanel(title: "Tokenization", icon: "scissors", accent: TB.ai, trailing: "\(tokens.count) tokens") {
-            HStack {
+            BadgeRows(spacing: 8) {
                 AIChip(title: "Words", selected: unit == .word) { unit = .word; tokens = NLLab.tokens(text, unit: .word) }
                 AIChip(title: "Sentences", selected: unit == .sentence) { unit = .sentence; tokens = NLLab.tokens(text, unit: .sentence) }
                 AIChip(title: "Paragraphs", selected: unit == .paragraph) { unit = .paragraph; tokens = NLLab.tokens(text, unit: .paragraph) }
-                Spacer(minLength: 0)
             }
             TBConsole(lines: tokens.enumerated().map { "\($0.offset + 1)\t\($0.element)" }, accent: TB.ai, minHeight: 80)
         }
@@ -1440,7 +1436,7 @@ private struct TranslationSessionPanel: View {
             .pickerStyle(.menu).tint(TB.ai)
             TBRow(label: "Pair status", value: status.isEmpty ? "—" : status,
                   accent: status.hasPrefix("Installed") ? .green : .yellow)
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: "Translate", icon: "arrow.right", accent: TB.ai, busy: busy) { trigger() }
                 TBButton(title: "Check", icon: "checkmark.shield", accent: Color.white.opacity(0.7)) {
                     Task { await checkStatus() }
@@ -1751,20 +1747,22 @@ private struct SoundClassifierToolView: View {
     @State private var showAllChunks = false
 
     var body: some View {
-        TBPage(title: "Sound Classification", api: "SoundAnalysis · SNClassifySoundRequest · SNAudioStreamAnalyzer · SNAudioFileAnalyzer") {
+        TBPage(title: "Sound Classification", api: "SoundAnalysis · SNClassifySoundRequest · SNAudioStreamAnalyzer · SNAudioFileAnalyzer", sectioned: true) {
             Picker("Source", selection: $source) {
                 ForEach(Source.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
             .disabled(engine.isRunning || engine.isAnalyzingFile)
-            if source == .mic { livePanel } else { filePanel }
-            AILatestProfile(tool: "sound")
-            if !engine.chunks.isEmpty {
-                timelinePanel
-                summaryPanel
-                chunksPanel
+            TBPanelGrid {
+                if source == .mic { livePanel } else { filePanel }
+                AILatestProfile(tool: "sound")
+                if !engine.chunks.isEmpty {
+                    timelinePanel
+                    summaryPanel
+                    chunksPanel
+                }
+                permissionsPanel
             }
-            permissionsPanel
         }
         .onDisappear { engine.stop() }
         .aiProfileSession(tool: "sound", task: "Live classification", active: engine.isRunning)

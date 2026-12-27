@@ -6,9 +6,9 @@ struct AltimeterDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .altimeter)
-                HStack(spacing: 24) {
+                AdaptiveCardGrid(minWidth: 104, spacing: 12) {
                     CircularGauge(value: motion.relativeAltitude, maxValue: 500, title: locManager.t("label.relativeAltitude"), unit: locManager.t("unit.meters"), color: .cyan, size: 130)
                     CircularGauge(value: motion.pressure, maxValue: 120, title: locManager.t("label.pressure"), unit: locManager.t("unit.kpa"), color: .orange, size: 130)
                 }
@@ -48,7 +48,7 @@ struct AltimeterDetailView: View {
                     }
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "07", accent: SO.altAccent)

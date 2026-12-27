@@ -6,7 +6,7 @@ struct CameraDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .camera)
                 VStack(spacing: 16) {
                     Image(systemName: "camera.fill")
@@ -67,7 +67,7 @@ struct CameraDetailView: View {
                 }
                 .glassCard()
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "18", accent: SO.camAccent)

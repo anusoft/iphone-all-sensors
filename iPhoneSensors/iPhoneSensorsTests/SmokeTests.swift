@@ -1,9 +1,70 @@
+import CoreLocation
 import SceneKit
 import XCTest
 import SwiftUI
 @testable import iPhoneSensors
 
 final class SmokeTests: XCTestCase {
+    func testTapConversionUsesOneSampleAndDropsUnavailableValues() {
+        let speed = SOUnitReading(.speed, value: 10)
+        XCTAssertEqual(speed.text(in: .metric), "36.0 km/h")
+        XCTAssertEqual(speed.text(in: .imperial), "22.4 mph")
+        XCTAssertEqual(speed.text(in: .science), "10.00 m/s")
+        XCTAssertEqual(SOUnitReading(.temperature, value: 2, delta: true).text(in: .imperial), "3.6°F")
+        XCTAssertEqual(SOUnitReading(.speed, value: nil).text(in: .metric), "km/h")
+        XCTAssertEqual(SOUnitReading(.acceleration, value: .nan).text(in: .science), "m/s²")
+        XCTAssertEqual(SOUnitReading(.data, value: 1_073_741_824, digits: 3).text(in: .science), "1.000 GiB")
+    }
+
+    func testGPSActivitiesKeepTheOriginalMapAndResolveInEveryLanguage() {
+        let gps = SOSensors.all[0]
+        XCTAssertEqual(gps.variants[6], "MAP")
+        XCTAssertEqual(gps.variants.count, 16)
+        XCTAssertEqual(GPSActivity.allCases.count, 9)
+        for language in AppLanguage.allCases {
+            let names = gps.localizedVariants(language: language)
+            XCTAssertEqual(Set(names).count, gps.variants.count)
+            XCTAssertFalse(names.contains { $0.isEmpty || $0.contains("showoff.sensor.") })
+        }
+    }
+
+    func testRideGateCrossingAndSignedMotion() {
+        for ride in Ride.allCases where !ride.mirrorsDevice && ride.lane > 0 && ride != .starship {
+            var gates = RideGates(ride)
+            let target = gates.target
+            XCTAssertLessThanOrEqual(abs(target.x), ride.lane)
+            var start = RidePhysics()
+            start.distance = gates.distance - 1
+            start.lateral = target.x - gates.radius * 1.1
+            var end = start
+            end.distance += 2
+            end.lateral = target.x + gates.radius * 1.1
+            XCTAssertTrue(gates.cross(from: start, to: end), ride.rawValue)
+            XCTAssertFalse(gates.cross(from: start, to: end), ride.rawValue)
+            XCTAssertGreaterThan(gates.target.x, 0)
+            start = end
+            end.distance = gates.distance + 0.01
+            end.lateral = -ride.lane
+            XCTAssertFalse(gates.cross(from: start, to: end), ride.rawValue)
+            XCTAssertEqual(gates.index, 2)
+        }
+        var signal = AccelerationState()
+        XCTAssertNil(signal.pushG)
+        signal.update(old: 0, speed: 1, limit: 6, dt: 0.02, power: true, brake: false, measured: [0,0,-0.32])
+        XCTAssertEqual(signal.pushG, 0.32)
+        signal.update(old: 1, speed: 0, limit: 6, dt: 0.02, power: false, brake: true, measured: [0,0,0.2])
+        XCTAssertEqual(signal.pushG, -0.2)
+        signal.rings = 3
+        XCTAssertEqual(signal.points, 150)
+        var controller = RideController()
+        let neutral = simd_quatf(angle: 0, axis: [0,0,1])
+        _ = controller.steer(neutral, screen: .portrait, mode: .wheel, sensitivity: 1, dt: 0.03)
+        _ = controller.steer(simd_quatf(angle: -.pi/6, axis: [0,0,1]), screen: .portrait, mode: .wheel, sensitivity: 1, dt: 0.03)
+        XCTAssertEqual(controller.steeringDegrees ?? 0, 30, accuracy: 0.01)
+        _ = controller.steer(nil, screen: .portrait, mode: .wheel, sensitivity: 1, dt: 0.03)
+        XCTAssertNil(controller.steeringDegrees)
+    }
+
     /// Exercise the app's orientation mask independently of simulator posture.
     /// A resizable scene can keep its current aspect ratio when the device turns.
     @MainActor
@@ -12,25 +73,30 @@ final class SmokeTests: XCTestCase {
             .compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive })
         let window = try XCTUnwrap(scene.windows.first { $0.isKeyWindow })
         let initial = scene.effectiveGeometry.interfaceOrientation
+        // On iPad the system owns rotation. testDashboardAndInstrumentsRotate
+        // turns the device, then this host can check each resulting window.
+        let pad = scene.traitCollection.userInterfaceIdiom == .pad
         let presenter = try XCTUnwrap(window.rootViewController)
         let pipelines = UIHostingController(rootView: NavigationStack { AIPipelinesHubView() })
         pipelines.modalPresentationStyle = .fullScreen
         defer {
             if pipelines.presentingViewController != nil { pipelines.dismiss(animated: false) }
-            if initial != .unknown {
+            if !pad && initial != .unknown {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .init(rawValue: 1 << initial.rawValue)))
             }
         }
-        let rotations: [(UIInterfaceOrientationMask, UIInterfaceOrientation)] = [
+        let rotations: [(UIInterfaceOrientationMask, UIInterfaceOrientation)] = pad ? [(.all, initial)] : [
             (.landscapeLeft, .landscapeLeft), (.landscapeRight, .landscapeRight), (.portrait, .portrait)
         ]
         for (mask, expected) in rotations {
-            if expected == .landscapeRight {
+            if pad || expected == .landscapeRight {
                 presenter.present(pipelines, animated: false)
                 try await Task.sleep(for: .milliseconds(300))
             }
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { error in
-                XCTFail("Scene rejected rotation: \(error)")
+            if !pad {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { error in
+                    XCTFail("Scene rejected rotation: \(error)")
+                }
             }
             for _ in 0..<50 {
                 if scene.effectiveGeometry.interfaceOrientation == expected { break }
@@ -40,8 +106,12 @@ final class SmokeTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(500))
             let bounds = window.bounds
             XCTAssertGreaterThan(min(bounds.width, bounds.height), 0)
-            if expected != .landscapeLeft {
+            if pad || expected != .landscapeLeft {
                 XCTAssertEqual(pipelines.view.bounds.width, bounds.width, accuracy: 1)
+                XCTAssertEqual(pipelines.view.bounds.height, bounds.height, accuracy: 1)
+            }
+            if pad, let wide = ProcessInfo.processInfo.environment["PREVIEW_LANDSCAPE"] {
+                XCTAssertEqual(bounds.width > bounds.height, wide == "1")
             }
             let image = UIGraphicsImageRenderer(bounds: bounds).image { _ in
                 window.drawHierarchy(in: bounds, afterScreenUpdates: true)
@@ -61,6 +131,10 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(rows.columns(width: 640, count: 4), 2)
         XCTAssertEqual(rows.columns(width: 1280, count: 2), 2)
         XCTAssertEqual(CardRows(minimum: .infinity, spacing: 16).columns(width: 1366, count: 8), 1)
+        XCTAssertLessThan(InstrumentCanvas(size: CGSize(width: 390, height: 700)).width, 660)
+        XCTAssertGreaterThanOrEqual(InstrumentCanvas(size: CGSize(width: 536, height: 230)).width, 660)
+        XCTAssertGreaterThanOrEqual(InstrumentCanvas(size: CGSize(width: 780, height: 550)).width, 660)
+        XCTAssertGreaterThanOrEqual(InstrumentCanvas(size: CGSize(width: 790, height: 286)).scale, 0.8)
         for width in stride(from: 240, through: 1400, by: 20) {
             for height in stride(from: 140, through: 1300, by: 20) {
                 let size = CGSize(width: width, height: height)
@@ -68,7 +142,7 @@ final class SmokeTests: XCTestCase {
                 XCTAssertGreaterThan(canvas.scale, 0)
                 XCTAssertLessThanOrEqual(canvas.width * canvas.scale, size.width + 0.01)
                 XCTAssertEqual(canvas.height * canvas.scale, size.height, accuracy: 0.01)
-                XCTAssertGreaterThanOrEqual(canvas.height, canvas.width >= 660 ? 419.99 : 609.99)
+                XCTAssertGreaterThanOrEqual(canvas.height, canvas.width >= 660 ? 341.99 : 559.99)
             }
         }
     }
@@ -89,6 +163,163 @@ final class SmokeTests: XCTestCase {
             let expected: CGFloat = width < 592 ? 242 : (width < 894 ? 158 : 96)
             XCTAssertEqual(size.height, expected, accuracy: 1)
         }
+    }
+
+    @MainActor
+    func testPanelReflowUsesAvailableWidthAndRespectsLargeText() {
+        let panels = AdaptivePanelGrid(minWidth: 290, maximumColumns: 2, spacing: 12) {
+            Color.blue.frame(height: 72)
+            Color.green.frame(height: 96)
+            Color.orange.frame(height: 50)
+        }
+        let host = UIHostingController(rootView: panels.dynamicTypeSize(.large))
+        for width: CGFloat in [320, 466, 592, 678, 951, 1366, 390] {
+            let size = host.sizeThatFits(in: CGSize(width: width, height: 2_000))
+            XCTAssertEqual(size.width, width, accuracy: 1)
+            XCTAssertEqual(size.height, width < 592 ? 242 : 134, accuracy: 1)
+        }
+        host.rootView = panels.dynamicTypeSize(.accessibility2)
+        XCTAssertEqual(host.sizeThatFits(in: CGSize(width: 1024, height: 2_000)).height, 242, accuracy: 1)
+    }
+
+    /// A fast way to inspect every rendered page in both orientations. Only
+    /// the test host uses the simulator demo feed. Map data comes from simctl.
+    @MainActor
+    func testShowOffRegistryAndOptionalPreviews() async throws {
+        let screens = SOSensors.all.flatMap { sensor in sensor.variants.indices.map { (sensor.id, $0) } }
+        XCTAssertEqual(screens.count, 85)
+        #if targetEnvironment(simulator)
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["SHOW_OFF_PREVIEWS"] ?? environment["SENSOR_DETAIL_PREVIEWS"] else { return }
+        let folder = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive })
+        let window = try XCTUnwrap(scene.windows.first { $0.isKeyWindow })
+        let root = try XCTUnwrap(window.rootViewController)
+        let sensors = SensorManager()
+        let localization = LocalizationManager()
+        let feed = DemoSensorFeed()
+        sensors.environmentManager.subscribeToMotionAltitude(sensors.motionManager)
+        sensors.locationManager.startUpdates()
+        sensors.systemManager.startUpdates()
+        feed.start(sensors)
+        let log = LoggingService()
+        let theme = ThemeManager()
+        let diagnostics = DiagnosticManager()
+        let recorder = SensorRecorder()
+        let router = ScreenshotRouter()
+        let details: [() -> AnyView] = [
+            { AnyView(LocationDetailView()) }, { AnyView(HeadingDetailView()) },
+            { AnyView(AccelerometerDetailView()) }, { AnyView(GyroscopeDetailView()) },
+            { AnyView(MagnetometerDetailView()) }, { AnyView(DeviceMotionDetailView()) },
+            { AnyView(AltimeterDetailView()) }, { AnyView(BarometerDetailView()) },
+            { AnyView(PedometerDetailView()) }, { AnyView(ActivityDetailView()) },
+            { AnyView(BatteryDetailView()) }, { AnyView(ThermalDetailView()) },
+            { AnyView(DiskDetailView()) }, { AnyView(MemoryDetailView()) },
+            { AnyView(ProcessorDetailView()) }, { AnyView(BluetoothDetailView()) },
+            { AnyView(NetworkDetailView()) }, { AnyView(CameraDetailView()) },
+            { AnyView(LightDetailView()) }, { AnyView(ProximityDetailView()) },
+            { AnyView(TorchDetailView()) }
+        ]
+        XCTAssertEqual(details.count, SOSensors.all.count)
+        var previews: [(name: String, make: () -> AnyView)] = []
+        if environment["SHOW_OFF_PREVIEWS"] != nil {
+            let selected = environment["SHOW_OFF_SENSOR"]
+            for (id, index) in screens {
+                if let selected, id != selected { continue }
+                previews.append((String(format: "%@-%02d", id, index), {
+                    AnyView(ShowOffMode(initialSensorID: id, initialVariant: index, showsTutorial: false))
+                }))
+            }
+        }
+        if environment["SENSOR_DETAIL_PREVIEWS"] != nil {
+            for (i, makeDetail) in details.enumerated() {
+                previews.append(("detail-" + SOSensors.all[i].id, { AnyView(NavigationStack { makeDetail() }) }))
+            }
+            previews.append(("dashboard", { AnyView(DashboardView()) }))
+            previews.append(("tools", { AnyView(NavigationStack { ToolboxHubView() }) }))
+            previews.append(("system", { AnyView(SystemInfoView().environment(\.systemSection, .constant(.device))) }))
+            previews.append(("environment", { AnyView(EnvironmentView().environment(\.systemSection, .constant(.environment))) }))
+            previews.append(("diagnostics", { AnyView(DiagnosticView().environment(\.systemSection, .constant(.diagnostics))) }))
+            previews.append(("health", { AnyView(HealthView()) }))
+            previews.append(("logger", { AnyView(LoggerOverviewView()) }))
+        }
+        func page(_ name: String, _ screen: AnyView) -> some View {
+            screen.id(name)
+                .environmentObject(sensors.healthManager)
+                .environmentObject(log)
+                .environmentObject(theme)
+                .environmentObject(diagnostics)
+                .environmentObject(recorder)
+                .environmentObject(router)
+                .environmentObject(sensors)
+                .environmentObject(sensors.motionManager)
+                .environmentObject(sensors.locationManager)
+                .environmentObject(sensors.environmentManager)
+                .environmentObject(sensors.systemManager)
+                .environmentObject(sensors.connectivityManager)
+                .environmentObject(sensors.cameraManager)
+                .environmentObject(localization)
+        }
+        let first = try XCTUnwrap(previews.first, "No matching preview for the requested sensor")
+        let host = UIHostingController(rootView: page(first.name, first.make()))
+        host.modalPresentationStyle = .fullScreen
+        await withCheckedContinuation { continuation in
+            root.present(host, animated: false) { continuation.resume() }
+        }
+        defer {
+            feed.stop()
+            sensors.locationManager.stopUpdates()
+            sensors.systemManager.stopUpdates()
+            if host.presentingViewController != nil { host.dismiss(animated: false) }
+        }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        func orient(wide: Bool) async throws {
+            let requested: UIInterfaceOrientation = wide ? .landscapeRight : .portrait
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: wide ? .landscapeRight : .portrait)) { error in
+                XCTFail("Preview rotation failed: \(error)")
+            }
+            for _ in 0..<50 {
+                if scene.effectiveGeometry.interfaceOrientation == requested { break }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            XCTAssertEqual(scene.effectiveGeometry.interfaceOrientation, requested)
+            try await Task.sleep(for: .milliseconds(650))
+        }
+        // iPadOS rejects programmatic orientation changes in resizable
+        // windows. Capture the current window once per device orientation.
+        let pad = scene.traitCollection.userInterfaceIdiom == .pad
+        let currentWide = window.bounds.width > window.bounds.height
+        let requestedWide = environment["PREVIEW_LANDSCAPE"].map { $0 == "1" } ?? currentWide
+        for wide in pad ? [requestedWide] : [false, true] {
+            if !pad { try await orient(wide: wide) }
+            let size = host.view.bounds.size
+            guard (size.width > size.height) == wide else {
+                return XCTFail("Preview window has the wrong aspect ratio: \(size)")
+            }
+            let renderer = UIGraphicsImageRenderer(size: size, format: format)
+            for (name, makePage) in previews {
+                host.rootView = page(name, makePage())
+                let wait = name == "01-02" ? 1500 : name.hasPrefix("01-") ? 480 : 160
+                try await Task.sleep(for: .milliseconds(wait))
+                try autoreleasepool {
+                    let data = renderer.jpegData(withCompressionQuality: 0.88) { _ in
+                        host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+                    }
+                    let prefix = wide ? "wide-" : "tall-"
+                    try data.write(to: folder.appendingPathComponent(prefix + name + ".jpg"))
+                }
+            }
+        }
+        // Avoid issuing geometry requests during dismissal. UIKit temporarily
+        // limits supported orientations to the outgoing controller's orientation.
+        if !pad { try await orient(wide: false) }
+        await withCheckedContinuation { continuation in
+            host.dismiss(animated: false) { continuation.resume() }
+        }
+        #endif
     }
 
     @MainActor
@@ -1324,5 +1555,96 @@ final class SmokeTests: XCTestCase {
             "ur-PK",
             "th"
         ]
+    }
+}
+
+extension SmokeTests {
+    func testGPSActivityCameraRangesAndInvalidFixes() throws {
+        XCTAssertEqual(GPSActivity.allCases, [.walk, .hike, .bicycle, .run, .motorcycle, .car, .train, .aircraft, .boat])
+        for (index, activity) in GPSActivity.allCases.enumerated() {
+            XCTAssertEqual(GPSActivity.variant(index + 7), activity)
+            XCTAssertEqual(activity.variantIndex, index + 7)
+            let stationary = activity.cameraDistance(speed: 0)
+            XCTAssertGreaterThan(stationary, 0)
+            for speed in [nil, -1.0, .nan, .infinity] as [Double?] {
+                XCTAssertEqual(activity.cameraDistance(speed: speed), stationary)
+            }
+            XCTAssertGreaterThan(activity.cameraDistance(speed: 5), stationary)
+            XCTAssertGreaterThan(activity.cameraDistance(speed: 10), activity.cameraDistance(speed: 5))
+            XCTAssertLessThanOrEqual(activity.cameraDistance(speed: .greatestFiniteMagnitude), 100_000)
+        }
+        XCTAssertNil(GPSActivity.variant(6))
+        XCTAssertNil(GPSActivity.variant(16))
+
+        let now = Date()
+        func fix(lat: Double, accuracy: Double = 5, age: TimeInterval = 0) -> GPSTrailPoint? {
+            let location = CLLocation(coordinate: .init(latitude: lat, longitude: 0),
+                                      altitude: 820, horizontalAccuracy: accuracy, verticalAccuracy: -1,
+                                      course: -1, speed: -1, timestamp: now.addingTimeInterval(-age))
+            return GPSTrailPoint(location, now: now)
+        }
+        XCTAssertNil(fix(lat: 0))
+        XCTAssertNil(fix(lat: 2, accuracy: -1))
+        XCTAssertNil(fix(lat: 2, age: 31))
+        XCTAssertNil(fix(lat: 2, age: -60))
+        let point = try XCTUnwrap(fix(lat: 2))
+        XCTAssertNil(point.speed)
+        XCTAssertNil(point.course)
+        XCTAssertNil(point.altitude)
+    }
+
+    @MainActor
+    func testGPSTrailsPauseDisconnectAndPersistLocally() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let archive = GPSTrailArchive(directory: directory)
+        let recorder = GPSTrailSession(archive: archive)
+        let now = Date()
+        func point(_ seconds: Double, _ latitude: Double) throws -> GPSTrailPoint {
+            let time = now.addingTimeInterval(seconds)
+            let location = CLLocation(coordinate: .init(latitude: latitude, longitude: 99),
+                                      altitude: 70, horizontalAccuracy: 3, verticalAccuracy: 2,
+                                      course: 0, speed: 5, timestamp: time)
+            return try XCTUnwrap(GPSTrailPoint(location, now: time))
+        }
+        let start = try point(0, 14)
+        recorder.start(.hike, point: start, now: now)
+        recorder.start(.aircraft, point: nil, now: now)
+        XCTAssertEqual(recorder.recordingActivity, .hike)
+        recorder.record(try point(0, 14.02))
+        recorder.record(try point(1, 14.000001))
+        recorder.record(try point(2, 14.0001))
+        recorder.record(try point(1, 14.12))
+        XCTAssertEqual(recorder.trail?.count, 2)
+        let before = try XCTUnwrap(recorder.trail?.distance)
+        XCTAssertEqual(before, 11, accuracy: 1)
+        recorder.setActive(false)
+        recorder.record(try point(4, 15))
+        recorder.setActive(true, now: now.addingTimeInterval(7))
+        recorder.record(try point(6, 15.1))
+        recorder.record(try point(8, 15.2))
+        recorder.record(try point(40, 15.3))
+        XCTAssertEqual(recorder.trail?.count, 4)
+        XCTAssertEqual(recorder.trail?.legs.count, 3)
+        XCTAssertEqual(recorder.trail?.distance, before)
+        let whileRecording = try await recorder.savedTrails()
+        XCTAssertTrue(whileRecording.isEmpty)
+        recorder.stop()
+        XCTAssertNil(recorder.recordingActivity)
+        let summaries = try await recorder.savedTrails()
+        XCTAssertEqual(summaries.count, 1)
+        let item = try XCTUnwrap(summaries.first)
+        let loaded = try await archive.load(item.id)
+        XCTAssertEqual(loaded.activity, .hike)
+        XCTAssertEqual(loaded.legs.count, 3)
+        XCTAssertEqual(loaded.distance, before, accuracy: 0.001)
+        XCTAssertEqual(loaded.last?.latitude, 15.3)
+        XCTAssertEqual(loaded.last?.speed, 5)
+        try await archive.delete(item.id)
+        recorder.start(.walk, point: nil)
+        recorder.stop()
+        XCTAssertNotNil(recorder.message)
+        let empty = try await recorder.savedTrails()
+        XCTAssertTrue(empty.isEmpty)
     }
 }

@@ -7,7 +7,7 @@ struct BluetoothDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .bluetoothState)
                 VStack(spacing: 16) {
                     Image(systemName: "antenna.radiowaves.left.and.right")
@@ -91,7 +91,7 @@ struct BluetoothDetailView: View {
                     .glassCard()
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "16", accent: SO.btAccent)

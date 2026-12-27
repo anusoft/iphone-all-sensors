@@ -8,10 +8,10 @@ struct BarometerDetailView: View {
     @State private var exportURL: URL?
 
     var body: some View {
-                ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+        ScrollView {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .altimeter)
-                HStack(spacing: 24) {
+                AdaptiveCardGrid(minWidth: 104, spacing: 12) {
                     CircularGauge(value: motion.pressure, maxValue: 120, title: locManager.t("label.pressure"), unit: locManager.t("unit.kpa"), color: .orange, size: 130)
                     CircularGauge(value: motion.relativeAltitude, maxValue: 500, title: locManager.t("label.altitude"), unit: locManager.t("unit.meters"), color: .cyan, size: 130)
                 }
@@ -73,10 +73,9 @@ struct BarometerDetailView: View {
                         }
                     }
                 }
-                .padding()
                 .glassCard()
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "08", accent: SO.baroAccent)

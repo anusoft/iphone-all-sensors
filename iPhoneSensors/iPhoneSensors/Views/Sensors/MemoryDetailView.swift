@@ -6,7 +6,7 @@ struct MemoryDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .disk)
                 VStack(spacing: 16) {
                     Image(systemName: "memorychip")
@@ -61,7 +61,7 @@ struct MemoryDetailView: View {
                     SensorLimitNote(text: "Values come from Mach VM page counts; they are not a per-app breakdown. Other apps' memory use is not visible.", icon: "info.circle")
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "14", accent: SO.memAccent)

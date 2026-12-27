@@ -18,7 +18,7 @@ struct LoggerOverviewView: View {
                 }
 
                 Section {
-                    AdaptiveCardGrid(minWidth: 280) {
+                    AdaptiveCardGrid(minWidth: 248) {
                         LoggerStatusHeaderView(elapsed: sessionElapsed)
                         LoggerSessionControl(style: .fullWidth)
                     }
@@ -28,11 +28,13 @@ struct LoggerOverviewView: View {
                 if masterEnabled {
                     Section(header: Text(localization.t("logger.bulk.section"))) {
                         HStack {
-                            Label(localization.t("logger.bulk.allSensors"), systemImage: "square.stack.3d.up.fill")
-                            Spacer()
-                            Text(enabledSummary(for: SensorID.allCases))
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                            ReadingPair {
+                                Label(localization.t("logger.bulk.allSensors"), systemImage: "square.stack.3d.up.fill")
+                            } reading: {
+                                Text(enabledSummary(for: SensorID.allCases))
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
                             LoggerBulkActionMenu(ids: SensorID.allCases)
                         }
                     }
@@ -55,11 +57,13 @@ struct LoggerOverviewView: View {
                             }
                         } header: {
                             HStack {
-                                Text(localization.t("category.\(cat.rawValue)"))
-                                Spacer()
-                                Text(enabledSummary(for: ids))
-                                    .font(.caption2.monospacedDigit())
-                                    .foregroundStyle(.secondary)
+                                ReadingPair {
+                                    Text(localization.t("category.\(cat.rawValue)"))
+                                } reading: {
+                                    Text(enabledSummary(for: ids))
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
                                 LoggerBulkActionMenu(ids: ids)
                             }
                         }
@@ -187,6 +191,8 @@ struct LoggerBulkActionMenu: View {
         } label: {
             Image(systemName: "ellipsis.circle")
                 .imageScale(.large)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(localization.t("logger.bulk.section"))
     }

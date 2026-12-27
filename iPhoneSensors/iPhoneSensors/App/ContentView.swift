@@ -198,6 +198,7 @@ struct SystemHubView: View {
 /// Pinned segmented switcher shown under the navigation bar of each System page.
 private struct SystemSectionBar: ViewModifier {
     @Environment(\.systemSection) private var section
+    @Environment(\.verticalSizeClass) private var verticalSize
     @EnvironmentObject private var locManager: LocalizationManager
 
     func body(content: Content) -> some View {
@@ -209,8 +210,10 @@ private struct SystemSectionBar: ViewModifier {
                     }
                 }
                 .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .frame(maxWidth: 680)
+                .padding(.horizontal, 12)
+                .padding(.vertical, verticalSize == .compact ? 4 : 8)
+                .frame(maxWidth: .infinity)
                 .background(.bar)
                 .accessibilityIdentifier("system.sections")
             }

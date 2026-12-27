@@ -6,9 +6,9 @@ struct ProcessorDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .uptime)
-                HStack(spacing: 24) {
+                AdaptiveCardGrid(minWidth: 104, spacing: 12) {
                     CircularGauge(value: Double(sys.activeProcessorCount), maxValue: Double(max(1, sys.processorCount)), title: locManager.t("label.activeCores"), unit: locManager.t("unit.cores"), color: .purple, size: 130)
                     CircularGauge(value: sys.appCPUUsage ?? 0, maxValue: Double(max(1, sys.processorCount)) * 100, title: locManager.t("detail.processor.appCpu"), unit: "%", color: .indigo, size: 130)
                 }
@@ -63,7 +63,7 @@ struct ProcessorDetailView: View {
 
                 SensorLimitNote(text: "CPU frequency, chip name and performance/efficiency core types are not exposed by public iOS APIs. Per-core load is system-wide; per-app values only cover this app.")
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "15", accent: SO.cpuAccent)

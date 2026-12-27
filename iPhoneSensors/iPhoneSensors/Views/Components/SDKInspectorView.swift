@@ -14,17 +14,20 @@ struct SDKInspectorButton: View {
         Button {
             present = true
         } label: {
-            HStack(spacing: 6) {
-                Text("{ }")
-                    .font(.system(size: 14, weight: .heavy, design: .monospaced))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    Text("{ }")
+                        .font(.system(size: 14, weight: .heavy, design: .monospaced))
+                    Text(Translations.get("sdkInspector.sdkJson", language: .current))
+                        .font(.system(size: 13, weight: .semibold))
+                }
                 Text(Translations.get("sdkInspector.sdkJson", language: .current))
                     .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
-                    .fixedSize()
+                Image(systemName: "curlybraces")
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .foregroundStyle(accent)
+            .padding(.horizontal, 8)
+            .frame(minWidth: 44, minHeight: 44)
+            .foregroundStyle(.primary)
             .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -56,17 +59,17 @@ struct SDKInspectorView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    header
-                    if let notes = snapshot?.notes, !notes.isEmpty {
-                        VStack(spacing: 6) {
+                AdaptivePanelGrid(minWidth: 300, maximumColumns: 2) {
+                    VStack(spacing: 12) {
+                        header
+                        if let notes = snapshot?.notes, !notes.isEmpty {
                             ForEach(notes, id: \.self) { TBLimitNote(text: $0) }
                         }
                     }
                     jsonPanel
                 }
                 .padding(16)
-                .frame(maxWidth: 900)
+                .frame(maxWidth: 1160)
                 .frame(maxWidth: .infinity)
             }
             .background(TB.bg.ignoresSafeArea())
@@ -147,10 +150,9 @@ struct SDKInspectorView: View {
                 }
                 .tint(accent)
             }
-            HStack(spacing: 8) {
+            BadgeRows(spacing: 8) {
                 TBPill(text: paused ? "Paused" : "Live", color: paused ? .orange : .green)
                 TBPill(text: "Sensor \(sensorID)", color: accent)
-                Spacer(minLength: 0)
                 Text(lastUpdated, format: .dateTime.hour().minute().second())
                     .font(TB.mono(11))
                     .foregroundStyle(TB.dim)

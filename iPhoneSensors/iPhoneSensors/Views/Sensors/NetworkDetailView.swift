@@ -147,7 +147,7 @@ struct NetworkDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .network)
                 VStack(spacing: 16) {
                     Image(systemName: conn.isConnectedToNetwork ? "network" : "network.slash")
@@ -268,10 +268,9 @@ struct NetworkDetailView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding()
                 .glassCard()
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .onAppear { conn.netStatus.refresh() }

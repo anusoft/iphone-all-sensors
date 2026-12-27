@@ -31,15 +31,18 @@ enum ShowOff3DShortcut: String, CaseIterable, Identifiable {
 }
 
 struct ShowOff3DShortcuts: View {
+    var showsTitle = true
     var shortcuts = ShowOff3DShortcut.allCases
     var onSelect: ((ShowOff3DShortcut) -> Void)?
 
     @EnvironmentObject private var localization: LocalizationManager
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(localization.t("showoff.3d.title"))
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+            if showsTitle {
+                Text(localization.t("showoff.3d.title"))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+            }
             AdaptiveCardGrid(minWidth: 254, spacing: 8) {
                 ForEach(shortcuts) { shortcut in
                     ShowOff3DShortcutButton(shortcut: shortcut, onSelect: onSelect)

@@ -6,7 +6,7 @@ struct ProximityDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .proximity)
                 VStack(spacing: 16) {
                     Image(systemName: "sensor.tag.radiowaves.forward")
@@ -34,7 +34,7 @@ struct ProximityDetailView: View {
                     SensorLimitNote(text: "Cover the top of the screen (near the earpiece) to trigger it. iOS turns the display off while an object is near; only a near/far flag is exposed, not a distance.", icon: "info.circle")
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "20", accent: SO.proxAccent)

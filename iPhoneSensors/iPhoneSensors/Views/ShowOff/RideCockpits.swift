@@ -380,6 +380,7 @@ enum Ride: String, CaseIterable, Identifiable {
 }
 
 struct RideLauncher: View {
+    @Environment(\.verticalSizeClass) private var heightClass
     var query = ""
     @State private var open = false
     private var choices: [Ride] { query.isEmpty ? Ride.allCases : Ride.allCases.filter { $0.matches(query) } }
@@ -393,7 +394,7 @@ struct RideLauncher: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(choices.count == 1 ? choices[0].rawValue : "Ride Cockpits").font(.headline)
                     if query.isEmpty {
-                        Text("\(choices.count) rides · Photon to Sun").font(.caption)
+                        Text(heightClass == .compact ? "\(choices.count) rides" : "\(choices.count) first-person rides · Motion or touch").font(.caption)
                     }
                 }.lineLimit(1).minimumScaleFactor(0.7)
                 Spacer()
@@ -427,8 +428,26 @@ private struct RidePicker: View {
     private func row(_ ride: Ride) -> some View {
         Button { selected = ride } label: {
             HStack {
-                Label(ride.rawValue, systemImage: ride.icon)
-                Spacer()
+                Image(systemName: ride.icon)
+                    .font(.headline)
+                    .frame(width: 36, height: 36)
+                    .foregroundStyle(.cyan)
+                    .background(.cyan.opacity(0.13), in: RoundedRectangle(cornerRadius: 11))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(ride.rawValue).font(.headline).foregroundStyle(.primary)
+                    Text(ride == .starship ? "Free flight" : ride.mirrorsDevice ? "Device motion" :
+                         ride.verticalRange > 0 ? "Steer and climb" : ride == .treadmill ? "Belt speed" : "Steer and brake")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 3)
+                if ride != .starship && !ride.mirrorsDevice {
+                    let limit = ride.scaled ? String(format: "%.0f u/s", ride.topSpeed) : String(format: "%.1f km/h", ride.topSpeed * 3.6)
+                    Text(limit)
+                        .font(.caption.monospacedDigit().bold())
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                        .foregroundStyle(.mint)
+                        .accessibilityLabel("Simulation speed limit, \(limit)")
+                }
                 Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
             }
         }.accessibilityIdentifier("ride." + ride.rawValue)
@@ -450,8 +469,8 @@ private struct RidePicker: View {
                             HStack(spacing: 12) {
                                 Image(systemName: group.icon)
                                     .frame(width: 36, height: 36)
-                                    .background(.teal.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
-                                    .foregroundStyle(.teal)
+                                    .background(.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                                    .foregroundStyle(.cyan)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(group.rawValue).font(.headline)
                                     Text(items.prefix(3).map(\.rawValue).joined(separator: " · "))
@@ -472,6 +491,7 @@ private struct RidePicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
+        .preferredColorScheme(.dark)
         .fullScreenCover(item: $selected) { RideDestination(ride: $0) }
     }
 }
@@ -748,6 +768,41 @@ struct RidePhysics {
     }
 }
 
+/// World-space targets. Interpolate the crossing, since a fast ride can move
+/// several metres in a single frame. Disabled courses still advance past gates.
+struct RideGates {
+    let interval: Float
+    let radius: Float
+    private let reach: Float
+    private let lift: Float
+    private(set) var distance: Float
+    private(set) var index = 0
+    var target: SIMD2<Float> {
+        let x: Float = index.isMultiple(of: 2) ? -reach : reach
+        let y: Float = [0, lift, -lift, 0][index % 4]
+        return [x, y]
+    }
+
+    init(_ ride: Ride) {
+        interval = min(90, max(6, ride.topSpeed * 3.5))
+        distance = min(24, interval)
+        reach = min(2.1, ride.lane * 0.60)
+        lift = ride.verticalRange * 0.44
+        radius = min(1.35, max(0.29, reach * 0.83))
+    }
+
+    mutating func cross(from start: RidePhysics, to end: RidePhysics) -> Bool {
+        guard end.distance >= distance, end.distance > start.distance else { return false }
+        let t = (distance - start.distance) / (end.distance - start.distance)
+        let a = SIMD2(start.lateral, start.altitude)
+        let b = SIMD2(end.lateral, end.altitude)
+        let hit = t >= 0 && simd_distance(a + (b - a) * t, target) <= radius
+        index += 1
+        distance += interval
+        return hit
+    }
+}
+
 private struct RideScreen: View {
     let ride: Ride
     let direct: Bool
@@ -764,14 +819,14 @@ private struct RideScreen: View {
     @GestureState private var throttle: Float = 0
     @GestureState private var braking: Float = 0
     private var brake: Bool { braking > 0 }
-    private var pedal: Float { brake ? braking : throttle }
-    private var power: Bool { throttle > 0 && !brake }
+    @State private var cruise = false
+    private var pedal: Float { brake ? braking : throttle > 0 ? throttle : cruise ? 0.65 : 0 }
+    private var power: Bool { (throttle > 0 || cruise) && !brake }
     @State private var paused = false
     @State private var reset = 0
     @State private var center = 0
     @State private var display = RideDisplay()
     @State private var hasHeld = false
-    @Environment(\.verticalSizeClass) private var verticalSize
     @State private var showComparison = false
     @AppStorage("ride.deviceGrams") private var deviceGrams = UIDevice.current.userInterfaceIdiom == .pad ? 500 : 200
 
@@ -794,56 +849,63 @@ private struct RideScreen: View {
                          power: power, brake: brake, reduceMotion: reduceMotion,
                          reset: reset, center: center, scale: scale, display: $display).ignoresSafeArea()
             HUDScrim()
-            VStack(spacing: 6) {
-                HStack(spacing: 8) {
-                    HUDIconButton(icon: "chevron.backward", label: direct ? "Back to search" : "Back to rides") { dismiss() }
-                    VStack(spacing: 1) {
-                        Text(ride.rawValue.uppercased()).font(.caption2.weight(.bold)).tracking(1.6).opacity(0.75)
-                            .lineLimit(1).minimumScaleFactor(0.65)
-                        Text(display.text.isEmpty ? ride.readout(speed: 0, distance: 0) : display.text)
-                            .font(.system(.callout, design: .rounded).weight(.semibold).monospacedDigit())
-                            .lineLimit(1).minimumScaleFactor(0.7).contentTransition(.numericText())
-                            .accessibilityIdentifier("ride.speed")
-                    }
-                    .frame(maxWidth: .infinity).padding(.vertical, 5).hudGlass(radius: 21)
-                    ScaleChip(scale: scale) { options = true }
-                    HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? "Resume" : "Pause") {
-                        paused.toggle(); center += 1
-                    }
-                }
-                let layout = verticalSize == .compact ? AnyLayout(HStackLayout(alignment: .top, spacing: 8)) : AnyLayout(VStackLayout(spacing: 6))
-                layout {
-                    AccelerationHUD(state: display.vector, scaled: ride.scaled)
-                    comparison
-                }.frame(maxWidth: verticalSize == .compact ? 850 : 460)
-                Spacer(minLength: 0)
-                let rack = verticalSize == .compact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 6))
-                rack {
-                    ControllerStrip(gauge: display.vector.gauge, live: display.live, mode: mode,
-                                    challenge: targets) { options = true }
-                    Text(guidance)
-                        .multilineTextAlignment(.center).accessibilityIdentifier("ride.guide")
-                        .font(.caption.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.7)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .hudGlass(radius: 13)
-                }
-                HStack(alignment: .bottom, spacing: 10) {
-                    Pedal(label: "Brake", id: "ride.brake", braking: true, level: $braking).disabled(paused)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(spacing: 6) {
-                        HUDIconButton(icon: "scope", label: "Center", size: 38) { center += 1 }
-                        HUDIconButton(icon: "arrow.counterclockwise", label: "Reset", size: 38) {
-                            reset += 1; center += 1; hasHeld = false
+            GeometryReader { geo in
+                let compact = geo.size.height < 480
+                let wide = geo.size.width > 530 || (compact && geo.size.width >= 500)
+                let pad = geo.size.width > 720 && !compact
+                let pedalWidth: CGFloat = wide ? (pad ? 152 : min(99, geo.size.width * 0.153)) : .infinity
+                let header = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 6))
+                VStack(spacing: 6) {
+                    header {
+                        HStack(spacing: 6) {
+                            HUDIconButton(icon: "chevron.backward", label: direct ? "Back to search" : "Back to rides") { dismiss() }
+                            RideSpeed(ride: ride, text: display.text)
+                            ScaleChip(scale: scale) { options = true }
+                            HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? "Resume" : "Pause") {
+                                paused.toggle()
+                                center += 1
+                            }
+                        }
+                        HStack(spacing: 6) {
+                            AccelerationHUD(state: display.vector, scaled: ride.scaled, gate: targets ? display.gate : nil)
+                            HUDIconButton(icon: "info.circle", label: comparisonLabel) { showComparison = true }
+                                .accessibilityIdentifier("ride.comparison")
+                                .accessibilityHint("Review motion, the last hold and mass comparison")
                         }
                     }
-                    Pedal(label: ride.action, id: "ride.power", braking: false, level: $throttle,
-                          highlight: ride.action == "Pulse" && !hasHeld && !paused && !power && !brake).disabled(paused)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(maxWidth: wide ? 980 : 480)
+                    if !wide { RideGuide(text: guidance) }
+                    Spacer(minLength: 0)
+                    if !wide { steering }
+                    HStack(alignment: .center, spacing: 6) {
+                        Pedal(label: "Brake", id: "ride.brake", braking: true, level: $braking, compact: compact)
+                            .frame(maxWidth: pedalWidth)
+                            .disabled(paused)
+                        if wide {
+                            VStack(spacing: 4) {
+                                HStack(spacing: 4) {
+                                    steering
+                                    actions
+                                }
+                                RideGuide(text: guidance)
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            actions
+                        }
+                        Pedal(label: ride.action, id: "ride.power", braking: false, level: $throttle,
+                              highlight: ride.action == "Pulse" && !hasHeld && !paused && !power && !brake, compact: compact)
+                            .frame(maxWidth: pedalWidth)
+                            .disabled(paused)
+                    }
+                    .frame(maxWidth: wide ? .infinity : 490)
                 }
+                .padding(.horizontal, compact ? 8 : 12).padding(.vertical, compact ? 2 : 6)
+                .frame(width: geo.size.width, height: geo.size.height)
             }
-            .padding(.horizontal, 12).padding(.vertical, 6)
         }
         .preferredColorScheme(.dark).foregroundStyle(.white)
+        .statusBarHidden()
         .onChange(of: (phase == .active && (options || (!paused && !showComparison))) && mode != .touch, initial: true) { _, active in
             motion.setControllerActive(active, id: motionClient)
         }
@@ -851,11 +913,13 @@ private struct RideScreen: View {
         .sheet(isPresented: $options, onDismiss: { center += 1 }) {
             ControlOptions(mode: $mode, sensitivity: $sensitivity, challenge: $challenge, feedback: $feedback,
                            choice: $scaleChoice, scale: scale, unit: ride.scaled ? "u" : "m", subject: ride.rawValue.lowercased(),
-                           vertical: ride.verticalRange > 0, action: ride.action)
+                           vertical: ride.verticalRange > 0, action: ride.action, hasGates: ride.lane > 0 && !ride.mirrorsDevice)
         }
         .sensoryFeedback(.success, trigger: display.vector.stops) { old, new in feedback && new > old }
         .sensoryFeedback(.impact(weight: .light), trigger: display.vector.gauge.hits) { old, new in feedback && new > old }
         .sheet(isPresented: $showComparison, onDismiss: { center += 1 }) { comparisonSheet }
+        .sensoryFeedback(.success, trigger: display.vector.rings) { old, new in feedback && new > old }
+        .onChange(of: brake || options || paused || showComparison) { _, interrupt in if interrupt { cruise = false } }
         .onChange(of: power || brake) { _, held in if held { hasHeld = true } }
         .onChange(of: phase) { _, state in if state != .active { paused = true } }
     }
@@ -866,75 +930,64 @@ private struct RideScreen: View {
         if paused { return "Paused" }
         let touch = !display.live || mode == .touch
         let steer = touch ? "Drag" : mode == .wheel ? "Turn" : "Aim"
+        if cruise && throttle == 0 && !brake {
+            return targets ? "Cruise on · \(steer) through gold rings · Brake to exit" : "Cruise on · Brake to exit"
+        }
         if power || brake {
             let action = brake ? "Brake" : ride.action
             let strength = Int((pedal * 100).rounded())
             let hint = touch ? "Slide ↑ stronger · ↓ softer" : brake ? "Pull toward you" : "Push away"
-            let goal = targets ? "\(steer) into the mint zone" : "Release to coast"
+            let goal = targets ? "\(steer) through gold rings" : ride.mirrorsDevice && !touch ? "Stop your hand to stop" : "Release to coast"
             return "\(action) · \(strength)% · \(hint)\n" + goal
         }
         if ride.mirrorsDevice && !touch {
-            return "Hold Move and push the \(device) away · it follows 1:1\nStop your hand and it stops"
+            let gain = scale.push == 1 ? "1:1" : ControlScale.label(scale.push)
+            return "Hold Move and push the \(device) away · \(gain)\nStop your hand and it stops"
         }
         if touch {
-            let source = display.live ? "Drag to steer" : "Drag to steer · Motion unavailable"
+            let source = mode == .touch ? "Drag to steer" : "Motion unavailable · Drag to steer"
             return "Hold \(ride.action) to speed up · Hold Brake to slow\n" + source
         }
         return "Hold \(ride.action) + push away · Hold Brake + pull back\n\(steer) to steer · Tap the gauge for controls"
     }
 
-    private var comparison: some View {
-        Button {
-            showComparison = true
-        } label: {
-            VStack(spacing: 5) {
-                HStack(spacing: 6) {
-                    Image(systemName: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone")
-                    Text("\(device) · \(deviceGrams) g ref.")
-                    Spacer(minLength: 2)
-                    Text(ControlScale.label(scale.push)).fontWeight(.bold).foregroundStyle(.cyan)
-                    Image(systemName: "arrow.forward").foregroundStyle(.cyan)
-                    Spacer(minLength: 2)
-                    Text("\(ride.rawValue) · \(ride.massLabel)")
-                    Image(systemName: "info.circle").opacity(0.7)
+    private var steering: some View {
+        ControllerStrip(gauge: display.vector.gauge, live: display.live, mode: mode, challenge: targets,
+                        pushG: display.vector.pushG) { options = true }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 2) {
+            HUDIconButton(icon: "scope", label: "Center") { center += 1 }
+            if !ride.mirrorsDevice {
+                Button { cruise.toggle() } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "speedometer").font(.system(size: 16, weight: .bold))
+                        Text("Cruise").font(.system(size: 10, weight: .semibold))
+                    }
+                    .foregroundStyle(cruise ? Color.mint : .white)
+                    .frame(width: 53, height: 44)
+                    .hudGlass(radius: 16, accent: cruise ? .mint : nil)
                 }
-                if let name = display.button {
-                    Divider().overlay(.white.opacity(0.18))
-                    HStack {
-                        Text(name + " · Δ speed").foregroundStyle(name == "Brake" ? .orange : .cyan)
-                        Spacer()
-                        Text(display.change)
-                    }
-                    if verticalSize != .compact && display.live {
-                        HStack {
-                            Text("Device peak · est.")
-                            Spacer()
-                            Text(display.phone)
-                        }
-                    }
-                    if !display.bonus.isEmpty && verticalSize != .compact {
-                        HStack {
-                            Text("Motion gain")
-                            Spacer()
-                            Text(display.bonus)
-                        }
-                    }
-                    if !display.force.isEmpty && verticalSize != .compact {
-                        HStack {
-                            Text("Force for this mass · est.")
-                            Spacer()
-                            Text(display.force)
-                        }
-                    }
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cruise")
+                .accessibilityIdentifier("ride.cruise")
+                .accessibilityHint("Keep moving at 65 percent pedal. Brake to stop cruising.")
+                .accessibilityValue(cruise ? "On" : "Off")
+                .disabled(paused)
             }
-            .font(.caption.monospacedDigit().weight(.medium)).lineLimit(1).minimumScaleFactor(0.68)
-            .padding(.horizontal, 13).padding(.vertical, 8)
-            .hudGlass(radius: 16)
+            HUDIconButton(icon: "arrow.counterclockwise", label: "Reset") {
+                reset += 1
+                center += 1
+                hasHeld = false
+                cruise = false
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("ride.comparison")
-        .accessibilityHint("Review your last hold, the input scale and device mass")
+    }
+
+    private var comparisonLabel: String {
+        let last = display.button.map { " · " + $0 + " · " + display.change } ?? ""
+        return "Motion & mass, \(ride.rawValue) · \(ride.massLabel)" + last
     }
 
     private var comparisonSheet: some View {
@@ -945,8 +998,22 @@ private struct RideScreen: View {
                         Text("Drag the scene to steer. Hold a pedal and slide up or down to change its strength.")
                     } else {
                         Text("Start still. Hold \(ride.action) and gently push the \(device) away. Hold Brake and pull it toward you. Release to coast. Tilt or drag to steer.")
-                        Text("Holding alone gives a steady response. A quicker movement increases the effect.")
+                        if ride.mirrorsDevice {
+                            Text("The virtual phone follows your estimated movement. Keep your hand still to stop.")
+                        } else {
+                            Text("Holding alone gives a steady response. A quicker movement increases the effect.")
+                        }
                     }
+                }
+                Section("Controller snapshot") {
+                    LabeledContent("Steering", value: display.vector.gauge.touch ? "Touch" : display.vector.gauge.degrees.map { String(format: "%+.1f°", $0) } ?? "Touch")
+                    if let g = display.vector.device {
+                        LabeledContent("Device X / Y / Z", value: String(format: "%+.2f / %+.2f / %+.2f g", g.x, g.y, g.z))
+                    } else {
+                        Text(mode == .touch ? "Motion controls off" : "Motion unavailable")
+                    }
+                    if !display.force.isEmpty { LabeledContent("Estimated force", value: display.force) }
+                    if !ride.mirrorsDevice { Text("Tap the speedometer for Cruise at 65% pedal. Brake to exit Cruise.") }
                 }
                 Section("Input scale") {
                     LabeledContent("Push", value: ControlScale.label(scale.push))
@@ -954,6 +1021,7 @@ private struct RideScreen: View {
                     Text("Your push is measured in m/s² and multiplied by the scale. A 0.5 m/s push of the \(device) adds \(String(format: "%.3g", 0.5 * scale.push)) \(ride.scaled ? "u" : "m")/s to the \(ride.rawValue.lowercased()). Change the scale from the controller panel.")
                 }
                 Section("Acceleration challenge") {
+                    if targets { Text("Steer through gold rings for 50 points each. Align the white dot with the mint zone to earn 25 points.") }
                     Text("Reach 30% of top speed, then hold Brake to stop for 100 points. Reset clears the score.")
                     Text("The colored arrow shows simulated acceleration. Cyan points up as you speed up. Orange points down as you slow. The white arrow shows device acceleration in g when available.")
                 }
@@ -982,6 +1050,38 @@ private struct RideScreen: View {
         }
     }
 
+}
+
+private struct RideSpeed: View {
+    let ride: Ride
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 1) {
+            Text(ride.rawValue.uppercased()).tracking(1.2)
+                .font(.system(size: 10, weight: .bold)).foregroundStyle(.cyan)
+            Text(text.isEmpty ? ride.readout(speed: 0, distance: 0) : text)
+                .font(.system(size: 16, weight: .heavy, design: .rounded).monospacedDigit())
+                .accessibilityIdentifier("ride.speed")
+        }
+        .lineLimit(1).minimumScaleFactor(0.58)
+        .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 44)
+        .hudGlass(radius: 15)
+    }
+}
+
+struct RideGuide: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .semibold)).multilineTextAlignment(.center)
+            .lineLimit(2).minimumScaleFactor(0.72)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .hudGlass(radius: 13)
+            .accessibilityIdentifier("ride.guide")
+            .allowsHitTesting(false)
+    }
 }
 
 struct PulseCue: View {
@@ -1017,8 +1117,8 @@ private struct RideDisplay: Equatable {
     var change = "—"
     var phone = "—"
     var bonus = ""
-    var speed: Float = 0
     var force = ""
+    var gate: String?
 
     init() {}
 
@@ -1061,6 +1161,7 @@ private struct RideViewport: UIViewRepresentable {
         private var vector = AccelerationState()
         private let fx: AccelerationFX
         private var physics = RidePhysics()
+        private var gates: RideGates
         private var stroke = RideStroke()
         private var controller = RideController()
         private var link: CADisplayLink?
@@ -1076,7 +1177,9 @@ private struct RideViewport: UIViewRepresentable {
 
         init(input: RideViewport) {
             self.input = input
+            gates = RideGates(input.ride)
             course = RideCourse(input.ride)
+            course.placeGate(gates, physics: physics, enabled: input.challenge)
             fx = AccelerationFX(camera: course.camera)
             super.init(frame: .zero, options: nil)
             backgroundColor = .systemTeal
@@ -1105,9 +1208,17 @@ private struct RideViewport: UIViewRepresentable {
                 vector = AccelerationState()
                 fx.update(vector, aspect: 1, dt: 0, reduce: true)
                 physics = RidePhysics()
+                gates = RideGates(next.ride)
                 stroke = RideStroke()
                 course.apply(physics, reduce: next.reduceMotion)
                 DispatchQueue.main.async { [weak self] in self?.input.display = RideDisplay() }
+            }
+            if next.challenge != input.challenge || next.reset != input.reset {
+                course.placeGate(gates, physics: physics, enabled: next.challenge)
+            }
+            if next.reduceMotion != input.reduceMotion {
+                course.apply(physics, reduce: next.reduceMotion)
+                fx.update(vector, aspect: Float(bounds.width / max(1, bounds.height)), dt: 0, reduce: next.reduceMotion)
             }
             input = next
             if !next.active { stop() }
@@ -1157,32 +1268,39 @@ private struct RideViewport: UIViewRepresentable {
             let screen = window?.windowScene?.interfaceOrientation ?? .portrait
             if orientation != screen { orientation = screen; controller = RideController(); touch = nil }
             let data = input.motion.lastDeviceMotion
-            let live = data.map { abs(ProcessInfo.processInfo.systemUptime - $0.timestamp) < 0.3 } ?? false
+            let live = input.mode != .touch && (data.map { abs(ProcessInfo.processInfo.systemUptime - $0.timestamp) < 0.3 } ?? false)
             let q = live ? data?.attitude.quaternion : nil
             let rotation = q.map { simd_quatf(ix: Float($0.x), iy: Float($0.y), iz: Float($0.z), r: Float($0.w)) }
             let spin = live ? data.map { SIMD3<Float>(Float($0.rotationRate.x), Float($0.rotationRate.y), Float($0.rotationRate.z)) } : nil
             let axes = controller.steer(rotation, screen: screen, mode: input.mode, sensitivity: input.sensitivity, dt: dt, rate: spin)
             let steering = touch ?? axes
             let command = touch == nil ? axes : follow(slide)
-            let sample = live && input.mode != .touch ? data.map { ($0.timestamp, $0.userAcceleration.z) } : nil
+            let sample = live ? data.map { ($0.timestamp, $0.userAcceleration.z) } : nil
+            let initial = physics
             let before = physics.speed
-            let previousTurn = physics.turn
-            let previousDistance = physics.distance
             stroke.advance(input.ride, physics: &physics, dt: dt, steer: command.x,
                            climb: command.y, power: input.power, brake: input.brake, sample: sample,
                            pedal: input.pedal, scale: input.scale)
-            if input.ride.mirrorsDevice { course.attitude = live && input.mode != .touch ? controller.attitude : nil }
+            if input.ride.mirrorsDevice { course.attitude = live ? controller.attitude : nil }
+            vector.gauge.degrees = controller.steeringDegrees
             vector.gauge.update(steering, touch: touch != nil, moving: physics.speed > 0.03 * input.ride.topSpeed,
                                 enabled: input.challenge, dt: dt)
             let a = data?.userAcceleration
             let measured = live ? a.map { SolarPilot.screenAcceleration([Float($0.x), Float($0.y), Float($0.z)], orientation: screen) } : nil
-            let wasMoving = vector.rate != 0 || vector.device != nil || vector.rewardTime > 0
+            if physics.distance > initial.distance {
+                if gates.cross(from: initial, to: physics), input.challenge {
+                    vector.rings += 1
+                    vector.ringReward = 1.2
+                }
+                course.placeGate(gates, physics: physics, enabled: input.challenge)
+            }
+            let wasMoving = vector.rate != 0 || vector.device != nil || vector.rewardTime > 0 || vector.ringReward > 0
             vector.update(old: before, speed: physics.speed, limit: input.ride.topSpeed, dt: min(0.06, dt),
                           power: input.power, brake: input.brake, measured: measured)
-            if wasMoving || live || before != physics.speed {
+            if wasMoving || live || before != physics.speed || physics.speed > 0 {
                 fx.update(vector, aspect: Float(bounds.width / max(1,bounds.height)), dt: dt, reduce: input.reduceMotion)
             }
-            if physics.speed > 0 || physics.turn != previousTurn || physics.distance != previousDistance || input.power
+            if physics.speed > 0 || physics.turn != initial.turn || physics.distance != initial.distance || input.power
                 || physics.drive != 0 || input.ride.mirrorsDevice {
                 course.apply(physics, reduce: input.reduceMotion)
                 if course.fieldOfView != fov {
@@ -1190,12 +1308,17 @@ private struct RideViewport: UIViewRepresentable {
                     fx.fit(bounds.size, fov: fov)
                 }
             }
-            if timer.timestamp - lastHUD > 0.1 {
+            if timer.timestamp - lastHUD > (live || touch != nil ? 0.05 : 0.1) {
                 lastHUD = timer.timestamp
                 let text = input.ride.readout(speed: physics.speed, distance: physics.distance)
                 var value = RideDisplay(text: text, live: live, ride: input.ride, stroke: stroke)
                 value.vector = vector
-                value.speed = physics.speed
+                if input.challenge {
+                    let offset = gates.target - SIMD2(physics.lateral, physics.altitude)
+                    let direction = simd_length(offset) <= gates.radius ? "◎" :
+                        abs(offset.y) > abs(offset.x) ? (offset.y > 0 ? "↑" : "↓") : (offset.x > 0 ? "→" : "←")
+                    value.gate = direction + String(format: " %.0f ", gates.distance - physics.distance) + (input.ride.scaled ? "u" : "m")
+                }
                 // Newtons need metres. Scaled rides move in scene units, so they show no force.
                 if !input.ride.scaled,
                    let force = ControlScale.force(mass: input.ride.referenceMass, acceleration: physics.drive), force > 0 {

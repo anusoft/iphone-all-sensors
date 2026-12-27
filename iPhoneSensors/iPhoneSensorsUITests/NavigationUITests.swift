@@ -98,8 +98,8 @@ final class NavigationUITests: XCTestCase {
 
     private var sensorID: String { (app.descendants(matching: .any)["showoff.title"].firstMatch.value as? String) ?? "" }
     private func selectedPill() -> Int {
-        for i in 0..<8 where app.buttons["showoff.pill.\(i)"].firstMatch.exists && app.buttons["showoff.pill.\(i)"].firstMatch.isSelected { return i }
-        return -1
+        let pill = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'showoff.pill.' AND selected == true")).firstMatch
+        return pill.exists ? Int(pill.identifier.split(separator: ".").last ?? "") ?? -1 : -1
     }
 
     func testDashboardSearchOpensLiveCard() {
@@ -364,7 +364,13 @@ final class NavigationUITests: XCTestCase {
         app.buttons["Back to rides"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         category("Space & Solar System")
-        app.buttons["ride.Sun"].tap()
+        let sun = app.buttons["ride.Sun"].firstMatch
+        for _ in 0..<5 {
+            if sun.exists && sun.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(sun.isHittable)
+        sun.tap()
         XCTAssertTrue(scaled.waitForExistence(timeout: 10))
         XCTAssertTrue(scaled.label.contains("Scaled"))
         shot("ride-sun")
@@ -372,7 +378,7 @@ final class NavigationUITests: XCTestCase {
         let ship = app.buttons["ride.SpaceX Starship"].firstMatch
         for _ in 0..<5 {
             if ship.exists && ship.isHittable { break }
-            app.swipeUp()
+            app.swipeDown()
         }
         ship.tap()
         XCTAssertTrue(app.segmentedControls.buttons["Starship"].waitForExistence(timeout: 10))
@@ -514,7 +520,13 @@ final class NavigationUITests: XCTestCase {
     }
 
     func testDashboardAndInstrumentsRotate() {
-        defer { XCUIDevice.shared.orientation = .portrait }
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        defer {
+            // An opt-in preview pass can use this device turn to prepare a
+            // wide iPad window for the unit test host. Restore portrait normally.
+            let wide = pad && ProcessInfo.processInfo.environment["PREVIEW_LANDSCAPE"] == "1"
+            XCUIDevice.shared.orientation = wide ? .landscapeRight : .portrait
+        }
         launch(["-appLanguage", "en"])
         let entry = app.buttons["dashboard.showoff"].firstMatch
         guard entry.waitForExistence(timeout: 20) else { return XCTFail("Dashboard unavailable") }
@@ -529,7 +541,7 @@ final class NavigationUITests: XCTestCase {
             }
             // Some simulator postures do not forward the device turn to the
             // scene. Exercise the same explicit choice available to the user.
-            if orientation.isLandscape && (needsMenu || scene.frame.width <= scene.frame.height) {
+            if !pad && orientation.isLandscape && (needsMenu || scene.frame.width <= scene.frame.height) {
                 needsMenu = true
                 chooseOrientation(orientation == .landscapeLeft ? "landscaperight" : "landscapeleft")
             }
@@ -537,11 +549,16 @@ final class NavigationUITests: XCTestCase {
                                           timeout: 6), .completed, "Window did not rotate: \(scene.frame)")
             let window = scene.frame
             XCTAssertTrue(entry.isHittable)
-            for name in ["dashboard.showoff", "showoff.3d.models", "showoff.3d.magneticMap"] {
+            for name in ["dashboard.showoff", "dashboard.ar", "showoff.3d.models", "showoff.3d.magneticMap",
+                         "rides.open", "solar.open"] {
                 let button = app.buttons[name].firstMatch
                 XCTAssertTrue(button.waitForExistence(timeout: 5))
                 XCTAssertGreaterThanOrEqual(button.frame.minX, window.minX - 1)
                 XCTAssertLessThanOrEqual(button.frame.maxX, window.maxX + 1)
+                if orientation.isLandscape && window.width >= 740 && (360...460).contains(window.height) {
+                    XCTAssertTrue(button.isHittable, name)
+                    XCTAssertLessThanOrEqual(button.frame.maxY, window.maxY - 60, name)
+                }
             }
             shot("dashboard-\(orientation.rawValue)")
         }
@@ -552,6 +569,11 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["showoff.index"].isHittable)
         shot("instrument-wide")
         XCUIDevice.shared.orientation = .portrait
+        if pad {
+            let portrait = NSPredicate { _, _ in self.app.frame.width < self.app.frame.height }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: portrait, object: nil)],
+                                          timeout: 6), .completed)
+        }
         XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 5))
         if app.frame.width < app.frame.height { shot("instrument-tall") }
         close.tap()
@@ -576,6 +598,113 @@ final class NavigationUITests: XCTestCase {
             XCTAssertGreaterThan(row.frame.height, 44)
             shot(orientation.isLandscape ? "pipelines-landscape" : "pipelines-portrait")
         }
+    }
+
+    func testGPSActivityControlsAndDestination() throws {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .portrait
+        launch(["--showoff", "01", "7", "-appLanguage", "en"])
+        let walking = app.descendants(matching: .any)["gps.activity.walk"].firstMatch
+        guard walking.waitForExistence(timeout: 20) else { return XCTFail("Missing Walk screen") }
+        let follow = app.buttons["gps.follow"].firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["gps.record"].isHittable)
+        XCTAssertEqual(selectedPill(), 7)
+        shot("walk")
+        app.buttons["gps.destination"].tap()
+        let wide = app.frame.width > app.frame.height
+        app.coordinate(withNormalizedOffset: CGVector(dx: wide ? 0.23 : 0.37, dy: wide ? 0.47 : 0.30)).tap()
+        let clear = app.buttons["gps.clearDestination"].firstMatch
+        guard clear.waitForExistence(timeout: 6) else { return XCTFail("Pin did not land") }
+        XCTAssertFalse(app.descendants(matching: .any)["showoff.units"].exists)
+        shot("walk-pin")
+        clear.tap()
+        let change = app.buttons["showoff.changeUnits"].firstMatch
+        XCTAssertEqual(change.value as? String, "Metric", "Clearing a pin must preserve units")
+        change.tap()
+        let notice = app.descendants(matching: .any)["showoff.units"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 3))
+        let conversion = notice.value as? String ?? ""
+        XCTAssertTrue(conversion.contains("km/h") && conversion.contains("mph"), conversion)
+        shot("walk-conversion")
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "The comparison should clear by itself")
+        XCUIDevice.shared.orientation = .landscapeRight
+        let ready = NSPredicate { _, _ in
+            let current = self.app.buttons["gps.follow"].firstMatch
+            return current.exists && current.isHittable
+        }
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 6)
+        XCTAssertEqual(result, .completed, "Follow \(follow.frame) in \(app.frame)")
+        follow.tap()
+        XCTAssertEqual(follow.value as? String, "Auto")
+        shot("walk-wide")
+        let landscape = app.frame.width > app.frame.height
+        drag(from: .init(dx: landscape ? 0.36 : 0.61, dy: landscape ? 0.5 : 0.32),
+             to: .init(dx: 0.16, dy: landscape ? 0.43 : 0.3))
+        XCTAssertEqual(selectedPill(), 7)
+        XCTAssertEqual(follow.value as? String, "Explore")
+        follow.tap()
+        XCTAssertEqual(follow.value as? String, "Auto")
+        app.buttons["gps.sensors"].firstMatch.tap()
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 6))
+        shot("walk-movement")
+        done.tap()
+        XCTAssertTrue(walking.waitForExistence(timeout: 6))
+        XCTAssertEqual(follow.value as? String, "Auto", "Follow should survive the end of the map's glide")
+        shot("walk-following")
+    }
+
+    /// Enable only on a dedicated simulator with a route set by simctl.
+    func testRecordGPSTrailAcrossPages() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["GPS_ROUTE"] == "1")
+        launch(["--showoff", "01", "9", "-appLanguage", "en"])
+        let fix = app.buttons["gps.fix"].firstMatch
+        guard fix.waitForExistence(timeout: 12) else { return XCTFail("Missing GPS controls") }
+        let ready = NSPredicate(format: "label CONTAINS 'SIM' OR label CONTAINS 'GPS ±'")
+        guard XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: fix)], timeout: 10) == .completed
+        else { shot("missing-route"); return XCTFail("No simulated fix – \(fix.label)") }
+        let record = app.buttons["gps.record"].firstMatch
+        record.tap()
+        let running = app.buttons["showoff.recording"].firstMatch
+        XCTAssertTrue(running.waitForExistence(timeout: 5))
+        app.buttons["showoff.pill.10"].firstMatch.tap()
+        XCTAssertEqual(selectedPill(), 10)
+        shot("run-recording")
+        running.tap()
+        XCTAssertEqual(selectedPill(), 9)
+        shot("bicycle-recording")
+        record.tap()
+        XCTAssertFalse(running.exists)
+        app.buttons["gps.trails"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["gps.deleteTrail"].firstMatch.waitForExistence(timeout: 8))
+        shot("saved-trails")
+        let trail = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bicycle'")).firstMatch
+        guard trail.waitForExistence(timeout: 5) else { return XCTFail("Recorded trip missing") }
+        trail.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["gps.savedMap"].firstMatch.waitForExistence(timeout: 6))
+        shot("saved-trail-map")
+    }
+
+    func testRideCruiseAndBrake() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch(["-appLanguage", "en"])
+        let open = app.buttons["rides.open"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 20))
+        open.tap()
+        app.buttons["category.Particles & molecules"].firstMatch.tap()
+        app.buttons["ride.Photon"].firstMatch.tap()
+        let cruise = app.buttons["ride.cruise"].firstMatch
+        guard cruise.waitForExistence(timeout: 10) else { return XCTFail("Cruise control missing") }
+        cruise.tap()
+        XCTAssertEqual(cruise.value as? String, "On")
+        shot("cruise")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let brake = app.descendants(matching: .any)["ride.brake"].firstMatch
+        XCTAssertTrue(brake.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        shot("cruise-wide")
+        brake.press(forDuration: 1.8)
+        XCTAssertEqual(cruise.value as? String, "Off")
     }
 
     func testShowOffPlaybackAndManualSelection() {
@@ -612,7 +741,7 @@ final class NavigationUITests: XCTestCase {
     }
 
     func testDraggingTheMapDoesNotNavigate() {
-        // GPS (sensor 01) last screen is the interactive map.
+        // GPS (sensor 01) screen 6 is the interactive map.
         launch(["--showoff", "01", "6"])
         XCTAssertTrue(app.buttons["showoff.pill.6"].waitForExistence(timeout: 15))
         sleep(3)
@@ -661,11 +790,16 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(used.exists, "a short drag over a tappable must not trigger its tap")
         // A real tap still works.
         centre.withOffset(CGVector(dx: 0, dy: -20)).tap()
+        let notice = app.descendants(matching: .any)["showoff.modeChange"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 3))
+        XCTAssertEqual(notice.value as? String, "USED → PURGEABLE")
+        shot("disk_wheel_tapped")
         // The wheel has its own action, so the same tap must not change units too.
         XCTAssertFalse(app.descendants(matching: .any)["showoff.units"].waitForExistence(timeout: 1.5),
                        "a tappable with its own action keeps the units")
-        XCTAssertFalse(used.exists, "tapping the wheel should change the metric")
-        shot("disk_wheel_tapped")
+        // The previous value is deliberately visible in the comparison for 2.4 seconds.
+        XCTAssertTrue(used.waitForNonExistence(timeout: 4), "tapping the wheel should change the metric")
+        XCTAssertTrue(app.staticTexts["PURGEABLE"].firstMatch.exists)
     }
 
     func testTappingTheScreenChangesEveryReadoutUnit() {
@@ -682,6 +816,9 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.tap()
         XCTAssertTrue(app.descendants(matching: .any)["showoff.units"].waitForExistence(timeout: 3))
+        let feedback = app.descendants(matching: .any)["showoff.units"].firstMatch
+        let comparison = feedback.value as? String ?? ""
+        XCTAssertTrue(comparison.contains("GB") && comparison.contains("MB"), comparison)
         XCTAssertFalse(readout("GB · 10⁹ BYTES").exists, "the big number left the metric unit")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " MB")).firstMatch
             .waitForExistence(timeout: 3), "the ticker bar changed with it")
@@ -707,7 +844,7 @@ final class NavigationUITests: XCTestCase {
         // on that screen. With UITEST_SHOTS set, each screen is captured mid-pulse.
         launch(["--demo-sensors", "--showoff", "01", "0"])
         XCTAssertTrue(app.buttons["showoff.pill.0"].waitForExistence(timeout: 20))
-        let screens = [7, 4, 4, 4, 5, 4, 5, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+        let screens = [16, 4, 4, 4, 5, 4, 5, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
         for (sensor, count) in screens.enumerated() {
             for screen in 0..<count {
                 if screen > 0 { app.buttons["showoff.pill.\(screen)"].firstMatch.tap() }

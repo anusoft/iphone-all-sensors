@@ -8,7 +8,7 @@ struct LocationDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .gps)
                 if loc.showsFix {
                     mapCard
@@ -24,7 +24,7 @@ struct LocationDetailView: View {
 
                 sourcesCard
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "01", accent: SO.gpsAccent)
@@ -50,9 +50,8 @@ struct LocationDetailView: View {
             .frame(height: 220)
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
-            HStack(spacing: 16) {
+            AdaptiveCardGrid(minWidth: 116) {
                 coordinateColumn(locManager.t("label.latitude"), String(format: "%.6f°", loc.latitude))
-                Divider().frame(height: 28)
                 coordinateColumn(locManager.t("label.longitude"), String(format: "%.6f°", loc.longitude))
             }
             .padding(.vertical, 4)
@@ -190,7 +189,7 @@ struct LocationDetailView: View {
                 Text(locManager.t("detail.location.placeNamesComeFromAppleS"))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            HStack {
+            AdaptiveCardGrid(minWidth: 136) {
                 Button {
                     intel.lookUpPlace()
                 } label: {
@@ -198,9 +197,7 @@ struct LocationDetailView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(!intel.canLookUpPlace || intel.isGeocoding)
-                Spacer()
                 Toggle(locManager.t("detail.location.auto"), isOn: $intel.autoPlaceLookup)
-                    .fixedSize()
                     .font(.caption)
             }
             if !intel.canLookUpPlace {

@@ -2,9 +2,34 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## Show-Off, GPS activities and first-person rides, 2026-12-27
+
+Development on `codex/adaptive-sensors`. These changes have not been distributed.
+
+- Show-Off has 85 pages. Its title opens a view picker, the chevrons switch sensors and the bottom unit button stays visible while the view strip scrolls. Tap a reading to compare the same sample in two units. See [Show-Off reactions](show-off-reactions.md).
+- GPS keeps the original indices 0–6. Altimap uses a pitched MapKit camera. Indices 7–15 are Walk, Trail / Hike, Bicycle, Run, Motorcycle, Car / Taxi, Train, Aircraft and Watercraft. The waveform opens the additional motion readings. Missing or expired measurements display a dash.
+- Tap **Pin** and then the map to set a destination. The dashed line gives the direct distance and bearing. It does not provide street routing. Panning leaves speed-based zoom, and **Follow** resumes it. The destination lives for the current Show-Off session.
+- **Record** starts one GPS trail. Switch screens without losing the recording and tap the red recording icon to return. Recording pauses while the app is inactive. The next accepted point starts a separate segment after a pause or a gap longer than 30 seconds. **Stop** or leaving Show-Off saves the trail. **Trails** opens saved maps and individual deletion. Files in `Documents/GPSTrails` use complete file protection, are excluded from backup and are included in local data deletion.
+- [Ride Cockpits](ride-controller.md) has 100 course scenes plus Starship in Solar Flight. The controller shows tilt or aim and signed push/pull in g only with fresh motion. Dragging is available without motion. Brake cancels Cruise. Check aiming, push/pull, haptics and frame pacing on a device.
+- The five tabs, 21 sensor details, Toolbox, permission flow, AR, map and 3D layouts reflow with the window. Keep the scrollable controls reachable at compact heights. A simulator window rotation cannot verify folding between physical Duo displays.
+
+### Verification
+
+The iPhone 17e simulator passed the 189-test suite. Separate walkthroughs covered tab navigation, Toolbox, unit switching, map gestures, a pinned destination, recording across GPS pages, reopening a saved trail, Ride controls and Solar Flight. The iPhone Duo simulator passed ten focused tests and three walkthroughs. The Duo captures use its 466 × 678 point display. Its other display size was covered by layout calculations only.
+
+The iPad Pro 13-inch simulator passed ten checks in each orientation and five walkthroughs across runs. Large windows reserve a separate row for GPS status and Follow so the button stays tappable after rotation. The gallery checks covered 113 page layouts per orientation on each of the three simulators.
+
+Some simulator preview and 3D runs reported an internal thread priority warning. Measure frame pacing, real GPS reception, tilt, push/pull direction and haptics on hardware. The screenshots use test inputs and unavailable sensors can show dashes.
+
+### Repeating the layout checks
+
+Use the schemes in the next section. For `SmokeTests/testShowOffRegistryAndOptionalPreviews`, pass an absolute host folder in `TEST_RUNNER_SHOW_OFF_PREVIEWS` or `TEST_RUNNER_SENSOR_DETAIL_PREVIEWS`. Set both to the same folder to capture the 85 Show-Off pages, 21 details and seven main or System pages. To capture just GPS, set only the Show-Off folder and `TEST_RUNNER_SHOW_OFF_SENSOR=01`. This opt-in simulator helper uses the demo feed. The route comes from `simctl location`. Allow location and supply a moving simulator route before enabling `TEST_RUNNER_GPS_ROUTE=1` for `testRecordGPSTrailAcrossPages`.
+
+On iPhone one preview run captures both orientations. On iPad, iPadOS controls the orientation of resizable windows and rejects programmatic turns with `UISceneErrorDomain 101`. Run `NavigationUITests/testDashboardAndInstrumentsRotate` with `TEST_RUNNER_PREVIEW_LANDSCAPE=1`, then run the preview test on the same simulator with the same flag. Repeat both runs with `TEST_RUNNER_PREVIEW_LANDSCAPE=0` for portrait. The preview check verifies the window aspect ratio before writing files.
+
 ## Responsive windows, 2026-12-26
 
-The Sensors toolbar has an Orientation menu for portrait and both landscape directions. Look under More when iOS collapses the toolbar. Each selection requests a geometry change on the current scene. There is no persistent rotation lock. The iPhone Duo simulator sometimes changes device orientation without rotating the window, so verify the window frame and the rendered UI.
+On iPhone the Sensors toolbar has an Orientation menu for portrait and both landscape directions. Look under More when iOS collapses the toolbar. Each selection requests a geometry change on the current scene. There is no persistent rotation lock. The iPhone Duo simulator sometimes changes device orientation without rotating the window, so verify the window frame and the rendered UI.
 
 - Shared card groups use the width proposed by the parent. Keep the logger inside the scrollable sensor grid. A pinned, expanded logging form can obscure all readings in short windows.
 - Show-Off keeps its navigation at native size. Instrument columns split at a child boundary, and map controls use a side panel in wide windows. Preserve the interactive regions when changing either layout.

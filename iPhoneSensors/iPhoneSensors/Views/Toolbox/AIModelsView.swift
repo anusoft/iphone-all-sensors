@@ -31,14 +31,14 @@ struct AIModelsView: View {
     private static let rowLimit = 40
 
     var body: some View {
-        TBPage(title: "Models & Voices", api: "SpeechTranscriber · AVSpeechSynthesisVoice · LanguageAvailability · NLContextualEmbedding") {
+        TBPage(title: "Models & Voices", api: "SpeechTranscriber · AVSpeechSynthesisVoice · LanguageAvailability · NLContextualEmbedding", sectioned: true) {
             TBLimitNote(text: "Everything listed here runs on this device. Downloads are system-managed and only start when you tap a button. Apps can't install Enhanced/Premium voices or create Personal Voices — the guides below show where to do that.",
                         icon: "lock.iphone")
             summary
             Picker("State", selection: $tab) {
                 ForEach(Tab.allCases) { t in Text("\(t.rawValue) \(count(t))").tag(t) }
             }
-            .pickerStyle(.segmented)
+            .toolboxSegments(minWidth: 516)
             if loading { ProgressView().tint(TB.ai).frame(maxWidth: .infinity) }
             AIError_(text: message)
             if tab == .custom { customPanel }
@@ -46,7 +46,9 @@ struct AIModelsView: View {
             if groups.isEmpty, !loading, tab != .custom {
                 TBPanel { Text("Nothing here.").font(.footnote).foregroundStyle(TB.dim) }
             }
-            ForEach(groups, id: \.0) { kind, xs in kindPanel(kind, xs) }
+            TBPanelGrid {
+                ForEach(groups, id: \.0) { kind, xs in kindPanel(kind, xs) }
+            }
             guides
         }
         .task { await reload() }
@@ -60,9 +62,9 @@ struct AIModelsView: View {
             ForEach(AIModelKind.allCases, id: \.self) { k in
                 let xs = items.filter { $0.kind == k }
                 if !xs.isEmpty {
-                    HStack {
+                    ReadingPair {
                         Label(k.rawValue, systemImage: k.icon).font(.footnote).foregroundStyle(.white)
-                        Spacer()
+                    } reading: {
                         Text("\(xs.filter { $0.state == .ready || $0.state == .custom }.count) ready · \(xs.filter { $0.state == .needsDownload }.count) to download")
                             .font(TB.mono(10)).foregroundStyle(TB.dim)
                     }
@@ -229,7 +231,7 @@ struct AIVoiceBrowser: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             TBField(placeholder: "Search voice or language", text: $query, keyboard: .default)
-            HStack(spacing: 6) {
+            BadgeRows {
                 AIChip(title: "All", selected: minQuality == 0 && !personalOnly) { minQuality = 0; personalOnly = false }
                 AIChip(title: "Enhanced+", selected: minQuality == 1) { minQuality = 1; personalOnly = false }
                 AIChip(title: "Premium", selected: minQuality == 2) { minQuality = 2; personalOnly = false }
@@ -262,10 +264,10 @@ struct AIVoiceBrowser: View {
             ) {
                 ForEach(g.voices) { v in voiceRow(v) }
             } label: {
-                HStack {
+                ReadingPair {
                     Text(g.displayName).font(.footnote.weight(.semibold)).foregroundStyle(.white)
-                    Spacer()
-                    Text("\(g.voices.count) · \(g.regions.joined(separator: " "))").font(TB.mono(10)).foregroundStyle(TB.dim).lineLimit(1)
+                } reading: {
+                    Text("\(g.voices.count) · \(g.regions.joined(separator: " "))").font(TB.mono(10)).foregroundStyle(TB.dim)
                 }
             }
             .tint(TB.ai)
@@ -292,14 +294,18 @@ struct AIVoiceBrowser: View {
         Button { tts.voiceID = v.id } label: {
             HStack(spacing: 8) {
                 Image(systemName: tts.voiceID == v.id ? "checkmark.circle.fill" : "circle").foregroundStyle(TB.ai)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(v.name).font(.footnote).foregroundStyle(.white)
-                    Text(AIVoiceCatalog.languageName(v.language)).font(.caption2).foregroundStyle(TB.dim)
+                ReadingPair {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(v.name).font(.footnote).foregroundStyle(.white)
+                        Text(AIVoiceCatalog.languageName(v.language)).font(.caption2).foregroundStyle(TB.dim)
+                    }
+                } reading: {
+                    BadgeRows {
+                        if v.isPersonal { TBPill(text: "Personal", color: .purple) }
+                        if v.isNovelty { TBPill(text: "Novelty", color: .orange) }
+                        TBPill(text: v.quality, color: v.qualityRank == 2 ? .green : (v.qualityRank == 1 ? .teal : .gray))
+                    }
                 }
-                Spacer()
-                if v.isPersonal { TBPill(text: "Personal", color: .purple) }
-                if v.isNovelty { TBPill(text: "Novelty", color: .orange) }
-                TBPill(text: v.quality, color: v.qualityRank == 2 ? .green : (v.qualityRank == 1 ? .teal : .gray))
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())

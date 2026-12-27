@@ -104,6 +104,7 @@
 		A10048 /* LocalizationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20050 /* LocalizationManager.swift */; };
 		A10060 /* ShowOffComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20060 /* ShowOffComponents.swift */; };
 		A10125 /* ShowOffFX.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20125 /* ShowOffFX.swift */; };
+		A10128 /* ShowOffFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20128 /* ShowOffFeedback.swift */; };
 		A10126 /* ShowOffFX.metal in Sources */ = {isa = PBXBuildFile; fileRef = A20126 /* ShowOffFX.metal */; };
 		A10124 /* SOUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20124 /* SOUnits.swift */; };
 		A10061 /* ShowOffMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20061 /* ShowOffMode.swift */; };
@@ -121,6 +122,7 @@
 		A10112 /* MotionLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20112 /* MotionLibrary.swift */; };
 		A10062 /* ShowOffVariantRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20062 /* ShowOffVariantRouter.swift */; };
 		A10063 /* ShowOffVariants_Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20063 /* ShowOffVariants_Motion.swift */; };
+		A10127 /* GPSActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20127 /* GPSActivity.swift */; };
 		A10064 /* ShowOffVariants_Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20064 /* ShowOffVariants_Environment.swift */; };
 		A1F091 /* MotionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F091 /* MotionModel.swift */; };
 		A1F092 /* MagneticMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F092 /* MagneticMap.swift */; };
@@ -309,6 +311,7 @@
 		A20050 /* LocalizationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationManager.swift; sourceTree = "<group>"; };
 		A20060 /* ShowOffComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffComponents.swift; sourceTree = "<group>"; };
 		A20125 /* ShowOffFX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffFX.swift; sourceTree = "<group>"; };
+		A20128 /* ShowOffFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffFeedback.swift; sourceTree = "<group>"; };
 		A20126 /* ShowOffFX.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = ShowOffFX.metal; sourceTree = "<group>"; };
 		A20124 /* SOUnits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SOUnits.swift; sourceTree = "<group>"; };
 		A20061 /* ShowOffMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffMode.swift; sourceTree = "<group>"; };
@@ -326,6 +329,7 @@
 		A20112 /* MotionLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionLibrary.swift; sourceTree = "<group>"; };
 		A20062 /* ShowOffVariantRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariantRouter.swift; sourceTree = "<group>"; };
 		A20063 /* ShowOffVariants_Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Motion.swift; sourceTree = "<group>"; };
+		A20127 /* GPSActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPSActivity.swift; sourceTree = "<group>"; };
 		A20064 /* ShowOffVariants_Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowOffVariants_Environment.swift; sourceTree = "<group>"; };
 		A2F091 /* MotionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionModel.swift; sourceTree = "<group>"; };
 		A2F092 /* MagneticMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagneticMap.swift; sourceTree = "<group>"; };
@@ -685,6 +689,7 @@
 				A20072 /* ARDisplays.swift */,
 				A20060 /* ShowOffComponents.swift */,
 				A20125 /* ShowOffFX.swift */,
+				A20128 /* ShowOffFeedback.swift */,
 				A20126 /* ShowOffFX.metal */,
 				A20124 /* SOUnits.swift */,
 				A20061 /* ShowOffMode.swift */,
@@ -702,6 +707,7 @@
 				A20112 /* MotionLibrary.swift */,
 				A20062 /* ShowOffVariantRouter.swift */,
 				A20063 /* ShowOffVariants_Motion.swift */,
+				A20127 /* GPSActivity.swift */,
 				A20064 /* ShowOffVariants_Environment.swift */,
 				A2F091 /* MotionModel.swift */,
 				A2F092 /* MagneticMap.swift */,
@@ -953,6 +959,7 @@
 				A10048 /* LocalizationManager.swift in Sources */,
 				A10060 /* ShowOffComponents.swift in Sources */,
 				A10125 /* ShowOffFX.swift in Sources */,
+				A10128 /* ShowOffFeedback.swift in Sources */,
 				A10126 /* ShowOffFX.metal in Sources */,
 				A10124 /* SOUnits.swift in Sources */,
 				A10061 /* ShowOffMode.swift in Sources */,
@@ -970,6 +977,7 @@
 				A10112 /* MotionLibrary.swift in Sources */,
 				A10062 /* ShowOffVariantRouter.swift in Sources */,
 				A10063 /* ShowOffVariants_Motion.swift in Sources */,
+				A10127 /* GPSActivity.swift in Sources */,
 				A10064 /* ShowOffVariants_Environment.swift in Sources */,
 				A1F091 /* MotionModel.swift in Sources */,
 				A1F092 /* MagneticMap.swift in Sources */,

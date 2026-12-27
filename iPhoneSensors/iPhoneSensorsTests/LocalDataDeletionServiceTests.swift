@@ -21,6 +21,9 @@ final class LocalDataDeletionServiceTests: XCTestCase {
         let root = try makeTempRoot()
         let documents = root.appendingPathComponent("Documents", isDirectory: true)
         let logRoot = documents.appendingPathComponent("Logging", isDirectory: true)
+        let trails = documents.appendingPathComponent("GPSTrails", isDirectory: true)
+        try FileManager.default.createDirectory(at: trails, withIntermediateDirectories: true)
+        try Data().write(to: trails.appendingPathComponent("trail.json"))
         let legacyLogRoot = documents.appendingPathComponent("SensorLogs", isDirectory: true)
         try FileManager.default.createDirectory(at: logRoot, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: legacyLogRoot, withIntermediateDirectories: true)
@@ -47,6 +50,7 @@ final class LocalDataDeletionServiceTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: signalMap.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: logRoot.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: legacyLogRoot.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: trails.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: userDocument.path))
     }
 

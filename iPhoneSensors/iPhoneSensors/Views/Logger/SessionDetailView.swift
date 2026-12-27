@@ -34,9 +34,9 @@ struct SessionDetailView: View {
             }
             Section(header: Text(localization.t("dataviewer.session.perSensor"))) {
                 ForEach(perSensor) { row in
-                    HStack {
+                    ReadingPair {
                         Text(row.id).font(.system(.body, design: .monospaced))
-                        Spacer()
+                    } reading: {
                         Text("\(row.count)")
                     }
                 }

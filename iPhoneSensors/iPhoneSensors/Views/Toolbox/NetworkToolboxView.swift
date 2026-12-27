@@ -124,25 +124,31 @@ private struct NetworkToolboxContent: View {
     @State private var httpMethod = "HEAD"
 
     var body: some View {
-        TBPage(title: "Network Toolbox", api: "Network.framework · NWPathMonitor · NWConnection · URLSession") {
+        TBPage(title: "Network Toolbox", api: "Network.framework · NWPathMonitor · NWConnection · URLSession", sectioned: true) {
             // Everything that works on this device first …
-            overviewPanel
-            vpnPanel
-            surveyorPanel
-            toolsPanel
-            interfacesPanel
-            dnsProxyPanel
-            if wifiUsable { wifiPanel }
-            if cellularUsable { cellularPanel }
+            TBPanelGrid {
+                overviewPanel
+                vpnPanel
+                surveyorPanel
+                toolsPanel
+                interfacesPanel
+                dnsProxyPanel
+                if wifiUsable { wifiPanel }
+                if cellularUsable { cellularPanel }
+            }
             // … then what is limited here, then what iOS never allows.
             if !wifiUsable || !cellularUsable {
                 sectionHeader("Limited on this device", "Missing permission, hardware or SIM. These panels explain why.")
-                if !wifiUsable { wifiPanel }
-                if !cellularUsable { cellularPanel }
+                TBPanelGrid {
+                    if !wifiUsable { wifiPanel }
+                    if !cellularUsable { cellularPanel }
+                }
             }
             sectionHeader("Not possible on iOS", "Apple does not expose these to apps — no workaround exists.")
-            unsupportedPanel
-            rawPanel
+            TBPanelGrid {
+                unsupportedPanel
+                rawPanel
+            }
         }
         .onAppear {
             status.start()
@@ -207,7 +213,7 @@ private struct NetworkToolboxContent: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(status.path.primaryType).font(.title3.weight(.bold)).foregroundStyle(.white)
-                    HStack(spacing: 6) {
+                    BadgeRows {
                         TBPill(text: status.path.status, color: pathColor)
                         TBPill(text: "VPN \(status.vpn.verdict == .likely ? "likely" : "no")", color: status.vpn.verdict == .likely ? .orange : TB.dim)
                         if status.path.isConstrained { TBPill(text: "Low Data", color: .yellow) }
@@ -429,10 +435,9 @@ private struct NetworkToolboxContent: View {
             }
             ForEach(status.cellular.services) { s in
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                    BadgeRows {
                         TBPill(text: s.generation, color: .green)
                         Text(s.radio).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                        Spacer()
                         if s.isDataService { TBPill(text: "data", color: TB.network) }
                     }
                     TBRow(label: "Service id", value: s.id)
@@ -579,7 +584,7 @@ private struct NetworkToolboxContent: View {
             Picker("Interval", selection: $pingInterval) {
                 Text("0.2 s").tag(0.2); Text("0.5 s").tag(0.5); Text("1 s").tag(1.0); Text("2 s").tag(2.0)
             }
-            .pickerStyle(.segmented)
+            .toolboxSegments(minWidth: 256)
             Toggle("Prefer IPv6 (ICMPv6)", isOn: $pingIPv6).font(.footnote).tint(TB.network)
             runStop("Ping") {
                 let host = pingHost.trimmingCharacters(in: .whitespaces), count = pingCount, interval = pingInterval, v6 = pingIPv6
@@ -644,7 +649,8 @@ private struct NetworkToolboxContent: View {
                         HStack(spacing: 8) {
                             Text("\(h.ttl)").font(TB.mono(11, .bold)).frame(width: 22, alignment: .trailing).foregroundStyle(TB.dim)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(h.name ?? h.address ?? "* * *").font(TB.mono(11)).foregroundStyle(h.reachedDestination ? .green : .white).lineLimit(1)
+                                Text(h.name ?? h.address ?? "* * *").font(TB.mono(11)).foregroundStyle(h.reachedDestination ? .green : .white)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 GeometryReader { geo in
                                     Capsule().fill(TB.network.opacity(0.7))
                                         .frame(width: max(2, geo.size.width * CGFloat((best ?? 0) / maxRTT)), height: 4)
@@ -675,13 +681,12 @@ private struct NetworkToolboxContent: View {
     private var dnsTool: some View {
         VStack(alignment: .leading, spacing: 10) {
             TBField(placeholder: "name (or IP for PTR)", text: $dnsName)
-            HStack {
+            AdaptiveCardGrid(minWidth: 144, spacing: 8) {
                 Picker("Type", selection: $dnsType) {
                     ForEach(DNSType.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.menu)
                 .tint(TB.network)
-                Spacer()
                 Picker("Resolver", selection: $dnsResolver) {
                     ForEach(DNSResolverChoice.allCases) { Text($0.rawValue).tag($0) }
                 }

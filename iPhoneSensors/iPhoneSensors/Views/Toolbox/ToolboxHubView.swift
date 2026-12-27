@@ -54,7 +54,7 @@ struct ToolboxHubView: View {
     private var unavailable: [ToolboxItem] { ToolboxItem.all.filter { !ToolboxAvailability.check($0.id).ok } }
 
     var body: some View {
-        TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current), showsCopy: false, wide: true) {
+        TBPage(title: Translations.get("toolbox.hub.toolbox", language: .current), showsCopy: false, sectioned: true) {
             AdaptiveCardGrid(minWidth: 270) {
                 ForEach(available) { item in row(item) }
             }
@@ -128,7 +128,7 @@ private struct ToolboxRow: View {
                 Text(unavailableReason ?? item.subtitle)
                     .font(.caption)
                     .foregroundStyle(unavailableReason == nil ? TB.dim : .orange)
-                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
             Image(systemName: "chevron.right")

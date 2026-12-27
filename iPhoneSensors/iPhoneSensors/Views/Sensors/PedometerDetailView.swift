@@ -7,15 +7,15 @@ struct PedometerDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .pedometer)
-                HStack(spacing: 24) {
+                AdaptiveCardGrid(minWidth: 104, spacing: 12) {
                     CircularGauge(value: Double(motion.steps), maxValue: 10000, title: locManager.t("label.steps"), unit: locManager.t("unit.steps"), color: .green, size: 120)
                     CircularGauge(value: motion.distance, maxValue: 10000, title: locManager.t("label.distance"), unit: locManager.t("unit.meters"), color: .blue, size: 120)
                 }
                 .glassCard()
 
-                HStack(spacing: 12) {
+                AdaptiveCardGrid(minWidth: 116) {
                     StatBox(title: locManager.t("label.floorsUp"), value: "\(motion.floorsAscended)", icon: "arrow.up.circle.fill", color: .green)
                     StatBox(title: locManager.t("label.floorsDown"), value: "\(motion.floorsDescended)", icon: "arrow.down.circle.fill", color: .orange)
                 }
@@ -77,7 +77,7 @@ struct PedometerDetailView: View {
                     }
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "09", accent: SO.pedAccent)

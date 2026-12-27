@@ -705,6 +705,7 @@ private struct NetThroughput: View {
                 .soReadout()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .soUnitReading(.bitrate, value: value, digits: 2)
     }
 }
 

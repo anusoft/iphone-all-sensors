@@ -14,7 +14,7 @@ struct ActivityDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .motionActivity)
                 VStack(spacing: 16) {
                     Text(locManager.t("section.currentActivity"))
@@ -85,7 +85,7 @@ struct ActivityDetailView: View {
                     .disabled(!motion.isActivityAvailable)
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "10", accent: SO.activityAccent)

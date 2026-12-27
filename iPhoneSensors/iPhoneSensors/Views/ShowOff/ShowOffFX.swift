@@ -3,16 +3,9 @@ import QuartzCore
 
 // MARK: - Screen-wide reactions
 //
-// A tap anywhere on a Show-Off or AR screen becomes a pulse. The pulse travels
-// outward from the finger: a ring and sparks are drawn over the screen, the whole
-// page dips toward the tap in 3D, and every component marked `.soReactive()` kicks
-// when the wave reaches it. A tap that lands on plain content (not on a control
-// with its own action, not on a map or slider) also moves every readout to the
-// next unit system.
-//
-// Only containers are animated. Needles, bars and digits always show the real
-// reading: a readout folds away, the unit changes while it is hidden, and it folds
-// back with the converted value.
+// Touches send a pulse to the hand-drawn background and nearby components.
+// Readouts remain visible throughout. Tap comparisons are snapshots in
+// ShowOffFeedback.swift, independent of subsequent live sensor samples.
 
 struct SOPulse: Equatable {
     let id: Int
@@ -78,12 +71,9 @@ private struct SOKick {
     var scale = 1.0
     var tilt = 0.0
     var glow = 0.0
-    var flip = 0.0
-    var fade = 1.0
 }
 
-/// Kicks when a pulse reaches the view. `readout` views also fold away and back
-/// while the unit system changes.
+/// Highlight text on unit changes without flipping, fading or moving the page.
 struct SOReactive: ViewModifier {
     var strength = 1.0
     var readout = false
@@ -93,7 +83,7 @@ struct SOReactive: ViewModifier {
 
     func body(content: Content) -> some View {
         let wave = SOWave(pulse: pulse, frame: box.frame)
-        let folds = readout && pulse?.flips == true && !reduceMotion
+        let isConversion = pulse?.flips == true
         content
             .onGeometryChange(for: CGRect.self) { proxy in
                 proxy.frame(in: .named(SOStage.space))
@@ -103,17 +93,15 @@ struct SOReactive: ViewModifier {
             .keyframeAnimator(initialValue: SOKick(), trigger: pulse?.id) { view, kick in
                 view
                     .brightness(kick.glow)
-                    .opacity(kick.fade)
                     .scaleEffect(kick.scale)
                     .rotation3DEffect(.degrees(kick.tilt), axis: (wave.axisX, wave.axisY, 0), perspective: 0.6)
-                    .rotation3DEffect(.degrees(kick.flip), axis: (1, 0, 0), perspective: 0.4)
             } keyframes: { _ in
                 let wait = max(0.001, wave.delay)
-                let power = reduceMotion ? 0 : wave.power * strength
-                let fold = folds ? 88.0 : 0
+                let power = reduceMotion || pulse?.light == true || isConversion ? 0 : wave.power * strength * 0.42
                 KeyframeTrack(\.scale) {
                     LinearKeyframe(1, duration: wait)
-                    SpringKeyframe(1 + 0.09 * power, duration: 0.12, spring: .snappy)
+                    SpringKeyframe(1 + (isConversion && readout && !reduceMotion ? 0.045 : 0.09 * power),
+                                   duration: 0.12, spring: .snappy)
                     SpringKeyframe(1, duration: 0.55, spring: .bouncy(duration: 0.4, extraBounce: 0.2))
                 }
                 KeyframeTrack(\.tilt) {
@@ -126,17 +114,6 @@ struct SOReactive: ViewModifier {
                     LinearKeyframe(0.3 * min(1, wave.power) * strength, duration: 0.08)
                     CubicKeyframe(0, duration: 0.45)
                 }
-                KeyframeTrack(\.flip) {
-                    CubicKeyframe(fold, duration: SOStage.foldTime)
-                    LinearKeyframe(fold, duration: wait)
-                    MoveKeyframe(-fold)
-                    SpringKeyframe(0, duration: 0.5, spring: .bouncy(duration: 0.38, extraBounce: 0.18))
-                }
-                KeyframeTrack(\.fade) {
-                    CubicKeyframe(folds ? 0 : 1, duration: SOStage.foldTime)
-                    LinearKeyframe(folds ? 0 : 1, duration: wait)
-                    LinearKeyframe(1, duration: 0.12)
-                }
             }
     }
 }
@@ -147,7 +124,7 @@ extension View {
         modifier(SOReactive(strength: strength))
     }
 
-    /// A value with a unit: kicks, and folds over while the unit system changes.
+    /// Keep the old and new digits legible during a unit change.
     func soReadout(_ strength: Double = 1) -> some View {
         modifier(SOReactive(strength: strength, readout: true))
     }
@@ -189,7 +166,21 @@ struct SOStack<Content: View>: View {
     }
 
     var body: some View {
-        _VariadicView.Tree(SOStackRoot(alignment: alignment, spacing: spacing)) { content }
+        GeometryReader { geo in
+            let available = geo.size
+            let fit = InstrumentCanvas(size: available)
+            _VariadicView.Tree(SOStackRoot(alignment: alignment, spacing: spacing)) { content }
+                .environment(\.soSmallInstrument, fit.scale < 0.96)
+                // Some compositions have a fixed minimum (e.g. a 340-point
+                // gauge plus its label). Fit the measured overflow as well.
+                .visualEffect { stack, proxy in
+                    stack.scaleEffect(max(0.01, min(fit.scale,
+                                                   available.width / max(1, proxy.size.width),
+                                                   available.height / max(1, proxy.size.height))))
+                }
+                .frame(width: fit.width, height: fit.height)
+                .position(x: available.width / 2, y: available.height / 2)
+        }
     }
 }
 
@@ -212,29 +203,10 @@ private struct InstrumentColumns<Stack: Layout>: Layout {
     let stack: Stack
     let spacing: CGFloat
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        if let width = proposal.width, let height = proposal.height,
-           width.isFinite, height.isFinite, width >= 660, height > 0, subviews.count >= 2 {
-            return CGSize(width: width, height: height)
-        }
-        var state = stack.makeCache(subviews: subviews)
-        return stack.sizeThatFits(proposal: proposal, subviews: subviews, cache: &state)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        func place(_ items: Subviews, in rect: CGRect) {
-            var state = stack.makeCache(subviews: items)
-            let size = stack.sizeThatFits(proposal: ProposedViewSize(rect.size), subviews: items, cache: &state)
-            let frame = CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2,
-                               width: size.width, height: size.height)
-            stack.placeSubviews(in: frame, proposal: ProposedViewSize(rect.size), subviews: items, cache: &state)
-        }
-        guard bounds.width >= 660, subviews.count >= 2 else {
-            place(subviews, in: bounds)
-            return
-        }
-        let width = (bounds.width - 24) / 2
-        let heights = subviews.map { $0.sizeThatFits(.init(width: width, height: nil)).height + spacing }
+    private func split(_ items: Subviews, width: CGFloat) -> Int? {
+        guard width >= 660, items.count > 1 else { return nil }
+        let proposal = ProposedViewSize(width: (width - 24) / 2, height: nil)
+        let heights = items.map { $0.sizeThatFits(proposal).height + spacing }
         let total = heights.reduce(0, +)
         var sum: CGFloat = 0
         var difference = CGFloat.infinity
@@ -247,9 +219,49 @@ private struct InstrumentColumns<Stack: Layout>: Layout {
                 split = i
             }
         }
-        place(subviews[0..<split], in: CGRect(origin: bounds.origin, size: CGSize(width: width, height: bounds.height)))
-        place(subviews[split..<subviews.count], in: CGRect(x: bounds.maxX - width, y: bounds.minY,
-                                                          width: width, height: bounds.height))
+        return split
+    }
+
+    private func measure(_ items: Subviews, proposal: ProposedViewSize) -> CGSize {
+        var state = stack.makeCache(subviews: items)
+        return stack.sizeThatFits(proposal: proposal, subviews: items, cache: &state)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let width = proposal.width, width.isFinite, let height = proposal.height, height.isFinite,
+              let boundary = split(subviews, width: width) else {
+            return measure(subviews, proposal: proposal)
+        }
+        let column = ProposedViewSize(width: (width - 24) / 2, height: height)
+        let left = measure(subviews[0..<boundary], proposal: column)
+        let right = measure(subviews[boundary..<subviews.count], proposal: column)
+        return CGSize(width: max(width, 2 * max(left.width, right.width) + 24),
+                      height: max(height, left.height, right.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        func place(_ items: Subviews, in rect: CGRect, paired: Bool) {
+            var state = stack.makeCache(subviews: items)
+            var offer = ProposedViewSize(rect.size)
+            if paired {
+                // A trailing flexible spacer normally pins a caption to the top
+                // of a mostly empty second column. Centre the group as a whole.
+                let natural = measure(items, proposal: .init(width: rect.width, height: nil)).height
+                offer.height = min(rect.height, max(rect.height * 0.58, natural + 24))
+            }
+            let size = stack.sizeThatFits(proposal: offer, subviews: items, cache: &state)
+            let frame = CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2,
+                               width: size.width, height: size.height)
+            stack.placeSubviews(in: frame, proposal: offer, subviews: items, cache: &state)
+        }
+        guard let boundary = split(subviews, width: bounds.width) else {
+            place(subviews, in: bounds, paired: false)
+            return
+        }
+        let width = (bounds.width - 24) / 2
+        place(subviews[0..<boundary], in: CGRect(origin: bounds.origin, size: CGSize(width: width, height: bounds.height)), paired: true)
+        place(subviews[boundary..<subviews.count], in: CGRect(x: bounds.maxX - width, y: bounds.minY,
+                                               width: width, height: bounds.height), paired: true)
     }
 }
 
@@ -310,7 +322,7 @@ struct SORippleFloor: ViewModifier {
     }
 
     private var amplitude: CGFloat {
-        guard let pulse, !pulse.light, !reduceMotion else { return 0 }
+        guard let pulse, !pulse.light, !pulse.flips, !reduceMotion else { return 0 }
         return 14 + 2 * CGFloat(pulse.combo - 1)
     }
 }
@@ -334,13 +346,11 @@ private struct SOPunch {
 /// draws the burst over it.
 struct SOStage: ViewModifier {
     static let space = "so.stage"
-    /// How long a readout takes to fold away. Units change just after it.
-    static let foldTime = 0.07
     static let comboWindow: TimeInterval = 0.65
     static let maxCombo = 9
 
     /// How long the ripple bends the background art.
-    static let rippleTime = 1.1
+    nonisolated static let rippleTime = 1.1
 
     let accent: Color
     /// Space to keep clear above the unit toast. It sits under the top bar, away
@@ -354,11 +364,15 @@ struct SOStage: ViewModifier {
     @State private var lastTap = Date.distantPast
     @State private var size = CGSize.zero
     @State private var regions = SORegionBox()
-    @State private var toast: SOUnitSystem?
+    @State private var feedback = SOFeedback()
+    @State private var conversionPoint: CGPoint?
+    @EnvironmentObject private var loc: LocalizationManager
 
     func body(content: Content) -> some View {
+        let tiltAxis = axis
         content
             .environment(\.soPulse, pulse)
+            .environment(feedback)
             .coordinateSpace(.named(Self.space))
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .backgroundPreferenceValue(SOInteractiveRegionsKey.self) { anchors in
@@ -383,7 +397,7 @@ struct SOStage: ViewModifier {
             .keyframeAnimator(initialValue: SOPunch(), trigger: pulse?.id) { view, punch in
                 view
                     .scaleEffect(punch.scale)
-                    .rotation3DEffect(.degrees(punch.tilt), axis: axis, perspective: 0.55)
+                    .rotation3DEffect(.degrees(punch.tilt), axis: tiltAxis, perspective: 0.55)
             } keyframes: { _ in
                 let amount = punchAmount
                 KeyframeTrack(\.scale) {
@@ -400,22 +414,35 @@ struct SOStage: ViewModifier {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            .overlay(alignment: .top) {
-                if let toast {
-                    SOUnitToast(system: toast, accent: accent)
-                        .padding(.top, toastInset ?? chrome.top + 2)
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
-                        .allowsHitTesting(false)
+            .overlayPreferenceValue(SOReadingKey.self) { readings in
+                GeometryReader { geo in
+                    SOChangeOverlay(feedback: feedback, accent: accent,
+                                    top: toastInset ?? chrome.top, bottom: chrome.bottom)
+                        .onChange(of: SOU.system) { old, new in
+                            let point = conversionPoint
+                            conversionPoint = nil
+                            // Resolve anchors only at conversion time. A high-rate
+                            // reading must not drive the transient text animation.
+                            let visible = readings.filter { geo[$0.0].intersects(CGRect(origin: .zero, size: geo.size)) }
+                            let reading = point.flatMap { tap in
+                                visible.first { geo[$0.0].contains(tap) }?.1
+                            } ?? visible.first { $0.1.value != nil }?.1 ?? visible.first?.1
+                            let from = reading?.text(in: old)
+                            let to = reading?.text(in: new)
+                            let name = loc.t(new.titleKey)
+                            if let from, let to, from != to {
+                                feedback.show(before: from, after: to, system: name, point: point)
+                            } else {
+                                // A compass heading, a percentage or an unavailable
+                                // sensor cannot truthfully show a changed number.
+                                feedback.show(before: loc.t(old.titleKey), after: name,
+                                              system: loc.t("showoff.units.hint"), point: point)
+                            }
+                        }
                 }
             }
             .background {
                 SOShakeListener { shake() }
-            }
-            .task(id: toast) {
-                guard toast != nil else { return }
-                try? await Task.sleep(for: .seconds(1.5))
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.25)) { toast = nil }
             }
     }
 
@@ -433,16 +460,17 @@ struct SOStage: ViewModifier {
     }
 
     private var punchAmount: Double {
-        guard let pulse, !pulse.light, !reduceMotion else { return 0 }
+        guard let pulse, !pulse.light, !pulse.flips, !reduceMotion else { return 0 }
         let reach = min(1, Double(hypot(lean.x, lean.y)))
-        return (2.2 + 3.2 * reach) * (1 + 0.12 * Double(pulse.combo - 1))
+        return (0.6 + 1.1 * reach) * (1 + 0.12 * Double(pulse.combo - 1))
     }
 
     private func tap(at point: CGPoint) {
-        // A control under the finger ends on the same touch-up; let its action run first.
+        // Resolve hit regions before the button's action removes a control
+        // (for example, clearing a map pin also removes its distance row).
+        let onControl = regions.controls.contains { $0.contains(point) }
+        let light = regions.rects.contains { $0.contains(point) }
         DispatchQueue.main.async {
-            let onControl = regions.controls.contains { $0.contains(point) }
-            let light = regions.rects.contains { $0.contains(point) }
             fire(at: point, flips: !onControl && !light, light: light, haptic: !onControl)
         }
     }
@@ -461,10 +489,8 @@ struct SOStage: ViewModifier {
         pulse = SOPulse(id: count, origin: point, size: size, combo: combo, flips: flips, light: light)
         if haptic { SOHaptics.pulse(combo: combo) }
         guard flips else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : Self.foldTime + 0.02)) {
-            SOUnits.shared.cycle()
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { toast = SOUnits.shared.system }
-        }
+        conversionPoint = point
+        SOUnits.shared.cycle()
     }
 }
 
@@ -491,38 +517,6 @@ private struct SOShakeListener: View {
                       (x * x + y * y + z * z).squareRoot() > Self.threshold else { return }
                 action()
             }
-    }
-}
-
-private struct SOUnitToast: View {
-    let system: SOUnitSystem
-    let accent: Color
-    @EnvironmentObject private var locManager: LocalizationManager
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .font(.system(size: 11, weight: .heavy))
-                .foregroundStyle(accent)
-            Text(locManager.t(system.titleKey).uppercased())
-                .font(.system(size: 11, weight: .heavy).width(.condensed))
-                .tracking(1.4)
-            Text(SOU.sample(system))
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.7))
-        }
-        .foregroundStyle(.white)
-        .lineLimit(1)
-        .padding(.horizontal, 14)
-        .frame(height: 34)
-        // Opaque enough that the screen's own title does not show through it.
-        .background(.black.opacity(0.88), in: Capsule())
-        .overlay(Capsule().strokeBorder(accent.opacity(0.7), lineWidth: 1))
-        .shadow(color: accent.opacity(0.5), radius: 12)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("showoff.units")
-        .accessibilityLabel(locManager.t(system.titleKey))
-        .accessibilityValue(SOU.sample(system))
     }
 }
 
@@ -596,6 +590,15 @@ struct SOBurst {
                 center: origin, startRadius: 0, endRadius: radius))
         }
 
+        guard !reduced else { return }
+        if pulse.flips {
+            let t = age / 0.42
+            guard t < 1 else { return }
+            let radius = 10 + 36 * t
+            let ring = CGRect(x: origin.x - radius, y: origin.y - radius, width: 2 * radius, height: 2 * radius)
+            glow.stroke(Path(ellipseIn: ring), with: .color(accent.opacity(1 - t)), lineWidth: 2.5)
+            return
+        }
         // Rings travel at the same speed as the wave the components answer.
         let ringLife = pulse.light ? 0.5 : 0.95
         for ring in 0..<(pulse.light ? 1 : 2) {
@@ -608,8 +611,6 @@ struct SOBurst {
                         with: .color((ring == 0 ? accent : .white).opacity((ring == 0 ? 0.85 : 0.4) * alpha)),
                         lineWidth: (ring == 0 ? 2 + 5 * alpha : 1) * (1 + 0.08 * combo))
         }
-        guard !reduced else { return }
-
         // Sparks: fast out, slowed by drag, pulled down by gravity.
         let count = Self.sparkCount(combo: pulse.combo, light: pulse.light)
         for index in 0..<count {

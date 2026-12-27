@@ -105,10 +105,9 @@ struct NetAdvancedToolView: View {
     private var dig: some View {
         VStack(alignment: .leading, spacing: 10) {
             TBField(placeholder: "name (or IP for reverse lookup)", text: $digName)
-            HStack {
+            AdaptiveCardGrid(minWidth: 154, spacing: 8) {
                 Picker("Type", selection: $digType) { ForEach(DNSType.allCases) { Text($0.label).tag($0) } }
                     .pickerStyle(.menu).tint(TB.network)
-                Spacer()
                 TBField(placeholder: "@server", text: $digServer, keyboard: .numbersAndPunctuation).frame(maxWidth: 180)
             }
             Toggle("+trace  (iterate from the root servers)", isOn: $digTrace).font(.footnote).tint(TB.network)
@@ -137,16 +136,15 @@ struct NetAdvancedToolView: View {
     private var secureDNS: some View {
         VStack(alignment: .leading, spacing: 10) {
             TBField(placeholder: "name", text: $sdName)
-            HStack {
+            AdaptiveCardGrid(minWidth: 154, spacing: 8) {
                 Picker("Type", selection: $sdType) { ForEach(DNSType.allCases) { Text($0.label).tag($0) } }
                     .pickerStyle(.menu).tint(TB.network)
-                Spacer()
                 Picker("Provider", selection: $sdProvider) { ForEach(SecureDNSProvider.all) { Text($0.name).tag($0) } }
                     .pickerStyle(.menu).tint(TB.network)
             }
             Picker("Transport", selection: $sdTransport) { ForEach(SecureDNSTransport.allCases) { Text($0.rawValue).tag($0) } }
                 .pickerStyle(.menu).tint(TB.network)
-            HStack(spacing: 10) {
+            AdaptiveCardGrid(minWidth: 142, spacing: 10) {
                 runStop("Query") {
                     let name = sdName.trimmingCharacters(in: .whitespaces), type = sdType, p = sdProvider, t = sdTransport
                     let log = runner.log

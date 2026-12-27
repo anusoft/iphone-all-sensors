@@ -29,10 +29,12 @@ extension View {
 /// Darkens the top and bottom of the scene so instruments stay legible over a bright sky.
 struct HUDScrim: View {
     var body: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom).frame(height: 150)
-            Spacer(minLength: 0)
-            LinearGradient(colors: [.clear, .black.opacity(0.62)], startPoint: .top, endPoint: .bottom).frame(height: 250)
+        GeometryReader { area in
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom).frame(height: min(150, area.size.height * 0.27))
+                Spacer(minLength: 0)
+                LinearGradient(colors: [.clear, .black.opacity(0.56)], startPoint: .top, endPoint: .bottom).frame(height: min(204, area.size.height * 0.30))
+            }
         }
         .ignoresSafeArea().allowsHitTesting(false)
     }
@@ -41,13 +43,13 @@ struct HUDScrim: View {
 struct HUDIconButton: View {
     let icon: String
     let label: String
-    var size: CGFloat = 42
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: size * 0.38, weight: .semibold))
-                .frame(width: size, height: size).hudGlass(radius: size / 2).contentShape(Circle())
+            Image(systemName: icon).font(.system(size: 17, weight: .semibold))
+                .frame(width: 44, height: 44).hudGlass(radius: 22)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain).accessibilityLabel(label)
     }
@@ -61,10 +63,10 @@ struct ScaleChip: View {
     var body: some View {
         Button(action: open) {
             VStack(spacing: 0) {
-                Text(ControlScale.label(scale.push)).font(.system(.subheadline, design: .rounded).weight(.bold).monospacedDigit())
+                Text(ControlScale.label(scale.push)).font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
                 Text(scale.automatic ? "AUTO" : "SCALE").font(.system(size: 8, weight: .bold)).tracking(1).opacity(0.7)
             }
-            .foregroundStyle(.cyan).padding(.horizontal, 10).frame(minWidth: 50, minHeight: 42)
+            .foregroundStyle(.cyan).padding(.horizontal, 10).frame(minWidth: 50, minHeight: 44)
             .hudGlass(radius: 21, accent: .cyan)
         }
         .buttonStyle(.plain)

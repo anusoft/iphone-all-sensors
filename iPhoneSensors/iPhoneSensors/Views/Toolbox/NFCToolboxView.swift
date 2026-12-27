@@ -30,7 +30,7 @@ struct NFCToolboxView: View {
     private let accent = TB.nfc
 
     var body: some View {
-        TBPage(title: "NFC Toolbox", api: "CoreNFC · NFCNDEFReaderSession · NFCTagReaderSession") {
+        TBPage(title: "NFC Toolbox", api: "CoreNFC · NFCNDEFReaderSession · NFCTagReaderSession", sectioned: true) {
             statusPanel
             if !nfc.isReadingAvailable {
                 TBLimitNote(text: nfc.unavailableReason + " All NFC actions are disabled; History and Capabilities still work.",
@@ -39,7 +39,7 @@ struct NFCToolboxView: View {
             Picker("Section", selection: $section) {
                 ForEach(NFCSection.allCases) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented)
+            .toolboxSegments(minWidth: 406)
 
             switch section {
             case .read: readSection
@@ -59,11 +59,10 @@ struct NFCToolboxView: View {
     private var statusPanel: some View {
         TBPanel(title: "Core NFC", icon: "wave.3.right.circle.fill", accent: accent,
                 trailing: nfc.isBusy ? "SESSION ACTIVE" : nil) {
-            HStack(spacing: 8) {
+            BadgeRows {
                 TBPill(text: nfc.isReadingAvailable ? "Reader available" : "Unavailable",
                        color: nfc.isReadingAvailable ? accent : .orange)
                 if nfc.isBusy { TBPill(text: "Scanning", color: .yellow) }
-                Spacer(minLength: 0)
             }
             TBRow(label: "Status", value: nfc.statusText, accent: nfc.isBusy ? .yellow : nil)
             TBRow(label: "Polling", value: nfc.pollingSummary.isEmpty ? "none" : nfc.pollingSummary)
@@ -91,7 +90,7 @@ struct NFCToolboxView: View {
     // MARK: - Read
 
     private var readSection: some View {
-        VStack(spacing: 14) {
+        TBPanelGrid {
             TBPanel(title: "Read a tag", icon: "sensor.tag.radiowaves.forward", accent: accent) {
                 Text("Detects ISO 14443 (MIFARE, ISO 7816), ISO 15693 and FeliCa tags, decodes every NDEF record and queries chip details (GET_VERSION, READ_SIG, system info, PMm).")
                     .font(.caption).foregroundStyle(TB.dim)
@@ -137,7 +136,7 @@ struct NFCToolboxView: View {
     // MARK: - Write
 
     private var writeSection: some View {
-        VStack(spacing: 14) {
+        TBPanelGrid {
             TBPanel(title: "Compose record", icon: "square.and.pencil", accent: accent) {
                 Picker("Record type", selection: $editing.kind) {
                     ForEach(NDEFDraftKind.allCases) { k in
@@ -163,7 +162,7 @@ struct NFCToolboxView: View {
                           enabled: canScan && !drafts.isEmpty && builtRecords != nil, busy: nfc.isBusy) {
                     if let recs = builtRecords { nfc.start(.write(recs)) }
                 }
-                HStack(spacing: 10) {
+                AdaptiveCardGrid(minWidth: 126, spacing: 10) {
                     nfcButton("Erase", icon: "eraser", tint: .orange, enabled: canScan) { showEraseConfirm = true }
                     nfcButton("Lock…", icon: "lock.fill", tint: .red, enabled: canScan) {
                         lockConfirmText = ""
@@ -234,7 +233,7 @@ struct NFCToolboxView: View {
             Picker("Security", selection: $editing.wifiAuth) {
                 ForEach(WSC.Auth.allCases) { Text($0.rawValue).tag($0.rawValue) }
             }
-            .pickerStyle(.segmented)
+            .toolboxSegments(minWidth: 280)
             if editing.wifiAuth != WSC.Auth.open.rawValue {
                 field("Passphrase", "8+ characters", $editing.wifiKey, .asciiCapable)
             }
@@ -272,22 +271,26 @@ struct NFCToolboxView: View {
                     .font(.footnote).foregroundStyle(TB.dim)
             } else {
                 ForEach(Array(drafts.enumerated()), id: \.element.id) { i, d in
-                    HStack(spacing: 10) {
-                        Image(systemName: d.kind.icon).foregroundStyle(accent).frame(width: 22)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(i + 1). \(d.kind.rawValue)").font(.subheadline.weight(.semibold))
-                            Text(d.summary).font(TB.mono(11)).foregroundStyle(TB.dim).lineLimit(2)
+                    AdaptiveCardGrid(minWidth: 156, spacing: 8) {
+                        HStack(spacing: 10) {
+                            Image(systemName: d.kind.icon).foregroundStyle(accent).frame(width: 22)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(i + 1). \(d.kind.rawValue)").font(.subheadline.weight(.semibold))
+                                Text(d.summary).font(TB.mono(11)).foregroundStyle(TB.dim).lineLimit(2)
+                            }
                         }
-                        Spacer(minLength: 4)
-                        iconButton("chevron.up", "Move record \(i + 1) up", enabled: i > 0) {
-                            drafts.swapAt(i, i - 1)
+                        HStack(spacing: 6) {
+                            iconButton("chevron.up", "Move record \(i + 1) up", enabled: i > 0) {
+                                drafts.swapAt(i, i - 1)
+                            }
+                            iconButton("chevron.down", "Move record \(i + 1) down", enabled: i < drafts.count - 1) {
+                                drafts.swapAt(i, i + 1)
+                            }
+                            iconButton("trash", "Remove record \(i + 1)", enabled: true, tint: .red) {
+                                drafts.remove(at: i)
+                            }
                         }
-                        iconButton("chevron.down", "Move record \(i + 1) down", enabled: i < drafts.count - 1) {
-                            drafts.swapAt(i, i + 1)
-                        }
-                        iconButton("trash", "Remove record \(i + 1)", enabled: true, tint: .red) {
-                            drafts.remove(at: i)
-                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 }
                 if let length {
@@ -315,7 +318,7 @@ struct NFCToolboxView: View {
     // MARK: - Advanced
 
     private var advancedSection: some View {
-        VStack(spacing: 14) {
+        TBPanelGrid {
             TBPanel(title: "Polling", icon: "dot.radiowaves.left.and.right", accent: accent) {
                 Toggle("ISO 14443 (MIFARE, ISO 7816)", isOn: $nfc.pollISO14443).tint(accent).frame(minHeight: 44)
                 Toggle("ISO 15693 (NFC-V)", isOn: $nfc.pollISO15693).tint(accent).frame(minHeight: 44)
@@ -348,7 +351,7 @@ struct NFCToolboxView: View {
     @ViewBuilder private var commandFields: some View {
         switch command {
         case .ultralightReadPages:
-            HStack {
+            AdaptiveCardGrid(minWidth: 124) {
                 field("Start page", "4", $params.startPage, .numberPad)
                 field("Pages", "4", $params.pageCount, .numberPad)
             }
@@ -368,7 +371,7 @@ struct NFCToolboxView: View {
         case .iso15693ReadSingle:
             field("Block number", "0", $params.block, .numberPad)
         case .iso15693ReadMultiple:
-            HStack {
+            AdaptiveCardGrid(minWidth: 124) {
                 field("Start block", "0", $params.block, .numberPad)
                 field("Count", "4", $params.blockCount, .numberPad)
             }
@@ -378,7 +381,7 @@ struct NFCToolboxView: View {
             field("Node codes (2-byte LE hex, comma-separated)", "0B00, 0900", $params.nodeCodes, .asciiCapable)
         case .felicaRead:
             field("Service code (2-byte LE hex)", "0B00", $params.serviceCode, .asciiCapable)
-            HStack {
+            AdaptiveCardGrid(minWidth: 124) {
                 field("Start block", "0", $params.block, .numberPad)
                 field("Count (≤12)", "4", $params.blockCount, .numberPad)
             }
@@ -400,11 +403,11 @@ struct NFCToolboxView: View {
     // MARK: - History
 
     private var historySection: some View {
-        VStack(spacing: 14) {
+        TBPanelGrid {
             TBPanel(title: "Session history", icon: "clock.arrow.circlepath", accent: accent, trailing: "\(nfc.history.count) scans") {
                 Text("Kept in memory for this app session only; nothing is uploaded.")
                     .font(.caption).foregroundStyle(TB.dim)
-                HStack(spacing: 10) {
+                AdaptiveCardGrid(minWidth: 126, spacing: 10) {
                     nfcButton("Copy JSON", icon: "doc.on.doc", enabled: !nfc.history.isEmpty) {
                         copy(nfc.historyJSON, what: "History JSON")
                     }
@@ -445,9 +448,9 @@ struct NFCToolboxView: View {
                             Image(systemName: r.success ? "checkmark.circle.fill" : "xmark.octagon.fill")
                                 .foregroundStyle(r.success ? accent : .orange)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(r.operation) · \(r.tagType)").font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Text("\(r.operation) · \(r.tagType)").font(.subheadline.weight(.semibold))
                                 Text("\(r.date.formatted(date: .omitted, time: .standard)) · UID \(r.uid)")
-                                    .font(TB.mono(11)).foregroundStyle(TB.dim).lineLimit(1)
+                                    .font(TB.mono(11)).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer(minLength: 4)
                             Image(systemName: expanded.contains(r.id) ? "chevron.up" : "chevron.down")
@@ -484,7 +487,7 @@ struct NFCToolboxView: View {
     // MARK: - Capabilities
 
     private var capabilitiesSection: some View {
-        VStack(spacing: 14) {
+        TBPanelGrid {
             TBPanel(title: "This device", icon: "iphone.radiowaves.left.and.right", accent: accent) {
                 TBRow(label: "Device", value: UIDevice.current.model)
                 TBRow(label: "iOS", value: UIDevice.current.systemVersion)
@@ -502,10 +505,10 @@ struct NFCToolboxView: View {
             TBPanel(title: "Capabilities", icon: "list.bullet.clipboard", accent: accent) {
                 ForEach(nfc.capabilities) { c in
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline) {
+                        ReadingPair {
                             Text(c.name).font(.subheadline.weight(.semibold))
                                 .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 6)
+                        } reading: {
                             TBPill(text: c.status, color: c.ok == true ? accent : (c.ok == false ? .orange : TB.dim))
                         }
                         Text(c.note).font(.caption).foregroundStyle(TB.dim)

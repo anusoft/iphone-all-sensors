@@ -18,15 +18,17 @@ struct SpeechTranslateToolView: View {
 
     var body: some View {
         TBPage(title: interpreter ? "Live interpreter" : "Speech → Translate",
-               api: "Speech · SpeechAnalyzer · Translation · TranslationSession(installedSource:target:)" + (interpreter ? " · AVSpeechSynthesizer" : "")) {
+               api: "Speech · SpeechAnalyzer · Translation · TranslationSession(installedSource:target:)" + (interpreter ? " · AVSpeechSynthesizer" : ""), sectioned: true) {
             TBLimitNote(text: "Apple's on-device speech recognizer feeds each finished sentence to Apple's on-device translator. Every step has a hard timeout and a retry, and the self-test needs no microphone. Nothing leaves the device.",
                         icon: "lock.iphone")
-            languagePanel
-            readinessPanel
-            selfTestPanel
-            livePanel
-            filePanel
-            resultsPanel
+            TBPanelGrid {
+                languagePanel
+                readinessPanel
+                selfTestPanel
+                livePanel
+                filePanel
+                resultsPanel
+            }
             AILatestProfile(tool: "pipeline")
         }
         .task { engine.autoSpeak = interpreter; await engine.loadOptions() }

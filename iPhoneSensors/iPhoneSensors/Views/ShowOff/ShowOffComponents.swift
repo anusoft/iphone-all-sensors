@@ -127,14 +127,15 @@ struct SOLabel: View {
     /// Every translation must contain the source value unchanged.
     var replacing: (source: String, shown: String)? = nil
     @EnvironmentObject private var locManager: LocalizationManager
+    @Environment(\.soSmallInstrument) private var compact
 
     var body: some View {
         let label = SOText.label(text, unit: unit, part: unitPart, language: locManager.currentLanguage)
         Text(replacing.map { label.replacingOccurrences(of: $0.source.uppercased(), with: $0.shown) } ?? label)
-            .font(.system(size: size, weight: .semibold).width(.condensed))
-            .tracking(size * 0.12)
+            .font(.system(size: max(size, compact ? 14 : 11.5), weight: .semibold).width(.condensed))
+            .tracking(size * 0.065)
             .lineLimit(1).minimumScaleFactor(0.75)
-            .foregroundStyle(.white.opacity(opacity))
+            .foregroundStyle(.white.opacity(max(0.68, opacity)))
             .soReactive(0.6)
     }
 }
@@ -148,6 +149,7 @@ struct SOFormattedLabel: View {
     var unit: SOQuantity? = nil
     var unitPart: Int? = nil
     @EnvironmentObject private var locManager: LocalizationManager
+    @Environment(\.soSmallInstrument) private var compact
 
     init(format: String, value: CVarArg, size: CGFloat = 10, opacity: Double = 0.55,
          unit: SOQuantity? = nil, unitPart: Int? = nil) {
@@ -166,10 +168,10 @@ struct SOFormattedLabel: View {
 
     var body: some View {
         Text(SOText.label(format, unit: unit, part: unitPart, language: locManager.currentLanguage, arguments: arguments))
-            .font(.system(size: size, weight: .semibold).width(.condensed))
-            .tracking(size * 0.12)
+            .font(.system(size: max(size, compact ? 14 : 11.5), weight: .semibold).width(.condensed))
+            .tracking(size * 0.065)
             .lineLimit(1).minimumScaleFactor(0.75)
-            .foregroundStyle(.white.opacity(opacity))
+            .foregroundStyle(.white.opacity(max(0.68, opacity)))
             .soReactive(0.6)
     }
 }
@@ -336,16 +338,19 @@ struct SOPills: View {
     var body: some View {
         // Never wrap a label onto two lines: try the regular size, then a compact
         // size, and finally fall back to a horizontally scrolling strip that keeps
-        // the active pill in view (GPS has 7 variants; long locales are wider).
+        // the active pill in view as the available window width changes.
         ViewThatFits(in: .horizontal) {
-            strip(fontSize: 11, hPad: 13, tracking: 1.0)
-            strip(fontSize: 10, hPad: 9, tracking: 0.4)
-            strip(fontSize: 9.5, hPad: 7, tracking: 0)
+            strip(fontSize: 12, hPad: 14, tracking: 0.35)
+            strip(fontSize: 11, hPad: 9, tracking: 0.1)
             ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    strip(fontSize: 10, hPad: 10, tracking: 0.4)
+                ScrollView(.horizontal) {
+                    strip(fontSize: 12, hPad: 12, tracking: 0.25)
                 }
-                .onAppear { proxy.scrollTo(active, anchor: .center) }
+                .scrollIndicators(.hidden)
+                .frame(height: 48)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+                    proxy.scrollTo(active, anchor: .center)
+                }
                 .onChange(of: active) { _, i in
                     withAnimation(.easeInOut(duration: 0.2)) { proxy.scrollTo(i, anchor: .center) }
                 }
@@ -367,11 +372,12 @@ struct SOPills: View {
                         .fixedSize()
                         .padding(.horizontal, hPad)
                         .padding(.vertical, 10)
-                        .frame(minHeight: 36)
+                        .frame(minWidth: 44, minHeight: 40)
                         .background(
                             Capsule().fill(i == active ? accent : Color.clear)
+                                .overlay(Capsule().fill(.white.opacity(i == active ? 0.23 : 0)))
                         )
-                        .foregroundStyle(i == active ? .white : .white.opacity(0.55))
+                        .foregroundStyle(i == active ? .black : .white.opacity(0.82))
                         .shadow(color: i == active ? accent.opacity(0.6) : .clear, radius: 12)
                         .contentShape(Capsule())
                 }
@@ -398,21 +404,21 @@ struct SOTickerBar: View {
     struct Item { let label: String; let value: String; var accent: Bool = false }
     let accent: Color
     let items: [Item]
-    @EnvironmentObject private var locManager: LocalizationManager
+    @Environment(\.soSmallInstrument) private var compact
 
     var body: some View {
         HStack(spacing: 1) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 VStack(spacing: 4) {
-                    SOLabel(text: item.label, size: 8.5)
+                    SOLabel(text: item.label, size: 10, opacity: 0.8)
                     Text(item.value)
-                        .lineLimit(1).minimumScaleFactor(0.75)
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .font(.system(size: compact ? 17 : 15, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(item.accent ? accent : .white)
                         .soReadout(0.8)
                 }
-                .padding(.horizontal, 5)
+                .padding(.horizontal, 3)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(Color.black.opacity(0.4))
@@ -695,8 +701,8 @@ struct SOAnno: View {
 
 // MARK: - Variant scaffold — every show-off variant returns one of these.
 
-/// Only the instrument scales. The stage, backdrop, navigation and sensor
-/// rail retain the window's coordinates and native hit targets.
+/// Logical size for hand-drawn instruments. Give each column enough
+/// width for a dial. Only the instrument stack uses these coordinates.
 struct InstrumentCanvas {
     let width: CGFloat
     let height: CGFloat
@@ -705,11 +711,9 @@ struct InstrumentCanvas {
     init(size: CGSize) {
         let w = max(1, size.width)
         let h = max(1, size.height)
-        let paired = w >= 580 && w > h * 0.95
-        let targetWidth: CGFloat = paired ? 684 : 320
-        let targetHeight: CGFloat = paired ? 420 : 610
-        scale = min(1.5, w / targetWidth, h / targetHeight)
-        width = min(paired ? 960 : 640, w / scale)
+        let paired = w >= 510 && w >= h * 1.03
+        scale = min(1.8, w / (paired ? 720 : 352), h / (paired ? 342 : 560))
+        width = min(paired ? 1_080 : 640, w / scale)
         height = h / scale
     }
 }
@@ -725,13 +729,8 @@ struct SOVariant<Content: View>: View {
         // Content lives in the safe-area canvas, cleared of the floating chrome;
         // the background art bleeds edge-to-edge (no black bands under the
         // Dynamic Island / home indicator).
-        GeometryReader { geo in
-            let fit = InstrumentCanvas(size: geo.size)
-            content
-                .frame(width: fit.width, height: fit.height)
-                .scaleEffect(fit.scale)
-                .position(x: geo.size.width / 2, y: geo.size.height / 2)
-        }
+        content
+            .frame(maxWidth: 1250, maxHeight: .infinity)
             .padding(.top, chrome.top)
             .padding(.bottom, chrome.bottom)
             .padding(.horizontal, chrome.side)
@@ -755,35 +754,37 @@ struct SOVariant<Content: View>: View {
 // MARK: - Chrome clearance
 //
 // Single source of truth for how much of the full-bleed Show-Off canvas is
-// covered by floating chrome (top bar, bottom pills, mid-right sensor rail).
+// covered by floating chrome (sensor selector and bottom controls).
 // `ShowOffMode` measures the real safe area and publishes these insets in the
 // window's safe-area coordinate space, and
 // `SOVariant` pads every variant's content by them — so no variant can draw
-// under the close / index buttons, the pills or the sensor rail.
+// under the close / index buttons or the pills.
 
 struct SOChromeInsets: Equatable {
     var top: CGFloat = 0
     var bottom: CGFloat = 0
-    /// Symmetric horizontal inset — keeps content centred while clearing the
-    /// mid-right sensor rail.
     var side: CGFloat = 0
 
-    /// Heights of the chrome itself, excluding the device safe area.
-    static let topBar: CGFloat = 58       // 12 pad + 32 chip + 14 breathing room
-    static let bottomBar: CGFloat = 86    // pills 44 + swipe hint 18 + 24 pad
-    static let rail: CGFloat = 30         // mid-right sensor rail width
-
-    /// Insets in the safe-area coordinate space the variant pages render in
-    /// (the chrome itself is laid out inside the safe area too).
-    static let standard = SOChromeInsets(top: topBar, bottom: bottomBar, side: rail + 4)
-    static let compact = SOChromeInsets(top: 48, bottom: 50, side: rail + 4)
+    // Both controls have a native hit area. Heights include breathing room.
+    static let standard = SOChromeInsets(top: 56, bottom: 62, side: 12)
+    static let compact = SOChromeInsets(top: 46, bottom: 52, side: 8)
 }
 
 private struct SOChromeInsetsKey: EnvironmentKey {
     static let defaultValue = SOChromeInsets()
 }
 
+private struct SOSmallInstrumentKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    /// Give captions a larger type size when their instrument canvas is scaled down.
+    var soSmallInstrument: Bool {
+        get { self[SOSmallInstrumentKey.self] }
+        set { self[SOSmallInstrumentKey.self] = newValue }
+    }
+
     var soChromeInsets: SOChromeInsets {
         get { self[SOChromeInsetsKey.self] }
         set { self[SOChromeInsetsKey.self] = newValue }

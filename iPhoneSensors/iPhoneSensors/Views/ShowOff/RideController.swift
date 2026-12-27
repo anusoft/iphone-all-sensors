@@ -38,6 +38,8 @@ struct RideController {
 
     /// Rotation since neutral, in the device's own axes at neutral.
     private(set) var attitude = simd_quatf(angle: 0, axis: [0,1,0])
+    /// Relative roll (Wheel) or heading (Aim) before dead zone, sensitivity or prediction.
+    private(set) var steeringDegrees: Float?
     /// Seconds of gyro look-ahead. It cancels most of the smoothing delay.
     static let lead: Float = 0.05
 
@@ -56,6 +58,7 @@ struct RideController {
         let direction = MotionFlightCamera.steering(q, orientation: screen)
         var roll = -2 * atan2(q.imag.z, q.real)
         roll = atan2(sin(roll), cos(roll))
+        steeringDegrees = (mode == .wheel ? roll : -direction.x) * 180 / .pi
         if let spin = rate?.z, spin.isFinite { roll -= min(4, max(-4, spin)) * Self.lead }
         let horizontal = mode == .wheel ? roll : -direction.x
         let target = SIMD2(Self.axis(horizontal, sensitivity: sensitivity), Self.axis(direction.y, sensitivity: sensitivity))
@@ -68,6 +71,7 @@ struct RideController {
 
 struct SteeringGauge: Equatable {
     var input = SIMD2<Float>.zero
+    var degrees: Float?
     var hits = 0
     var progress: Float = 0
     var celebration: Float = 0
@@ -104,6 +108,7 @@ struct ControlOptions: View {
     let subject: String
     let vertical: Bool
     let action: String
+    var hasGates = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -142,6 +147,9 @@ struct ControlOptions: View {
                 Section("Challenges") {
                     Toggle("Target steering", isOn: $challenge)
                     Text("While moving, keep the white dot in the mint zone for a moment to earn 25 points. Reach 30% speed and brake to a stop for 100.")
+                    if hasGates {
+                        Text("Pass through a gold ring for 50 points. The arrow shows which way to steer. Cruise keeps the ride moving until you tap it again or brake.")
+                    }
                     Toggle("Haptic feedback", isOn: $feedback)
                 }
             }
@@ -152,52 +160,115 @@ struct ControlOptions: View {
     }
 }
 
+/// A target is an input angle. The gold course rings instead use the
+/// simulated position, which can lag behind the input on a fast turn.
 struct ControllerStrip: View {
     let gauge: SteeringGauge
     let live: Bool
     let mode: SteeringMode
     let challenge: Bool
+    var pushG: Float?
     let open: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
+
+    private var source: String {
+        if gauge.touch || mode == .touch || !live {
+            return gauge.touch ? String(format: "Drag %+.0f%%", gauge.input.x * 100) : "Touch"
+        }
+        let name = mode == .wheel ? "Tilt" : "Aim"
+        return name + (gauge.degrees.map { String(format: " %+.0f°", $0) } ?? "")
+    }
+
     var body: some View {
         let control = live && !gauge.touch ? mode : .touch
         Button(action: open) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: control.icon)
-                    .rotationEffect(.degrees(reduce || control != .wheel ? 0 : Double(gauge.input.x) * 42))
-                    .font(.body.bold()).foregroundStyle(.cyan)
-                Text(control.rawValue).font(.caption.bold())
-                GeometryReader { geo in
-                    let half = max(0, (geo.size.width - 12) / 2)
-                    ZStack {
-                        Capsule().fill(.white.opacity(0.21)).frame(height: 4)
-                        ForEach(-2...2, id: \.self) { i in
-                            Capsule().fill(.white.opacity(0.6)).frame(width: 1, height: i == 0 ? 16 : 8)
-                                .offset(x: CGFloat(i) * half / 2)
-                        }
+                    .rotationEffect(.degrees(reduce || control != .wheel ? 0 : Double(gauge.input.x) * 48))
+                    .font(.system(size: 18, weight: .bold)).foregroundStyle(.cyan)
+                VStack(spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(source).frame(minWidth: 52, alignment: .leading)
+                        SteeringTrack(gauge: gauge, challenge: challenge)
                         if challenge {
-                            Capsule().fill(.mint.opacity(0.4 + 0.6 * Double(gauge.progress)))
-                                .overlay(Capsule().stroke(.mint, lineWidth: 1.2))
-                                .frame(width: max(12, half * CGFloat(SteeringGauge.tolerance) * 2), height: 15)
-                                .offset(x: half * CGFloat(gauge.target))
+                            Text(gauge.celebration > 0 ? "+25" : "×\(gauge.hits)").foregroundStyle(.mint)
                         }
-                        Circle().fill(.white).frame(width: 11, height: 11).shadow(color: .black, radius: 2)
-                            .offset(x: half * CGFloat(gauge.input.x))
-                    }.frame(width: geo.size.width, height: geo.size.height)
-                }.frame(height: 22)
-                if challenge {
-                    Text(gauge.celebration > 0 ? "+25" : "×\(gauge.hits)")
-                        .font(.caption.monospacedDigit().bold()).foregroundStyle(.mint)
+                    }
+                    if live, mode != .touch, let pushG {
+                        ThrustMeter(g: pushG)
+                    }
                 }
-                Image(systemName: "slider.horizontal.3").font(.subheadline)
+                Image(systemName: "slider.horizontal.3").font(.system(size: 15))
             }
-            .padding(.horizontal, 14).frame(maxWidth: 400, minHeight: 40)
-            .hudGlass(radius: 20, accent: gauge.celebration > 0 ? .mint : nil)
-            .padding(.vertical, 2).contentShape(Rectangle())
+            .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
+            .lineLimit(1).minimumScaleFactor(0.84)
+            .padding(.horizontal, 12).frame(maxWidth: 430, minHeight: 44)
+            .hudGlass(radius: 16, accent: gauge.celebration > 0 ? .mint : nil)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityLabel("Controller, " + control.rawValue)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Controller, " + control.rawValue)
+        .accessibilityValue(source + (pushG.map { String(format: ", push %+.2f g", $0) } ?? ""))
         .accessibilityIdentifier("controller.options")
         .accessibilityHint("Choose steering mode and sensitivity")
+    }
+}
+
+private struct SteeringTrack: View {
+    let gauge: SteeringGauge
+    let challenge: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            let half = max(0, (geo.size.width - 12) / 2)
+            ZStack {
+                Capsule().fill(.white.opacity(0.21)).frame(height: 4)
+                ForEach(-2...2, id: \.self) { i in
+                    Capsule().fill(.white.opacity(0.6)).frame(width: 1, height: i == 0 ? 16 : 8)
+                        .offset(x: CGFloat(i) * half / 2)
+                }
+                if challenge {
+                    Capsule().fill(.mint.opacity(0.4 + 0.6 * Double(gauge.progress)))
+                        .overlay(Capsule().stroke(.mint, lineWidth: 1.2))
+                        .frame(width: max(10, half * CGFloat(SteeringGauge.tolerance) * 2), height: 14)
+                        .offset(x: half * CGFloat(gauge.target))
+                }
+                Circle().fill(.white).frame(width: 10, height: 10).shadow(color: .black, radius: 2)
+                    .offset(x: half * CGFloat(gauge.input.x))
+            }.frame(width: geo.size.width, height: geo.size.height)
+        }.frame(minWidth: 40, maxWidth: .infinity, minHeight: 16, maxHeight: 16)
+    }
+}
+
+private struct ThrustMeter: View {
+    let g: Float
+
+    var body: some View {
+        let tint: Color = abs(g) <= ControlScale.quiet ? .white : g > 0 ? .cyan : .orange
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 5) {
+                Text("Pull").font(.system(size: 12, weight: .bold)).foregroundStyle(g < -ControlScale.quiet ? Color.orange : .secondary)
+                track.frame(minWidth: 52)
+                Text("Push").font(.system(size: 12, weight: .bold)).foregroundStyle(g > ControlScale.quiet ? Color.cyan : .secondary)
+                Text(String(format: "%+.2f g", g)).foregroundStyle(tint)
+            }
+            HStack(spacing: 4) {
+                track
+                Text(String(format: "%+.2f g", g)).foregroundStyle(tint)
+            }
+        }
+    }
+
+    private var track: some View {
+        GeometryReader { geo in
+            let magnitude = min(1, CGFloat(abs(g)) / 0.35) * geo.size.width / 2
+            Capsule().fill(.white.opacity(0.15)).frame(height: 5)
+            Capsule().fill(g > 0 ? Color.cyan : .orange)
+                .frame(width: magnitude, height: 5)
+                .offset(x: geo.size.width / 2 - (g > 0 ? 0 : magnitude))
+            Rectangle().fill(.white).frame(width: 1, height: 9).offset(x: geo.size.width / 2, y: -2)
+        }
+        .frame(height: 5)
     }
 }
 
@@ -207,6 +278,7 @@ struct Pedal: View {
     let braking: Bool
     let level: GestureState<Float>
     var highlight = false
+    var compact = false
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     static func amount(_ translation: CGFloat) -> Float {
@@ -218,14 +290,14 @@ struct Pedal: View {
         let value = level.wrappedValue
         let down = value > 0
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-        VStack(spacing: 5) {
+        VStack(spacing: compact ? 2 : 4) {
             Image(systemName: braking ? "arrow.down.to.line" : "chevron.up.2")
-                .font(.title3.weight(.heavy)).foregroundStyle(down ? .white : tint)
-            Text(label).font(.system(.headline, design: .rounded).weight(.bold)).lineLimit(1).minimumScaleFactor(0.62)
+                .font(.system(size: compact ? 17 : 21, weight: .heavy)).foregroundStyle(down ? .white : tint)
+            Text(label).font(.system(size: compact ? 14 : 17, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.62)
             Text(down ? "\(Int((value * 100).rounded()))%" : "HOLD")
                 .font(.system(size: 10, weight: .bold).monospacedDigit()).tracking(1).opacity(down ? 1 : 0.55)
         }
-        .padding(.horizontal, 8).frame(maxWidth: 216, minHeight: 82)
+        .padding(.horizontal, 8).frame(maxWidth: 160, minHeight: compact ? 70 : 88)
         .foregroundStyle(.white)
         .background {
             // The pedal fills from the bottom with its strength, 20% to 165%.
@@ -296,17 +368,7 @@ private struct PracticePad: View {
                 })
             }.frame(height: 58)
             if let acceleration, mode != .touch {
-                HStack {
-                    Text("Pull")
-                    GeometryReader { geo in
-                        let length = CGFloat(min(1, abs(acceleration) / 0.35)) * geo.size.width / 2
-                        Capsule().fill(acceleration > 0 ? Color.cyan : .orange)
-                            .frame(width: length)
-                            .offset(x: geo.size.width / 2 - (acceleration > 0 ? 0 : length))
-                    }.frame(height: 6).background(.white.opacity(0.14), in: Capsule())
-                    Text("Push")
-                    Text(String(format: "%+.2f g", acceleration)).monospacedDigit()
-                }.font(.caption)
+                ThrustMeter(g: acceleration).font(.subheadline.monospacedDigit())
             } else {
                 Text(mode == .touch ? "Touch steering only" : "Motion unavailable · Touch steering active")
                     .font(.caption).foregroundStyle(.secondary)

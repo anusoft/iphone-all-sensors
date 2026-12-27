@@ -6,7 +6,7 @@ struct ThermalDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .thermal)
                 VStack(spacing: 16) {
                     Image(systemName: "thermometer.medium")
@@ -49,7 +49,7 @@ struct ThermalDetailView: View {
 
                 SensorLimitNote(text: "iOS exposes only the coarse thermal state (nominal / fair / serious / critical). Actual component temperatures in °C are not available to apps.")
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "12", accent: SO.thermAccent)

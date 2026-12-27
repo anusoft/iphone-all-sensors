@@ -5,8 +5,8 @@ import UIKit
 
 // MARK: - Manual Camera toolbox
 //
-// Full-screen viewfinder + instrument-panel control strip. iPhone portrait: preview on top,
-// panel below. iPad / landscape: preview left, panel right. All AV work lives in
+// Tall windows put the viewfinder above the controls. Wide windows keep
+// the viewfinder next to the controls. All AV work lives in
 // `ManualCameraController` (Services/ManualCameraController.swift).
 
 struct CameraToolboxView: View {
@@ -23,13 +23,13 @@ struct CameraToolboxView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let wide = geo.size.width >= 560 && (geo.size.height < 540 || geo.size.width >= 820)
+            let wide = geo.size.width >= 540 && geo.size.width >= geo.size.height
             let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
             layout {
                 viewfinder
-                    .frame(height: wide ? nil : geo.size.height * 0.48)
+                    .frame(height: wide ? nil : geo.size.height * (geo.size.height < 440 ? 0.38 : 0.48))
                 panel
-                    .frame(width: wide ? min(440, max(292, geo.size.width * 0.42)) : nil)
+                    .frame(width: wide ? min(480, max(284, geo.size.width * 0.43)) : nil)
             }
         }
         .background(TB.bg.ignoresSafeArea())
@@ -104,25 +104,29 @@ struct CameraToolboxView: View {
                     VStack(spacing: 0) {
                         if overlays.hud { CamHUD(live: cam.live, limits: cam.limits, mode: cam.mode) }
                         Spacer(minLength: 0)
-                        HStack(alignment: .bottom) {
+                        HStack(alignment: .bottom, spacing: 6) {
                             if overlays.histogram {
                                 CamHistogram(analysis: cam.analysis, paused: cam.histogramPaused)
                             }
                             Spacer(minLength: 0)
+                            if cam.options.depthStream, let frame = cam.depthLive {
+                                CamDepthLegend(frame: frame, style: cam.depthStyle, status: cam.depthStatus)
+                                    .layoutPriority(1)
+                            }
                         }
-                        .padding(10)
+                        .padding(8)
+                        .allowsHitTesting(false)
                     }
-                    .allowsHitTesting(false)
-                }
-                if showsPreview, cam.options.depthStream, let frame = cam.depthLive {
-                    CamDepthLegend(frame: frame, style: cam.depthStyle, status: cam.depthStatus)
-                        .padding(10)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
                 statusOverlay
                 if flashOverlay { Color.white.opacity(0.6).allowsHitTesting(false) }
             }
             .clipped()
+            .onChange(of: geo.size) { _, _ in
+                // These points are in the old, aspect-filled preview's coordinates.
+                reticle = nil
+                depthProbe = nil
+            }
         }
     }
 
@@ -174,7 +178,7 @@ struct CameraToolboxView: View {
             CamShutterBar(cam: cam)
             ScrollView {
                 CamTabBar(tab: $tab)
-                VStack(spacing: 12) {
+                TBPanelGrid {
                     tabContent
                 }
                 .padding(12)
@@ -313,9 +317,9 @@ private struct CamSlider: View {
         let r = valid ? range : range.lowerBound...(range.lowerBound + 1)
         let shown = min(r.upperBound, max(r.lowerBound, draft ?? (value.isFinite ? value : r.lowerBound)))
         VStack(alignment: .leading, spacing: 2) {
-            HStack {
+            ReadingPair {
                 Text(title).font(.footnote).foregroundStyle(TB.dim)
-                Spacer()
+            } reading: {
                 Text(display(shown)).font(TB.mono(13, .semibold)).foregroundStyle(enabled ? .white : TB.dim)
             }
             Group {
@@ -426,20 +430,26 @@ private struct CamStatusCard: View {
     let action: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: icon).font(.system(size: 40)).foregroundStyle(TB.camera)
-            Text(title).font(.headline)
-            Text(message).font(.footnote).foregroundStyle(TB.dim).multilineTextAlignment(.center)
-            if let action {
-                Button("Open Settings", action: action)
-                    .buttonStyle(.borderedProminent)
-                    .tint(TB.camera)
-                    .foregroundStyle(.black)
-                    .frame(minHeight: 44)
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 10) {
+                    Image(systemName: icon).font(.system(size: 40)).foregroundStyle(TB.camera)
+                    Text(title).font(.headline)
+                    Text(message).font(.footnote).foregroundStyle(TB.dim).multilineTextAlignment(.center)
+                    if let action {
+                        Button("Open Settings", action: action)
+                            .buttonStyle(.borderedProminent)
+                            .tint(TB.camera)
+                            .foregroundStyle(.black)
+                            .frame(minHeight: 44)
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: 420, minHeight: geo.size.height)
+                .frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(20)
-        .frame(maxWidth: 420)
     }
 }
 
@@ -583,7 +593,7 @@ private struct CamHistogram: View {
                     ctx.fill(Path(CGRect(x: 0, y: 0, width: 3, height: size.height)), with: .color(.blue))
                 }
             }
-            .frame(width: 150, height: 56)
+            .frame(height: 56)
             HStack(spacing: 6) {
                 Text(paused ? "HISTOGRAM PAUSED" : "LUMA")
                 Spacer(minLength: 0)
@@ -591,8 +601,9 @@ private struct CamHistogram: View {
             }
             .font(TB.mono(9, .semibold))
             .foregroundStyle(paused ? .orange : .white.opacity(0.75))
-            .frame(width: 150)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: 150)
         .padding(8)
         .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .ignore)
@@ -631,7 +642,8 @@ private struct CamHUD: View {
                 .font(TB.mono(11, .semibold))
                 .padding(.horizontal, 10)
             }
-            HStack(spacing: 6) {
+            .fixedSize(horizontal: false, vertical: true)
+            BadgeRows {
                 TBPill(text: "AE \(live.exposureMode)", color: TB.camera)
                 TBPill(text: "AF \(live.focusMode)", color: TB.camera)
                 TBPill(text: "AWB \(live.wbMode)", color: TB.camera)
@@ -671,6 +683,8 @@ private struct CamShutterBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
         .background(Color.white.opacity(0.03))
     }
 
@@ -722,7 +736,7 @@ private struct CamTabBar: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
             }
-            .onChange(of: tab) { _, t in withAnimation { proxy.scrollTo(t, anchor: .center) } }
+            .onChange(of: tab, initial: true) { _, t in withAnimation { proxy.scrollTo(t, anchor: .center) } }
         }
     }
 }
@@ -808,7 +822,7 @@ private struct CamExposureTab: View {
     var body: some View {
         let l = cam.limits
         TBPanel(title: "Exposure mode", icon: "sun.max", accent: TB.camera, trailing: cam.live.exposureMode) {
-            HStack(spacing: 8) {
+            AdaptiveCardGrid(minWidth: 72, spacing: 8) {
                 CamSmallButton(title: "AUTO", active: !cam.exposureManual && cam.live.exposureMode == "Continuous") { cam.setExposureAuto() }
                 CamSmallButton(title: "AE LOCK", active: cam.live.exposureMode == "Locked") { cam.setExposureLocked() }
                 CamSmallButton(title: "MANUAL", active: cam.exposureManual) {
@@ -916,7 +930,7 @@ private struct CamColorTab: View {
     var body: some View {
         let l = cam.limits
         TBPanel(title: "White balance", icon: "thermometer.sun", accent: TB.camera, trailing: cam.live.wbMode) {
-            HStack(spacing: 8) {
+            AdaptiveCardGrid(minWidth: 72, spacing: 8) {
                 CamSmallButton(title: "AUTO", active: !cam.wbManual && cam.live.wbMode == "Continuous") { cam.setWBAuto() }
                 CamSmallButton(title: "LOCK", active: cam.live.wbMode == "Locked" && !cam.wbManual) { cam.setWBLocked() }
                 CamSmallButton(title: "GRAY WORLD", active: false) { cam.setWBGrayWorld() }

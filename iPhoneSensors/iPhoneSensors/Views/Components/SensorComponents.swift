@@ -58,15 +58,36 @@ enum LocalizedDisplayValue {
 struct CardRows: Layout {
     let minimum: CGFloat
     let spacing: CGFloat
+    var independentColumns = false
+    var maximumColumns = Int.max
 
     func columns(width: CGFloat, count: Int) -> Int {
         guard width.isFinite, width > 0, minimum.isFinite, minimum > 0, count > 1 else { return 1 }
         let capacity = (width + spacing) / (minimum + spacing)
-        return max(1, Int(min(CGFloat(count), capacity)))
+        return max(1, Int(min(CGFloat(min(count, maximumColumns)), capacity)))
     }
 
     private func arrange(width: CGFloat, subviews: Subviews, origin: CGPoint?) -> CGFloat {
         let count = columns(width: width, count: subviews.count)
+        // Panels often mix a tall chart or history with a short control. Keep a
+        // fixed column for each child so live text updates cannot move a button
+        // across the screen. Each column starts its next card independently.
+        if independentColumns, count > 1 {
+            let cell = max(0, (width - spacing * CGFloat(count - 1)) / CGFloat(count))
+            let proposal = ProposedViewSize(width: cell, height: nil)
+            var bottom = Array(repeating: CGFloat.zero, count: count)
+            for index in subviews.indices {
+                let column = index % count
+                let y = bottom[column] + (index >= count ? spacing : 0)
+                let view = subviews[index]
+                bottom[column] = y + view.sizeThatFits(proposal).height
+                if let origin {
+                    let x = CGFloat(column) * (cell + spacing) + cell / 2
+                    view.place(at: CGPoint(x: origin.x + x, y: origin.y + y), anchor: .top, proposal: proposal)
+                }
+            }
+            return bottom.max() ?? 0
+        }
         var y: CGFloat = 0
         for start in stride(from: 0, to: subviews.count, by: count) {
             let end = min(start + count, subviews.count)
@@ -98,6 +119,43 @@ struct CardRows: Layout {
     }
 }
 
+/// Small status badges keep their intrinsic width and wrap as a group.
+struct BadgeRows: Layout {
+    var spacing: CGFloat = 6
+
+    private func arrange(width: CGFloat, subviews: Subviews, origin: CGPoint?) -> CGSize {
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var height: CGFloat = 0
+        var used: CGFloat = 0
+        for view in subviews {
+            let ideal = view.sizeThatFits(.unspecified)
+            let proposal = ProposedViewSize(width: min(ideal.width, width), height: nil)
+            let size = ideal.width <= width ? ideal : view.sizeThatFits(proposal)
+            if x > 0, x + size.width > width {
+                y += height + spacing
+                x = 0
+                height = 0
+            }
+            if let origin {
+                view.place(at: CGPoint(x: origin.x + x, y: origin.y + y), anchor: .topLeading, proposal: proposal)
+            }
+            height = max(height, size.height)
+            used = max(used, x + size.width)
+            x += size.width + spacing
+        }
+        return CGSize(width: used, height: y + height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(width: proposal.width ?? .infinity, subviews: subviews, origin: nil)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        _ = arrange(width: bounds.width, subviews: subviews, origin: bounds.origin)
+    }
+}
+
 struct AdaptiveCardGrid<Content: View>: View {
     var minWidth: CGFloat = 312
     var spacing: CGFloat = 12
@@ -106,6 +164,24 @@ struct AdaptiveCardGrid<Content: View>: View {
 
     var body: some View {
         CardRows(minimum: typeSize.isAccessibilitySize ? .infinity : minWidth, spacing: spacing) {
+            content
+        }
+    }
+}
+
+/// Uneven panels share a single scroll view. The same views stay mounted when
+/// the window changes width, including narrow panes on a regular-width device.
+struct AdaptivePanelGrid<Content: View>: View {
+    var minWidth: CGFloat = 276
+    var maximumColumns = 3
+    var spacing: CGFloat = 14
+    @ViewBuilder var content: Content
+    @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        CardRows(minimum: minWidth * max(1, typeScale), spacing: spacing,
+                 independentColumns: true, maximumColumns: typeSize.isAccessibilitySize ? 1 : maximumColumns) {
             content
         }
     }
@@ -121,7 +197,7 @@ struct ResponsivePageModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, AdaptiveLayoutMetrics.pagePadding(for: horizontalSizeClass))
+            .padding(.horizontal, verticalSizeClass == .compact ? 12 : AdaptiveLayoutMetrics.pagePadding(for: horizontalSizeClass))
             .padding(.vertical, verticalSizeClass == .compact ? 8 : 16)
     }
 }
@@ -152,7 +228,7 @@ struct SensorCard: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             sensorIcon
 
             VStack(alignment: .leading, spacing: 5) {
@@ -217,13 +293,13 @@ struct SensorCard: View {
                 Text(value)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
                 if !unit.isEmpty {
                     Text(unit)
                         .font(.caption)
                         .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -298,7 +374,6 @@ struct ThreeAxisView: View {
                 AxisValue(label: locManager.t("label.z"), value: z, unit: unit, color: .blue)
             }
         }
-        .padding()
         .glassCard()
     }
 }
@@ -392,7 +467,8 @@ struct StatusBadge: View {
         Text(text)
             .font(.caption)
             .fontWeight(.semibold)
-            .lineLimit(1).minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(color.opacity(0.15))
@@ -485,7 +561,6 @@ struct ProgressCard: View {
             ProgressView(value: gaugeFraction(value, maximum: maxValue))
                 .tint(color)
         }
-        .padding()
         .glassCard(cornerRadius: 12)
     }
 
@@ -931,7 +1006,7 @@ struct SensorChartView: View {
                 .frame(height: chartHeight)
             }
 
-            HStack(spacing: 20) {
+            HStack(spacing: 12) {
                 LegendItem(color: .red, label: "X")
                 LegendItem(color: .green, label: "Y")
                 LegendItem(color: .blue, label: "Z")
@@ -941,7 +1016,6 @@ struct SensorChartView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding()
         .glassCard()
     }
 }
@@ -1020,7 +1094,6 @@ struct SingleValueChartView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding()
         .glassCard()
     }
 }

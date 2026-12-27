@@ -15,7 +15,7 @@ struct BatteryDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .battery)
                 VStack(spacing: 16) {
                     Image(systemName: levelKnown ? batteryIcon(level: sys.batteryLevel) : "battery.0percent")
@@ -45,7 +45,7 @@ struct BatteryDetailView: View {
                     SensorLimitNote(text: "iOS only exposes the charge level and state. Battery health, cycle count, temperature, voltage and charging watts are not available to apps.")
                 }
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "11", accent: SO.battAccent)

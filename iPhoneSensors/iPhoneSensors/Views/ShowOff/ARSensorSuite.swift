@@ -1054,9 +1054,11 @@ struct ARInstrumentStrip: View {
             HStack(spacing: 6 * s) {
                 attitudeCell
                 gyroCell
+                    .soUnitReading(.rotation, value: r.gyroAvailable ? r.gyroMag : nil, digits: 0)
             }
             .frame(height: 58 * s)
             geoLine
+                .soUnitReading(.speed, value: r.speedValid ? r.speed : nil)
         }
         .padding(8 * s)
         .arPanel(0.35, accent: accent)
@@ -2332,6 +2334,7 @@ func metClock(_ t: TimeInterval) -> String {
 
 /// Hero call-to-action on the Dashboard that opens the AR Sensor Suite.
 struct DashboardARButton: View {
+    @Environment(\.verticalSizeClass) private var heightClass
     @State private var present = false
     @EnvironmentObject private var locManager: LocalizationManager
 
@@ -2349,16 +2352,18 @@ struct DashboardARButton: View {
                         .font(.title3.weight(.bold))
                         .symbolRenderingMode(.hierarchical)
                 }
-                .frame(width: 46, height: 46)
+                .frame(width: heightClass == .compact ? 36 : 46, height: heightClass == .compact ? 36 : 46)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(locManager.t("ar.button.title"))
                         .font(.subheadline.weight(.heavy).width(.condensed))
                         .lineLimit(2).minimumScaleFactor(0.85)
-                    Text(locManager.t("ar.button.subtitle"))
-                        .font(.footnote.weight(.medium))
-                        .lineLimit(3).minimumScaleFactor(0.85)
-                        .opacity(0.86)
+                    if heightClass != .compact {
+                        Text(locManager.t("ar.button.subtitle"))
+                            .font(.footnote.weight(.medium))
+                            .lineLimit(3).minimumScaleFactor(0.85)
+                            .opacity(0.86)
+                    }
                 }
 
                 Spacer(minLength: 2)
@@ -2367,8 +2372,8 @@ struct DashboardARButton: View {
                     .font(.headline.weight(.bold))
                     .opacity(0.74)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 96)
+            .padding(heightClass == .compact ? 8 : 12)
+            .frame(maxWidth: .infinity, minHeight: heightClass == .compact ? 52 : 96)
             .background(
                 LinearGradient(
                     colors: [accent, ARTheme.magenta],
@@ -2389,6 +2394,7 @@ struct DashboardARButton: View {
             .shadow(color: accent.opacity(0.30), radius: 14, x: 0, y: 7)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("dashboard.ar")
         .accessibilityLabel(locManager.t("ar.button.title"))
         .accessibilityHint(locManager.t("ar.button.subtitle"))
         .fullScreenCover(isPresented: $present) {

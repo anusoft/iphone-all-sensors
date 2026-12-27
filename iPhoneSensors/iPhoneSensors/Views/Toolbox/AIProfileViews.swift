@@ -14,7 +14,7 @@ struct AIProfileBadge: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "stopwatch")
-                    Text(record.summary).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(record.summary).fixedSize(horizontal: false, vertical: true)
                     Text(record.failed ? "Failed" : record.intensity.rawValue)
                         .font(.caption2.weight(.bold))
                         .padding(.horizontal, 6).padding(.vertical, 2)

@@ -57,7 +57,6 @@ struct HealthDisabledView: View {
                 DataRow(label: locManager.t("label.bodyTemperature"), value: locManager.t("unit.celsius"), icon: "thermometer")
                 DataRow(label: locManager.t("label.respiratoryRate"), value: locManager.t("unit.brmin"), icon: "wind")
             }
-            .padding()
             .glassCard()
         }
     }
@@ -69,7 +68,7 @@ struct HealthContent: View {
     @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
-        AdaptiveCardGrid(spacing: 16) {
+        AdaptivePanelGrid {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Label(locManager.t(health.authorizationStatus), systemImage: "heart.text.square")
@@ -104,7 +103,6 @@ struct HealthContent: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(!health.isHealthDataAvailable)
             }
-            .padding()
             .glassCard()
 
             VStack(alignment: .leading, spacing: 12) {
@@ -118,7 +116,6 @@ struct HealthContent: View {
                 DataRow(label: locManager.t("label.bodyTemperature"), value: health.readings.contains(.bodyTemperature) ? LocalizedDisplayValue.numberNoSpace("%.1f", health.bodyTemperature, unitKey: "unit.celsius", localization: locManager) : "—", icon: "thermometer")
                 DataRow(label: locManager.t("label.bloodPressure"), value: health.readings.contains(.bloodPressureSystolic) && health.readings.contains(.bloodPressureDiastolic) ? LocalizedDisplayValue.ratio("%.0f/%.0f", health.bloodPressureSystolic, health.bloodPressureDiastolic, unitKey: "unit.mmhg", localization: locManager) : "—", icon: "drop.fill")
             }
-            .padding()
             .glassCard()
 
             VStack(alignment: .leading, spacing: 12) {
@@ -132,7 +129,6 @@ struct HealthContent: View {
                 DataRow(label: locManager.t("label.exerciseTime"), value: health.readings.contains(.appleExerciseTime) ? LocalizedDisplayValue.number("%.0f", health.exerciseTime, unitKey: "unit.min", localization: locManager) : "—", icon: "timer")
                 DataRow(label: locManager.t("label.standTime"), value: health.readings.contains(.appleStandTime) ? LocalizedDisplayValue.number("%.0f", health.standTime, unitKey: "unit.min", localization: locManager) : "—", icon: "figure.stand")
             }
-            .padding()
             .glassCard()
 
             VStack(alignment: .leading, spacing: 12) {
@@ -145,7 +141,6 @@ struct HealthContent: View {
                 DataRow(label: locManager.t("label.bodyFat"), value: health.readings.contains(.bodyFatPercentage) ? LocalizedDisplayValue.numberNoSpace("%.1f", health.bodyFatPercentage, unitKey: "unit.percent", localization: locManager) : "—", icon: "percent")
                 DataRow(label: locManager.t("label.leanMass"), value: health.readings.contains(.leanBodyMass) ? LocalizedDisplayValue.number("%.1f", health.leanBodyMass, unitKey: "unit.kg", localization: locManager) : "—", icon: "figure.arms.open")
             }
-            .padding()
             .glassCard()
 
             VStack(alignment: .leading, spacing: 12) {
@@ -158,7 +153,6 @@ struct HealthContent: View {
                     DataRow(label: locManager.t("label.dateOfBirth"), value: dob.formatted(date: .abbreviated, time: .omitted), icon: "calendar")
                 }
             }
-            .padding()
             .glassCard()
         }
     }

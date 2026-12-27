@@ -38,10 +38,20 @@ struct SOSensorEntry: Identifiable, Hashable {
     }
 }
 
+extension GPSActivity {
+    // Existing links use indices 0 through 6, including Track and Map.
+    static let firstVariant = 7
+    static func variant(_ index: Int) -> Self? {
+        let offset = index - firstVariant
+        return allCases.indices.contains(offset) ? allCases[offset] : nil
+    }
+    var variantIndex: Int { Self.firstVariant + (Self.allCases.firstIndex(of: self) ?? 0) }
+}
+
 enum SOSensors {
     static let all: [SOSensorEntry] = [
         .init(id: "01", title: "GPS · LOCATION",   short: "GPS",       accent: SO.gpsAccent,
-              variants: ["HUD","MIN/MAX","ALTIMAP","COORDS","ORBIT","TRACK","MAP"]),
+              variants: ["HUD","MIN/MAX","ALTIMAP","COORDS","ORBIT","TRACK","MAP"] + GPSActivity.allCases.map { $0.title.uppercased() }),
         .init(id: "02", title: "HEADING · COMPASS",short: "COMPASS",   accent: SO.headingAccent,
               variants: ["ROSE","RADAR","BEARING","DUAL"]),
         .init(id: "03", title: "ACCELEROMETER",    short: "ACCEL",     accent: SO.accelAccent,
@@ -96,6 +106,7 @@ struct ShowOffMode: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var locManager: LocalizationManager
 
+    @StateObject private var trails = GPSTrailSession()
     @State private var sensorIdx: Int
     @State private var variantIdx: [String: Int]
     @Environment(\.scenePhase) private var phase
@@ -130,6 +141,7 @@ struct ShowOffMode: View {
         let language = locManager.currentLanguage
 
         let insets = shortWindow ? SOChromeInsets.compact : SOChromeInsets.standard
+        let accent = sensor.id == "01" ? (GPSActivity.variant(activeVariant)?.color ?? sensor.accent) : sensor.accent
         ZStack {
             Color.black.ignoresSafeArea()
 
@@ -139,6 +151,7 @@ struct ShowOffMode: View {
             // `.soInteractive()` (map, list, slider…) are left to that element.
             GeometryReader { geo in
                 SOPage(sensor: sensor, variant: activeVariant)
+                    .environmentObject(trails)
                     .environment(\.stopShowOffPlayback, { playing = false })
                     .id("\(sensor.id)-\(activeVariant)")
                     .transition(pageTransition)
@@ -173,111 +186,39 @@ struct ShowOffMode: View {
             // only SOVariant's background bleeds to the screen edges.
             .environment(\.soChromeInsets, insets)
 
-            // Floating chrome (close, sensor name, index button) + bottom pills.
+            // Navigation stays at native size. Moving the sensor controls to
+            // the title frees both sides of the dial for hands and map gestures.
             VStack(spacing: 0) {
-                HStack {
-                    Button { dismiss() } label: {
-                        chip(icon: "xmark")
+                HStack(spacing: 0) {
+                    Button { dismiss() } label: { chip(icon: "xmark") }
+                        .accessibilityLabel(locManager.t("showoff.accessibility.close"))
+                        .accessibilityIdentifier("showoff.close")
+                    Spacer(minLength: 2)
+                    SOSensorSelector(sensor: sensor, index: sensorIdx, active: activeVariant,
+                                     step: step, select: { selectVariant($0, sensor: sensor) })
+                    Spacer(minLength: 2)
+                    SOTrailStatus(trails: trails, playing: $playing) { activity in
+                        lastMove = .none
+                        sensorIdx = SOSensors.index(of: "01")
+                        variantIdx["01"] = activity.variantIndex
                     }
-                    .accessibilityLabel(locManager.t("showoff.accessibility.close"))
-                    .accessibilityIdentifier("showoff.close")
+                    Button { playing = false; showIndex = true } label: { chip(icon: "square.grid.3x3.fill") }
+                        .accessibilityLabel(locManager.t("showoff.accessibility.showAllSensors"))
+                        .accessibilityIdentifier("showoff.index")
+                }
+                .padding(.horizontal, 6)
+                .padding(.top, shortWindow ? 0 : 6)
 
-                    Spacer()
-
-                    HStack(spacing: 6) {
-                        // Up/down affordance — vertical swipe changes the sensor.
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(.white.opacity(0.5))
-                        Text(sensor.localizedTitle(language: language).uppercased())
-                            .font(.system(size: 11, weight: .semibold).width(.condensed))
-                            .tracking(1.2)
-                            .lineLimit(1).minimumScaleFactor(0.75)
-                            .foregroundStyle(.white.opacity(0.85))
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    SOUnitButton()
+                    SOPills(variants: sensor.localizedVariants(language: language),
+                            active: activeVariant, accent: accent) { newIdx in
+                        selectVariant(newIdx, sensor: sensor)
                     }
-                    // Dark backing keeps the chrome legible over full-bleed maps.
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(.black.opacity(0.38), in: Capsule())
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(String(format: locManager.t("showoff.accessibility.sensorSwipe"), sensor.localizedTitle(language: language)))
-                    .accessibilityIdentifier("showoff.title")
-                    .accessibilityValue(sensor.id)
-
-                    Spacer()
-
-                    if sensor.variants.count > 1 {
-                        Button { playing.toggle() } label: {
-                            chip(icon: playing ? "pause.fill" : "play.fill")
-                        }
-                        .accessibilityIdentifier("showoff.play")
-                        .accessibilityLabel(locManager.t(playing ? "showoff.pause" : "showoff.play"))
-                    }
-                    Button { playing = false; showIndex = true } label: {
-                        chip(icon: "square.grid.3x3.fill")
-                    }
-                    .accessibilityLabel(locManager.t("showoff.accessibility.showAllSensors"))
-                    .accessibilityIdentifier("showoff.index")
                 }
                 .padding(.horizontal, 10)
-                .padding(.top, shortWindow ? 0 : 8)
-
-                Spacer()
-
-                if !shortWindow && sensor.variants.count > 1 {
-                    // Left/right affordance — horizontal swipe changes the show-off screen,
-                    // naming the previous and next screens flanking the current one.
-                    HStack(spacing: 14) {
-                        if activeVariant > 0 {
-                            HStack(spacing: 4) {
-                                Image(systemName: "chevron.left")
-                                Text(sensor.localizedVariantName(at: activeVariant - 1, language: language).uppercased())
-                            }
-                        } else {
-                            Image(systemName: "chevron.left").opacity(0.15)
-                        }
-
-                        if activeVariant < sensor.variants.count - 1 {
-                            HStack(spacing: 4) {
-                                Text(sensor.localizedVariantName(at: activeVariant + 1, language: language).uppercased())
-                                Image(systemName: "chevron.right")
-                            }
-                        } else {
-                            Image(systemName: "chevron.right").opacity(0.15)
-                        }
-                    }
-                    .font(.system(size: 9, weight: .heavy).width(.condensed))
-                    .tracking(1.0)
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .padding(.horizontal, 10).padding(.vertical, 3)
-                    .background(.black.opacity(0.38), in: Capsule())
-                    .padding(.bottom, 4)
-                    .accessibilityHidden(true)
-                }
-
-                SOPills(
-                    variants: sensor.localizedVariants(language: language),
-                    active: activeVariant,
-                    accent: sensor.accent
-                ) { newIdx in
-                    selectVariant(newIdx, sensor: sensor)
-                }
-                .padding(.horizontal, 10)
-                .padding(.bottom, shortWindow ? 2 : 16)
-            }
-
-            // Mid-right sensor rail: previous / next sensor (mirrors vertical swipe).
-            HStack {
-                Spacer()
-                SOSensorRail(
-                    previous: sensorIdx > 0 ? SOSensors.all[sensorIdx - 1].localizedShort(language: language) : nil,
-                    next: sensorIdx < SOSensors.all.count - 1 ? SOSensors.all[sensorIdx + 1].localizedShort(language: language) : nil,
-                    position: "\(sensorIdx + 1)/\(SOSensors.all.count)",
-                    accent: sensor.accent,
-                    onPrevious: { step(-1) },
-                    onNext: { step(1) }
-                )
-                .padding(.trailing, 4)
+                .padding(.bottom, shortWindow ? 2 : 8)
             }
 
             // First-run gesture coach. Shown once (tracked via AppStorage),
@@ -292,6 +233,8 @@ struct ShowOffMode: View {
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.height < 500 } action: { shortWindow = $0 }
+        .gpsTrailLifecycle(trails)
+        .environment(\.colorScheme, .dark)
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
         // Cycle only this sensor's views. Manual navigation takes over and
@@ -326,22 +269,11 @@ struct ShowOffMode: View {
         }
     }
 
-    private func chip(icon: String) -> some View {
-        Image(systemName: icon)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.9))
-            .frame(width: 36, height: 36)
-            .background(.black.opacity(0.38), in: Circle())
-            .background(.ultraThinMaterial, in: Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
-            .frame(width: 44, height: 44)   // full-size tap target
-            .contentShape(Rectangle())
-    }
-
     // MARK: Navigation drag
 
     /// Slide direction matches the last move so the page follows the finger.
     private var pageTransition: AnyTransition {
+        if reduceMotion { return .opacity }
         switch lastMove {
         case .variant(let d):
             return .asymmetric(insertion: .move(edge: d > 0 ? .trailing : .leading),
@@ -441,78 +373,150 @@ struct SOPage: View {
     let variant: Int
 
     var body: some View {
+        let accent = sensor.id == "01" ? (GPSActivity.variant(variant)?.color ?? sensor.accent) : sensor.accent
         SOVariantRouter(sensor: sensor, variant: variant)
-            .soStage(accent: sensor.accent)
+            .soStage(accent: accent)
             .id("\(sensor.id)-\(variant)")
     }
 }
 
-// MARK: - Mid-right sensor rail
+// MARK: - Instrument navigation
 
-/// Slim vertical control on the right edge: ▲ previous sensor, position, ▼ next
-/// sensor. Each half is a ≥44 pt tap target; names are drawn vertically so the
-/// rail stays narrow (its width is reserved by `SOChromeInsets.rail`).
-struct SOSensorRail: View {
-    let previous: String?
-    let next: String?
-    let position: String
-    let accent: Color
-    let onPrevious: () -> Void
-    let onNext: () -> Void
+private func chip(icon: String) -> some View {
+    Image(systemName: icon)
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(.white.opacity(0.9))
+        .frame(width: 36, height: 36)
+        .background(.black.opacity(0.38), in: Circle())
+        .background(.ultraThinMaterial, in: Circle())
+        .overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+        .frame(width: 44, height: 44)   // full-size tap target
+        .contentShape(Rectangle())
+}
+
+private struct SOTrailStatus: View {
+    @ObservedObject var trails: GPSTrailSession
+    @Binding var playing: Bool
+    let returnToTrail: (GPSActivity) -> Void
+    @EnvironmentObject private var locManager: LocalizationManager
 
     var body: some View {
-        VStack(spacing: 6) {
-            railButton(icon: "chevron.up", label: previous, action: onPrevious)
-            Text(position)
-                .font(.system(size: 8, weight: .heavy, design: .monospaced))
-                .foregroundStyle(accent)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(width: SOChromeInsets.rail - 4)
-            railButton(icon: "chevron.down", label: next, action: onNext, iconFirst: false)
+        if let activity = trails.recordingActivity {
+            Button { returnToTrail(activity) } label: {
+                Image(systemName: "record.circle.fill")
+                    .font(.title2).foregroundStyle(.red)
+                    .frame(width: 36, height: 36)
+                    .background(.black.opacity(0.85), in: Circle())
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Recording GPS trail · \(activity.title)")
+            .accessibilityIdentifier("showoff.recording")
+            .onAppear { playing = false }
+        } else {
+            Button { playing.toggle() } label: { chip(icon: playing ? "pause.fill" : "play.fill") }
+                .accessibilityIdentifier("showoff.play")
+                .accessibilityLabel(locManager.t(playing ? "showoff.pause" : "showoff.play"))
         }
-        .padding(.vertical, 8)
-        .frame(width: SOChromeInsets.rail)
-        .background(
-            Capsule().fill(.black.opacity(0.35))
-                .background(.ultraThinMaterial, in: Capsule())
-        )
-        .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+    }
+}
+
+private struct SOSensorSelector: View {
+    let sensor: SOSensorEntry
+    let index: Int
+    let active: Int
+    let step: (Int) -> Void
+    let select: (Int) -> Void
+    @EnvironmentObject private var loc: LocalizationManager
+
+    var body: some View {
+        let language = loc.currentLanguage
+        HStack(spacing: 0) {
+            arrow(-1)
+            Menu {
+                ForEach(sensor.variants.indices, id: \.self) { i in
+                    Button { select(i) } label: {
+                        let name = sensor.localizedVariantName(at: i, language: language)
+                        if active == i {
+                            Label(name, systemImage: "checkmark")
+                        } else if sensor.id == "01", let activity = GPSActivity.variant(i) {
+                            Label(name, systemImage: activity.symbol)
+                        } else {
+                            Text(name)
+                        }
+                    }
+                }
+            } label: {
+                VStack(spacing: 1) {
+                    HStack(spacing: 4) {
+                        Text(sensor.localizedShort(language: language).uppercased())
+                        Image(systemName: "chevron.down").font(.system(size: 8, weight: .heavy))
+                    }
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    Text(sensor.localizedVariantName(at: active, language: language))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.8))
+                }
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .frame(minWidth: 52, idealWidth: 136, maxWidth: 190, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(sensor.localizedTitle(language: language))
+            .accessibilityIdentifier("showoff.title")
+            .accessibilityValue(sensor.id)
+            arrow(1)
+        }
+        .foregroundStyle(.white)
+        .background(.black.opacity(0.62), in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
     }
 
-    @ViewBuilder
-    private func railButton(icon: String, label: String?, action: @escaping () -> Void, iconFirst: Bool = true) -> some View {
-        let enabled = label != nil
-        Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            action()
-        } label: {
-            VStack(spacing: 6) {
-                if iconFirst { chevron(icon) }
-                Text((label ?? "—").uppercased())
-                    .font(.system(size: 8, weight: .heavy).width(.condensed))
-                    .tracking(1)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .rotationEffect(.degrees(90))
-                    .frame(width: 14, height: 58)
-                    .foregroundStyle(.white.opacity(0.6))
-                if !iconFirst { chevron(icon) }
-            }
-            .frame(width: SOChromeInsets.rail, height: 84)
-            .contentShape(Rectangle())
+    private func arrow(_ direction: Int) -> some View {
+        let target = index + direction
+        let entry = SOSensors.all.indices.contains(target) ? SOSensors.all[target] : nil
+        let previous = direction < 0
+        return Button { step(direction) } label: {
+            Image(systemName: previous ? "chevron.up" : "chevron.down")
+                .font(.system(size: 13, weight: .bold))
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.3)
-        .accessibilityIdentifier(iconFirst ? "showoff.rail.previous" : "showoff.rail.next")
-        .accessibilityLabel(label.map { String(format: iconFirst ? Translations.get("showoff.rail.previous", language: .current) : Translations.get("showoff.rail.next", language: .current), $0) } ?? "")
+        .opacity(entry == nil ? 0.22 : 1)
+        .disabled(entry == nil)
+        .accessibilityIdentifier(previous ? "showoff.rail.previous" : "showoff.rail.next")
+        .accessibilityLabel(entry.map { String(format: loc.t(previous ? "showoff.rail.previous" : "showoff.rail.next"),
+                                                $0.localizedShort(language: loc.currentLanguage)) } ?? "")
     }
+}
 
-    private func chevron(_ icon: String) -> some View {
-        Image(systemName: icon)
-            .font(.system(size: 11, weight: .heavy))
-            .foregroundStyle(.white.opacity(0.9))
+private struct SOUnitButton: View {
+    @EnvironmentObject private var loc: LocalizationManager
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    var body: some View {
+        let system = SOU.system
+        Button {
+            SOHaptics.tick()
+            SOUnits.shared.cycle()
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 13, weight: .bold))
+                Text(loc.t(system.titleKey))
+                    .font(.system(size: 10, weight: .semibold))
+                    .lineLimit(1).minimumScaleFactor(0.72)
+                    .contentTransition(.opacity)
+                    .animation(reduced ? nil : .easeOut(duration: 0.18), value: system)
+            }
+            .padding(.horizontal, 6)
+            .frame(width: 74, height: 44)
+            .foregroundStyle(.white)
+            .background(.black.opacity(0.75), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.2)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("showoff.changeUnits")
+        .accessibilityLabel(loc.t("showoff.units.hint"))
+        .accessibilityValue(loc.t(system.titleKey))
     }
 }
 
@@ -626,6 +630,31 @@ struct SOSensorIndex: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
 
+                DisclosureGroup {
+                    LazyVGrid(columns: cols, spacing: 8) {
+                        ForEach(GPSActivity.allCases, id: \.self) { activity in
+                            Button { onSelect("01", activity.variantIndex) } label: {
+                                VStack(spacing: 6) {
+                                    Image(systemName: activity.symbol).foregroundStyle(activity.color)
+                                    Text(SOSensors.all[0].localizedVariantName(at: activity.variantIndex,
+                                                                               language: locManager.currentLanguage))
+                                        .font(.caption.bold()).lineLimit(2).minimumScaleFactor(0.8)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 70)
+                                .background(activity.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("showoff.gps." + activity.rawValue)
+                        }
+                    }
+                    .padding(.top, 8)
+                } label: {
+                    Label(SOSensors.all[0].localizedTitle(language: locManager.currentLanguage), systemImage: "map.fill")
+                        .font(.headline).frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("showoff.gpsActivities")
+                .padding(.horizontal, 20)
+
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(SOSensors.all) { s in
                         Button {
@@ -691,7 +720,16 @@ struct ShowOffEntryButton: View {
     let accent: Color
     @State private var present = false
     @EnvironmentObject private var locManager: LocalizationManager
+    @Environment(\.self) private var environment
+
+    /// Pick the higher-contrast foreground even for the light and proximity sensors.
+    private var lightFill: Bool {
+        let c = accent.resolve(in: environment)
+        return 0.2126 * c.linearRed + 0.7152 * c.linearGreen + 0.0722 * c.linearBlue > 0.179
+    }
+
     var body: some View {
+        let bright = lightFill
         Button {
             present = true
         } label: {
@@ -707,10 +745,11 @@ struct ShowOffEntryButton: View {
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
-                LinearGradient(colors: [accent.opacity(0.95), accent.opacity(0.55)],
+                LinearGradient(colors: [accent, accent.opacity(0.78)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .background(bright ? Color.white : Color.black)
             )
-            .foregroundStyle(.white)
+            .foregroundStyle(bright ? Color.black : Color.white)
             .cornerRadius(14)
             .shadow(color: accent.opacity(0.45), radius: 10, x: 0, y: 4)
         }
@@ -739,7 +778,7 @@ struct ShowOffEntryModifier: ViewModifier {
                     SDKInspectorButton(sensorID: sensorID, accent: accent)
                     CopyMenu(box: copyBox,
                              title: SOSensors.all.first { $0.id == sensorID }?.title ?? "Sensor \(sensorID)",
-                             sensorID: sensorID, accent: accent)
+                             sensorID: sensorID, accent: .primary)
                         .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(accent.opacity(0.45), lineWidth: 1))
                 }
@@ -767,6 +806,7 @@ extension View {
 /// Hero call-to-action on the Dashboard. Launches Show-Off Mode at the very
 /// first sensor; first-ever launch surfaces the gesture coach overlay.
 struct DashboardShowOffButton: View {
+    @Environment(\.verticalSizeClass) private var heightClass
     @State private var present = false
     @EnvironmentObject private var locManager: LocalizationManager
 
@@ -784,16 +824,18 @@ struct DashboardShowOffButton: View {
                         .font(.title3.weight(.bold))
                         .symbolRenderingMode(.hierarchical)
                 }
-                .frame(width: 46, height: 46)
+                .frame(width: heightClass == .compact ? 36 : 46, height: heightClass == .compact ? 36 : 46)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(locManager.t("showoff.button.title"))
                         .font(.subheadline.weight(.heavy).width(.condensed))
                         .lineLimit(2).minimumScaleFactor(0.85)
-                    Text(locManager.t("showoff.button.subtitle"))
-                        .font(.footnote.weight(.medium))
-                        .lineLimit(3).minimumScaleFactor(0.85)
-                        .opacity(0.86)
+                    if heightClass != .compact {
+                        Text(locManager.t("showoff.button.subtitle"))
+                            .font(.footnote.weight(.medium))
+                            .lineLimit(3).minimumScaleFactor(0.85)
+                            .opacity(0.86)
+                    }
                 }
 
                 Spacer(minLength: 2)
@@ -802,8 +844,8 @@ struct DashboardShowOffButton: View {
                     .font(.headline.weight(.bold))
                     .opacity(0.74)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 96)
+            .padding(heightClass == .compact ? 8 : 12)
+            .frame(maxWidth: .infinity, minHeight: heightClass == .compact ? 52 : 96)
             .background(
                 LinearGradient(
                     colors: [accent, Color(red: 0.93, green: 0.27, blue: 0.60)],

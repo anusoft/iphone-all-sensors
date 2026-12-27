@@ -11,7 +11,7 @@ struct HeadingDetailView: View {
 
     var body: some View {
         ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .heading)
                 if loc.headingValid {
                     compassCard
@@ -21,7 +21,7 @@ struct HeadingDetailView: View {
 
                 detailsCard
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "02", accent: SO.headingAccent)
@@ -41,7 +41,7 @@ struct HeadingDetailView: View {
                 .font(.headline)
             CompassView(heading: loc.bestHeading)
                 .frame(height: 200)
-            HStack(spacing: 24) {
+            AdaptiveCardGrid(minWidth: 110) {
                 headingColumn(locManager.t("label.trueHeading"),
                               loc.trueHeadingValid ? String(format: "%.1f°", loc.trueHeading) : "—")
                 headingColumn(locManager.t("label.magneticHeading"),

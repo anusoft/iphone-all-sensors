@@ -53,7 +53,6 @@ struct SurfaceLevelView: View {
                     .foregroundStyle(.green)
             }
         }
-        .padding()
         .glassCard()
         .onAppear(perform: prepareHaptics)
         .onChange(of: isLevel) { _, level in
@@ -97,15 +96,15 @@ struct DeviceMotionDetailView: View {
     @State private var exportURL: URL?
 
     var body: some View {
-                ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+        ScrollView {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .deviceMotion)
                 SensorChartView(chartData: chartData, title: locManager.t("section.attitude"), unit: locManager.t("unit.rad"))
 
                 VStack(spacing: 12) {
                     Text(locManager.t("section.attitude"))
                         .font(.headline)
-                    HStack(spacing: 16) {
+                    AdaptiveCardGrid(minWidth: 84, spacing: 8) {
                         CircularGauge(value: motion.roll * 180 / .pi, maxValue: 180, title: locManager.t("label.roll"), unit: "°", color: .red, size: 100)
                         CircularGauge(value: motion.pitch * 180 / .pi, maxValue: 180, title: locManager.t("label.pitch"), unit: "°", color: .green, size: 100)
                         CircularGauge(value: motion.yaw * 180 / .pi, maxValue: 180, title: locManager.t("label.yaw"), unit: "°", color: .blue, size: 100)
@@ -161,7 +160,7 @@ struct DeviceMotionDetailView: View {
                 // Surface Level
                 SurfaceLevelView(roll: motion.roll, pitch: motion.pitch)
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "06", accent: SO.motionAccent)
@@ -254,6 +253,7 @@ struct DeviceMotionSDKCards: View {
                         ForEach(0..<3, id: \.self) { c in
                             Text(String(format: "%+.3f", cell(r, c)))
                                 .font(.system(.callout, design: .monospaced))
+                                .lineLimit(1).minimumScaleFactor(0.7)
                                 .frame(maxWidth: .infinity)
                         }
                     }
@@ -281,12 +281,11 @@ struct HeadphoneMotionCard: View {
             if !service.isDeviceMotionAvailable {
                 SensorLimitNote(text: "CMHeadphoneMotionManager.isDeviceMotionAvailable is false here. Head tracking needs headphones that support it, used with a real device.", icon: "airpods")
             } else {
-                HStack(spacing: 8) {
+                BadgeRows(spacing: 8) {
                     StatusBadge(text: service.isConnected ? "Connected" : "Not connected",
                                 color: service.isConnected ? .green : .gray)
                     StatusBadge(text: MotionSensorManager.authorizationName(service.authorizationStatus),
                                 color: service.authorizationStatus == .authorized ? .green : .orange)
-                    Spacer(minLength: 0)
                 }
                 Button {
                     if service.isRunning { service.stop() } else { service.start() }

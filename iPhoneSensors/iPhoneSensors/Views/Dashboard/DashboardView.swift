@@ -14,16 +14,22 @@ struct DashboardView: View {
             ScrollView {
                 LazyVStack(spacing: verticalSize == .compact ? 10 : 18) {
                     if searchText.isEmpty {
-                        AdaptiveCardGrid(minWidth: 268) {
-                            DashboardShowOffButton()
-                            DashboardARButton()
+                        let compact = verticalSize == .compact
+                        // Keep each launcher mounted when rotating under its full-screen cover.
+                        AdaptivePanelGrid(minWidth: compact ? 192 : 544, maximumColumns: compact ? 3 : 2,
+                                          spacing: compact ? 10 : 14) {
+                            AdaptiveCardGrid(minWidth: 264, spacing: compact ? 8 : 12) {
+                                DashboardShowOffButton()
+                                DashboardARButton()
+                            }
+                            ShowOff3DShortcuts(showsTitle: !compact)
+                            AdaptiveCardGrid(minWidth: 244, spacing: compact ? 8 : 12) {
+                                RideLauncher()
+                                SolarFlightButton()
+                            }
+                            if !compact { AllSensorsLogSessionBar() }
                         }
-                        ShowOff3DShortcuts()
-                        AdaptiveCardGrid(minWidth: 244) {
-                            RideLauncher()
-                            SolarFlightButton()
-                        }
-                        AllSensorsLogSessionBar()
+                        if compact { AllSensorsLogSessionBar() }
                         DashboardSensorSummary()
 
                         if sensorManager.isThrottled {
@@ -55,7 +61,7 @@ struct DashboardView: View {
             }
             .appBackground()
             .navigationTitle(locManager.t("dashboard.title"))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(verticalSize == .compact ? .inline : .large)
             .searchable(text: $searchText, prompt: locManager.t("dashboard.search"))
             .background(DashboardWindow(rotation: rotation))
             .alert(locManager.t("label.orientation"), isPresented: Binding(
@@ -66,15 +72,19 @@ struct DashboardView: View {
                 Text(rotationError ?? "")
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        orientationButton("orientation.portrait", .portrait)
-                        orientationButton("orientation.landscapeleft", .landscapeLeft)
-                        orientationButton("orientation.landscaperight", .landscapeRight)
-                    } label: {
-                        Label(locManager.t("label.orientation"), systemImage: "rotate.right")
+                // iPadOS manages orientation in resizable windows and rejects
+                // programmatic turns (UISceneErrorDomain 101).
+                if UIDevice.current.userInterfaceIdiom == .phone {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            orientationButton("orientation.portrait", .portrait)
+                            orientationButton("orientation.landscapeleft", .landscapeLeft)
+                            orientationButton("orientation.landscaperight", .landscapeRight)
+                        } label: {
+                            Label(locManager.t("label.orientation"), systemImage: "rotate.right")
+                        }
+                        .accessibilityIdentifier("dashboard.orientation")
                     }
-                    .accessibilityIdentifier("dashboard.orientation")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     SettingsToolbarButton()
@@ -123,8 +133,12 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 60)
         } else {
-            if rideMatch { RideLauncher(query: query) }
-            if solarMatch { SolarFlightButton() }
+            if rideMatch || solarMatch {
+                AdaptiveCardGrid(minWidth: 244) {
+                    if rideMatch { RideLauncher(query: query) }
+                    if solarMatch { SolarFlightButton() }
+                }
+            }
             if !shortcuts.isEmpty {
                 ShowOff3DShortcuts(shortcuts: shortcuts)
             }
@@ -234,9 +248,8 @@ struct DashboardSensorSummary: View {
     }
 
     var body: some View {
-        ViewThatFits {
-            HStack(spacing: 10) { tiles }
-            VStack(spacing: 10) { tiles }
+        AdaptiveCardGrid(minWidth: 156, spacing: 10) {
+            tiles
         }
     }
 
@@ -306,7 +319,7 @@ struct DashboardSummaryTile: View {
     let color: Color
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: icon)
                 .font(.headline.weight(.semibold))
                 .symbolRenderingMode(.hierarchical)
@@ -318,15 +331,13 @@ struct DashboardSummaryTile: View {
                 Text(title)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .lineLimit(2).minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(value)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, minHeight: 58)
         .padding(.horizontal, 12)

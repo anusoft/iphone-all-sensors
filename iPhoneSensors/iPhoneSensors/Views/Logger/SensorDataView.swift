@@ -18,55 +18,51 @@ struct SensorDataView: View {
     private let pageSize = 100
 
     var body: some View {
-        VStack {
-            HStack {
-                Picker(localization.t("dataviewer.sensor"), selection: $sensorFilter) {
-                    ForEach(SensorID.allCases, id: \.self) { id in
-                        Text(id.rawValue).tag(id)
+        List {
+            Picker(localization.t("dataviewer.sensor"), selection: $sensorFilter) {
+                ForEach(SensorID.allCases, id: \.self) { id in
+                    Text(id.rawValue).tag(id)
+                }
+            }
+            .pickerStyle(.menu)
+
+            let points = chartPoints(rows)
+            if !points.isEmpty {
+                Chart(points) { p in
+                    LineMark(x: .value("t", p.time), y: .value("v", p.value))
+                        .foregroundStyle(by: .value("series", p.series))
+                }
+                .frame(height: 160)
+                .padding(.horizontal)
+            }
+            ForEach(rows, id: \.id) { row in
+                NavigationLink(destination: LogEntryDetailView(entry: row)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.payloadKind).font(.caption.bold())
+                        Text(Date(timeIntervalSince1970: row.wallTime).description)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text(row.payloadJSON)
+                            .font(.system(.caption, design: .monospaced))
+                            .lineLimit(2)
                     }
                 }
             }
-            .padding(.horizontal)
-
-            List {
-                let points = chartPoints(rows)
-                if !points.isEmpty {
-                    Chart(points) { p in
-                        LineMark(x: .value("t", p.time), y: .value("v", p.value))
-                            .foregroundStyle(by: .value("series", p.series))
+            if !rows.isEmpty {
+                AdaptiveCardGrid(minWidth: 92, spacing: 8) {
+                    Button(localization.t("dataviewer.pagination.previous")) {
+                        if page > 0 { page -= 1; reload() }
                     }
-                    .frame(height: 160)
-                    .padding(.horizontal)
-                }
-                ForEach(rows, id: \.id) { row in
-                    NavigationLink(destination: LogEntryDetailView(entry: row)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(row.payloadKind).font(.caption.bold())
-                            Text(Date(timeIntervalSince1970: row.wallTime).description)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                            Text(row.payloadJSON)
-                                .font(.system(.caption, design: .monospaced))
-                                .lineLimit(2)
-                        }
+                    .disabled(page == 0)
+                    Text("\(localization.t("dataviewer.pagination.page")) \(page + 1)")
+                    Button(localization.t("dataviewer.pagination.next")) {
+                        page += 1
+                        reload()
                     }
+                    .disabled(rows.count < pageSize)
                 }
-                if !rows.isEmpty {
-                    HStack {
-                        Button(localization.t("dataviewer.pagination.previous")) {
-                            if page > 0 { page -= 1; reload() }
-                        }
-                        .disabled(page == 0)
-                        Spacer()
-                        Text("\(localization.t("dataviewer.pagination.page")) \(page + 1)")
-                        Spacer()
-                        Button(localization.t("dataviewer.pagination.next")) {
-                            page += 1
-                            reload()
-                        }
-                        .disabled(rows.count < pageSize)
-                    }
-                }
+                .buttonStyle(.borderless)
+                .multilineTextAlignment(.center)
             }
         }
         .onAppear { reload() }

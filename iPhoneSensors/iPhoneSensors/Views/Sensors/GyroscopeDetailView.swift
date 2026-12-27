@@ -9,8 +9,8 @@ struct GyroscopeDetailView: View {
 
     var body: some View {
         let mag = sqrt(motion.gyroX * motion.gyroX + motion.gyroY * motion.gyroY + motion.gyroZ * motion.gyroZ)
-                ScrollView {
-            AdaptiveCardGrid(spacing: 16) {
+        ScrollView {
+            AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .gyroscope)
                 ThreeAxisView(x: motion.gyroX, y: motion.gyroY, z: motion.gyroZ, title: locManager.t("sensor.gyroscope"), unit: locManager.t("unit.rads"), color: .indigo)
 
@@ -47,7 +47,7 @@ struct GyroscopeDetailView: View {
                 }
                 .glassCard()
             }
-            .padding()
+            .responsivePage()
         }
         .appBackground()
         .showOffEntry(sensorID: "04", accent: SO.gyroAccent)

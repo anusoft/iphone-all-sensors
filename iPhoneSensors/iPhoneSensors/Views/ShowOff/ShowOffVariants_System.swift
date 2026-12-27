@@ -310,6 +310,7 @@ private struct BatLiquid: View {
                 liquid(level: level ?? 0).frame(width: 170, height: 340)
                     .contentShape(Rectangle())
                     .soTappable { showChange.toggle() }
+                    .soModeFeedback(showChange ? "Session change" : "Battery level")
                     .accessibilityLabel("Battery")
                     .accessibilityHint("Switches between level and session change")
                 Spacer().frame(height: 16)
@@ -877,6 +878,8 @@ private struct DiskWheel: View {
                 pieWheel(d, bytes: focusBytes).frame(width: 270, height: 270)
                     .contentShape(Circle())
                     .soTappable { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { focus = (focus + 1) % 3 } }
+                    .soModeFeedback(["USED", "PURGEABLE", "FREE"][focus])
+                    .soUnitReading(.data, value: Double(focusBytes), digits: 3)
                     .accessibilityHint("Switches between used, purgeable and free")
                 Spacer().frame(height: 14)
                 Text(soBytes(focusBytes) + " / " + soBytes(d.total))
@@ -976,6 +979,7 @@ private struct DiskTicker: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.horizontal, 14)
                 .soUnitsAction()
+                .soUnitReading(.data, value: Double(d.free), digits: 3)
                 Text(soBytes(d.free))
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(SO.diskAccent)
@@ -1034,6 +1038,8 @@ private struct DiskBlueprint: View {
                 SOLabel(text: "Storage · Blueprint")
                 Spacer().frame(height: 18)
                 blueprint(d).frame(width: 300, height: 340)
+                    .soModeFeedback(selected ?? "TOTAL")
+                    .soUnitReading(.data, value: Double(picked ?? d.total), digits: 3)
                 Spacer().frame(height: 14)
                 Text(picked.map { "\($0.formatted()) B · " + String(format: "%.1f%%", d.ratio($0) * 100) } ?? soBytes(d.total))
                     .font(.system(size: picked == nil ? 22 : 15, weight: .semibold, design: .monospaced))
@@ -1142,12 +1148,14 @@ private struct MemBars: View {
                 }
                 .contentShape(Rectangle())
                 .soTappable { metric = (metric + 1) % Self.metricNames.count }
+                .soModeFeedback(Self.metricNames[metric])
                 .accessibilityLabel("Memory gauge")
                 .accessibilityHint("Changes the metric")
                 SOSysHint("Tap the gauge to change metric").padding(.top, 6)
                 Spacer().frame(height: 10)
                 SOLabel(text: Self.metricNames[metric], size: 10, opacity: 0.8)
                 Text(soMem(shown))
+                    .soMemoryReading(shown)
                     .font(.system(size: 36, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(.white)
@@ -1230,6 +1238,7 @@ private struct MemMap: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 0) {
                     ForEach(cats.filter { $0.name != "Other" }, id: \.name) { c in
                         legend(c.name, soMem(c.bytes), c.color)
+                            .soMemoryReading(c.bytes)
                             .opacity(selected == nil || selected == c.name ? 1 : 0.45)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -1237,6 +1246,7 @@ private struct MemMap: View {
                     }
                 }
                 .padding(.horizontal, 18)
+                .soModeFeedback(selected ?? "TOTAL")
                 SOLiveCaption("Cells are proportional to real page counts; each ≈ \(soMem(total / 1024)). Other = not reported by Mach.")
                     .padding(.horizontal, 24).padding(.top, 8)
                 Spacer(minLength: 12)
