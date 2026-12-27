@@ -7,6 +7,10 @@ enum SignMotion: String, CaseIterable, Codable {
 
 enum SignEffect: String, CaseIterable, Codable {
     case neon, led, fire, snow, water, rainbow, chrome, orbit
+    case glass, liquid, iridescent, kinetic, splitFlap, emboss, letterpress, glitch
+    case paper, risograph, plush, gold, echo, fireworks, neonTrail, starTrail
+
+    var isTrail: Bool { self == .neonTrail || self == .starTrail }
 }
 
 /// Points are normalized independently on each axis of a 2:1 board.
@@ -26,6 +30,9 @@ struct SignDesign: Codable, Equatable {
     var motion: SignMotion = .left
     var speed = 80.0
     var strokes: [SignStroke] = []
+    // Drafts saved before trail controls have neither key.
+    var trailLength: Double?
+    var trailSpeed: Double?
 
     static let characterLimit = 160
     static let strokeLimit = 256
@@ -33,6 +40,18 @@ struct SignDesign: Codable, Equatable {
     static let sizes = 0.2...1.0
     static let speeds = 20.0...300.0
     static let widths = 0.008...0.1
+    static let trailLengths = 0.1...0.9
+    static let trailSpeeds = 0.25...2.5
+
+    var resolvedTrailLength: Double {
+        get { trailLength ?? 0.35 }
+        set { trailLength = newValue }
+    }
+
+    var resolvedTrailSpeed: Double {
+        get { trailSpeed ?? 1 }
+        set { trailSpeed = newValue }
+    }
 
     var isEmpty: Bool {
         strokes.isEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -84,6 +103,8 @@ actor SignDraftStore {
     private func isValid(_ design: SignDesign) -> Bool {
         guard design.text.count <= SignDesign.characterLimit,
               SignDesign.sizes.contains(design.size), SignDesign.speeds.contains(design.speed),
+              SignDesign.trailLengths.contains(design.resolvedTrailLength),
+              SignDesign.trailSpeeds.contains(design.resolvedTrailSpeed),
               (0...1).contains(design.hue), design.strokes.count <= SignDesign.strokeLimit else { return false }
         var remaining = SignDesign.pointLimit
         for stroke in design.strokes {
@@ -96,7 +117,7 @@ actor SignDraftStore {
     }
 }
 
-private struct SignWords {
+struct SignWords {
     let language: AppLanguage
     func callAsFunction(_ english: String, _ thai: String) -> String {
         language == .thai ? thai : english
@@ -125,7 +146,31 @@ private enum SignTool: String, CaseIterable {
     }
 }
 
+private enum SignEffectGroup: CaseIterable {
+    case classic, glass, type, texture, light
+
+    func title(_ words: SignWords) -> String {
+        switch self {
+        case .classic: words("Classics", "คลาสสิก")
+        case .glass: words("Glass & metal", "กระจกและโลหะ")
+        case .type: words("Lettering", "ตัวอักษร")
+        case .texture: words("Textures", "พื้นผิว")
+        case .light: words("Light & trails", "พลุและเส้นแสง")
+        }
+    }
+}
+
 private extension SignEffect {
+    var group: SignEffectGroup {
+        switch self {
+        case .neon, .led, .fire, .snow, .water, .rainbow, .chrome, .orbit: .classic
+        case .glass, .liquid, .iridescent: .glass
+        case .kinetic, .splitFlap, .emboss, .letterpress, .glitch: .type
+        case .paper, .risograph, .plush, .gold: .texture
+        case .echo, .fireworks, .neonTrail, .starTrail: .light
+        }
+    }
+
     func title(_ words: SignWords) -> String {
         switch self {
         case .neon: words("Neon glow", "นีออน")
@@ -136,6 +181,22 @@ private extension SignEffect {
         case .rainbow: words("Rainbow", "สายรุ้ง")
         case .chrome: words("3D Chrome", "โครม 3D")
         case .orbit: words("3D Orbit", "วงโคจร 3D")
+        case .glass: words("Frosted glass", "กระจกฝ้า")
+        case .liquid: words("Liquid chrome", "โครมเหลว")
+        case .iridescent: words("Iridescent", "โลหะสีรุ้ง")
+        case .kinetic: words("Kinetic type", "อักษรเคลื่อนไหว")
+        case .splitFlap: words("Split-flap", "ป้ายพลิก")
+        case .emboss: words("Emboss", "ปั๊มนูน")
+        case .letterpress: words("Letterpress", "ปั๊มจม")
+        case .glitch: words("RGB glitch", "กลิตช์ RGB")
+        case .paper: words("Paper cutout", "กระดาษตัด")
+        case .risograph: words("Risograph", "พิมพ์ริโซ")
+        case .plush: words("Puffy 3D", "ลูกโป่ง 3D")
+        case .gold: words("Gold foil", "ฟอยล์ทอง")
+        case .echo: words("Outline stack", "เส้นขอบซ้อน")
+        case .fireworks: words("Fireworks", "พลุ")
+        case .neonTrail: words("Neon trail", "เส้นนีออน")
+        case .starTrail: words("Star trail", "เส้นแสงดาว")
         }
     }
 
@@ -149,12 +210,28 @@ private extension SignEffect {
         case .rainbow: ("rainbow", .mint)
         case .chrome: ("cube.fill", .white)
         case .orbit: ("globe.americas.fill", .purple)
+        case .glass: ("square.on.square", .cyan)
+        case .liquid: ("drop.fill", .mint)
+        case .iridescent: ("circle.hexagongrid.fill", .purple)
+        case .kinetic: ("textformat.size", .pink)
+        case .splitFlap: ("rectangle.split.1x2.fill", .yellow)
+        case .emboss: ("square.3.layers.3d.top.filled", .cyan)
+        case .letterpress: ("square.3.layers.3d.bottom.filled", .orange)
+        case .glitch: ("waveform", .mint)
+        case .paper: ("scissors", .orange)
+        case .risograph: ("printer.fill", .pink)
+        case .plush: ("balloon.fill", .purple)
+        case .gold: ("seal.fill", .yellow)
+        case .echo: ("square.stack.3d.up", .mint)
+        case .fireworks: ("fireworks", .orange)
+        case .neonTrail: ("scribble.variable", .pink)
+        case .starTrail: ("sparkles", .cyan)
         }
     }
 
     func paletteNote(_ words: SignWords) -> String? {
         switch self {
-        case .fire, .snow, .water:
+        case .fire, .snow, .water, .gold:
             words("This effect uses its own colors. Switch to Neon glow to see your original colors.",
                   "เอฟเฟกต์นี้ใช้สีเฉพาะตัว เลือกนีออนเพื่อดูสีเดิม")
         case .rainbow:
@@ -168,10 +245,15 @@ private extension SignEffect {
 // MARK: - Editor
 
 struct LightSignView: View {
+    var draftStore: SignDraftStore = .shared
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
     @AppStorage("appLanguage") private var language: AppLanguage = .english
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
+    @ScaledMetric(relativeTo: .footnote) private var effectWidth: CGFloat = 92
     @State private var design = SignDesign()
+    @State private var signRotation = SignRotation()
     @State private var tool = SignTool.text
     @State private var inkHue = 0.93
     @State private var inkWidth = 0.035
@@ -188,30 +270,26 @@ struct LightSignView: View {
     private var words: SignWords { SignWords(language: language) }
 
     var body: some View {
-        GeometryReader { geometry in
-            let size = geometry.size
-            let wide = size.width > size.height && size.width >= 540
-            let layout = wide
-                ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
-                : AnyLayout(VStackLayout(spacing: 14))
-            let width = wide ? min(size.width * 0.49, 680) : min(size.width, 760)
-            let height = wide ? size.height : min(width * 0.54 + 54, size.height * 0.40)
-            layout {
-                preview
-                    .frame(width: width, height: max(0, height))
-                editor(height: wide ? size.height : size.height - height - 14)
-                    .frame(maxWidth: wide ? 580 : 760, maxHeight: .infinity)
+        SignOrientationContainer {
+            VStack(spacing: 0) {
+                if signRotation.turns != 0 { inWindowToolbar }
+                editorLayout
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
         .background(TB.bg.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.white)
         .tint(TB.network)
         .navigationTitle(words("LED Sign", "ป้ายไฟ"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(signRotation.turns == 0 ? .visible : .hidden, for: .navigationBar)
+        .toolbar {
+            if signRotation.turns == 0 {
+                ToolbarItem(placement: .topBarTrailing) {
+                    SignOrientationButton()
+                }
+            }
+        }
         .toolbarBackground(TB.bg, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
@@ -224,18 +302,75 @@ struct LightSignView: View {
         .fullScreenCover(isPresented: $showingPlayer) {
             SignPlayer(design: design, words: words, playing: !reduceMotion || previewPlaying)
         }
+        .environment(signRotation)
+    }
+
+    // A fixed window can turn the content without turning the system bar.
+    // Keep the editor actions on the same edge as the sign in that case.
+    private var inWindowToolbar: some View {
+        HStack {
+            if isPresented {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.backward").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(words("Back", "ย้อนกลับ"))
+            }
+            Spacer()
+            SignOrientationButton()
+        }
+        .padding(.horizontal, 12)
+        .overlay {
+            Text(words("LED Sign", "ป้ายไฟ"))
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 62)
+                .allowsHitTesting(false)
+        }
+        .foregroundStyle(.white)
+        .background(TB.bg)
+    }
+
+    private var editorLayout: some View {
+        GeometryReader { geometry in
+            let size = geometry.size
+            let wide = size.width > size.height && size.width >= 504
+            // In short, nearly square windows put playback beside the sign.
+            // Reserve room for a stroke and at least one row of controls.
+            let compact = !wide && size.height < 390
+            let gap: CGFloat = compact ? 6 : 14
+            let layout = wide
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
+                : AnyLayout(VStackLayout(spacing: gap))
+            let width = wide ? min((size.width - 20) * 0.48, 680) : min(size.width, 760)
+            let stackedHeight = compact ? max(44, size.height * 0.22) : min(width * 0.54 + 54, size.height * 0.40)
+            let height = wide ? size.height : stackedHeight
+            layout {
+                preview(compact: compact)
+                    .frame(width: width, height: max(0, height))
+                editor(height: wide ? size.height : size.height - height - gap)
+                    .frame(maxWidth: wide ? 580 : 760, maxHeight: .infinity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(TB.bg.ignoresSafeArea())
     }
 
     // Keep the whole design in view while editing ink, text or materials.
     // The effects still animate. Motion and the player use the actual scroll.
     private var previewDesign: SignDesign {
         var copy = design
-        if tool == .draw || tool == .effects || editingText { copy.motion = .still }
+        if tool == .draw || tool == .effects || editingText || (tool == .text && design.effect.isTrail) {
+            copy.motion = .still
+        }
         return copy
     }
 
-    private var preview: some View {
-        VStack(spacing: 10) {
+    private func preview(compact: Bool) -> some View {
+        let layout = compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 10))
+        return layout {
             ZStack {
                 Color.black
                 if design.isEmpty {
@@ -255,10 +390,10 @@ struct LightSignView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(words("Preview", "ตัวอย่าง"))
-            .accessibilityValue(design.text)
+            .accessibilityValue([design.text, design.effect.title(words)].joined(separator: ", "))
             .accessibilityIdentifier("sign.preview")
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button {
                     editingText = false
                     previewPlaying.toggle()
@@ -271,31 +406,39 @@ struct LightSignView: View {
                                                    : words("Play preview", "เล่นตัวอย่าง"))
                 .accessibilityIdentifier("sign.previewPlayback")
 
-                Text(design.effect.title(words))
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .foregroundStyle(.secondary)
-
-                Spacer(minLength: 0)
+                if !compact {
+                    Text(design.effect.title(words))
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .foregroundStyle(.secondary)
+                        .layoutPriority(1)
+                    Spacer(minLength: 0)
+                }
                 Button {
                     editingText = false
                     showingPlayer = true
                 } label: {
-                    ViewThatFits(in: .horizontal) {
-                        Label(words("Full screen", "เต็มจอ"), systemImage: "arrow.up.left.and.arrow.down.right")
-                            .fixedSize()
-                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    Group {
+                        let expand = Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        if compact {
+                            expand
+                        } else {
+                            ViewThatFits(in: .horizontal) {
+                                Label(words("Full screen", "เต็มจอ"), systemImage: "arrow.up.left.and.arrow.down.right")
+                                    .fixedSize()
+                                expand
+                            }
+                        }
                     }
                     .font(.subheadline.bold())
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 44)
+                    .padding(.horizontal, compact ? 8 : 16)
+                    .frame(minWidth: 44, minHeight: 44)
                     .foregroundStyle(.black)
                     .background(TB.network, in: Capsule())
                 }
                 .accessibilityLabel(words("Show full screen", "แสดงเต็มจอ"))
                 .accessibilityIdentifier("sign.fullscreen")
-                .layoutPriority(1)
             }
             .buttonStyle(.plain)
             .disabled(design.isEmpty)
@@ -306,7 +449,8 @@ struct LightSignView: View {
         // In phone landscape the software keyboard can leave less than two
         // control rows visible. Keep the field and its Done key reachable.
         let typingInShortWindow = editingText && height < 150
-        return VStack(spacing: typingInShortWindow ? 0 : 10) {
+        let compact = height < 240
+        return VStack(spacing: typingInShortWindow ? 0 : (compact ? 6 : 10)) {
             HStack(spacing: 3) {
                 ForEach(SignTool.allCases, id: \.rawValue) { item in
                     Button {
@@ -314,13 +458,13 @@ struct LightSignView: View {
                         tool = item
                     } label: {
                         VStack(spacing: 4) {
-                            Image(systemName: item.icon).font(.body.weight(.medium))
+                            if !compact { Image(systemName: item.icon).font(.body.weight(.medium)) }
                             Text(item.title(words))
                                 .font(.caption.weight(.semibold))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .frame(maxWidth: .infinity, minHeight: compact ? 44 : 50)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -337,36 +481,56 @@ struct LightSignView: View {
             .accessibilityHidden(typingInShortWindow)
 
             if tool == .draw {
-                SignBoard(strokes: $design.strokes, redo: $redo, hue: inkHue, width: inkWidth, words: words)
+                SignBoard(strokes: $design.strokes, redo: $redo, hue: inkHue, width: inkWidth,
+                          effect: design.effect, trailLength: design.resolvedTrailLength, words: words)
                     .aspectRatio(2, contentMode: .fit)
-                    .frame(maxHeight: min(260, max(44, (height - 76) / 2)))
+                    .frame(maxHeight: min(260, max(44, (height - (compact ? 62 : 76)) / 2)))
             }
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    switch tool {
-                    case .text:
-                        textControls
-                    case .draw:
-                        drawingControls
-                    case .effects:
-                        effects
-                    case .motion:
-                        SignMotionControls(motion: $design.motion, speed: $design.speed, words: words)
-                    }
-                    if tool != .motion, let note = design.effect.paletteNote(words) {
-                        Text(note).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    if let draftError {
-                        Label(draftError, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    controls
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 4)
+                        .padding(.bottom, 12)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: design.effect) { _, effect in
+                    // Reveal the new sliders, but keep the text field first when restoring a draft.
+                    guard effect.isTrail, design != saved else { return }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                        scroll.scrollTo("trailSettings")
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 4)
-                .padding(.bottom, 12)
             }
-            .scrollDismissesKeyboard(.interactively)
             .id(tool)
+        }
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            switch tool {
+            case .text:
+                textControls
+                trailShortcuts
+            case .draw:
+                drawingControls
+            case .effects:
+                effects
+                trailSettings
+            case .motion:
+                SignMotionControls(motion: $design.motion, speed: $design.speed, words: words)
+            }
+            if tool == .text || tool == .draw { paletteNote }
+            if let draftError {
+                Label(draftError, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            }
+        }
+    }
+
+    @ViewBuilder private var paletteNote: some View {
+        if let note = design.effect.paletteNote(words) {
+            Text(note).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -441,6 +605,7 @@ struct LightSignView: View {
                 .disabled(design.strokes.isEmpty)
                 .accessibilityIdentifier("sign.clearDrawing")
             }
+            trailShortcuts
             SignColors(hue: $inkHue, title: words("Brush color", "สีปากกา"), words: words)
             SignSlider(title: words("Brush", "ปากกา"), value: $inkWidth, range: SignDesign.widths,
                        display: inkWidth.formatted(.percent.precision(.fractionLength(1))), id: "brush")
@@ -455,25 +620,72 @@ struct LightSignView: View {
     }
 
     private var effects: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 10)], spacing: 10) {
-            ForEach(SignEffect.allCases, id: \.rawValue) { effect in
-                let badge = effect.badge
-                Button {
-                    design.effect = effect
-                } label: {
-                    VStack(spacing: 8) {
-                        Image(systemName: badge.icon)
-                            .font(.title2)
-                            .foregroundStyle(badge.tint)
-                            .shadow(color: badge.tint.opacity(0.7), radius: 7)
-                        Text(effect.title(words)).font(.subheadline.weight(.medium))
+        ForEach(SignEffectGroup.allCases, id: \.self) { group in
+            VStack(alignment: .leading, spacing: 8) {
+                Text(group.title(words))
+                    .font(.subheadline.bold())
+                    .accessibilityAddTraits(.isHeader)
+                CardRows(minimum: effectWidth, spacing: 8, maximumColumns: 4) {
+                    ForEach(SignEffect.allCases.filter { $0.group == group }, id: \.self) { effect in
+                        effectButton(effect)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 74)
-                    .signSelection(design.effect == effect, tint: badge.tint)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("sign.effect." + effect.rawValue)
+                if group == design.effect.group { paletteNote }
             }
+        }
+    }
+
+    private func effectButton(_ effect: SignEffect, shortcut: Bool = false) -> some View {
+        let badge = effect.badge
+        let layout = shortcut ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 6))
+        return Button {
+            editingText = false
+            design.effect = effect
+        } label: {
+            layout {
+                Image(systemName: badge.icon)
+                    .font(shortcut ? .body : .title2)
+                    .foregroundStyle(badge.tint.gradient)
+                    .shadow(color: badge.tint.opacity(0.65), radius: 6)
+                Text(effect.title(words))
+                    .font(.footnote.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 8)
+            .padding(.horizontal, shortcut ? 16 : 4)
+            .frame(maxWidth: .infinity, minHeight: shortcut ? 46 : 72)
+            .signSelection(design.effect == effect, tint: badge.tint)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(effect.title(words))
+        .accessibilityIdentifier((shortcut ? "sign.trail." : "sign.effect.") + effect.rawValue)
+    }
+
+    @ViewBuilder private var trailShortcuts: some View {
+        CardRows(minimum: effectWidth * 1.5, spacing: 8, maximumColumns: 2) {
+            effectButton(.neonTrail, shortcut: true)
+            effectButton(.starTrail, shortcut: true)
+        }
+        trailSettings
+    }
+
+    @ViewBuilder private var trailSettings: some View {
+        if design.effect.isTrail {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(words("Light follows your strokes and letter outlines.",
+                           "แสงจะวิ่งตามเส้นที่วาดและขอบตัวอักษร"))
+                    .font(.footnote).foregroundStyle(.secondary)
+                SignSlider(title: words("Trail length", "ความยาวหางแสง"),
+                           value: $design.resolvedTrailLength, range: SignDesign.trailLengths,
+                           display: design.resolvedTrailLength.formatted(.percent.precision(.fractionLength(0))),
+                           id: "trailLength")
+                SignSlider(title: words("Trail speed", "ความเร็วเส้นแสง"),
+                           value: $design.resolvedTrailSpeed, range: SignDesign.trailSpeeds,
+                           display: design.resolvedTrailSpeed.formatted(.number.precision(.fractionLength(2))) + "×",
+                           id: "trailSpeed")
+            }
+            .id("trailSettings")
         }
     }
 
@@ -481,7 +693,7 @@ struct LightSignView: View {
         guard !restored else { return }
         previewPlaying = !reduceMotion
         do {
-            let draft = try await SignDraftStore.shared.load()
+            let draft = try await draftStore.load()
             saved = draft ?? SignDesign(text: words("HELLO", "สวัสดี"))
             design = saved
             inkHue = design.strokes.last?.hue ?? inkHue
@@ -511,7 +723,7 @@ struct LightSignView: View {
 
     private func save(_ draft: SignDesign) async {
         do {
-            try await SignDraftStore.shared.save(draft)
+            try await draftStore.save(draft)
             saved = draft
             draftError = nil
         } catch {
@@ -600,17 +812,31 @@ private struct SignSlider: View {
     let id: String
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(title).font(.subheadline.weight(.medium))
-            Slider(value: $value, in: range)
-                .accessibilityLabel(title)
-                .accessibilityValue(display)
-                .accessibilityIdentifier("sign." + id)
-            Text(display)
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
+        let label = Text(title).font(.subheadline.weight(.medium))
+        let readout = Text(display).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                label.fixedSize()
+                slider.frame(minWidth: 108)
+                readout.fixedSize()
+            }
+            VStack(spacing: 0) {
+                HStack {
+                    label
+                    Spacer(minLength: 6)
+                    readout
+                }
+                slider
+            }
         }
-        .frame(minHeight: 44)
+    }
+
+    private var slider: some View {
+        Slider(value: $value, in: range)
+            .frame(minHeight: 44)
+            .accessibilityLabel(title)
+            .accessibilityValue(display)
+            .accessibilityIdentifier("sign." + id)
     }
 }
 
@@ -720,6 +946,8 @@ private struct SignBoard: View {
     @Binding var redo: [SignStroke]
     let hue: Double
     let width: Double
+    let effect: SignEffect
+    let trailLength: Double
     let words: SignWords
     @State private var pending: [CGPoint] = []
     @GestureState private var drawing = false
@@ -742,7 +970,8 @@ private struct SignBoard: View {
                 }
                 for stroke in strokes { paint(stroke, size: size, in: &context) }
                 if !pending.isEmpty {
-                    paint(SignStroke(points: pending, hue: hue, width: width), size: size, in: &context)
+                    paint(SignStroke(points: pending, hue: hue, width: width), size: size,
+                          in: &context, liveTrail: effect.isTrail)
                 }
             }
             .background(.black)
@@ -784,7 +1013,7 @@ private struct SignBoard: View {
         }
     }
 
-    private func paint(_ stroke: SignStroke, size: CGSize, in context: inout GraphicsContext) {
+    private func paint(_ stroke: SignStroke, size: CGSize, in context: inout GraphicsContext, liveTrail: Bool = false) {
         guard let start = stroke.points.first else { return }
         let point = CGPoint(x: start.x * size.width, y: start.y * size.height)
         let ink = Color(hue: stroke.hue, saturation: 0.92, brightness: 1)
@@ -799,8 +1028,24 @@ private struct SignBoard: View {
             for p in stroke.points.dropFirst() {
                 path.addLine(to: CGPoint(x: p.x * size.width, y: p.y * size.height))
             }
-            context.stroke(path, with: .color(ink),
-                           style: StrokeStyle(lineWidth: thickness, lineCap: .round, lineJoin: .round))
+            let brush = StrokeStyle(lineWidth: thickness, lineCap: .round, lineJoin: .round)
+            context.stroke(path, with: .color(ink), style: brush)
+            if liveTrail {
+                let tail = path.trimmedPath(from: 1 - trailLength, to: 1)
+                context.addFilter(.shadow(color: ink, radius: max(4, thickness)))
+                context.stroke(tail, with: .color(ink), style: brush)
+                context.stroke(tail, with: .color(.white.opacity(0.9)),
+                               style: StrokeStyle(lineWidth: max(1, thickness * 0.4), lineCap: .round, lineJoin: .round))
+                if effect == .starTrail {
+                    for fraction in [0.3, 0.7, 1.0] {
+                        guard let center = tail.trimmedPath(from: 0, to: fraction).currentPoint else { continue }
+                        let radius = max(10, thickness) * fraction
+                        context.draw(Image(systemName: "sparkle"),
+                                     in: CGRect(x: center.x - radius, y: center.y - radius,
+                                                width: 2 * radius, height: 2 * radius))
+                    }
+                }
+            }
         }
     }
 }
@@ -827,64 +1072,11 @@ private struct SignPlayer: View {
     }
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            SignStage(design: design, playing: playing && phase == .active)
-                .ignoresSafeArea(edges: design.motion == .still ? [] :
-                                    (design.motion == .left || design.motion == .right ? .horizontal : .vertical))
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            Button {
-                hint = false
-                controls.toggle()
-            } label: {
-                Color.clear.contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(controls ? words("Hide controls", "ซ่อนปุ่มควบคุม")
-                                         : words("Show controls", "แสดงปุ่มควบคุม"))
-            .accessibilityValue(design.text)
-            .accessibilityIdentifier("sign.player")
+        SignOrientationContainer {
+            playerSurface
         }
-        .overlay(alignment: .top) {
-            if controls || voiceOver {
-                HStack {
-                    Button {
-                        playing.toggle()
-                    } label: {
-                        Image(systemName: playing ? "pause.fill" : "play.fill")
-                            .frame(width: 48, height: 48)
-                            .background(.ultraThinMaterial, in: Circle())
-                    }
-                    .accessibilityLabel(playing ? words("Pause", "หยุดชั่วคราว") : words("Play", "เล่น"))
-                    .accessibilityIdentifier("sign.playerPlayback")
-                    Spacer()
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text(words("Done", "เสร็จสิ้น"))
-                            .font(.headline)
-                            .padding(.horizontal, 18)
-                            .frame(minHeight: 48)
-                            .background(.ultraThinMaterial, in: Capsule())
-                    }
-                    .accessibilityIdentifier("sign.done")
-                }
-                .padding(12)
-                .buttonStyle(.plain)
-            }
-        }
-        .overlay(alignment: .bottom) {
-            if hint && !controls && !voiceOver {
-                Text(words("Tap for controls", "แตะเพื่อแสดงปุ่มควบคุม"))
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(12)
-                    .allowsHitTesting(false)
-            }
-        }
+        .background(Color.black.ignoresSafeArea())
+        .statusBarHidden()
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.white)
         .persistentSystemOverlays(.hidden)
@@ -902,6 +1094,84 @@ private struct SignPlayer: View {
         .task {
             try? await Task.sleep(for: .seconds(2))
             hint = false
+        }
+    }
+
+    private var playerControls: some View {
+        HStack {
+            Button {
+                playing.toggle()
+            } label: {
+                Image(systemName: playing ? "pause.fill" : "play.fill")
+                    .frame(width: 48, height: 48)
+                    .background(.ultraThinMaterial, in: Circle())
+            }
+            .accessibilityLabel(playing ? words("Pause", "หยุดชั่วคราว") : words("Play", "เล่น"))
+            .accessibilityIdentifier("sign.playerPlayback")
+            SignOrientationButton()
+                .frame(width: 48, height: 48)
+                .background(.ultraThinMaterial, in: Circle())
+            Spacer()
+            Button {
+                dismiss()
+            } label: {
+                Text(words("Done", "เสร็จสิ้น"))
+                    .font(.headline)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 48)
+                    .background(.ultraThinMaterial, in: Capsule())
+            }
+            .accessibilityIdentifier("sign.done")
+        }
+        .padding(12)
+        .buttonStyle(.plain)
+    }
+
+    private var playerSurface: some View {
+        VStack(spacing: 0) {
+            // VoiceOver keeps the buttons available. Give them their own row.
+            if voiceOver { playerControls }
+            ZStack {
+                SignStage(design: design, playing: playing && phase == .active)
+                    .ignoresSafeArea(edges: design.motion == .still || voiceOver ? [] :
+                                      (design.motion == .left || design.motion == .right ? .horizontal : .vertical))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                if voiceOver {
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityLabel(design.text.isEmpty ? words("Drawing", "ภาพวาด") : design.text)
+                        .accessibilityValue(design.effect.title(words))
+                        .accessibilityIdentifier("sign.player")
+                } else {
+                    Button {
+                        hint = false
+                        controls.toggle()
+                    } label: {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(controls ? words("Hide controls", "ซ่อนปุ่มควบคุม")
+                                                 : words("Show controls", "แสดงปุ่มควบคุม"))
+                    .accessibilityValue(design.text)
+                    .accessibilityIdentifier("sign.player")
+                }
+            }
+        }
+        .background(Color.black.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            if controls && !voiceOver { playerControls }
+        }
+        .overlay(alignment: .bottom) {
+            if hint && !controls && !voiceOver {
+                Text(words("Tap for controls", "แตะเพื่อแสดงปุ่มควบคุม"))
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(12)
+                    .allowsHitTesting(false)
+            }
         }
     }
 

@@ -62,6 +62,11 @@ struct iPhoneSensorsApp: App {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     static var loggingService: LoggingService?
 
+    func application(_ application: UIApplication,
+                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        SignRotation.supportedOrientations(for: window)
+    }
+
     /// Weak handle to the live, foreground `SensorManager`. Set while the app is
     /// running so App Intents can read real readings; `nil`
     /// when the app isn't running (callers then report "open the app").

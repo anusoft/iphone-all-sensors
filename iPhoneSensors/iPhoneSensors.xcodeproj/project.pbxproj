@@ -192,6 +192,7 @@
 		A10133 /* LightSignEffects.metal in Sources */ = {isa = PBXBuildFile; fileRef = A20133 /* LightSignEffects.metal */; };
 		A10132 /* LightSignRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20132 /* LightSignRenderer.swift */; };
 		A10131 /* LightSignView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20131 /* LightSignView.swift */; };
+		A10134 /* LightSignOrientation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20134 /* LightSignOrientation.swift */; };
 		A10088 /* ToolboxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20088 /* ToolboxComponents.swift */; };
 		A10090 /* NavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20090 /* NavigationUITests.swift */; };
 		A10109 /* ScreenshotPrimeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20109 /* ScreenshotPrimeUITests.swift */; };
@@ -417,6 +418,8 @@
 		A20133 /* LightSignEffects.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = LightSignEffects.metal; sourceTree = "<group>"; };
 		A20132 /* LightSignRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightSignRenderer.swift; sourceTree = "<group>"; };
 		A20131 /* LightSignView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightSignView.swift; sourceTree = "<group>"; };
+		A20134 /* LightSignOrientation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightSignOrientation.swift; sourceTree = "<group>"; };
+		A20135 /* LightSignMaterials.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LightSignMaterials.h; sourceTree = "<group>"; };
 		A20088 /* ToolboxComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxComponents.swift; sourceTree = "<group>"; };
 		A20090 /* NavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationUITests.swift; sourceTree = "<group>"; };
 		A20109 /* ScreenshotPrimeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPrimeUITests.swift; sourceTree = "<group>"; };
@@ -772,6 +775,8 @@
 				A20133 /* LightSignEffects.metal */,
 				A20132 /* LightSignRenderer.swift */,
 				A20131 /* LightSignView.swift */,
+				A20134 /* LightSignOrientation.swift */,
+				A20135 /* LightSignMaterials.h */,
 				A20088 /* ToolboxComponents.swift */,
 			);
 			path = Toolbox;
@@ -1073,6 +1078,7 @@
 				A10133 /* LightSignEffects.metal in Sources */,
 				A10132 /* LightSignRenderer.swift in Sources */,
 				A10131 /* LightSignView.swift in Sources */,
+				A10134 /* LightSignOrientation.swift in Sources */,
 				A10088 /* ToolboxComponents.swift in Sources */,
 				A10067 /* LocationMapView.swift in Sources */,
 				A7B15E3127C68F71B78B982C /* SensorID.swift in Sources */,

@@ -10,7 +10,7 @@ struct Frame {
     float4 screen;      // drawable pixels, then viewport in letter heights
     float4 ink;         // width, height, texture density, display density
     float4 marquee;     // offset, then period along each scrolling axis
-    float4 appearance;  // material, time, hue
+    float4 appearance;  // material, time, hue, trail fraction
 };
 
 struct Ink {
@@ -207,6 +207,147 @@ float3 solid(Ink ink, float2 p, float t, bool orbit, float hue) {
     }
     return light;
 }
+#include "LightSignMaterials.h"
+
+// Elastic letterforms. Inverse sampling keeps accents and strokes attached
+// as the wave travels across the sign, even while the marquee is moving.
+float3 kinetic(Ink ink, float2 p, float t, float hue) {
+    float u = 3.4 * p.x - 3.2 * t;
+    float row = round(p.y / 1.22);
+    float2 q = p;
+    q.y = (p.y - row * 1.22 - 0.070 * sin(u)) / (1.0 + 0.127 * cos(u)) + row * 1.22;
+    q.x += 0.083 * cos(u + 0.6) + 0.103 * sin(5.0 * p.y + 2.7 * t);
+    float4 face = ink.read(q);
+    float3 shadow = wheel(hue + 0.27) * ink.alpha(q + float2(0.053, -0.054)) * 0.84;
+    float shine = 0.18 + 0.13 * sin(u);
+    return (1 - face.a) * shadow + face.rgb + face.a * shine;
+}
+
+// A print spanning hinged tiles. Each top half drops, exposing the next
+// print, and its reverse finishes the lower half. Back panels stay readable.
+float3 flaps(Ink ink, float2 p, float t, float hue) {
+    float2 panel = float2(ink.size.x + 0.18, max(1.18, ink.size.y + 0.17));
+    float2 divisions = max(float2(1), round(panel / float2(0.86, 1.22)));
+    float2 cell = panel / divisions;
+    float2 col = floor((p + panel * 0.5) / cell);
+    if (any(col < 0) || any(col >= divisions)) return float3(0.009, 0.014, 0.026);
+    float2 center = (col + 0.5) * cell - panel * 0.5;
+    float2 local = (p - center) / cell;
+    float2 edge = float2(0.49, 0.48) - abs(local);
+    float faceMask = smoothstep(0.002, 0.014, min(edge.x, edge.y));
+    float stripe = smoothstep(0.008, 0.016, abs(local.y));
+    float phase = t * 0.39 - col.x * 0.083 - col.y * 0.12;
+    float progress = saturate(fract(phase) * 2.9);
+    float tilt = cos(M_PI_F * progress);
+    bool flipping = abs(local.y) < 0.49 * abs(tilt) && local.y * tilt < 0;
+    float2 q = p;
+    if (flipping) {
+        q.y = center.y + local.y * cell.y / max(abs(tilt), 0.016);
+        q.x -= local.x * 0.068 * sin(M_PI_F * progress) * abs(local.y);
+    }
+    float4 front = ink.read(q);
+    float a = fmod(floor(phase), 2.0);
+    bool fresh = flipping ? tilt < 0 : local.y < 0;
+    float swap = fresh ? 1 - abs(a) : abs(a);
+    float3 ivory = float3(1, 0.94, 0.78);
+    float3 type = mix(front.rgb + 0.12 * front.a, ivory * front.a, swap);
+    float3 surface = float3(0.086, 0.108, 0.151) * (0.98 - 0.46 * local.y);
+    float3 light = surface + type;
+    if (flipping) light *= 0.3 + 0.7 * abs(tilt);
+    else light *= 1 - 0.46 * sin(progress * M_PI_F) * exp(-abs(local.y) * 5);
+    float hinge = smoothstep(0.42, 0.46, abs(local.x)) * (1 - smoothstep(0.025, 0.045, abs(local.y)));
+    return faceMask * (light * stripe + hinge * 0.52);
+}
+
+float3 interference(Ink ink, float2 p, float t) {
+    float row = floor(p.y * 27.0);
+    float seed = hash(float2(floor(t * 8), row));
+    float cut = smoothstep(0.81, 0.97, seed) * sin(3.12 * t + row);
+    float2 q = p + float2(cut * 0.096, 0);
+    float2 split = float2(0.025 + 0.031 * abs(cut), 0.005 * cos(7 * t));
+    float3 color = ink.read(q).rgb;
+    float r = ink.alpha(q + split), b = ink.alpha(q - split);
+    float scan = 0.87 + 0.13 * sin(q.y * min(311.0, 2.8 / ink.pixel) + t * 7.0);
+    float3 rgb = float3(r, ink.alpha(q), b);
+    return (color * 0.70 + rgb * float3(0.92, 0.52, 0.92)) * scan
+         + float3(0.024, 0.011, 0.053) * (0.35 + 0.65 * scan);
+}
+
+float rimMask(Ink ink, float2 p) {
+    float a = ink.alpha(p, 0.032);
+    return smoothstep(0.045, 0.30, a) * (1 - smoothstep(0.66, 0.93, a));
+}
+
+float3 echoStack(Ink ink, float2 p, float t, float hue) {
+    float2 d = float2(0.038 + 0.019 * cos(t), 0.044 * sin(t * 1.15));
+    float3 result = float3(0.016, 0.013, 0.039);
+    for (int i = 4; i > 0; --i) {
+        float2 pos = p - d * (float(i) - 1.7);
+        float3 tint = wheel(hue + 0.086 * i);
+        result = mix(result, tint * (1.18 - i * 0.12), rimMask(ink, pos));
+    }
+    float4 surface = ink.read(p + d * 1.7);
+    return result * (1 - surface.a) + surface.rgb + 0.23 * surface.a;
+}
+
+// One shell launches along a curved tail then splits into angular sectors.
+// Evaluate just the nearest ray at each radius, with drag and gravity.
+float3 shell(float2 sky, float t, float id, float hue, float2 area) {
+    float cycle = t * 0.44 + 0.334 * id;
+    float seed = hash(float2(id, floor(cycle)));
+    float2 center = (float2((id + 0.5) / 3, 0.12 + seed * 0.49) - 0.5) * area;
+    if (area.x < area.y) center = (float2(0.13 + 0.73 * seed, (id + 0.5) / 3) - 0.5) * area;
+    float scale = min(1.05, min(area.x, area.y) * 0.54);
+    float2 d = (sky - center) / scale;
+    float3 tint = wheel(hue + seed + id * 0.32);
+    float age = (fract(cycle) - 0.18) / 0.82;
+    if (age < 0) {
+        float py = -age * 6.0;
+        float2 local = d - float2(0.12 * py * py, py);
+        float tail = exp(-abs(local.x - local.y * 0.24 * py) * 64 - max(0.0, local.y) * 8);
+        return (tint + 0.53) * (exp(-length(local) * 34) + 0.65 * tail * step(0.0, local.y));
+    }
+    float r = length(d);
+    float flash = exp(-age * 15.0 - r * 5.6);
+    float3 light = (tint + 0.55) * flash * 2.1;
+    d.y -= 0.37 * age * age;
+    r = length(d);
+    if (r > 1.45) return light;
+    float a = atan2(d.y, d.x) + seed * 5;
+    float reach = (1 - exp(-3.9 * age));
+    for (int ring = 0; ring < 2; ring++) {
+        float n = ring == 0 ? 27 : 19;
+        float ray = a * n / (2 * M_PI_F) + ring * 0.41;
+        float h = hash(float2(round(ray), seed * 19 + ring));
+        float radius = reach * (0.73 + 0.52 * h) * (1.0 - 0.36 * ring);
+        float x = (ray - round(ray)) * (2 * M_PI_F / n) * r;
+        float y = radius - r;
+        float head = exp(-length(float2(x, y * 0.58)) * 91);
+        float fading = smoothstep(-0.006, 0.012, y) * exp(-max(0.0, y) * (5 + age * 11));
+        float spark = exp(-abs(x) * 141) * fading * (0.56 + 0.44 * sin(130 * y + h * 20 + t * 6));
+        float falloff = (1 - smoothstep(0.52, 1.0, age)) * smoothstep(0.0, 0.046, age);
+        light += mix(tint, float3(1, 0.89, 0.58), ring * 0.58) * (spark + 2.8 * head) * falloff;
+    }
+    return light;
+}
+
+float3 fireworks(Ink ink, float2 p, float2 sky, float t, float hue, float2 viewport) {
+    float2 area = 4.4 * viewport / max(viewport.x, viewport.y);
+    float3 scene = float3(0.014, 0.012, 0.056) + float3(0.02, 0, 0.04) * noise(sky * 2);
+    for (int i = 0; i < 3; ++i) scene += shell(sky, t + 0.58, float(i), hue, area);
+    float4 letter = ink.read(p);
+    float radiance = 0.37 + 0.20 * cos(7 * p.x + 6 * t);
+    return (1 - letter.a) * (scene + ink.read(p, 0.12).rgb * 0.60)
+         + letter.rgb + letter.a * radiance;
+}
+
+float3 trailBase(Ink ink, float2 p, bool stars) {
+    float4 face = ink.read(p);
+    float edge = rimMask(ink, p);
+    float3 haze = ink.read(p, 0.058).rgb;
+    return (stars ? float3(0.011, 0.013, 0.055) : float3(0.006, 0.003, 0.023))
+        + face.rgb * (0.22 + 0.34 * edge) + haze * 0.23 + edge * 0.08;
+}
 } // namespace LightSign
 
 fragment half4 signFragment(float4 position [[position]], constant LightSign::Frame &frame [[buffer(0)]],
@@ -225,7 +366,7 @@ fragment half4 signFragment(float4 position [[position]], constant LightSign::Fr
     // Repeating vertical coordinates keep the waterline and flame palette
     // coherent on each wrapped text line.
     float y = saturate(fract((p.y + 0.5 * ink.size.y + 0.1) / 1.22) * 1.22 - 0.1);
-    if (effect != 3 && any(abs(p) > ink.size * 0.5 + 0.42)) return half4(0, 0, 0, 1);
+    if (effect < 8 && effect != 3 && any(abs(p) > ink.size * 0.5 + 0.42)) return half4(0, 0, 0, 1);
     float3 color;
     switch (effect) {
         case 0: color = neon(ink, p, t); break;
@@ -234,7 +375,72 @@ fragment half4 signFragment(float4 position [[position]], constant LightSign::Fr
         case 3: color = snow(ink, p, t, y, sky); break;
         case 4: color = water(ink, p, t, y); break;
         case 5: color = rainbow(ink, p, t, hue); break;
-        default: color = solid(ink, p, t, effect == 7, hue); break;
+        case 6: case 7: color = solid(ink, p, t, effect == 7, hue); break;
+        case 11: color = kinetic(ink, p, t, hue); break;
+        case 12: color = flaps(ink, p, t, hue); break;
+        case 15: color = interference(ink, p, t); break;
+        case 20: color = echoStack(ink, p, t, hue); break;
+        case 21: color = fireworks(ink, p, sky, t, hue, frame.screen.zw); break;
+        case 22: case 23: color = trailBase(ink, p, effect == 23); break;
+        default: color = materialStyle(effect, ink, p, sky, t, hue, y); break;
     }
     return half4(half3(saturate(color)), 1);
+}
+
+// One textured quad per visible sample. Additive light is placed after the
+// material pass, so each glowing head can extend beyond its original contour.
+struct SignTrailSample { float4 point; float4 style; };
+struct TrailPixel {
+    float4 position [[position]];
+    float2 xy;
+    float3 tint;
+    float4 strength;
+};
+
+vertex TrailPixel trailVertex(uint vertexID [[vertex_id]], uint instance [[instance_id]],
+                              constant LightSign::Frame &frame [[buffer(0)]],
+                              device const SignTrailSample *samples [[buffer(1)]]) {
+    SignTrailSample dot = samples[instance];
+    float t = frame.appearance.y;
+    bool stars = frame.appearance.x == 23;
+    bool tap = dot.style.w == 0;
+    float head = fract(t * 0.46 + 0.34 + dot.style.x);
+    float age = fract(head - dot.point.z * dot.style.z);
+    float fade = tap ? 0.8 + 0.2 * sin(t * 4.2) : saturate(1 - age / frame.appearance.w);
+    TrailPixel out = {};
+    if (fade <= 0.0) {
+        out.position = float4(2, 2, 0, 1);
+        return out;
+    }
+    float2 xy = float2(vertexID & 1, vertexID >> 1) * 2 - 1;
+    float seed = LightSign::hash(float2(float(instance), dot.style.x));
+    float twinkle = 0.5 + 0.5 * sin(t * 4.7 + seed * 48);
+    float flare = (stars && seed > 0.91) ? (0.58 + 0.42 * twinkle) * fade : 0;
+    if (tap || age < 0.007) flare = 1;
+    float2 center = dot.point.xy - frame.marquee.xy;
+    float2 period = frame.marquee.zw;
+    center -= round(center / max(period, 0.001)) * period;
+    float pixel = 1.0 / frame.ink.w;
+    float core = max(max(0.010, dot.style.y * 0.43), pixel * 1.2);
+    float radius = max(core * 3.3, max(0.045, flare * (stars ? 0.15 : 0.091)));
+    float spacing = dot.style.w / core;
+    float3 tint = LightSign::wheel(dot.point.w + (stars ? seed * 0.12 - 0.06 : 0));
+    float energy = tap ? 1.0 : min(1.0, spacing * 0.86);
+    out.position = float4((center + xy * radius) / frame.screen.zw * float2(2, -2), 0, 1);
+    out.xy = xy;
+    out.tint = tint;
+    out.strength = float4(fade, core / radius, flare, energy * (stars ? 0.65 : 1.0));
+    return out;
+}
+
+fragment half4 trailFragment(TrailPixel in [[stage_in]]) {
+    float2 p = in.xy;
+    float r = length(p);
+    float x = r / max(in.strength.y, 0.001);
+    float bulb = exp(-x * x * 1.7);
+    float halo = exp(-x * 0.89) * (1 - smoothstep(0.62, 1.0, r));
+    float3 streak = (in.tint * (1.4 * halo + 1.14 * bulb) + 0.94 * bulb) * in.strength.w;
+    float cross = exp(-min(abs(p.x), abs(p.y)) * 43.0) * pow(saturate(1 - r), 1.7);
+    float shine = in.strength.z * (cross * 1.4 + exp(-r * 5.1) * 0.82);
+    return half4(half3((streak + shine * (in.tint + 0.98)) * in.strength.x), 0);
 }

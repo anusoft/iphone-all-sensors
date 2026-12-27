@@ -89,6 +89,145 @@ final class SmokeTests: XCTestCase {
         XCTAssertNil(GPSNavigationEstimate.knots(-1))
     }
 
+    /// Exercise one editor through consecutive window changes. Include both
+    /// Duo displays, a narrow iPad tile and short landscape keyboard heights.
+    @MainActor
+    func testSignEditorReflowsWithoutLosingPreview() async throws {
+        func stage(in view: UIView) -> SignScreen? {
+            if let preview = view as? SignScreen { return preview }
+            for child in view.subviews {
+                if let preview = stage(in: child) { return preview }
+            }
+            return nil
+        }
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive })
+        let window = UIWindow(windowScene: scene)
+        let parent = UIViewController()
+        window.rootViewController = parent
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let host = UIHostingController(rootView: LightSignView(draftStore: SignDraftStore(directory: directory)))
+        host.safeAreaRegions = []
+        let root = try XCTUnwrap(host.view)
+        parent.addChild(host)
+        parent.view.addSubview(root)
+        host.didMove(toParent: parent)
+        try await Task.sleep(for: .milliseconds(150))
+        for (width, height) in [(320, 470), (568, 260), (375, 526), (667, 280),
+                                (466, 678), (678, 466), (669, 951), (951, 669),
+                                (365, 351), (430, 287), (668, 140), (400, 1024),
+                                (744, 1133), (1133, 744), (1032, 1376), (1376, 1032), (320, 470)] {
+            root.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            root.setNeedsLayout()
+            root.layoutIfNeeded()
+            let screen = try XCTUnwrap(stage(in: root), "Preview missing at \(root.bounds)")
+            let frame = root.convert(screen.bounds, from: screen)
+            XCTAssertTrue(root.bounds.contains(frame), "Preview \(frame) outside \(root.bounds)")
+            XCTAssertGreaterThan(frame.width, 100)
+            XCTAssertGreaterThan(frame.height, 40)
+            if width >= 560 && width > height {
+                // The settings column caps its width on large iPads. The
+                // centered pair can therefore have a slightly wider left pane.
+                XCTAssertLessThan(frame.width, root.bounds.width / 2)
+                XCTAssertLessThan(frame.midX, root.bounds.width / 3)
+            } else {
+                XCTAssertLessThan(frame.maxY, root.bounds.midY)
+            }
+        }
+    }
+
+    @MainActor
+    func testSignFitsFixedWindowsAndLocksBothSides() {
+        for dimensions in [(320, 568), (375, 667), (402, 874), (466, 678), (669, 951), (678, 690),
+                           (744, 1133), (820, 1180), (1032, 1376), (340, 935), (400, 402)] {
+            let tall = CGSize(width: dimensions.0, height: dimensions.1)
+            let wide = CGSize(width: dimensions.1, height: dimensions.0)
+            for (size, direction) in [(tall, UIInterfaceOrientation.portrait), (wide, .landscapeLeft)] {
+                for mode in SignRotation.Mode.allCases {
+                    let turns = SignRotation.fallbackTurns(mode: mode, locked: .portrait, size: size, orientation: direction)
+                    let landscape = turns.isMultiple(of: 2) ? size.width > size.height : size.height > size.width
+                    XCTAssertEqual(landscape, mode == .auto ? direction.isLandscape : mode == .landscape)
+                }
+            }
+            for side in [UIInterfaceOrientation.landscapeLeft, .landscapeRight] {
+                let forced = SignRotation.fallbackTurns(mode: .landscape, locked: .portrait, size: tall, orientation: side)
+                XCTAssertEqual(forced, SignRotation.fallbackTurns(mode: .lock, locked: side, size: tall, orientation: side))
+            }
+            XCTAssertEqual(SignRotation.fallbackTurns(mode: .lock, locked: .landscapeRight, size: wide,
+                                                      orientation: .landscapeLeft), 2)
+        }
+        XCTAssertEqual(SignRotation.fallbackTurns(mode: .auto, locked: .portrait, size: .zero, orientation: .unknown), 0)
+    }
+
+    func testSignTrailTracesInnerContoursAndSeparateMarks() throws {
+        var pixels = [UInt8](repeating: 0, count: 16 * 12 * 4)
+        for y in 0..<12 {
+            for x in 0..<16 {
+                let outer = (1...9).contains(x) && (1...9).contains(y)
+                let hole = (4...6).contains(x) && (4...6).contains(y)
+                if (outer && !hole) || (x >= 12 && y <= 2) {
+                    pixels[4 * (16 * y + x) + 3] = 255
+                }
+            }
+        }
+        let paths = try pixels.withUnsafeBytes { buffer in
+            SignTrail.outlines(bytes: try XCTUnwrap(buffer.baseAddress), rowBytes: 64, pixels: [16, 12],
+                               size: [1.6, 1.2], textWidth: 1.6, hue: 0.25)
+        }
+        XCTAssertEqual(paths.count, 3)
+        for path in paths {
+            XCTAssertEqual(path.points.first, path.points.last)
+            XCTAssertEqual(path.hue, 0.25)
+        }
+    }
+
+    func testSignTrailFollowsDrawingInOrderAndHandlesTaps() throws {
+        let stroke = SignStroke(points: [.zero, .zero, CGPoint(x: 0.75, y: 0)], hue: 0.25, width: 0.04)
+        let tap = SignStroke(points: [CGPoint(x: 0.5, y: 0.5)], hue: 0.85, width: 0.02)
+        let dots = SignTrail.dots(SignTrail.drawing([stroke, tap], centerX: 0))
+        let first = try XCTUnwrap(dots.first)
+        XCTAssertEqual(first.point, SIMD4(-1, -0.5, 0, 0.25))
+        XCTAssertEqual(first.style.y, 0.04)
+        XCTAssertEqual(dots.last?.point, SIMD4(0, 0, 0, 0.85))
+        XCTAssertGreaterThan(dots.count, 50)
+        for (a, b) in zip(dots, dots.dropFirst().dropLast()) {
+            XCTAssertLessThan(a.point.x, b.point.x)
+            XCTAssertLessThan(a.point.z, b.point.z)
+        }
+        XCTAssertLessThan(SignTrail.dots(SignTrail.drawing(Array(repeating: stroke, count: 256),
+                                                           centerX: 0)).count, 24_300)
+    }
+
+    func testSignLegacyDraftAndTrailLimits() async throws {
+        let legacy = #"{"text":"ป้ายไฟ","fontName":"","size":0.65,"hue":0.51,"effect":"fire","motion":"left","speed":80,"strokes":[]}"#
+        var sign = try JSONDecoder().decode(SignDesign.self, from: Data(legacy.utf8))
+        XCTAssertEqual(sign.resolvedTrailLength, 0.35)
+        XCTAssertEqual(sign.resolvedTrailSpeed, 1)
+        XCTAssertEqual(SignEffect.allCases.map(\.material), (0..<24).map(Float.init))
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SignDraftStore(directory: directory)
+        sign.effect = .starTrail
+        sign.resolvedTrailSpeed = 1.5
+        sign.resolvedTrailLength = 0.7
+        try await store.save(sign)
+        for (length, speed) in [(0.0, 1.0), (1.5, 1), (0.5, 0), (0.5, 4)] {
+            var invalid = sign
+            invalid.trailLength = length
+            invalid.trailSpeed = speed
+            do {
+                try await store.save(invalid)
+                XCTFail("Invalid trail saved")
+            } catch {
+                let loaded = try await store.load()
+                XCTAssertEqual(loaded, sign)
+            }
+        }
+    }
+
     func testSignDraftKeepsThaiAndDrawing() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

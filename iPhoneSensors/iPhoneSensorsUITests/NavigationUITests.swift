@@ -198,6 +198,117 @@ final class NavigationUITests: XCTestCase {
         }
     }
 
+    /// In a fixed window the sign itself may turn. Its playback controls run
+    /// along the sign's top edge, so measure that axis in screen coordinates.
+    private func assertPlayerLandscape(_ expected: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        let leading = app.buttons["sign.playerPlayback"].firstMatch.frame
+        let trailing = app.buttons["sign.done"].firstMatch.frame
+        let stage = app.buttons["sign.player"].firstMatch.frame
+        XCTAssertFalse(stage.isEmpty || leading.isEmpty || trailing.isEmpty, file: file, line: line)
+        let sideways = abs(trailing.midY - leading.midY) > abs(trailing.midX - leading.midX)
+        let wide = sideways ? stage.height > stage.width : stage.width > stage.height
+        XCTAssertEqual(wide, expected, "Player frame \(stage), sideways \(sideways)", file: file, line: line)
+    }
+
+    func testSignOrientation() {
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch(["--toolbox", "sign", "-appLanguage", "en"])
+        let menu = app.buttons["sign.orientation"].firstMatch
+        let fullscreen = app.buttons["sign.fullscreen"].firstMatch
+        guard menu.waitForExistence(timeout: 15) else { return XCTFail("Rotation menu missing") }
+        func choose(_ id: String, _ title: String) {
+            menu.tap()
+            let choice = app.buttons["sign.orientation." + id].firstMatch
+            if choice.waitForExistence(timeout: 2) { choice.tap() }
+            else { app.buttons[title].firstMatch.tap() }
+            XCTAssertTrue(menu.waitForExistence(timeout: 4))
+            XCTAssertEqual(menu.value as? String, title)
+            // A size-restricted scene can rotate only the content.
+            Thread.sleep(forTimeInterval: 0.65)
+        }
+        shot("orientation-start")
+        choose("landscape", "Landscape")
+        shot("orientation-landscape")
+        XCTAssertTrue(fullscreen.isHittable)
+        XCTAssertTrue(app.buttons["sign.edit.draw"].firstMatch.isHittable)
+        fullscreen.tap()
+        let player = app.buttons["sign.player"].firstMatch
+        guard player.waitForExistence(timeout: 7) else { return XCTFail("Sign player missing") }
+        if !app.buttons["sign.done"].firstMatch.exists { player.tap() }
+        XCTAssertEqual(menu.value as? String, "Landscape")
+        assertPlayerLandscape(true)
+        shot("orientation-player-wide")
+        choose("portrait", "Portrait")
+        assertPlayerLandscape(false)
+        shot("orientation-player-tall")
+        choose("lock", "Lock current orientation")
+        XCUIDevice.shared.orientation = .landscapeRight
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(menu.value as? String, "Lock current orientation")
+        XCTAssertTrue(app.buttons["sign.done"].firstMatch.isHittable)
+        assertPlayerLandscape(false)
+        shot("orientation-locked")
+        app.buttons["sign.done"].firstMatch.tap()
+        XCTAssertTrue(fullscreen.waitForExistence(timeout: 6))
+        XCTAssertEqual(menu.value as? String, "Lock current orientation")
+        choose("auto", "Auto rotate")
+        XCTAssertTrue(fullscreen.isHittable)
+        shot("orientation-auto")
+    }
+
+    func testSignRotationStaysInToolboxSession() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["--toolbox", "hub", "-appLanguage", "en"])
+        let sign = app.buttons["toolbox.row.sign"].firstMatch
+        guard sign.waitForExistence(timeout: 12) else { return XCTFail("Sign row missing") }
+        sign.tap()
+        let menu = app.buttons["sign.orientation"].firstMatch
+        guard menu.waitForExistence(timeout: 8) else { return XCTFail("Editor menu missing") }
+        menu.tap()
+        app.buttons["sign.orientation.landscape"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertEqual(menu.value as? String, "Landscape")
+        shot("sign-from-hub-wide")
+        let back = app.buttons["Back"].firstMatch
+        if back.exists && back.isHittable { back.tap() }
+        else { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        guard sign.waitForExistence(timeout: 8) else { return XCTFail("Couldn't leave the rotated sign") }
+        XCTAssertFalse(menu.exists)
+        sign.tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 6))
+        XCTAssertEqual(menu.value as? String, "Auto rotate")
+        shot("sign-new-session")
+    }
+
+    func testSignTrails() {
+        launch(["--toolbox", "sign", "-appLanguage", "en"])
+        let draw = app.buttons["sign.edit.draw"].firstMatch
+        guard draw.waitForExistence(timeout: 15) else { return XCTFail("Sign editor missing") }
+        draw.tap()
+        let canvas = app.descendants(matching: .any)["sign.canvas"].firstMatch
+        guard canvas.waitForExistence(timeout: 6) else { return XCTFail("Missing drawing board") }
+        if app.buttons["sign.clearDrawing"].firstMatch.isEnabled { app.buttons["sign.clearDrawing"].firstMatch.tap() }
+        let start = canvas.coordinate(withNormalizedOffset: .init(dx: 0.15, dy: 0.75))
+        start.press(forDuration: 0.12, thenDragTo: canvas.coordinate(withNormalizedOffset: .init(dx: 0.83, dy: 0.25)))
+        for id in ["neonTrail", "starTrail"] {
+            let trail = app.buttons["sign.trail." + id].firstMatch
+            XCTAssertTrue(trail.waitForExistence(timeout: 4))
+            trail.tap()
+            XCTAssertTrue(trail.isSelected)
+            shot("sign-" + id)
+        }
+        for id in ["trailSpeed", "trailLength"] {
+            let slider = app.sliders["sign." + id].firstMatch
+            guard slider.waitForExistence(timeout: 4) else { return XCTFail("Missing " + id) }
+            slider.adjust(toNormalizedSliderPosition: 0.6)
+        }
+        shot("sign-trail-controls")
+        app.buttons["sign.fullscreen"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["sign.player"].firstMatch.waitForExistence(timeout: 7))
+        shot("sign-trail-player")
+    }
+
     func testSignEditorAndPlayer() {
         launch(["--toolbox", "sign", "-appLanguage", "en"])
         let editor = app.textFields["sign.text"].firstMatch
@@ -234,10 +345,22 @@ final class NavigationUITests: XCTestCase {
         shot("sign-player")
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        let wide = NSPredicate { _, _ in self.app.frame.width > self.app.frame.height }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: wide, object: nil)], timeout: 8), .completed)
+        let scene = app.windows.firstMatch
+        let wide = NSPredicate { _, _ in scene.frame.width > scene.frame.height }
+        let turned = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: wide, object: nil)], timeout: 5)
+        if turned != .completed {
+            // Some Duo simulator postures report a device turn without resizing
+            // the scene. Record it separately and exercise the explicit control.
+            shot("sign-auto-constrained")
+            XCTAssertTrue(XCUIDevice.shared.orientation.isLandscape)
+            if !app.buttons["sign.done"].firstMatch.exists { player.tap() }
+            app.buttons["sign.orientation"].firstMatch.tap()
+            app.buttons["sign.orientation.landscape"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
         shot("sign-wide")
         if !app.buttons["sign.done"].firstMatch.exists { player.tap() }
+        assertPlayerLandscape(true)
         app.buttons["sign.playerPlayback"].firstMatch.tap()
         shot("sign-paused")
         app.buttons["sign.done"].firstMatch.tap()

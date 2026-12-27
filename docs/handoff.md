@@ -2,6 +2,16 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## Sign effects and rotation, 2026-12-27
+
+Open **Toolbox → ป้ายไฟ · LED Sign**. Choose Neon trail or Star trail in Text or Draw. The light follows shaped glyph contours and pen paths. The draft includes speed and length, with defaults for older drafts. The Effects panel has 24 choices across five groups, including fireworks, hinged flaps, glass, gold, paper and glitch. Kinetic lettering deforms the rendered glyphs. The surfaces and particle effects run in Metal without a network request or an asset pack.
+
+The rotation menu offers Auto rotate, Lock current orientation, Portrait and Landscape. Tap the full-screen player to reveal the menu and Done. Both screens share the choice for the current window. Leaving the sign releases its orientation request. If a window keeps its size, the content can turn inside the safe area. The editor keeps the preview above the tools in tall windows and beside them in wide windows. Controls scroll independently of the drawing board.
+
+The iPhone Duo and iPad Pro simulators each passed 199 tests including 17 successive size proposals to one hosted sign editor. Those proposals exercise both Duo sizes, 466 × 678 and 669 × 951 points, in both orientations. The iPhone 17e, iPhone Duo outer display and 13-inch iPad Pro simulators passed the sign walkthroughs across runs. An additional iPad test reopened the sign from Toolbox after forcing Landscape and confirmed a fresh Auto rotate setting. The Duo simulator reported a device turn while its window remained tall. The test recorded this and then verified the explicit Landscape action. Automatic rotation on real Duo hardware and live folding remain unverified. A local Mac GPU harness rendered 24 effects on English, Thai plus drawing, and drawing alone at two times. All 72 pairs had visible content and changed between frames.
+
+Installed signed Release 1.3 (27) directly on the iPhone 16 Pro Max and iPad mini (A20 Pro). Each reported build 27 and a running process after launch. The signed app compressed locally to 15,806,423 bytes. Device interaction, live rotation and VoiceOver still need hardware checks. No store release was made. Privacy and widget checks passed. The localization validator could not parse the existing Translations.extras table. The force unwrap check flagged 12 uses in unchanged files.
+
 ## Shared destinations, GPS instruments and ป้ายไฟ, 2026-12-27
 
 Open **Set destination** in the Location section or tap the scope on an instrument. Pick a coordinate, a point on the map, a place search result, the current position, a favorite or Mecca. A signal map reading and the start and end of a recorded trail are also valid targets. The active target follows the app session. Only starring a place saves it between launches.
