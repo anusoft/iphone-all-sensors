@@ -246,8 +246,6 @@ private extension SignEffect {
 
 struct LightSignView: View {
     var draftStore: SignDraftStore = .shared
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.isPresented) private var isPresented
     @AppStorage("appLanguage") private var language: AppLanguage = .english
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
@@ -270,71 +268,46 @@ struct LightSignView: View {
     private var words: SignWords { SignWords(language: language) }
 
     var body: some View {
-        SignOrientationContainer {
-            VStack(spacing: 0) {
-                if signRotation.turns != 0 { inWindowToolbar }
-                editorLayout
-            }
-        }
-        .background(TB.bg.ignoresSafeArea())
-        .environment(\.colorScheme, .dark)
-        .foregroundStyle(.white)
-        .tint(TB.network)
-        .navigationTitle(words("LED Sign", "ป้ายไฟ"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(signRotation.turns == 0 ? .visible : .hidden, for: .navigationBar)
-        .toolbar {
-            if signRotation.turns == 0 {
+        editorLayout
+            .signWindow(signRotation)
+            .background(TB.bg.ignoresSafeArea())
+            .environment(\.colorScheme, .dark)
+            .foregroundStyle(.white)
+            .tint(TB.network)
+            .navigationTitle(words("LED Sign", "ป้ายไฟ"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     SignOrientationButton()
                 }
             }
-        }
-        .toolbarBackground(TB.bg, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .disabled(!restored)
-        .task { await restore() }
-        .onChange(of: reduceMotion) { _, value in if value { previewPlaying = false } }
-        .onChange(of: design) { scheduleSave() }
-        .onChange(of: phase) { _, value in if value != .active { flushSave() } }
-        .onDisappear { flushSave() }
-        .fullScreenCover(isPresented: $showingPlayer) {
-            SignPlayer(design: design, words: words, playing: !reduceMotion || previewPlaying)
-        }
-        .environment(signRotation)
-    }
-
-    // A fixed window can turn the content without turning the system bar.
-    // Keep the editor actions on the same edge as the sign in that case.
-    private var inWindowToolbar: some View {
-        HStack {
-            if isPresented {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.backward").frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(words("Back", "ย้อนกลับ"))
+            .toolbarBackground(TB.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .disabled(!restored)
+            .task { await restore() }
+            .onChange(of: reduceMotion) { _, value in if value { previewPlaying = false } }
+            .onChange(of: design) { scheduleSave() }
+            .onChange(of: phase) { _, value in if value != .active { flushSave() } }
+            .onDisappear { flushSave() }
+            .fullScreenCover(isPresented: $showingPlayer) {
+                SignPlayer(design: design, words: words, playing: !reduceMotion || previewPlaying)
             }
-            Spacer()
-            SignOrientationButton()
-        }
-        .padding(.horizontal, 12)
-        .overlay {
-            Text(words("LED Sign", "ป้ายไฟ"))
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 62)
-                .allowsHitTesting(false)
-        }
-        .foregroundStyle(.white)
-        .background(TB.bg)
+            .environment(signRotation)
     }
 
     private var editorLayout: some View {
-        GeometryReader { geometry in
+        let margin: CGFloat = 14
+        return GeometryReader { geometry in
             let size = geometry.size
-            let wide = size.width > size.height && size.width >= 504
+            // The keyboard consumes height, but doesn't turn the window.
+            // Keep the same columns while editing and shrink the preview instead.
+            let window = signRotation.windowSize
+            let insets = geometry.safeAreaInsets
+            let containerWidth = size.width + 2 * margin + insets.leading + insets.trailing
+            // Respect a smaller embedding container when the editor isn't window-wide.
+            let shape = abs(window.width - containerWidth) < 1 ? window : size
+            let wide = shape.width > shape.height && size.width >= 504
             // In short, nearly square windows put playback beside the sign.
             // Reserve room for a stroke and at least one row of controls.
             let compact = !wide && size.height < 390
@@ -353,16 +326,16 @@ struct LightSignView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, margin)
         .padding(.vertical, 8)
-        .background(TB.bg.ignoresSafeArea())
     }
 
     // Keep the whole design in view while editing ink, text or materials.
     // The effects still animate. Motion and the player use the actual scroll.
     private var previewDesign: SignDesign {
         var copy = design
-        if tool == .draw || tool == .effects || editingText || (tool == .text && design.effect.isTrail) {
+        if tool == .draw || tool == .effects || editingText ||
+            (tool == .text && (design.effect.isTrail || signRotation.mode != .auto)) {
             copy.motion = .still
         }
         return copy
@@ -380,8 +353,18 @@ struct LightSignView: View {
                         .multilineTextAlignment(.center)
                         .padding(8)
                 } else {
-                    SignStage(design: previewDesign, playing: previewPlaying && !showingPlayer && phase == .active)
-                        .allowsHitTesting(false)
+                    GeometryReader { panel in
+                        let size = panel.size
+                        let aspect = signRotation.previewAspect
+                        SignStage(design: previewDesign, playing: previewPlaying && !showingPlayer && phase == .active)
+                            .frame(width: aspect.map { min(size.width, size.height * $0) } ?? size.width,
+                                   height: aspect.map { min(size.height, size.width / $0) } ?? size.height)
+                            .overlay {
+                                if aspect != nil { Rectangle().strokeBorder(TB.stroke) }
+                            }
+                            .position(x: size.width / 2, y: size.height / 2)
+                    }
+                    .allowsHitTesting(false)
                 }
             }
             .clipShape(.rect(cornerRadius: 18))
@@ -1053,6 +1036,7 @@ private struct SignBoard: View {
 // MARK: - Full-screen display
 
 private struct SignPlayer: View {
+    @Environment(SignRotation.self) private var rotation
     let design: SignDesign
     let words: SignWords
     @Environment(\.dismiss) private var dismiss
@@ -1072,29 +1056,28 @@ private struct SignPlayer: View {
     }
 
     var body: some View {
-        SignOrientationContainer {
-            playerSurface
-        }
-        .background(Color.black.ignoresSafeArea())
-        .statusBarHidden()
-        .environment(\.colorScheme, .dark)
-        .foregroundStyle(.white)
-        .persistentSystemOverlays(.hidden)
-        .accessibilityAction(.escape) { dismiss() }
-        .onChange(of: reduceMotion) { _, reduce in
-            if reduce {
-                playing = false
-                controls = true
+        playerSurface
+            .signWindow(rotation)
+            .background(Color.black.ignoresSafeArea())
+            .statusBarHidden()
+            .environment(\.colorScheme, .dark)
+            .foregroundStyle(.white)
+            .persistentSystemOverlays(.hidden)
+            .accessibilityAction(.escape) { dismiss() }
+            .onChange(of: reduceMotion) { _, reduce in
+                if reduce {
+                    playing = false
+                    controls = true
+                }
             }
-        }
-        .onChange(of: playing && phase == .active, initial: true) { _, active in
-            keepAwake(active)
-        }
-        .onDisappear { keepAwake(false) }
-        .task {
-            try? await Task.sleep(for: .seconds(2))
-            hint = false
-        }
+            .onChange(of: playing && phase == .active, initial: true) { _, active in
+                keepAwake(active)
+            }
+            .onDisappear { keepAwake(false) }
+            .task {
+                try? await Task.sleep(for: .seconds(2))
+                hint = false
+            }
     }
 
     private var playerControls: some View {
@@ -1127,14 +1110,19 @@ private struct SignPlayer: View {
         .buttonStyle(.plain)
     }
 
+    private var scrollingEdges: Edge.Set {
+        guard !voiceOver, design.motion != .still else { return [] }
+        let alongText = design.motion == .left || design.motion == .right
+        return alongText == rotation.turns.isMultiple(of: 2) ? .horizontal : .vertical
+    }
+
     private var playerSurface: some View {
         VStack(spacing: 0) {
             // VoiceOver keeps the buttons available. Give them their own row.
             if voiceOver { playerControls }
             ZStack {
-                SignStage(design: design, playing: playing && phase == .active)
-                    .ignoresSafeArea(edges: design.motion == .still || voiceOver ? [] :
-                                      (design.motion == .left || design.motion == .right ? .horizontal : .vertical))
+                OrientedSignStage(design: design, playing: playing && phase == .active)
+                    .ignoresSafeArea(edges: scrollingEdges)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 if voiceOver {
@@ -1158,7 +1146,6 @@ private struct SignPlayer: View {
                 }
             }
         }
-        .background(Color.black.ignoresSafeArea())
         .overlay(alignment: .top) {
             if controls && !voiceOver { playerControls }
         }

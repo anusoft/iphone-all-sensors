@@ -140,26 +140,49 @@ final class SmokeTests: XCTestCase {
     }
 
     @MainActor
-    func testSignFitsFixedWindowsAndLocksBothSides() {
-        for dimensions in [(320, 568), (375, 667), (402, 874), (466, 678), (669, 951), (678, 690),
-                           (744, 1133), (820, 1180), (1032, 1376), (340, 935), (400, 402)] {
-            let tall = CGSize(width: dimensions.0, height: dimensions.1)
-            let wide = CGSize(width: dimensions.1, height: dimensions.0)
-            for (size, direction) in [(tall, UIInterfaceOrientation.portrait), (wide, .landscapeLeft)] {
-                for mode in SignRotation.Mode.allCases {
-                    let turns = SignRotation.fallbackTurns(mode: mode, locked: .portrait, size: size, orientation: direction)
-                    let landscape = turns.isMultiple(of: 2) ? size.width > size.height : size.height > size.width
-                    XCTAssertEqual(landscape, mode == .auto ? direction.isLandscape : mode == .landscape)
+    func testSignFitsSplitWindowsWithoutTurningTheControls() {
+        for viewport in [CGSize(width: 340, height: 935), .init(width: 951, height: 410),
+                         .init(width: 730, height: 730), .init(width: 744, height: 1133)] {
+            for turns in [-1, 0, 1, 2] {
+                for wide in [false, true] {
+                    let size = SignRotation.fittedSize(in: viewport, turns: turns, wide: wide)
+                    XCTAssertEqual(size.width > size.height, wide)
+                    XCTAssertLessThanOrEqual(turns.isMultiple(of: 2) ? size.width : size.height, viewport.width)
+                    XCTAssertLessThanOrEqual(turns.isMultiple(of: 2) ? size.height : size.width, viewport.height)
                 }
             }
-            for side in [UIInterfaceOrientation.landscapeLeft, .landscapeRight] {
-                let forced = SignRotation.fallbackTurns(mode: .landscape, locked: .portrait, size: tall, orientation: side)
-                XCTAssertEqual(forced, SignRotation.fallbackTurns(mode: .lock, locked: side, size: tall, orientation: side))
-            }
-            XCTAssertEqual(SignRotation.fallbackTurns(mode: .lock, locked: .landscapeRight, size: wide,
-                                                      orientation: .landscapeLeft), 2)
+            XCTAssertEqual(SignRotation.fittedSize(in: viewport, turns: 0, wide: nil), viewport)
         }
-        XCTAssertEqual(SignRotation.fallbackTurns(mode: .auto, locked: .portrait, size: .zero, orientation: .unknown), 0)
+    }
+
+    @MainActor
+    func testSignLocksExactDirectionAcrossAllIPadRotations() {
+        let directions: [UIInterfaceOrientation] = [.portrait, .landscapeRight, .portraitUpsideDown, .landscapeLeft]
+        // Deliberately mismatch some window shapes with the physical display.
+        for size in [CGSize(width: 340, height: 935), .init(width: 866, height: 400), .init(width: 560, height: 560)] {
+            for (index, current) in directions.enumerated() {
+                for mode in SignRotation.Mode.allCases {
+                    let turns = SignRotation.fallbackTurns(mode: mode, locked: .portrait, size: size, orientation: current)
+                    let displayed = directions[(index + turns + 4) % 4]
+                    if mode == .auto { XCTAssertEqual(displayed, current) }
+                    if mode == .lock { XCTAssertEqual(displayed, .portrait) }
+                    if mode == .portrait { XCTAssertTrue(displayed.isPortrait) }
+                    if mode == .landscape { XCTAssertTrue(displayed.isLandscape) }
+                    if mode == .landscape && current.isLandscape || mode == .portrait && current.isPortrait {
+                        XCTAssertEqual(turns, 0, "A matching interface should stay upright, even in a narrow tile")
+                    }
+                    let lock = SignRotation.direction(current, size: size, adding: turns)
+                    XCTAssertEqual(lock, displayed)
+                    for (nextIndex, next) in directions.enumerated() {
+                        let adjustment = SignRotation.fallbackTurns(mode: .lock, locked: lock, size: size, orientation: next)
+                        XCTAssertEqual(directions[(nextIndex + adjustment + 4) % 4], displayed)
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(SignRotation.fallbackTurns(mode: .landscape, locked: .portrait, size: .zero, orientation: .unknown), 0)
+        XCTAssertEqual(SignRotation.fallbackTurns(mode: .portrait, locked: .portrait,
+                                                  size: .init(width: 900, height: 400), orientation: .unknown), -1)
     }
 
     func testSignTrailTracesInnerContoursAndSeparateMarks() throws {

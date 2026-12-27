@@ -27,17 +27,57 @@ final class SignRotation {
     }
 
     private(set) var mode = Mode.auto
-    private(set) var turns = 0
+    private(set) var windowSize = CGSize.zero
+    private var orientation = UIInterfaceOrientation.unknown
+    private var locked = UIInterfaceOrientation.portrait
+    private var lockedWide = false
+
+    var turns: Int {
+        Self.fallbackTurns(mode: mode, locked: locked, size: windowSize, orientation: orientation)
+    }
+
+    // Fit an upright representation of the selected output in the editor.
+    var previewAspect: CGFloat? {
+        guard mode != .auto, windowSize.width > 0, windowSize.height > 0 else { return nil }
+        let size = canvasSize(in: windowSize)
+        return size.width / size.height
+    }
+
+    func canvasSize(in viewport: CGSize) -> CGSize {
+        let wide: Bool? = switch mode {
+        case .auto: nil
+        case .lock: lockedWide
+        case .portrait: false
+        case .landscape: true
+        }
+        return Self.fittedSize(in: viewport, turns: turns, wide: wide)
+    }
+
+    /// In Split View the display can already face the requested direction
+    /// while the tile is a different shape. Fit the sign without turning twice.
+    static func fittedSize(in viewport: CGSize, turns: Int, wide: Bool?) -> CGSize {
+        let available = turns.isMultiple(of: 2) ? viewport : CGSize(width: viewport.height, height: viewport.width)
+        guard let wide else { return available }
+        if wide && available.width <= available.height {
+            return CGSize(width: available.width, height: available.width * 0.75)
+        }
+        if !wide && available.height <= available.width {
+            return CGSize(width: available.height * 0.75, height: available.height)
+        }
+        return available
+    }
+
     @ObservationIgnored private static let owners = NSMapTable<UIWindow, SignRotation>.weakToWeakObjects()
     @ObservationIgnored private let hosts = NSHashTable<UIView>.weakObjects()
     @ObservationIgnored private weak var window: UIWindow?
-    @ObservationIgnored private var locked: UIInterfaceOrientation = .portrait
-    @ObservationIgnored private var adjustment: Task<Void, Never>?
+    @ObservationIgnored private var measurementPending = false
 
     static func supportedOrientations(for window: UIWindow?) -> UIInterfaceOrientationMask {
         guard let window else { return .all }
-        if let mask = owners.object(forKey: window)?.mask { return mask }
-        return window.traitCollection.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
+        // iPadOS owns the window and keyboard orientation. A sign choice
+        // applies to its canvas only, including in resizable windows.
+        guard window.traitCollection.userInterfaceIdiom != .pad else { return .all }
+        return owners.object(forKey: window)?.mask ?? .allButUpsideDown
     }
 
     private var mask: UIInterfaceOrientationMask? {
@@ -50,22 +90,21 @@ final class SignRotation {
     }
 
     func choose(_ choice: Mode) {
-        guard let window, let scene = window.windowScene else { return }
+        guard let window else { return }
         window.endEditing(true)
+        measure()
         if choice == .lock {
-            let actual = scene.effectiveGeometry.interfaceOrientation
-            let wide = window.bounds.width > window.bounds.height
-            let landscape = turns.isMultiple(of: 2) ? wide : !wide
-            locked = actual.isLandscape == landscape && actual != .unknown
-                ? actual : (landscape ? .landscapeRight : .portrait)
+            let output = canvasSize(in: windowSize)
+            lockedWide = output.width > output.height
+            locked = Self.direction(orientation, size: windowSize, adding: turns)
         }
         mode = choice
-        if choice == .auto { turns = 0 }
         Self.update(window)
         scheduleLayout()
     }
 
     private static func update(_ window: UIWindow) {
+        guard window.traitCollection.userInterfaceIdiom != .pad else { return }
         var controller = window.rootViewController
         while let current = controller {
             current.setNeedsUpdateOfSupportedInterfaceOrientations()
@@ -91,45 +130,64 @@ final class SignRotation {
             await Task.yield()
             guard hosts.allObjects.isEmpty, let window, Self.owners.object(forKey: window) === self else { return }
             Self.owners.removeObject(forKey: window)
-            adjustment?.cancel()
             if mode != .auto { Self.update(window) }
             self.window = nil
         }
     }
 
     fileprivate func scheduleLayout() {
-        guard mode != .auto else { return }
-        adjustment?.cancel()
-        adjustment = Task { @MainActor [weak self] in
-            // Give a system rotation priority over rotating the surface ourselves.
-            try? await Task.sleep(for: .milliseconds(240))
-            guard !Task.isCancelled, let self, let window, let scene = window.windowScene else { return }
-            turns = Self.fallbackTurns(mode: mode, locked: locked, size: window.bounds.size,
-                                       orientation: scene.effectiveGeometry.interfaceOrientation)
+        // Coalesce callbacks without delaying rotation or writing SwiftUI state
+        // from inside UIKit's layout pass.
+        guard !measurementPending else { return }
+        measurementPending = true
+        Task { @MainActor [weak self] in
+            self?.measurementPending = false
+            self?.measure()
         }
     }
 
-    /// Choose against the whole window so bringing up the keyboard can't rotate a sign.
+    private func measure() {
+        guard let window, let scene = window.windowScene else { return }
+        let size = window.bounds.size
+        let angle = scene.effectiveGeometry.interfaceOrientation
+        if windowSize != size { windowSize = size }
+        if orientation != angle { orientation = angle }
+    }
+
+    // Clockwise quarter turns in the display's native coordinate system.
+    // A portrait-shaped iPad tile can be on a landscape display (and vice versa).
+    private static let directions: [UIInterfaceOrientation] = [
+        .portrait, .landscapeRight, .portraitUpsideDown, .landscapeLeft
+    ]
+
+    private static func index(_ orientation: UIInterfaceOrientation, size: CGSize) -> Int {
+        directions.firstIndex(of: orientation) ?? (size.width > size.height ? 1 : 0)
+    }
+
+    static func direction(_ orientation: UIInterfaceOrientation, size: CGSize,
+                          adding turns: Int) -> UIInterfaceOrientation {
+        directions[(index(orientation, size: size) + turns % 4 + 4) % 4]
+    }
+
     static func fallbackTurns(mode: Mode, locked: UIInterfaceOrientation, size: CGSize,
                               orientation: UIInterfaceOrientation) -> Int {
-        guard mode != .auto, size.width > 0, size.height > 0 else { return 0 }
-        let wantsWide = mode == .lock ? locked.isLandscape : mode == .landscape
-        if size.width != size.height, (size.width > size.height) != wantsWide {
-            // A tiled scene can report a landscape direction in a tall window.
-            // Forcing that axis and then locking it must use the same rotation.
-            if wantsWide {
-                let target = mode == .lock ? locked : orientation
-                return target == .landscapeLeft ? -1 : 1
-            }
-            return orientation == .landscapeRight ? -1 : 1
+        guard size.width > 0, size.height > 0 else { return 0 }
+        let current = index(orientation, size: size)
+        switch mode {
+        case .auto: return 0
+        case .portrait:
+            if current.isMultiple(of: 2) { return 0 }
+            return current == 1 ? -1 : 1
+        case .landscape:
+            return current.isMultiple(of: 2) ? 1 : 0
+        case .lock:
+            let delta = (index(locked, size: size) - current + 4) % 4
+            return delta == 3 ? -1 : delta
         }
-        if mode == .lock, orientation != .unknown, orientation != locked,
-           orientation.isLandscape == locked.isLandscape { return 2 }
-        return 0
     }
 }
 
-private struct SignWindowProbe: UIViewRepresentable {
+private struct SignWindowProbe: UIViewControllerRepresentable {
     let rotation: SignRotation
 
     final class Probe: UIView {
@@ -147,30 +205,55 @@ private struct SignWindowProbe: UIViewRepresentable {
         }
     }
 
-    func makeUIView(context: Context) -> Probe {
-        let view = Probe()
-        view.rotation = rotation
-        view.isUserInteractionEnabled = false
-        return view
+    final class Controller: UIViewController {
+        let probe = Probe()
+
+        override func loadView() {
+            probe.isUserInteractionEnabled = false
+            view = probe
+        }
+
+        override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+            super.viewWillTransition(to: size, with: coordinator)
+            // A half-turn can change the interface direction with identical bounds.
+            coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+                self?.probe.rotation?.scheduleLayout()
+            }
+        }
     }
 
-    func updateUIView(_ uiView: Probe, context: Context) {}
+    func makeUIViewController(context: Context) -> Controller {
+        let controller = Controller()
+        controller.probe.rotation = rotation
+        return controller
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.probe.rotation?.scheduleLayout()
+    }
 }
 
-struct SignOrientationContainer<Content: View>: View {
+extension View {
+    func signWindow(_ rotation: SignRotation) -> some View {
+        background(SignWindowProbe(rotation: rotation).allowsHitTesting(false))
+    }
+}
+
+/// Only the message turns inside an iPad or other fixed window. The keyboard,
+/// navigation, gestures and playback controls stay in system coordinates.
+struct OrientedSignStage: View {
+    let design: SignDesign
+    let playing: Bool
     @Environment(SignRotation.self) private var rotation
-    @ViewBuilder let content: () -> Content
 
     var body: some View {
         GeometryReader { geo in
-            let swap = !rotation.turns.isMultiple(of: 2)
-            content()
-                .frame(width: swap ? geo.size.height : geo.size.width,
-                       height: swap ? geo.size.width : geo.size.height)
+            let size = rotation.canvasSize(in: geo.size)
+            SignStage(design: design, playing: playing)
+                .frame(width: size.width, height: size.height)
                 .rotationEffect(.degrees(90 * Double(rotation.turns)))
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
         }
-        .background(SignWindowProbe(rotation: rotation))
     }
 }
 

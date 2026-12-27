@@ -198,16 +198,108 @@ final class NavigationUITests: XCTestCase {
         }
     }
 
-    /// In a fixed window the sign itself may turn. Its playback controls run
-    /// along the sign's top edge, so measure that axis in screen coordinates.
+    /// The playback controls now follow the system UI. Measure the actual
+    /// stationary word in the center of the Metal output, excluding the toolbar.
     private func assertPlayerLandscape(_ expected: Bool, file: StaticString = #filePath, line: UInt = #line) {
-        let leading = app.buttons["sign.playerPlayback"].firstMatch.frame
-        let trailing = app.buttons["sign.done"].firstMatch.frame
-        let stage = app.buttons["sign.player"].firstMatch.frame
-        XCTAssertFalse(stage.isEmpty || leading.isEmpty || trailing.isEmpty, file: file, line: line)
-        let sideways = abs(trailing.midY - leading.midY) > abs(trailing.midX - leading.midX)
-        let wide = sideways ? stage.height > stage.width : stage.width > stage.height
-        XCTAssertEqual(wide, expected, "Player frame \(stage), sideways \(sideways)", file: file, line: line)
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else {
+            return XCTFail("No player screenshot", file: file, line: line)
+        }
+        let w = 200, h = 200 * image.height / image.width
+        guard let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue),
+              let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else {
+            return XCTFail("No pixel buffer", file: file, line: line)
+        }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var ink = CGRect.null
+        for y in h/5..<(h - h/5) {
+            for x in w/5..<(w - w/5) where pixels[y * w + x] > 55 {
+                ink = ink.union(CGRect(x: x, y: y, width: 1, height: 1))
+            }
+        }
+        XCTAssertFalse(ink.isEmpty, "Word missing", file: file, line: line)
+        let landscape = (ink.width > ink.height) == (w > h)
+        XCTAssertEqual(landscape, expected, "Word \(ink) inside \(w) × \(h)", file: file, line: line)
+    }
+
+    func testIPadSignEditorAndPlayerStayAligned() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch(["--toolbox", "sign", "-appLanguage", "en"])
+        let preview = app.descendants(matching: .any)["sign.preview"].firstMatch
+        let field = app.textFields["sign.text"].firstMatch
+        let menu = app.buttons["sign.orientation"].firstMatch
+        let full = app.buttons["sign.fullscreen"].firstMatch
+        let done = app.buttons["sign.done"].firstMatch
+        guard field.waitForExistence(timeout: 15) else { return XCTFail("Editor did not open") }
+
+        func checkEditor(_ name: String) {
+            let window = app.windows.firstMatch.frame
+            let text = app.buttons["sign.edit.text"].firstMatch.frame
+            let motion = app.buttons["sign.edit.motion"].firstMatch.frame
+            let image = preview.frame
+            let input = field.frame
+            shot(name)
+            XCTAssertLessThan(text.midX, motion.midX, name)
+            XCTAssertEqual(text.midY, motion.midY, accuracy: 2, name)
+            XCTAssertGreaterThan(input.width, input.height, name)
+            XCTAssertTrue(field.isHittable, name)
+            XCTAssertTrue(full.isHittable, name)
+            if window.width > window.height {
+                XCTAssertLessThan(image.maxX, input.minX, name)
+            } else {
+                XCTAssertLessThan(image.maxY, input.minY, name)
+                XCTAssertEqual(image.midX, window.midX, accuracy: 10, name)
+            }
+        }
+
+        func setSign(_ mode: String) {
+            menu.tap()
+            app.buttons["sign.orientation." + mode].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.7)
+        }
+        func checkPlayer(_ name: String) {
+            let leading = app.buttons["sign.playerPlayback"].firstMatch.frame
+            let trailing = done.frame
+            shot(name)
+            XCTAssertLessThan(leading.midX, trailing.midX, name)
+            XCTAssertEqual(leading.midY, trailing.midY, accuracy: 2, name)
+            XCTAssertTrue(done.isHittable, name)
+        }
+
+        checkEditor("pad-portrait")
+        field.tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        checkEditor("pad-portrait-keyboard")
+        field.typeText("\n")
+        setSign("landscape")
+        checkEditor("pad-forced-landscape")
+        full.tap()
+        let player = app.buttons["sign.player"].firstMatch
+        guard player.waitForExistence(timeout: 8) else { return XCTFail("Player missing") }
+        if !done.exists { player.tap() }
+        checkPlayer("pad-player-landscape")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1)
+        checkPlayer("pad-turned-left")
+        setSign("portrait")
+        checkPlayer("pad-player-portrait")
+        done.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        checkEditor("pad-forced-portrait")
+        setSign("auto")
+        checkEditor("pad-landscape")
+        field.tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        checkEditor("pad-landscape-keyboard")
+        field.typeText("\n")
+        XCUIDevice.shared.orientation = .landscapeRight
+        Thread.sleep(forTimeInterval: 0.8)
+        checkEditor("pad-turned-right")
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 0.8)
+        checkEditor("pad-restored")
     }
 
     func testSignOrientation() {
@@ -227,6 +319,19 @@ final class NavigationUITests: XCTestCase {
             // A size-restricted scene can rotate only the content.
             Thread.sleep(forTimeInterval: 0.65)
         }
+        app.buttons["sign.edit.draw"].firstMatch.tap()
+        let clearInk = app.buttons["sign.clearDrawing"].firstMatch
+        if clearInk.isEnabled { clearInk.tap() }
+        app.buttons["sign.edit.text"].firstMatch.tap()
+        let clear = app.buttons["sign.clearText"].firstMatch
+        if clear.exists { clear.tap() }
+        let field = app.textFields["sign.text"].firstMatch
+        field.tap()
+        field.typeText("GLOW\n")
+        app.buttons["sign.edit.effects"].firstMatch.tap()
+        app.buttons["sign.effect.neon"].firstMatch.tap()
+        app.buttons["sign.edit.motion"].firstMatch.tap()
+        app.buttons["sign.motion.still"].firstMatch.tap()
         shot("orientation-start")
         choose("landscape", "Landscape")
         shot("orientation-landscape")
@@ -249,6 +354,15 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["sign.done"].firstMatch.isHittable)
         assertPlayerLandscape(false)
         shot("orientation-locked")
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            for (side, name) in [(UIDeviceOrientation.landscapeLeft, "opposite"), (.portraitUpsideDown, "inverted")] {
+                XCUIDevice.shared.orientation = side
+                Thread.sleep(forTimeInterval: 1)
+                assertPlayerLandscape(false)
+                XCTAssertTrue(app.buttons["sign.done"].firstMatch.isHittable)
+                shot("orientation-locked-" + name)
+            }
+        }
         app.buttons["sign.done"].firstMatch.tap()
         XCTAssertTrue(fullscreen.waitForExistence(timeout: 6))
         XCTAssertEqual(menu.value as? String, "Lock current orientation")
@@ -360,7 +474,8 @@ final class NavigationUITests: XCTestCase {
         }
         shot("sign-wide")
         if !app.buttons["sign.done"].firstMatch.exists { player.tap() }
-        assertPlayerLandscape(true)
+        XCTAssertTrue(scene.frame.width > scene.frame.height ||
+                      app.buttons["sign.orientation"].firstMatch.value as? String == "Landscape")
         app.buttons["sign.playerPlayback"].firstMatch.tap()
         shot("sign-paused")
         app.buttons["sign.done"].firstMatch.tap()

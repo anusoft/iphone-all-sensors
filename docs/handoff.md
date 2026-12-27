@@ -2,11 +2,17 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## iPad sign orientation, 2026-12-27
+
+In **Toolbox → ป้ายไฟ · LED Sign**, iPadOS controls the window, keyboard and buttons. The orientation menu controls the sign. Auto follows the window. Portrait and Landscape set the message direction in the player and show an upright preview of the selected shape in the editor. Lock remembers the displayed direction through quarter-turns and half-turns. Narrow tiles use a fitted canvas when their proportions differ from the selected direction. The keyboard can shrink the preview while keeping a portrait editor stacked.
+
+The iPad mini (A20 Pro) simulator reproduced the previous layout failure in the portrait editor with the keyboard open and in both forced directions. The regression passed on the mini after restarting its simulator to recover from an Xcode launch failure. It also passed with Thai lettering on the iPad Pro 13-inch (M5) simulator. All 200 unit tests passed. The iPhone 17e and iPad mini UI checks measured the direction of the rendered word separately from the positions of the controls. Directly installed signed Release 1.3 (28) on the iPad mini (A20 Pro) and iPhone 16 Pro Max. Both devices reported build 28 and a running process. Physical rotation and window resizing are still unverified.
+
 ## Sign effects and rotation, 2026-12-27
 
 Open **Toolbox → ป้ายไฟ · LED Sign**. Choose Neon trail or Star trail in Text or Draw. The light follows shaped glyph contours and pen paths. The draft includes speed and length, with defaults for older drafts. The Effects panel has 24 choices across five groups, including fireworks, hinged flaps, glass, gold, paper and glitch. Kinetic lettering deforms the rendered glyphs. The surfaces and particle effects run in Metal without a network request or an asset pack.
 
-The rotation menu offers Auto rotate, Lock current orientation, Portrait and Landscape. Tap the full-screen player to reveal the menu and Done. Both screens share the choice for the current window. Leaving the sign releases its orientation request. If a window keeps its size, the content can turn inside the safe area. The editor keeps the preview above the tools in tall windows and beside them in wide windows. Controls scroll independently of the drawing board.
+The rotation menu offers Auto rotate, Lock current orientation, Portrait and Landscape. Tap the full-screen player to reveal the menu and Done. Both screens share the choice for the current window. Leaving the sign releases its orientation request. If a window keeps its size, only the full-screen message turns inside the safe area. The editor keeps the preview above the tools in tall windows and beside them in wide windows. Controls scroll independently of the drawing board.
 
 The iPhone Duo and iPad Pro simulators each passed 199 tests including 17 successive size proposals to one hosted sign editor. Those proposals exercise both Duo sizes, 466 × 678 and 669 × 951 points, in both orientations. The iPhone 17e, iPhone Duo outer display and 13-inch iPad Pro simulators passed the sign walkthroughs across runs. An additional iPad test reopened the sign from Toolbox after forcing Landscape and confirmed a fresh Auto rotate setting. The Duo simulator reported a device turn while its window remained tall. The test recorded this and then verified the explicit Landscape action. Automatic rotation on real Duo hardware and live folding remain unverified. A local Mac GPU harness rendered 24 effects on English, Thai plus drawing, and drawing alone at two times. All 72 pairs had visible content and changed between frames.
 
