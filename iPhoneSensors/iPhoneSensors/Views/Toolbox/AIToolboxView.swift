@@ -1061,7 +1061,7 @@ private struct VisionLabToolView: View {
                         HStack(spacing: 6) {
                             Image(systemName: t.icon)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(LS(t.title)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                                Text(LS(t.title)).lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                                 if let h = Self.headline(results[t]) {
                                     Text(LS(h)).font(.caption2).lineLimit(1).foregroundStyle(selected == t ? .black.opacity(0.7) : TB.ai)
                                 }
@@ -1074,6 +1074,7 @@ private struct VisionLabToolView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(selected == t ? .black : (t.isAvailableOnThisOS ? .white : TB.dim))
                         .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .background(selected == t ? TB.ai : Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
                     }

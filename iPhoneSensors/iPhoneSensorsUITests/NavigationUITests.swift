@@ -1385,7 +1385,7 @@ final class NavigationUITests: XCTestCase {
     func testPipelineLayoutAfterRotation() {
         launch(["--toolbox", "pipelines", "-appLanguage", "de"])
         defer { XCUIDevice.shared.orientation = .portrait }
-        let title = app.navigationBars["AI Pipelines"]
+        let title = app.navigationBars["AI-Pipelines"]
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
