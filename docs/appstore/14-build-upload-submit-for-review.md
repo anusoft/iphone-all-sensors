@@ -240,6 +240,10 @@ Attached build: <NEW_BUILD_ID>
   archive/export/upload succeeded, build `2` processed as `VALID`, build
   `c18fc459-0bc4-4b47-9585-2a0f81713c75` attached, review submission
   `11897c83-839a-49e8-94c8-9009e0a69200` entered `WAITING_FOR_REVIEW`.
+- 2026-12-31: `1.4 (31)` resubmitted inside the rejected submission
+  `f095ef4a-9931-4668-b273-33eb008adb92` with the steps in "After a rejection" above. The four
+  accepted packs stayed `ACCEPTED`, the app item became `READY_FOR_REVIEW` and the submission
+  `WAITING_FOR_REVIEW` within seconds.
 
 ## TestFlight only (internal testers, no review)
 
