@@ -26,7 +26,7 @@ xcodebuild -project iPhoneSensors/iPhoneSensors.xcodeproj -scheme iPhoneSensors 
 ```
 
 **No GitHub builds.** The workflow was removed on 2026-12-31 at the owner's request: build and test on this Mac only, and
-do not add GitHub Actions again. The former checks still run by hand (needs `LC_ALL=en_US.UTF-8`): `Scripts/validate_*.rb`.
+do not add GitHub Actions again. The former checks run by hand with `Scripts/check.sh`.
 
 ## App Store screenshots
 

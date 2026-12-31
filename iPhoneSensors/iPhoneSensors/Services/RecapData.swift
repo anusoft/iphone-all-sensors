@@ -417,7 +417,7 @@ struct RecapStory: Sendable, Equatable {
         minutesChange = change(\.exerciseMinutes)
         stepsChange = change(\.steps)
         sleepChange = change(\.sleepHours)
-        workoutsChange = workoutsBefore >= 5 && workouts.count > 0
+        workoutsChange = workoutsBefore >= 5 && !workouts.isEmpty
             ? Change(now: Double(workouts.count), before: Double(workoutsBefore)) : nil
 
         func monthlyTotal(_ path: KeyPath<RecapDay, Double?>) -> [Double] {
