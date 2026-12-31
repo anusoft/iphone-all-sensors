@@ -326,6 +326,8 @@ extension RecapHealth {
         }
         let asleep = Set(nights.filter { HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue).contains($0.value) }.map { calendar.startOfDay(for: $0.startDate.addingTimeInterval(6 * 3600)) })
         recapLog("audit sleep nights in Health this year \(Set(nights.map { calendar.startOfDay(for: $0.startDate.addingTimeInterval(6 * 3600)) }).count), with sleep recorded \(asleep.count)")
+        let listed = await sources(calendar.component(.year, from: now))
+        recapLog("audit guide lists \(listed.count) apps and devices: " + listed.map { "\(daysAgo($0.first)) to \(daysAgo($0.last))" }.joined(separator: "; "))
         recapLog("audit done")
     }
 }

@@ -10,6 +10,10 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **Also fixed for review:** a dead end after declining Health access, a privacy link that opened a missing page, a first page whose one button said "Accept All", and Logger recordings that went into backups.
 
+**Google Health sent only about 30 days.** At 18:10 every Fitbit type in Health ended 26 to 31 days back (24 nights), after the older days had stopped arriving at 17:52. All its switches in the Health app are on. The likely cause is the "Past 30 Days" choice when it was connected. Connecting again with the full history is **not tried yet**, and the guide in the app depends on it: confirm it before submitting 1.5. See [`health-sync-guide.md`](health-sync-guide.md).
+
+**No GitHub build.** The workflow is gone from `main` and from this branch. When merging `codex/adaptive-sensors`, leave its `.github/workflows/ci.yml` out.
+
 **Not checked:** the 30-day choice on a device, VoiceOver, and the store screenshots, which do not show the recap yet.
 
 ## Stability pass and App Review 1.4 (31), 2026-12-31

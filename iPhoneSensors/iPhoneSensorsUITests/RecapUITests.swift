@@ -54,9 +54,10 @@ final class RecapUITests: XCTestCase {
         make(app)
         // Last year's comparison is one switch, tied to its scene.
         let compare = reach(app, "recap.compare").switches.firstMatch
-        XCTAssertEqual(compare.value as? String, "1")
+        // The choice is kept between launches, so it may start either way.
+        let before = compare.value as? String
         compare.tap()
-        XCTAssertEqual(compare.value as? String, "0", "the comparison cannot be switched off")
+        XCTAssertNotEqual(compare.value as? String, before, "the comparison cannot be switched")
         make(app)
         // A finished video no longer matches a changed choice.
         reach(app, "recap.hide").switches.firstMatch.tap()
