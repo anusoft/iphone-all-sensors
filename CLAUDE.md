@@ -123,6 +123,10 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
   progress bars turn into a yellow placeholder and a `ScrollView` goes blank with no warning. The
   ripple shader lives on the hand-drawn background only (`.soRippleFloor()` in `SOVariant`).
   👉 [`docs/show-off-reactions.md`](docs/show-off-reactions.md).
+- **Yearly Recap** (Health tab, planned for 1.5): a year from Apple Health as an animated clip and MP4, all on the device.
+  A scene is a pure function of time (`RecapFrame`); styles are JSON in `RecapStyles/`. Its Health types stay apart from
+  `HealthSensorManager.healthReadTypes()`. Test with `--recap --recap-sample`; on a person's device read counts only.
+  Preview on the Mac with `Scripts/recap/render.sh`; new looks via the `recap-style` skill. 👉 [`docs/yearly-recap.md`](docs/yearly-recap.md).
 - **UI tests** (real taps/swipes; there is no Simulator.app on this Mac):
   `xcodebuild -project iPhoneSensors/iPhoneSensors.xcodeproj -scheme iPhoneSensorsUITests
   -destination 'id=<udid>' test`; set `TEST_RUNNER_UITEST_SHOTS=<dir>` to save screenshots.

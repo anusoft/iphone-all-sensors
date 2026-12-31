@@ -82,3 +82,19 @@ recap says from which day Health shares data and how to change it. The rule is `
 **Not yet seen on a device with the 30-day choice.**
 
 An iPad has Health data only when iCloud Health sync is on for that iPad and the iPhone. Without it the empty page shows.
+
+## Checked on a real iPhone (2026-12-31)
+
+An iPhone 16 Pro Max on iOS 27.2.1 with a full real year (365 days, no Watch): access, playback, and a 40 s video in 5 s.
+Only day counts were read. `RecapUITests` passed there with made-up data: style, font, language, shape, hiding numbers,
+making, sharing and saving. Real data showed three things the sample year hides, now covered by `RecapYear.phoneOnly()`:
+
+- Without a Watch there is only a Move ring, so the scene counts that one (`RecapStory.hasOnlyMoveRing`).
+- Heart rate and sleep need 7 days for a scene and 6 months for a chart. A chart line breaks at a month without data.
+- `render.sh --phone` previews such a year.
+
+## TestFlight
+
+1.5 (32) was uploaded on 2026-12-31 from commit `f526be8`, with `MARKETING_VERSION=1.5 CURRENT_PROJECT_VERSION=32` given
+to `xcodebuild archive`. `project.pbxproj` still says 1.4 (30). The external group is "Recap testers"
+(`217df879-da6f-47b5-966f-f089b1766c93`). Never attach build 32 to the 1.4 App Store version.
