@@ -24,11 +24,13 @@ struct RecapGuide: View {
                     } header: { Text(t("ui.sources")) } footer: { Text(t("ui.sourcesNote")) }
                 }
                 Section {
-                    ForEach(1..<5) { step in
+                    ForEach(1..<6) { step in
                         Label { Text(t("ui.google\(step)")) } icon: { Image(systemName: "\(step).circle.fill") }
                     }
                 } header: { Text(verbatim: "Google Health (Fitbit)") } footer: {
-                    VStack(alignment: .leading, spacing: 8) { Text(t("ui.google30")); Text(t("ui.googleCheck")) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(["ui.google30", "ui.googleCheck", "ui.googlePrivacy"], id: \.self) { Text(t($0)) }
+                    }
                 }
                 Section(t("ui.otherTitle")) { Text(t("ui.otherNote")) }
             }
@@ -40,6 +42,7 @@ struct RecapGuide: View {
                 }
             }
         }
+        .environment(\.layoutDirection, RecapText.isRightToLeft(language) ? .rightToLeft : .leftToRight)
         // Read again on return: the other app may have sent more days meanwhile.
         .task(id: scenePhase) { if scenePhase == .active { sources = await RecapHealth().sources(year) } }
     }

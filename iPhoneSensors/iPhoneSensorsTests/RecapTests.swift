@@ -270,6 +270,14 @@ final class RecapTests: XCTestCase {
         for sport in RecapSport.allCases { XCTAssertNotNil(RecapText.table["sport." + sport.rawValue], sport.rawValue) }
     }
 
+    func testSettingsTextsReadRightToLeft() {
+        for language in [AppLanguage.arabic, .urdu] {
+            for key in RecapText.table.keys where key.hasPrefix("ui.") { XCTAssertTrue(RecapText.t(key, language).hasPrefix("\u{200F}"), key) }
+        }
+        XCTAssertEqual(RecapText.t("ui.done", .english), "Done")
+        XCTAssertFalse(RecapText.t("open", .arabic).hasPrefix("\u{200F}"))
+    }
+
     func testStylesAreCompleteAndReadable() {
         XCTAssertGreaterThanOrEqual(Self.styles.count, 6)
         XCTAssertEqual(Set(Self.styles.map(\.id)).count, Self.styles.count)

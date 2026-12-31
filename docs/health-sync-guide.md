@@ -10,12 +10,21 @@ Read on an iPhone 16 Pro Max with iOS 27.2.1 on 2026-12-31. Google's help page n
 the iPhone that is only the heading, and the button is "Partner apps".
 
 1. Open **Google Health** and tap the device icon at the top. The page is called **Connections**.
-2. Tap **Partner apps**, then **Apple Health**, and connect it.
-3. On Apple's page allow every type, both to read and to write. Reading and writing are separate switches, and the sync
+2. Tap **Partner apps**, then **Apple Health** (under "Add connections" when it is not connected yet).
+3. Tap **Get started**, read Google's page "Sync Google Health with Apple Health" and tap **Agree**.
+4. On Apple's page allow every type, both to read and to write. Reading and writing are separate switches, and the sync
    goes both ways only with both on. If Apple asks how far back, choose all recorded data.
-4. Back on the Apple Health page in Google Health, tap **Sync data**.
-5. Keep Google Health open for a while, with the iPhone unlocked.
-6. Return to the recap. It reads Health again by itself.
+   Apple shows this page only the first time. After that Google shows "Check your Apple Health access" with a button to
+   the Health app, because the switches are kept there.
+5. Back on the Apple Health page in Google Health, tap **Sync data**.
+6. Keep Google Health open for a while, with the iPhone unlocked.
+7. Return to the recap. It reads Health again by itself.
+8. Open Google Health every week or so, so that no days are missed.
+
+**What Google keeps:** its consent page says that data synced from Apple Health is stored in Google Health's app and on
+its servers. The recap needs only the permission to write into Apple Health. Reading is for people who also want their
+Apple Watch or scale data in Google Health. The same page says that data deleted in Apple Health is deleted in Google
+Health as well.
 
 **To check the switches later:** Health app → **Sharing** → **Apps** → **Google Health**. Google Health only links there
 ("Manage data and access").
