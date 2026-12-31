@@ -166,6 +166,42 @@ private struct GPSMapScaffold<MapContent: View, Controls: View, Sheet: View>: Vi
     }
 }
 
+/// Apple's compass and scale, placed under the Show-Off buttons. The ones a map
+/// draws by itself sit in its top corners, where those buttons cover them.
+@MainActor
+private final class SOMapInstruments {
+    private var compass: MKCompassButton?
+    private var scale: MKScaleView?
+    private var top: NSLayoutConstraint?
+    private var side: NSLayoutConstraint?
+
+    func update(_ map: MKMapView, compass showsCompass: Bool, scale showsScale: Bool, chrome: SOChromeInsets) {
+        if compass == nil { attach(to: map) }
+        compass?.compassVisibility = showsCompass ? .adaptive : .hidden
+        scale?.scaleVisibility = showsScale ? .adaptive : .hidden
+        if top?.constant != chrome.top + 10 { top?.constant = chrome.top + 10 }
+        if side?.constant != chrome.side + 4 { side?.constant = chrome.side + 4 }
+    }
+
+    private func attach(to map: MKMapView) {
+        map.showsCompass = false
+        map.showsScale = false
+        let scale = MKScaleView(mapView: map), compass = MKCompassButton(mapView: map)
+        scale.legendAlignment = .leading
+        for view in [scale, compass] as [UIView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            map.addSubview(view)
+        }
+        let area = map.safeAreaLayoutGuide
+        let top = scale.topAnchor.constraint(equalTo: area.topAnchor)
+        let side = scale.leadingAnchor.constraint(equalTo: area.leadingAnchor)
+        NSLayoutConstraint.activate([top, side,
+                                     compass.topAnchor.constraint(equalTo: scale.bottomAnchor, constant: 8),
+                                     compass.leadingAnchor.constraint(equalTo: scale.leadingAnchor)])
+        (self.top, self.side, self.scale, self.compass) = (top, side, scale, compass)
+    }
+}
+
 /// Round 44 pt map control with press feedback.
 private struct GPSMapButton: View {
     let icon: String
@@ -834,6 +870,7 @@ private struct GPSOrbit: View {
 private struct GPSTrackMapView: UIViewRepresentable {
     @ObservedObject private var targets = NavigationTargets.shared
     @AppStorage(NavigationMapStyle.key) private var style = NavigationMapStyle.standard
+    @Environment(\.soChromeInsets) private var chrome
     var coordinate: CLLocationCoordinate2D
     /// Direction the camera faces while following: course over ground when
     /// moving, compass heading otherwise, nil when neither is known.
@@ -859,14 +896,13 @@ private struct GPSTrackMapView: UIViewRepresentable {
         mapView.isRotateEnabled = true
         mapView.isZoomEnabled = true
         mapView.isScrollEnabled = true
-        mapView.showsCompass = false
-        mapView.showsScale = true
         context.coordinator.attach(to: mapView)
         return mapView
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
         if mapView.mapType != style.native { mapView.mapType = style.native }
+        context.coordinator.instruments.update(mapView, compass: false, scale: true, chrome: chrome)
         context.coordinator.target.update(mapView, target: targets.selected,
             origin: coordinate.latitude == 0 && coordinate.longitude == 0 ? nil : coordinate)
         let binding = $following
@@ -886,6 +922,7 @@ private struct GPSTrackMapView: UIViewRepresentable {
 
     final class Coordinator: NSObject, MKMapViewDelegate {
         let target = TargetMapOverlay()
+        fileprivate let instruments = SOMapInstruments()
         var onFollowingChange: (Bool) -> Void = { _ in }
         var trackColor: UIColor = .red
 
@@ -1377,10 +1414,7 @@ private struct GPSMap: View {
     private func segRow<T: SOSegOption>(_ title: String, selection: Binding<T>, options: [T]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             SOLabel(text: title, size: 8)
-            Picker(title, selection: selection) {
-                ForEach(options) { Text($0.label).tag($0) }
-            }
-            .pickerStyle(.segmented)
+            LiveSegments(title, selection: selection, options: options) { $0.label }
             .onChange(of: selection.wrappedValue) { _, _ in SOHaptics.tick() }
         }
     }
@@ -1394,6 +1428,7 @@ private struct GPSMap: View {
         }
         .tint(SO.gpsAccent)
         .frame(minHeight: 44)
+        .padding(.trailing, 4)   // the switch draws past its frame and the list would cut it off
         .onChange(of: value.wrappedValue) { _, _ in SOHaptics.tick() }
     }
 
@@ -1559,6 +1594,7 @@ struct SOMapConfig {
 
 private struct GPSShowcaseMapView: UIViewRepresentable {
     @ObservedObject private var targets = NavigationTargets.shared
+    @Environment(\.soChromeInsets) private var chrome
     var coordinate: CLLocationCoordinate2D
     var course: Double
     var horizontalAccuracy: Double
@@ -1597,6 +1633,7 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
         }
         context.coordinator.target.update(map, target: targets.selected,
             origin: coordinate.latitude == 0 && coordinate.longitude == 0 ? nil : coordinate)
+        context.coordinator.instruments.update(map, compass: config.compass, scale: config.scale, chrome: chrome)
         context.coordinator.update(map,
                                    coordinate: coordinate,
                                    course: course,
@@ -1607,6 +1644,7 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
 
     final class Coordinator: NSObject, MKMapViewDelegate {
         let target = TargetMapOverlay()
+        fileprivate let instruments = SOMapInstruments()
         weak var map: MKMapView?
         var accent: UIColor = .systemBlue
         private var applied: SOMapConfig?
@@ -1751,9 +1789,6 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
             map.selectableMapFeatures = c.selectable
                 ? [.pointsOfInterest, .physicalFeatures, .territories]
                 : []
-            map.showsCompass = c.compass
-            map.showsScale = c.scale
-
             let range = c.zoomLimit
                 ? MKMapView.CameraZoomRange(minCenterCoordinateDistance: 150,
                                             maxCenterCoordinateDistance: 4000)

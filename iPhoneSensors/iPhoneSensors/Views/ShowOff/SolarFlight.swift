@@ -194,10 +194,7 @@ struct SolarFlight: View {
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
                         HUDIconButton(icon: "xmark", label: "Close flight") { dismiss() }
-                        Picker("Camera", selection: $pov) {
-                            ForEach([FlightPOV.chase, starship ? .starship : .helmet, .front], id: \.self) { Text($0.rawValue).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
+                        LiveSegments("Camera", selection: $pov, options: [.chase, starship ? .starship : .helmet, .front]) { $0.rawValue }
                         .frame(maxWidth: 285).frame(maxWidth: .infinity)
                         ScaleChip(scale: scale) { options = true }
                         HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? "Resume" : "Pause") {

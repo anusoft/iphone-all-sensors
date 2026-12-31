@@ -759,8 +759,12 @@ final class NavigationUITests: XCTestCase {
         let mode = app.segmentedControls["magnetic.mode"]
         XCTAssertTrue(mode.waitForExistence(timeout: 8))
         mode.buttons["Close Scan"].tap()
+        #if targetEnvironment(simulator)
         XCTAssertTrue(app.staticTexts["A live magnetometer and device motion are required."].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["magnetic.close.zero"].exists)
+        #else
+        XCTAssertTrue(app.buttons["magnetic.close.zero"].waitForExistence(timeout: 8), "A device with a magnetometer can zero")
+        #endif
         shot("magnetic-close-scan")
 
         app.buttons["showoff.pill.2"].tap()
@@ -770,7 +774,7 @@ final class NavigationUITests: XCTestCase {
 
     func testPulseGuide() {
         defer { XCUIDevice.shared.orientation = .portrait }
-        launch(["-appLanguage", "en"])
+        launch(["--demo-sensors", "-appLanguage", "en"])
         let open = app.buttons["rides.open"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 20))
         open.tap()
@@ -792,10 +796,12 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Controller"].waitForExistence(timeout: 8))
         shot("controller-settings")
         let modes = app.segmentedControls.firstMatch
-        modes.buttons["Aim"].tap()
-        XCTAssertTrue(modes.buttons["Aim"].isSelected)
-        modes.buttons["Touch"].tap()
-        XCTAssertTrue(modes.buttons["Touch"].isSelected)
+        // Live motion redraws this panel constantly, which used to lose about every other tap.
+        for mode in ["Aim", "Touch", "Wheel", "Aim", "Wheel", "Touch"] {
+            modes.buttons[mode].tap()
+            let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: modes.buttons[mode])
+            XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 4), .completed, "\(mode) was chosen")
+        }
         shot("controller-touch")
         modes.buttons["Wheel"].tap()
         app.buttons["Done"].firstMatch.tap()
@@ -822,7 +828,7 @@ final class NavigationUITests: XCTestCase {
     }
 
     func testVirtualPhoneAndInputScale() {
-        launch(["-appLanguage", "en"])
+        launch(["--demo-sensors", "-appLanguage", "en"])
         focusSensorSearch().typeText("virtual phone")
         let match = app.buttons["rides.open"].firstMatch
         XCTAssertTrue(match.waitForExistence(timeout: 10))
@@ -837,7 +843,9 @@ final class NavigationUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Controller"].waitForExistence(timeout: 8))
             for _ in 0..<4 {
                 if picker.exists && picker.isHittable { break }
-                app.swipeUp()
+                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
+                from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.47)),
+                           withVelocity: .slow, thenHoldForDuration: 0.2)
             }
             picker.buttons[title].tap()
             if title == "×100" { shot("controller-scale") }
@@ -982,7 +990,7 @@ final class NavigationUITests: XCTestCase {
     }
 
     func testSolarFlightControlsAndPOV() {
-        launch(["-appLanguage", "en"])
+        launch(["--demo-sensors", "-appLanguage", "en"])
         let open = app.buttons["solar.open"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 15))
         open.tap()
@@ -995,6 +1003,11 @@ final class NavigationUITests: XCTestCase {
         XCTAssertFalse(speed.label.hasPrefix("0.0 u/s"))
         app.descendants(matching: .any)["solar.brake"].firstMatch.press(forDuration: 1.1)
         XCTAssertTrue(speed.label.hasPrefix("0.0 u/s"))
+        for view in ["Front", "Chase", "Helmet", "Front", "Chase"] {
+            camera.buttons[view].tap()
+            let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: camera.buttons[view])
+            XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 4), .completed, "\(view) was chosen")
+        }
         camera.buttons["Helmet"].tap()
         shot("solar-helmet")
         camera.buttons["Front"].tap()
@@ -1463,8 +1476,24 @@ final class NavigationUITests: XCTestCase {
         shot("map_after")
         XCTAssertEqual(selectedPill(), 6, "dragging the map must not change screen")
         XCTAssertEqual(sensorID, start, "dragging the map must not change sensor")
+        // Turning the map brings up Apple's compass, which must stay clear of the buttons.
+        // It is there from the start, with no size while north is up. On a device the first
+        // turn can end there, because the map may already face where the device points.
+        let compass = app.buttons["Compass"].firstMatch
+        for _ in 0..<3 where !compass.isHittable {
+            app.maps.firstMatch.rotate(0.9, withVelocity: 1.5)
+            _ = compass.wait(for: \.isHittable, toEqual: true, timeout: 4)
+        }
+        XCTAssertTrue(compass.isHittable, "Compass \(compass.frame) is covered")
+        shot("map_compass")
+        XCTAssertGreaterThanOrEqual(compass.frame.minY, app.descendants(matching: .any)["showoff.title"].firstMatch.frame.maxY)
+        compass.tap()
+        XCTAssertTrue(compass.wait(for: \.isHittable, toEqual: false, timeout: 8), "The compass did not turn the map back to north")
         // A horizontal swipe on the bottom sheet (not the map) does change screen.
-        drag(from: CGVector(dx: 0.3, dy: 0.72), to: CGVector(dx: 0.8, dy: 0.72))
+        let title = app.staticTexts["CURRENT POSITION"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let line = (title.frame.maxY + 4) / app.frame.height
+        drag(from: CGVector(dx: 0.3, dy: line), to: CGVector(dx: 0.8, dy: line))
         sleep(1)
         XCTAssertEqual(selectedPill(), 5, "swiping the info sheet navigates")
         XCTAssertEqual(sensorID, start)
