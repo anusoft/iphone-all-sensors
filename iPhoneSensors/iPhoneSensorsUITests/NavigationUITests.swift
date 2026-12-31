@@ -947,6 +947,105 @@ final class NavigationUITests: XCTestCase {
         if decline.exists { decline.tap() }
     }
 
+    /// App Review 5.1.1(iv): an explanation page may only lead to the system
+    /// request. Nothing on it can skip or delay the request, and the page stays
+    /// put until the person has answered.
+    ///
+    /// The launch argument forces the flow and also keeps it from being marked as
+    /// done. With `TEST_RUNNER_FIRST_RUN_FRESH=1` on a new simulator, where
+    /// the app was never installed, the test also checks that the main screen follows.
+    func testFirstRunPagesAlwaysReachTheSystemRequest() {
+        let fresh = ProcessInfo.processInfo.environment["FIRST_RUN_FRESH"] == "1"
+        if !fresh {
+            for resource in [XCUIProtectedResource.location, .camera, .microphone, .bluetooth, .health] {
+                app.resetAuthorizationStatus(for: resource)
+            }
+        }
+        let forced = ["-hasCompletedPermissionFlow", "NO"]
+        app.launchArguments = ["-appLanguage", "en"] + (fresh ? [] : forced)
+        app.launch()
+        let primary = app.buttons["permission.primary"]
+        XCTAssertTrue(primary.waitForExistence(timeout: 15))
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let requests = ["Location Access", "Motion & Fitness", "Camera Access", "Microphone Access", "Bluetooth Access", "Health"]
+        var asked: [String] = []
+        var healthAnswered = true
+
+        for _ in 0..<9 {
+            guard primary.waitForExistence(timeout: 10) else { break }
+            XCTAssertTrue(primary.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+            let others = app.buttons.allElementsBoundByIndex.filter { $0.identifier != "permission.primary" }.map(\.label)
+            XCTAssertEqual(others, [], "Only the button that leads to the request belongs here")
+            guard let page = requests.first(where: { app.staticTexts[$0].exists }) else {
+                let last = primary.label == "Start Using App"
+                primary.tap()
+                if last { break }
+                continue
+            }
+            XCTAssertEqual(primary.label, "Continue", page)
+            shot("first-run-\(page)")
+            primary.tap()
+            asked.append(page)
+            if page == "Health" {
+                guard app.navigationBars["Health Access"].waitForExistence(timeout: 20) else {
+                    // The Health service never answers on the iOS 27.2 iPhone simulators,
+                    // from the Health tab either. Nobody may get stuck behind it.
+                    XCTAssertEqual(UIDevice.current.userInterfaceIdiom, .phone, "No Health request")
+                    healthAnswered = false
+                    XCTAssertTrue(primary.isEnabled, "Stuck on a request that never appeared")
+                    primary.tap()
+                    XCTAssertTrue(primary.wait(for: \.label, toEqual: "Start Using App", timeout: 5))
+                    continue
+                }
+                Thread.sleep(forTimeInterval: 2)
+                shot("first-run-health-request")
+                // Apple's sheet keeps its two answers below the list of topics.
+                let decline = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
+                for _ in 0..<12 where !(decline.exists && decline.isHittable) { app.swipeUp(velocity: .fast) }
+                guard decline.exists, decline.isHittable else { shot("first-run-health-end"); return XCTFail("No answer on the Health request") }
+                decline.tap()
+                let notice = app.alerts.buttons["OK"].firstMatch
+                if notice.waitForExistence(timeout: 5) { notice.tap() }
+                // iPadOS adds its own sheet when Health is not synced with iCloud.
+                let sync = app.staticTexts["iCloud Health Data Sync is Off"]
+                if sync.waitForExistence(timeout: 5) { app.buttons["Not Now"].firstMatch.tap() }
+                XCTAssertTrue(primary.wait(for: \.label, toEqual: "Start Using App", timeout: 10))
+                continue
+            }
+            let alert = springboard.alerts.firstMatch
+            guard alert.waitForExistence(timeout: 10) else { XCTFail("No system request after \(page)"); continue }
+            // The old flow moved on after one second, behind the open request.
+            // Stay past the five seconds after which the button works again.
+            Thread.sleep(forTimeInterval: 7)
+            shot("first-run-\(page)-request")
+            XCTAssertTrue(alert.exists, "The request for \(page) closed by itself")
+            XCTAssertTrue(app.staticTexts[page].exists, "\(page) moved on before an answer")
+            // Declining must move on just like accepting does.
+            alert.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch.tap()
+            XCTAssertTrue(app.staticTexts[page].waitForNonExistence(timeout: 5), "\(page) stayed after an answer")
+        }
+        for page in ["Location Access", "Camera Access", "Microphone Access", "Health"] {
+            XCTAssertTrue(asked.contains(page), "\(page) was never requested")
+        }
+        print("FIRST-RUN asked:", asked, "Health answered:", healthAnswered)
+        if fresh {
+            XCTAssertTrue(app.buttons["dashboard.showoff"].firstMatch.waitForExistence(timeout: 20))
+            shot("first-run-main")
+        }
+
+        // Everything has an answer now, so no page may explain a permission again.
+        guard healthAnswered else { return }
+        app.launchArguments = ["-appLanguage", "en"] + forced
+        app.launch()
+        XCTAssertTrue(primary.waitForExistence(timeout: 15))
+        Thread.sleep(forTimeInterval: 1)
+        primary.tap()
+        XCTAssertTrue(primary.wait(for: \.label, toEqual: "Get Started", timeout: 5))
+        primary.tap()
+        XCTAssertTrue(primary.wait(for: \.label, toEqual: "Start Using App", timeout: 5))
+        shot("first-run-again")
+    }
+
     func testShortWindowControls() {
         defer { XCUIDevice.shared.orientation = .portrait }
         XCUIDevice.shared.orientation = .landscapeLeft

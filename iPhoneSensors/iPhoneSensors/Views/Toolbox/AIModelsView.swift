@@ -108,12 +108,12 @@ struct AIModelsView: View {
         TBPanel(title: "Personal Voice", icon: "person.crop.circle.badge.checkmark", accent: TB.ai) {
             TBRow(label: "Authorization", value: tts.personalVoiceStatus)
             if tts.personalVoiceStatus == "Not asked" {
-                TBButton(title: "Allow access to Personal Voices", icon: "person.badge.key", accent: TB.ai) {
+                TBButton(title: "Continue", icon: "person.badge.key", accent: TB.ai) {
                     Task { await tts.requestPersonalVoice(); await reload() }
                 }
             }
             if tts.voices.filter(\.isPersonal).isEmpty {
-                Text("No Personal Voice available yet. Create one in Settings (guide below), then allow access here.")
+                Text("No Personal Voice available yet. Create one in Settings (guide below), then come back here.")
                     .font(.footnote).foregroundStyle(TB.dim)
             }
         }
@@ -191,7 +191,7 @@ struct AIModelGuide: Identifiable {
               steps: ["Open Settings › Accessibility › Personal Voice and tap Create a Personal Voice.",
                       "Record the 150 prompts (about 15–30 minutes) — your voice is processed on-device while charging.",
                       "Turn on Allow Apps to Request to Use in the same screen.",
-                      "In this screen open the Custom tab and tap Allow access to Personal Voices."]),
+                      "In this screen open the Custom tab and tap Continue."]),
         .init(id: "dictation", title: "Add a speech-recognition language", icon: "waveform.and.mic",
               steps: ["Open the To download tab and tap Get next to a language — iOS downloads the model.",
                       "Or open Speech-to-Text, choose the language, and tap Download model (system).",

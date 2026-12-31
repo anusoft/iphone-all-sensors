@@ -876,7 +876,7 @@ struct GeoAcquiringView: View {
         HStack(spacing: 8) {
             switch loc.fixState {
             case .notDetermined:
-                soButton("Allow Location", icon: "location", filled: true) { loc.requestAuthorization() }
+                soButton(Translations.get("permission.continue", language: .current), icon: "location", filled: true) { loc.requestAuthorization() }
             case .denied, .restricted, .servicesOff:
                 soButton("Open Settings", icon: "gear", filled: true) { GeoActions.openSettings() }
             default:
@@ -1031,7 +1031,7 @@ struct GeoStatusCard: View {
                 switch loc.fixState {
                 case .notDetermined:
                     Button { loc.requestAuthorization() } label: {
-                        Label("Allow Location", systemImage: "location").frame(maxWidth: .infinity, minHeight: 32)
+                        Label(Translations.get("permission.continue", language: .current), systemImage: "location").frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.borderedProminent)
                 case .denied, .restricted, .servicesOff:

@@ -1599,6 +1599,14 @@ final class SmokeTests: XCTestCase {
         }
     }
 
+    /// App Review 5.1.1(iv): no explanation without a system request behind it.
+    func testFirstRunPagesOnlyExplainPermissionsThatCanBeRequested() {
+        XCTAssertEqual(FirstRunPage.flow { _ in true }, FirstRunPage.allCases)
+        XCTAssertEqual(FirstRunPage.flow { _ in false }, [.consent, .welcome, .allSet])
+        XCTAssertEqual(FirstRunPage.flow { $0 != .motion && $0 != .camera },
+                       [.consent, .welcome, .location, .microphone, .bluetooth, .health, .allSet])
+    }
+
     func testFirstRunShowsPermissionFlowAsDedicatedRootSurface() {
         XCTAssertEqual(
             RootExperiencePresentation(hasCompletedPermissionFlow: false).surface,

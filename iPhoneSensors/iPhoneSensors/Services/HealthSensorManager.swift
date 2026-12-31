@@ -99,6 +99,13 @@ class HealthSensorManager: ObservableObject {
         appLog("[Health] ■ Stopping health sensors")
     }
 
+    /// False when iOS would show no Health sheet, because Health is missing on
+    /// this device or every type was already asked about.
+    func canRequestAuthorization() async -> Bool {
+        guard HKHealthStore.isHealthDataAvailable(), let types = Self.healthReadTypes() else { return false }
+        return (try? await healthStore.statusForAuthorizationRequest(toShare: [], read: types)) != .unnecessary
+    }
+
     func requestAuthorization(completion: ((Bool) -> Void)? = nil) {
         appLog("[Health] Requesting HealthKit authorization...")
 
