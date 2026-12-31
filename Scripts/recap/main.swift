@@ -20,7 +20,9 @@ let styles: [RecapStyle] = try FileManager.default.contentsOfDirectory(at: style
     .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
     .map { try JSONDecoder().decode(RecapStyle.self, from: Data(contentsOf: $0)) }
 let calendar = RecapCalendar.make()
-let story = RecapStory(.sample(2026, calendar: calendar), previous: .sample(2025, level: 0.86, calendar: calendar), calendar: calendar)
+var years = [RecapYear.sample(2026, calendar: calendar), .sample(2025, level: 0.86, calendar: calendar)]
+if options["phone"] != nil { years = years.map { $0.phoneOnly() } }
+let story = RecapStory(years[0], previous: years[1], calendar: calendar)
 
 @MainActor func film(_ look: RecapStyle, _ palette: RecapStyle.Palette, _ language: AppLanguage, _ shape: RecapShape) -> RecapFilm {
     var settings = RecapSettings()

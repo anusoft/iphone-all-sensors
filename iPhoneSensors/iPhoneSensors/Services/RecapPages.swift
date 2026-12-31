@@ -10,13 +10,6 @@ enum RecapShape: String, CaseIterable, Codable, Sendable {
         case .wide: return CGSize(width: 1920, height: 1080)
         }
     }
-    var symbol: String {
-        switch self {
-        case .portrait: return "rectangle.portrait"
-        case .square: return "square"
-        case .wide: return "rectangle"
-        }
-    }
     var label: String {
         switch self {
         case .portrait: return "9:16"
@@ -46,7 +39,8 @@ struct RecapSettings: Codable, Equatable, Sendable {
     var appLanguage: AppLanguage { AppLanguage(rawValue: language) ?? .english }
     var look: RecapStyle? { RecapStyle.all.first { $0.id == style } ?? RecapStyle.all.first }
 
-    private static let key = "recap.settings"
+    /// The sample launch used by tests keeps its choices apart from the person's.
+    private static let key = CommandLine.arguments.contains("--recap-sample") ? "recap.settings.sample" : "recap.settings"
     static func saved(in defaults: UserDefaults = .standard) -> RecapSettings {
         guard let data = defaults.data(forKey: key), var value = try? JSONDecoder().decode(RecapSettings.self, from: data) else { return RecapSettings() }
         value.scenes += RecapScene.allCases.filter { !value.scenes.contains($0) }
@@ -115,6 +109,9 @@ extension RecapStory {
         Set(RecapScene.allCases.filter { page($0, RecapSettings(), metric: true, isSample: false) != nil })
     }
 
+    /// Fewer than six months say nothing about how a year went.
+    private func hasTrend(_ months: [Double?]) -> Bool { months.compactMap { $0 }.count >= 6 }
+
     private func page(_ scene: RecapScene, _ settings: RecapSettings, metric: Bool, isSample: Bool) -> RecapPage? {
         let language = settings.appLanguage, locale = RecapText.locale(language), hides = settings.hidesNumbers
         func t(_ key: String, _ values: [String: String] = [:]) -> String { RecapText.t(key, language, values) }
@@ -155,6 +152,9 @@ extension RecapStory {
             func ring(_ key: String, _ closed: Int) -> RecapArt.Ring {
                 RecapArt.Ring(name: t(key), share: Double(closed) / Double(ringDays), value: hides ? nil : number(Double(closed)))
             }
+            if hasOnlyMoveRing {
+                return RecapPage(scene: scene, title: t("moveRing"), value: shown(RecapValue(amount: Double(moveClosed))), art: .rings([ring("move", moveClosed)]))
+            }
             return RecapPage(scene: scene, title: t("rings"), value: shown(RecapValue(amount: Double(ringsClosed))),
                              art: .rings([ring("move", moveClosed), ring("exercise", exerciseClosed), ring("stand", standClosed)]))
         case .workouts:
@@ -173,9 +173,10 @@ extension RecapStory {
         case .sleep:
             guard let sleepAverage, sleepNights >= 7 else { return nil }
             return RecapPage(scene: scene, title: t("sleep"), value: shown(RecapValue(amount: sleepAverage, digits: 1)), note: note("nights", Double(sleepNights)),
-                             art: .months(sleepByMonth, names: months, floor: true))
+                             art: hasTrend(sleepByMonth) ? .months(sleepByMonth, names: months, floor: true) : .none)
         case .heart:
-            guard let heartAverage else { return nil }
+            guard let heartAverage, heartDays >= 7 else { return nil }
+            guard hasTrend(heartByMonth) else { return RecapPage(scene: scene, title: t("heart"), value: shown(RecapValue(amount: heartAverage))) }
             return RecapPage(scene: scene, title: t("heart"), value: shown(RecapValue(amount: heartAverage)), note: t("monthly"),
                              art: .months(heartByMonth, names: months, floor: true))
         case .change:

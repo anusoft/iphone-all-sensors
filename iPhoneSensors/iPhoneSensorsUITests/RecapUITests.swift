@@ -1,0 +1,74 @@
+import XCTest
+
+/// Taps through the Yearly Recap with made-up data. It never opens the real one,
+/// so it is safe on a person's own device. Saving leaves one sample clip in Photos.
+final class RecapUITests: XCTestCase {
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    @MainActor private func open() -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-hasCompletedPermissionFlow", "YES", "-hasSeenShowOffTutorial", "YES", "--recap", "--recap-sample"]
+        app.launch()
+        XCTAssertTrue(app.buttons["recap.style.pulse"].waitForExistence(timeout: 15), "recap did not open")
+        return app
+    }
+
+    @MainActor private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    /// Brings a control of the list on screen. The clip above the list stays put.
+    @MainActor private func reach(_ app: XCUIApplication, _ id: String, up: Bool = true) -> XCUIElement {
+        let item = any(app, id), list = app.collectionViews.firstMatch
+        for _ in 0..<8 where !(item.exists && item.isHittable) { if up { list.swipeUp(velocity: .slow) } else { list.swipeDown(velocity: .slow) } }
+        XCTAssertTrue(item.exists && item.isHittable, "\(id) not reachable")
+        return item
+    }
+
+    @MainActor private func pick(_ app: XCUIApplication, _ id: String, _ option: String) {
+        reach(app, id).tap()
+        let choice = app.buttons[option].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), "\(id) does not offer \(option)")
+        choice.tap()
+        let chosen = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", option, option)
+        let shown = expectation(for: chosen, evaluatedWith: any(app, id))
+        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "\(id) shows \(any(app, id).label), \(any(app, id).value ?? "no value") instead of \(option)")
+    }
+
+    @MainActor private func make(_ app: XCUIApplication) {
+        reach(app, "recap.make", up: false).tap()
+        XCTAssertTrue(app.buttons["recap.share"].waitForExistence(timeout: 90), "no video")
+    }
+
+    @MainActor func testEveryChoiceCanBeChangedAndMade() {
+        let app = open()
+        for style in ["poster", "journal", "arcade"] {
+            let card = reach(app, "recap.style." + style, up: false)
+            card.tap()
+            let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: card)
+            XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "\(style) not selected")
+        }
+        pick(app, "recap.font", "New York")
+        pick(app, "recap.language", "ไทย")
+        pick(app, "recap.shape", "1:1")
+        reach(app, "recap.hide").switches.firstMatch.tap()
+        make(app)
+        // A finished video no longer matches a changed choice.
+        reach(app, "recap.hide").switches.firstMatch.tap()
+        XCTAssertTrue(reach(app, "recap.make", up: false).exists, "an old video is still offered")
+    }
+
+    @MainActor func testVideoCanBeSharedAndSaved() {
+        let app = open()
+        make(app)
+        app.buttons["recap.share"].tap()
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "share sheet did not open")
+        let close = app.buttons["header.closeButton"].firstMatch
+        if close.waitForExistence(timeout: 3) { close.tap() } else { app.swipeDown(velocity: .fast) }
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 8), "share sheet did not close")
+        reach(app, "recap.save", up: false).tap()
+        let allow = springboard.alerts.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        XCTAssertTrue(any(app, "recap.saved").waitForExistence(timeout: 20), "not saved to Photos")
+    }
+}

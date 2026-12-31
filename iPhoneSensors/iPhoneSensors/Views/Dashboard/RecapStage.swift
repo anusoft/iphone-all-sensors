@@ -353,15 +353,18 @@ private struct RecapMonthArt: View {
         func grown(_ index: Int) -> Double { RecapEase.back(RecapEase.progress(local, from: Double(index) * 0.07, over: 0.6)) }
         func color(_ index: Int) -> Color { index == best ? paint.second.color : paint.accent.color }
         if chart == .line {
-            let points = values.enumerated().compactMap { index, value in
-                value.map { CGPoint(x: (CGFloat(index) + 0.5) * slot, y: size.height - 24 - (size.height - 60) * share($0)) }
+            let known = values.enumerated().compactMap { index, value in
+                value.map { (month: index, point: CGPoint(x: (CGFloat(index) + 0.5) * slot, y: size.height - 24 - (size.height - 60) * share($0))) }
             }
-            guard let first = points.first else { return }
+            guard let first = known.first else { return }
+            let points = known.map(\.point)
             var line = Path()
-            line.move(to: first)
-            for (a, b) in zip(points, points.dropFirst()) {
-                let middle = (a.x + b.x) / 2
-                line.addCurve(to: b, control1: CGPoint(x: middle, y: a.y), control2: CGPoint(x: middle, y: b.y))
+            line.move(to: first.point)
+            for (a, b) in zip(known, known.dropFirst()) {
+                // A month without data breaks the line: nothing was measured there.
+                guard b.month == a.month + 1 else { line.move(to: b.point); continue }
+                let middle = (a.point.x + b.point.x) / 2
+                line.addCurve(to: b.point, control1: CGPoint(x: middle, y: a.point.y), control2: CGPoint(x: middle, y: b.point.y))
             }
             let drawn = RecapEase.inOut(RecapEase.progress(local, from: 0, over: 1.5))
             context.stroke(line.trimmedPath(from: 0, to: drawn), with: .color(paint.accent.color), style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))

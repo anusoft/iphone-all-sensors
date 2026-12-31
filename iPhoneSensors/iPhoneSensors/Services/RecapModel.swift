@@ -32,7 +32,10 @@ final class RecapModel {
         guard phase == .checking else { return }
         if CommandLine.arguments.contains("--recap-sample") { return showSample() }
         guard RecapHealth.isAvailable else { phase = .unavailable; return }
-        if await health.needsRequest() { phase = .ask } else { await load() }
+        if await health.needsRequest() {
+            recapLog("Health access not asked yet")
+            phase = .ask
+        } else { await load() }
     }
 
     /// Shows Apple's Health sheet. Its answer is never revealed to the app, so
@@ -77,6 +80,7 @@ final class RecapModel {
             recapLog("scenes with data: \(story?.availableScenes.count ?? 0)")
         } catch {
             guard current == request else { return }
+            recapLog("Reading Health failed: \((error as NSError).domain) \((error as NSError).code)")
             phase = .failed(error.localizedDescription)
         }
     }

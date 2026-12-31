@@ -1,7 +1,7 @@
 #!/bin/bash
 # Renders recap previews on this Mac from the app's own drawing code.
 # usage: Scripts/recap/render.sh [--style id,id] [--palette id|all] [--lang en,th] [--shape portrait,square,wide]
-#                                [--font id] [--hide] [--video [--seconds n]] [--styles folder] [--out folder]
+#                                [--font id] [--hide] [--phone] [--video [--seconds n]] [--styles folder] [--out folder]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 APP=iPhoneSensors/iPhoneSensors

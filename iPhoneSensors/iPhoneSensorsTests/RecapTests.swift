@@ -71,6 +71,39 @@ final class RecapTests: XCTestCase {
         XCTAssertTrue(RecapYear(year: 2026).isEmpty)
     }
 
+    /// Without a Watch there is only a Move ring, so "every ring" would always be 0.
+    func testPhoneWithoutWatchCountsTheMoveRing() throws {
+        let year = RecapYear.sample(2026, calendar: calendar).phoneOnly()
+        let story = RecapStory(year, calendar: calendar), pages = story.pages(RecapSettings())
+        let rings = try XCTUnwrap(pages.first { $0.scene == .rings })
+        XCTAssertGreaterThan(story.moveClosed, 0)
+        XCTAssertEqual(rings.title, RecapText.t("moveRing", .english))
+        XCTAssertEqual(rings.value?.amount, Double(story.moveClosed))
+        guard case .rings(let drawn) = rings.art else { return XCTFail("no rings") }
+        XCTAssertEqual(drawn.count, 1)
+    }
+
+    func testAWatchYearStillCountsEveryRing() throws {
+        let story = RecapStory(.sample(2026, calendar: calendar), calendar: calendar)
+        let rings = try XCTUnwrap(story.pages(RecapSettings()).first { $0.scene == .rings })
+        XCTAssertEqual(rings.title, RecapText.t("rings", .english))
+        XCTAssertEqual(rings.value?.amount, Double(story.ringsClosed))
+    }
+
+    func testAFewHeartRateDaysAreNotAYear() {
+        let year = RecapYear.sample(2026, calendar: calendar).phoneOnly()
+        XCTAssertFalse(RecapStory(year, calendar: calendar).pages(RecapSettings()).contains { $0.scene == .heart })
+    }
+
+    func testAFewWeeksOfSleepShowTheAverageWithoutAChart() throws {
+        let year = RecapYear.sample(2026, calendar: calendar)
+        func sleep(_ year: RecapYear) throws -> RecapPage {
+            try XCTUnwrap(RecapStory(year, calendar: calendar).pages(RecapSettings()).first { $0.scene == .sleep })
+        }
+        XCTAssertEqual(try sleep(year.phoneOnly()).art, .none)
+        XCTAssertNotEqual(try sleep(year).art, .none)
+    }
+
     func testYearIsGregorianAndJanuaryLooksBack() throws {
         XCTAssertEqual(RecapCalendar.defaultYear(now: try date(2026, 12, 31, 23), calendar: calendar), 2026)
         XCTAssertEqual(RecapCalendar.defaultYear(now: try date(2027, 1, 5), calendar: calendar), 2026)

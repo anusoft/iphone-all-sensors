@@ -158,6 +158,7 @@ struct RecapStory: Sendable, Equatable {
     let sleepNights: Int
     let sleepByMonth: [Double?]
     let heartAverage: Double?
+    let heartDays: Int
     let heartByMonth: [Double?]
     let ringDays: Int
     let ringsClosed: Int
@@ -167,6 +168,9 @@ struct RecapStory: Sendable, Equatable {
     let sleepChange: Change?
 
     var streakDays: Int { streak.count }
+
+    /// An iPhone without a Watch has only the Move ring.
+    var hasOnlyMoveRing: Bool { exerciseMinutes == nil && exerciseClosed == 0 && standClosed == 0 }
 
     init(_ data: RecapYear, previous: RecapYear? = nil, now: Date = Date(), calendar: Calendar) {
         let span = RecapCalendar.interval(of: data.year, calendar: calendar) ?? DateInterval(start: now, duration: 86_400)
@@ -225,7 +229,9 @@ struct RecapStory: Sendable, Equatable {
         sleepAverage = mean(sleep)
         sleepNights = sleep.count
         sleepByMonth = monthlyMean(\.sleepHours)
-        heartAverage = mean(values(\.restingHeartRate, in: days))
+        let heart = values(\.restingHeartRate, in: days)
+        heartAverage = mean(heart)
+        heartDays = heart.count
         heartByMonth = monthlyMean(\.restingHeartRate)
 
         let rings = data.rings.filter { span.start <= $0.date && $0.date < span.end }
@@ -290,6 +296,20 @@ extension RecapYear {
                 result.workouts.append(RecapWorkout(activity: kind, start: date.addingTimeInterval(7 * 3600), seconds: 1_500 + 2_700 * random()))
             }
         }
+        return result
+    }
+
+    /// The same year as an iPhone without a Watch records it: only the Move ring,
+    /// no exercise minutes, two days of heart rate and a few weeks of sleep.
+    func phoneOnly() -> RecapYear {
+        var result = self
+        for index in result.days.indices {
+            result.days[index].exerciseMinutes = nil
+            if index != 40, index != 200 { result.days[index].restingHeartRate = nil }
+            if !(60..<78).contains(index), !(210..<225).contains(index) { result.days[index].sleepHours = nil }
+        }
+        result.rings = rings.map { RecapRings(date: $0.date, move: $0.move, exercise: false, stand: false) }
+        result.workouts = Array(workouts.prefix(25))
         return result
     }
 }

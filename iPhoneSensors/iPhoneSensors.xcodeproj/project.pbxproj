@@ -206,6 +206,7 @@
 		A10134 /* LightSignOrientation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20134 /* LightSignOrientation.swift */; };
 		A10088 /* ToolboxComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20088 /* ToolboxComponents.swift */; };
 		A10090 /* NavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20090 /* NavigationUITests.swift */; };
+		A10146 /* RecapUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20146 /* RecapUITests.swift */; };
 		A10109 /* ScreenshotPrimeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20109 /* ScreenshotPrimeUITests.swift */; };
 		BA1001 /* SceneDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA2001 /* SceneDownloader.swift */; };
 		BA1002 /* SceneDownloader.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BA2002 /* SceneDownloader.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -444,6 +445,7 @@
 		A20135 /* LightSignMaterials.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LightSignMaterials.h; sourceTree = "<group>"; };
 		A20088 /* ToolboxComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxComponents.swift; sourceTree = "<group>"; };
 		A20090 /* NavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationUITests.swift; sourceTree = "<group>"; };
+		A20146 /* RecapUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapUITests.swift; sourceTree = "<group>"; };
 		A20109 /* ScreenshotPrimeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPrimeUITests.swift; sourceTree = "<group>"; };
 		A30090 /* iPhoneSensorsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iPhoneSensorsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BA2001 /* SceneDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDownloader.swift; sourceTree = "<group>"; };
@@ -852,6 +854,7 @@
 			isa = PBXGroup;
 			children = (
 				A20090 /* NavigationUITests.swift */,
+				A20146 /* RecapUITests.swift */,
 				A20109 /* ScreenshotPrimeUITests.swift */,
 			);
 			path = iPhoneSensorsUITests;
@@ -1202,6 +1205,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10090 /* NavigationUITests.swift in Sources */,
+				A10146 /* RecapUITests.swift in Sources */,
 				A10109 /* ScreenshotPrimeUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

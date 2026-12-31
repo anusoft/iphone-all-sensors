@@ -163,8 +163,8 @@ private struct RecapStudio: View {
                 .onAppear {
                     player.play(from: 0)
                     #if DEBUG
-                    // Checks the video on a real device without touching any real figures.
-                    if model.isSample, CommandLine.arguments.contains("--recap-make") { maker.make(film, name: "Recap-sample") }
+                    // Makes the video at once, to check a device from the Mac. Only counts and timings are logged.
+                    if CommandLine.arguments.contains("--recap-make") { maker.make(film, name: model.isSample ? "Recap-sample" : "Recap-\(story.year)") }
                     #endif
                 }
                 .onChange(of: settings) { _, new in
@@ -296,17 +296,21 @@ private struct RecapControls: View {
                 Picker(t("ui.font"), selection: Binding(get: { film.font.id }, set: { settings.font = $0 == film.look.font ? nil : $0 })) {
                     ForEach(RecapFont.available(for: settings.appLanguage)) { Text($0.title).tag($0.id) }
                 }
+                .accessibilityIdentifier("recap.font")
                 Picker(t("ui.language"), selection: $settings.language) {
                     ForEach(RecapText.languages) { Text($0.displayName).tag($0.rawValue) }
                 }
+                .accessibilityIdentifier("recap.language")
             }
 
             Section {
                 if model.years.count > 1 { RecapYearMenu(model: model, title: t("ui.year")) }
                 Picker(t("ui.shape"), selection: $settings.shape) {
-                    ForEach(RecapShape.allCases, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) }
+                    ForEach(RecapShape.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
+                .accessibilityIdentifier("recap.shape")
                 Toggle(t("ui.hide"), isOn: $settings.hidesNumbers)
+                    .accessibilityIdentifier("recap.hide")
             }
 
             Section(t("ui.scenes")) {
@@ -333,6 +337,7 @@ private struct RecapControls: View {
         case .open: return RecapText.t("open", locManager.currentLanguage)
         case .change: return RecapText.t("change", locManager.currentLanguage, ["year": String(story.year - 1)])
         case .end: return RecapText.t("end", locManager.currentLanguage, ["year": String(story.year)])
+        case .rings where story.hasOnlyMoveRing: return t("moveRing")
         default: return t(scene.rawValue)
         }
     }
@@ -453,6 +458,7 @@ private struct RecapOutput: View {
                 Label(t(maker.saved == true ? "ui.saved" : "ui.save"), systemImage: maker.saved == true ? "checkmark" : "square.and.arrow.down")
             }
             .disabled(maker.saved == true)
+            .accessibilityIdentifier(maker.saved == true ? "recap.saved" : "recap.save")
             if maker.saved == false { Text(t("ui.saveFailed")).font(.footnote).foregroundStyle(.red) }
         }
     }
