@@ -76,14 +76,12 @@ struct RecapHealth: Sendable {
 
     /// Years that hold steps or workouts, newest first.
     func years(now: Date = Date()) async -> [Int] {
-        let current = calendar.component(.year, from: now)
         let steps = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(.stepCount))],
                                             sortDescriptors: [SortDescriptor(\.startDate)], limit: 1)
         let workouts = HKSampleQueryDescriptor(predicates: [.workout()], sortDescriptors: [SortDescriptor(\.startDate)], limit: 1)
         let first = [try? await steps.result(for: store).first?.startDate, try? await workouts.result(for: store).first?.startDate]
             .compactMap { $0 }.min()
-        guard let first else { return [current] }
-        return Array((min(calendar.component(.year, from: first), current)...current).reversed())
+        return RecapCalendar.years(since: first, now: now, calendar: calendar)
     }
 
     func load(_ year: Int) async throws -> RecapYear {

@@ -155,6 +155,13 @@ enum RecapCalendar {
         return DateInterval(start: start, end: end)
     }
 
+    /// Years to choose from, newest first. None when Health is empty, so the page keeps the default year.
+    static func years(since first: Date?, now: Date, calendar: Calendar) -> [Int] {
+        let current = calendar.component(.year, from: now)
+        guard let first else { return [] }
+        return Array((min(calendar.component(.year, from: first), current)...current).reversed())
+    }
+
     /// In January people look back at the year that just ended.
     static func defaultYear(now: Date = Date(), calendar: Calendar) -> Int {
         let parts = calendar.dateComponents([.year, .month], from: now)

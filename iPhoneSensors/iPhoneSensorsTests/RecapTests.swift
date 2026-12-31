@@ -217,6 +217,13 @@ final class RecapTests: XCTestCase {
         XCTAssertEqual(RecapCalendar.defaultYear(now: try date(2027, 1, 5), calendar: calendar), 2026)
     }
 
+    func testAnEmptyHealthKeepsLastYearInJanuary() throws {
+        let january = try date(2027, 1, 1, 3)
+        XCTAssertEqual(RecapCalendar.years(since: nil, now: january, calendar: calendar), [])
+        XCTAssertEqual(RecapCalendar.years(since: try date(2025, 6, 1), now: january, calendar: calendar), [2027, 2026, 2025])
+        XCTAssertEqual(RecapCalendar.years(since: january, now: january, calendar: calendar), [2027])
+    }
+
     func testThirtyDayAccessIsNoticedOnlyWhenItHidesTheYear() throws {
         let calendar = RecapCalendar.make()
         let december = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))

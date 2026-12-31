@@ -131,6 +131,9 @@ final class RecapUITests: XCTestCase {
         }
         XCTAssertTrue(sample.waitForExistence(timeout: 20), "declining leads nowhere")
         keep(app, "recap-empty")
+        let today = Calendar(identifier: .gregorian).dateComponents([.year, .month], from: Date())
+        let year = (today.year ?? 0) - (today.month == 1 ? 1 : 0)
+        XCTAssertTrue(app.staticTexts["Nothing to show for \(year)"].exists, "not the year the recap looks back on")
         app.buttons["recap.guide"].tap()
         let done = app.buttons["recap.guide.done"]
         XCTAssertTrue(done.waitForExistence(timeout: 10), "no guide")
