@@ -16,7 +16,7 @@ struct NavigationTarget: Codable, Identifiable, Equatable {
         latitude = coordinate.latitude
         longitude = coordinate.longitude
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.name = title.isEmpty ? "Dropped pin" : String(title.prefix(100))
+        self.name = title.isEmpty ? L("Dropped pin") : String(title.prefix(100))
     }
 
     static func parse(_ input: String) -> CLLocationCoordinate2D? {
@@ -46,7 +46,7 @@ final class NavigationTargets: ObservableObject {
         }
     }
 
-    func set(_ coordinate: CLLocationCoordinate2D, name: String = "Dropped pin") {
+    func set(_ coordinate: CLLocationCoordinate2D, name: String = L("Dropped pin")) {
         guard CLLocationCoordinate2DIsValid(coordinate) else { return }
         selected = .init(coordinate, name: name)
     }
@@ -119,8 +119,8 @@ struct TargetDirection {
 
     var range: String { SOU.text(distance, distance < 1000 ? .length : .distance, digits: distance < 1000 ? 0 : 2) }
     var summary: String {
-        guard let bearing else { return nearby ? "Within GPS accuracy" : "Bearing undefined" }
-        return "\(Int(bearing.rounded()) % 360)° T · \(reference.rawValue)"
+        guard let bearing else { return nearby ? L("Within GPS accuracy") : L("Bearing undefined") }
+        return "\(Int(bearing.rounded()) % 360)° T · \(LS(reference.rawValue))"
     }
 }
 
@@ -168,7 +168,7 @@ struct NavigationMapStyleButton: View {
             navigationIcon("square.3.layers.3d")
         }
         .accessibilityIdentifier("navigation.layers")
-        .accessibilityLabel("Map type")
+        .accessibilityLabel(L("Map type"))
         .accessibilityValue(style.label)
     }
 }
@@ -197,8 +197,8 @@ struct DestinationPickerButton: View {
             navigationIcon("scope", color: targets.selected == nil ? .white : .mint)
         }
         .buttonStyle(.plain).soControl()
-        .accessibilityLabel("Set destination")
-        .accessibilityValue(targets.selected?.name ?? "None")
+        .accessibilityLabel(L("Set destination"))
+        .accessibilityValue(targets.selected?.name ?? L("None", meaning: "destination"))
         .accessibilityIdentifier("target.open")
         .sheet(isPresented: $opened) { DestinationPicker() }
     }
@@ -225,7 +225,7 @@ struct TargetGuidanceView: View {
                     }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: target.name).font(.system(size: compact ? 14 : 17, weight: .semibold))
-                        Text(guide?.summary ?? (loc.fixState.isBlocked ? "Location unavailable" : "Waiting for GPS"))
+                        Text(guide?.summary ?? (loc.fixState.isBlocked ? L("Location unavailable") : L("Waiting for GPS")))
                             .font(.system(size: compact ? 11 : 13, weight: .medium)).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     if let guide {
@@ -277,7 +277,7 @@ struct NavigationTargetCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Button { showing = true } label: {
                 HStack {
-                    Label(targets.selected == nil ? "Set destination" : "Destination", systemImage: "scope")
+                    Label(targets.selected == nil ? L("Set destination") : L("Destination"), systemImage: "scope")
                         .font(.headline)
                     Spacer()
                     Image(systemName: "chevron.forward").font(.caption.bold())
@@ -287,7 +287,7 @@ struct NavigationTargetCard: View {
             if targets.selected != nil {
                 TargetGuidanceView()
             } else {
-                Text("Find a place, enter coordinates or pick a point on the map.")
+                Text(L("Find a place, enter coordinates or pick a point on the map."))
                     .foregroundStyle(.secondary).font(.subheadline)
             }
         }
@@ -343,14 +343,14 @@ private struct DestinationPicker: View {
                                 Divider()
                                 choice(.mecca, icon: "moon.stars.fill").accessibilityIdentifier("target.mecca")
                                 if let current = liveFix {
-                                    choice(NavigationTarget(current, name: "Current location"), icon: "location.circle")
-                                        .accessibilityLabel("Use my current location")
+                                    choice(NavigationTarget(current, name: L("Current location")), icon: "location.circle")
+                                        .accessibilityLabel(L("Use my current location"))
                                 }
                                 if !targets.favorites.isEmpty {
-                                    Text("Saved places").font(.headline)
+                                    Text(L("Saved places")).font(.headline)
                                     ForEach(targets.favorites) { saved in choice(saved, icon: "star.fill") }
                                 }
-                                Text("Tap the map to drop a pin. Place searches go to Apple Maps when you submit. Coordinates are matched locally. Star a place to keep it on this device.")
+                                Text(L("Tap the map to drop a pin. Place searches go to Apple Maps when you submit. Coordinates are matched locally. Star a place to keep it on this device."))
                                     .font(.footnote).foregroundStyle(.secondary)
                             }.padding(16)
                         }
@@ -360,12 +360,12 @@ private struct DestinationPicker: View {
                     }
                 }
             }
-            .navigationTitle("Destination").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L("Destination")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 if targets.selected != nil {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Clear", role: .destructive) { targets.clear(); dismiss() }
+                        Button(L("Clear"), role: .destructive) { targets.clear(); dismiss() }
                             .accessibilityIdentifier("target.clear")
                     }
                 }
@@ -377,7 +377,7 @@ private struct DestinationPicker: View {
                         targets.set(target.coordinate, name: target.name)
                         dismiss()
                     } label: {
-                        Label("Set destination", systemImage: "location.fill")
+                        Label(L("Set destination"), systemImage: "location.fill")
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
                     }
                     .buttonStyle(.borderedProminent).tint(.mint).foregroundStyle(.black)
@@ -404,7 +404,7 @@ private struct DestinationPicker: View {
         MapReader { reader in
             Map(position: $camera) {
                 if let current = liveFix {
-                    Annotation("You", coordinate: current) {
+                    Annotation(L("You"), coordinate: current) {
                         Circle().fill(.blue).frame(width: 15, height: 15).overlay(Circle().stroke(.white, lineWidth: 3))
                     }
                     if let pin = preview {
@@ -418,14 +418,14 @@ private struct DestinationPicker: View {
             .onTapGesture { point in
                 guard let coordinate = reader.convert(point, from: .local),
                       CLLocationCoordinate2DIsValid(coordinate) else { return }
-                choose(NavigationTarget(coordinate, name: "Dropped pin"), move: false)
+                choose(NavigationTarget(coordinate, name: L("Dropped pin")), move: false)
             }
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 0) {
                     NavigationMapStyleButton()
                     if let current = liveFix {
                         Button { focus(current, distance: 1600) } label: { navigationIcon("location.fill") }
-                            .accessibilityLabel("Show current position")
+                            .accessibilityLabel(L("Show current position"))
                     }
                 }.padding(6)
             }
@@ -435,7 +435,7 @@ private struct DestinationPicker: View {
 
     private var searchBar: some View {
         HStack(spacing: 8) {
-            TextField("Place or latitude, longitude", text: $query)
+            TextField(L("Place or latitude, longitude"), text: $query)
                 .submitLabel(.search).autocorrectionDisabled().focused($typing)
                 .onSubmit { submit() }.textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("target.query")
@@ -452,7 +452,7 @@ private struct DestinationPicker: View {
                 }.frame(width: 44, height: 44).background(.mint.opacity(0.15), in: Circle())
             }
             .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || search != nil)
-            .accessibilityIdentifier("target.search").accessibilityLabel("Find destination")
+            .accessibilityIdentifier("target.search").accessibilityLabel(L("Find destination"))
         }
     }
 
@@ -474,7 +474,7 @@ private struct DestinationPicker: View {
     private func editor(_ target: NavigationTarget) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                TextField("Name this place", text: $name).font(.headline)
+                TextField(L("Name this place"), text: $name).font(.headline)
                     .focused($naming).submitLabel(.done).onSubmit { naming = false }
                     .accessibilityIdentifier("target.name")
                 Text(target.coordinates).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -486,7 +486,7 @@ private struct DestinationPicker: View {
             } label: {
                 Image(systemName: saved ? "star.fill" : "star").foregroundStyle(.yellow).frame(width: 44, height: 44)
             }
-            .accessibilityLabel(saved ? "Remove saved place" : "Save place")
+            .accessibilityLabel(saved ? L("Remove saved place") : L("Save place"))
             .accessibilityIdentifier("target.save")
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
@@ -519,7 +519,7 @@ private struct DestinationPicker: View {
             return
         }
         if text.allSatisfy({ $0.isNumber || $0.isWhitespace || "−°-+,.".contains($0) }) {
-            message = "Use latitude from −90 to 90, then longitude from −180 to 180."
+            message = L("Use latitude from −90 to 90, then longitude from −180 to 180.")
             return
         }
         let request = MKLocalSearch.Request()
@@ -533,9 +533,9 @@ private struct DestinationPicker: View {
                 let response = try await pending.start()
                 guard pending === search else { return }
                 matches = Array(response.mapItems.filter { CLLocationCoordinate2DIsValid($0.placemark.coordinate) }.prefix(8))
-                message = matches.isEmpty ? "No matching places. Try coordinates or drop a pin." : "Select a result to preview it."
+                message = matches.isEmpty ? L("No matching places. Try coordinates or drop a pin.") : L("Select a result to preview it.")
             } catch {
-                if pending === search { message = "Search unavailable. Enter coordinates or drop a pin instead." }
+                if pending === search { message = L("Search unavailable. Enter coordinates or drop a pin instead.") }
             }
         }
     }
@@ -686,7 +686,7 @@ struct TargetBearingInstrument: View {
                     .font(.headline).padding(.horizontal, 14).frame(minHeight: 46)
                     .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
                 }
-                .accessibilityIdentifier("target.open").accessibilityLabel("Set destination")
+                .accessibilityIdentifier("target.open").accessibilityLabel(L("Set destination"))
                 .accessibilityValue(target.name).buttonStyle(SOPressStyle()).soControl()
                 Text(target.coordinates).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 if let guide {
@@ -697,7 +697,7 @@ struct TargetBearingInstrument: View {
                     }.lineLimit(1).minimumScaleFactor(0.65).accessibilityElement(children: .combine)
                         .accessibilityIdentifier("target.guidance")
                 } else {
-                    Text(loc.fixState.isBlocked ? "Location unavailable" : "Waiting for a fresh GPS fix")
+                    Text(loc.fixState.isBlocked ? L("Location unavailable") : L("Waiting for a fresh GPS fix"))
                         .font(.subheadline).foregroundStyle(.orange)
                 }
             }
@@ -706,7 +706,7 @@ struct TargetBearingInstrument: View {
                     .font(.system(size: 18, weight: .bold, design: .rounded)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.68)
             } else if mode != .target {
-                Text(mode == .north ? "Waiting for true heading" : "Waiting for compass")
+                Text(mode == .north ? L("Waiting for true heading") : L("Waiting for compass"))
                     .foregroundStyle(.orange).font(.subheadline)
             }
             HStack(spacing: 5) {
@@ -715,7 +715,7 @@ struct TargetBearingInstrument: View {
                         mode = choice
                         SOHaptics.tick()
                     } label: {
-                        Text(choice.rawValue).font(.system(size: 13, weight: .semibold))
+                        Text(LS(choice.rawValue)).font(.system(size: 13, weight: .semibold))
                             .lineLimit(1).minimumScaleFactor(0.65)
                             .frame(maxWidth: .infinity,minHeight: 44)
                             .background(choice == mode ? SO.headingAccent.opacity(0.65) : .white.opacity(0.08), in: Capsule())
@@ -726,10 +726,12 @@ struct TargetBearingInstrument: View {
     }
 
     private func directionLabel(_ angle: Double, guide: TargetDirection?) -> String {
-        if mode == .target && guide?.reference == .north { return "North up · No heading" }
+        if mode == .target && guide?.reference == .north { return L("North up · No heading") }
         let value = Int(abs(angle).rounded())
-        if value < 2 { return "Straight ahead" }
-        let reference = mode == .target && guide?.reference == .course ? " of travel" : ""
-        return "\(value)° " + (angle < 0 ? "left" : "right") + reference
+        if value < 2 { return L("Straight ahead") }
+        if mode == .target && guide?.reference == .course {
+            return angle < 0 ? L("\(value)° left of travel") : L("\(value)° right of travel")
+        }
+        return angle < 0 ? L("\(value)° left") : L("\(value)° right")
     }
 }

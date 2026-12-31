@@ -189,14 +189,14 @@ enum SOU {
         guard let value, value.isFinite else { return missing }
         let symbol = quantity.unit(in: system).symbol
         let number = self.value(value, quantity, digits: digits, signed: signed, delta: delta, in: system)
-        return symbol.hasPrefix("°") ? number + symbol : number + " " + symbol
+        return ScreenText.value(symbol.hasPrefix("°") ? number + symbol : number + " " + symbol)
     }
 
     /// "12.3 m" with a leading "±".
     static func accuracy(_ value: Double?, _ quantity: SOQuantity, digits: Int = 1,
                          in system: SOUnitSystem = system) -> String {
         guard let value, value.isFinite, value >= 0 else { return missing }
-        return "±" + text(value, quantity, digits: digits, delta: true, in: system)
+        return ScreenText.value("±" + text(value, quantity, digits: digits, delta: true, in: system))
     }
 
     /// Storage and memory sizes. There is no imperial byte, so megabytes stand in

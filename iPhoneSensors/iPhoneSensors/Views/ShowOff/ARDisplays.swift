@@ -30,7 +30,7 @@ private struct ARWarningGlyph: View {
         let blink = anim == 0 ? 1 : (0.55 + 0.45 * (sin(anim * 8) > 0 ? 1 : 0))
         HStack(spacing: 4) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10 * s, weight: .bold))
-            Text(text).font(ARTheme.mono(10 * s, .heavy)).tracking(1.5)
+            Text(text).font(ARTheme.mono(10 * s, .heavy)).tracking(ScreenText.spacing(1.5))
         }
         .foregroundStyle(color)
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -38,7 +38,7 @@ private struct ARWarningGlyph: View {
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(color, lineWidth: 1))
         .shadow(color: color.opacity(0.7), radius: 6)
         .opacity(blink)
-        .accessibilityLabel("Warning: \(text)")
+        .accessibilityLabel(L("Warning: \(text)"))
         .soReactive()
     }
 }
@@ -81,9 +81,9 @@ struct ARWarpHelmDisplay: View {
         // `turnRate` is °/s; SOU takes rad/s.
         let turn = SOU.text(r.turnRate * Double.pi / 180, .rotation, digits: 0, signed: true)
         VStack(spacing: 8 * s) {
-            ARStatusRow(ctx: ctx, trailing: "HELM")
-            ARSectionTitle(title: "WARP HELM",
-                           trailing: r.headingValid ? "NAV LOCK · " + (r.isTrueHeading ? "TRUE" : "MAG") : "NAV · YAW REF",
+            ARStatusRow(ctx: ctx, trailing: L("HELM"))
+            ARSectionTitle(title: L("WARP HELM"),
+                           trailing: r.headingValid ? L("NAV LOCK · ") + (r.isTrueHeading ? L("TRUE") : L("MAG")) : L("NAV · YAW REF"),
                            accent: ctx.accent, s: s)
 
             ZStack {
@@ -92,21 +92,21 @@ struct ARWarpHelmDisplay: View {
                 ARHelmReticle(drift: drift, roll: r.roll, accent: ctx.accent, anim: ctx.anim)
                 VStack {
                     HStack {
-                        Text("ELEV " + SOU.text(r.pitch, .angle, signed: true))
+                        Text(L("ELEV \(SOU.text(r.pitch, .angle, signed: true))"))
                             .font(ARTheme.mono(10 * s)).foregroundStyle(ARTheme.textSoft)
                             .soReadout(0.6)
                         Spacer()
-                        Text("BANK " + SOU.text(r.roll, .angle, signed: true))
+                        Text(L("BANK \(SOU.text(r.roll, .angle, signed: true))"))
                             .font(ARTheme.mono(10 * s)).foregroundStyle(ARTheme.textSoft)
                             .soReadout(0.6)
                     }
                     Spacer()
                     HStack {
-                        Text(warp > 0 ? String(format: "WARP* %.2f", warp) : "WARP* 0.00 · STATION KEEPING")
+                        Text(warp > 0 ? LF("WARP* %.2f", warp) : L("WARP* 0.00 · STATION KEEPING"))
                             .font(ARTheme.mono(11 * s, .bold)).foregroundStyle(ctx.accent)
                             .shadow(color: ctx.accent, radius: 4)
                         Spacer()
-                        Text(r.motionLive ? "TURN " + turn : "TURN --")
+                        Text(r.motionLive ? L("TURN \(turn)") : L("TURN --"))
                             .font(ARTheme.mono(10 * s)).foregroundStyle(ARTheme.textSoft)
                             .soReadout(0.6)
                     }
@@ -118,15 +118,15 @@ struct ARWarpHelmDisplay: View {
             .arPanel(0.35, accent: ctx.accent)
 
             ARDatumGrid(items: [
-                ARDatum(label: r.headingValid ? "HEADING" : "YAW (REL)",
+                ARDatum(label: r.headingValid ? L("HEADING") : L("YAW (REL)"),
                         value: r.headingValid ? ARFmt.heading(r.heading) + " " + r.cardinal
                                               : String(format: "%.0f°", yawRef)),
-                ARDatum(label: "IMPULSE", value: r.speedValid ? SOU.text(r.speed, .speed)
-                                                              : (r.hasFix ? "--" : "ACQUIRING"),
+                ARDatum(label: L("IMPULSE"), value: r.speedValid ? SOU.text(r.speed, .speed)
+                                                              : (r.hasFix ? "--" : L("ACQUIRING")),
                         tint: r.speedValid ? ARTheme.valueCy : ARTheme.amber),
-                ARDatum(label: "DRIFT (CRS-HDG)", value: drift.map { ARFmt.signed($0, 0) + "°" } ?? "--"),
+                ARDatum(label: L("DRIFT (CRS-HDG)"), value: drift.map { ARFmt.signed($0, 0) + "°" } ?? "--"),
             ], columns: 3, accent: ctx.accent, s: s)
-            Text("* WARP = 3·log10(1 + GPS km/h). Stars are a decorative field steered by your real heading & attitude.")
+            Text(L("* WARP = 3·log10(1 + GPS km/h). Stars are a decorative field steered by your real heading & attitude."))
                 .font(ARTheme.mono(8 * s)).foregroundStyle(ARTheme.textMid)
                 .lineLimit(2).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -242,9 +242,9 @@ struct AROrbitalRingDisplay: View {
         let tapeW = 60 * s
         let ringD = max(150, min(ctx.size.width - tapeW - 24, ctx.size.height * 0.62))
         VStack(spacing: 8 * s) {
-            ARStatusRow(ctx: ctx, trailing: "HDG-UP")
-            ARSectionTitle(title: "ORBITAL NAV RING",
-                           trailing: r.courseValid ? "CRS " + ARFmt.heading(r.course) : "CRS --",
+            ARStatusRow(ctx: ctx, trailing: L("HDG-UP"))
+            ARSectionTitle(title: L("ORBITAL NAV RING"),
+                           trailing: r.courseValid ? L("CRS \(ARFmt.heading(r.course))") : L("CRS --"),
                            accent: ctx.accent, s: s)
 
             HStack(spacing: 10 * s) {
@@ -264,7 +264,7 @@ struct AROrbitalRingDisplay: View {
                 }
                 .frame(width: ringD, height: ringD)
                 .accessibilityElement()
-                .accessibilityLabel(r.headingValid ? "Heading \(Int(r.heading)) degrees" : "Heading unavailable")
+                .accessibilityLabel(r.headingValid ? L("Heading \(Int(r.heading)) degrees") : L("Heading unavailable"))
                 .soReactive()
 
                 altitudeTape(width: tapeW, height: ringD)
@@ -273,9 +273,9 @@ struct AROrbitalRingDisplay: View {
 
             if r.hasFix {
                 ARDatumGrid(items: [
-                    ARDatum(label: "SPEED", value: r.speedValid ? SOU.text(r.speed, .speed) : "--"),
-                    ARDatum(label: "SPD ACC", value: r.speedAcc >= 0 ? SOU.accuracy(r.speedAcc, .speed) : "--"),
-                    ARDatum(label: "CRS ACC", value: r.courseAcc >= 0 ? String(format: "±%.0f°", r.courseAcc) : "--"),
+                    ARDatum(label: L("SPEED"), value: r.speedValid ? SOU.text(r.speed, .speed) : "--"),
+                    ARDatum(label: L("SPD ACC"), value: r.speedAcc >= 0 ? SOU.accuracy(r.speedAcc, .speed) : "--"),
+                    ARDatum(label: L("CRS ACC"), value: r.courseAcc >= 0 ? String(format: "±%.0f°", r.courseAcc) : "--"),
                 ], columns: 3, accent: ctx.accent, s: s)
             } else {
                 ARAcquiringView(r: r, anim: ctx.anim, s: s, compact: true)
@@ -287,7 +287,7 @@ struct AROrbitalRingDisplay: View {
 
     private func altitudeTape(width: CGFloat, height: CGFloat) -> some View {
         let r = ctx.r, s = ctx.s
-        let caption = r.altitudeValid ? "ALT MSL" : (r.baroLive ? "ALT Δ BARO" : "ALT")
+        let caption = r.altitudeValid ? L("ALT MSL") : (r.baroLive ? L("ALT Δ BARO") : L("ALT"))
         return VStack(spacing: 4) {
             Text(caption + " " + SOU.symbol(.length))
                 .font(ARTheme.mono(8 * s, .bold)).foregroundStyle(ctx.accent)
@@ -308,7 +308,7 @@ struct AROrbitalRingDisplay: View {
             .frame(maxHeight: .infinity)
             .clipped()
             VStack(spacing: 1) {
-                Text(r.altitudeValid ? "ELL " + SOU.value(r.ellipsoidalAltitude, .length, digits: 0) : "ELL --")
+                Text(r.altitudeValid ? L("ELL \(SOU.value(r.ellipsoidalAltitude, .length, digits: 0))") : L("ELL --"))
                 Text(r.vAcc > 0 && r.hasFix ? SOU.accuracy(r.vAcc, .length, digits: 0) : "±--")
                 Text(r.baroLive ? SOU.text(r.vSpeed, .climb, signed: true) : "V/S --")
             }
@@ -390,7 +390,7 @@ private struct ARNavRing: View {
                 g.stroke(vs, with: .color(f >= 0 ? ARTheme.green : ARTheme.amber),
                          style: StrokeStyle(lineWidth: 5, lineCap: .round))
             }
-            g.draw(Text("SPD").font(ARTheme.mono(8, .bold)).foregroundColor(ARTheme.cyan),
+            g.draw(Text(L("SPD")).font(ARTheme.mono(8, .bold)).foregroundColor(ARTheme.cyan),
                    at: CGPoint(x: c.x - ar - 2, y: c.y + ar * 0.95))
             g.draw(Text("V/S").font(ARTheme.mono(8, .bold)).foregroundColor(ARTheme.green),
                    at: CGPoint(x: c.x + ar + 2, y: c.y + ar * 0.95))
@@ -411,9 +411,9 @@ struct ARFighterDisplay: View {
         let r = ctx.r, s = ctx.s
         let locked = r.motionLive && r.steadyFor > 1.5
         VStack(spacing: 6 * s) {
-            ARStatusRow(ctx: ctx, trailing: "MASTER ARM · SAFE")
-            ARSectionTitle(title: "FIGHTER TARGETING",
-                           trailing: locked ? "LOCK" : (r.motionLive ? "TRACKING" : "NO MOTION"),
+            ARStatusRow(ctx: ctx, trailing: L("MASTER ARM · SAFE"))
+            ARSectionTitle(title: L("FIGHTER TARGETING"),
+                           trailing: locked ? L("LOCK") : (r.motionLive ? L("TRACKING") : L("NO MOTION")),
                            accent: locked ? ARTheme.green : ARTheme.amber, s: s)
             ZStack {
                 ARFighterHUD(r: r, accent: ctx.accent, anim: ctx.anim)
@@ -434,11 +434,11 @@ struct ARFighterDisplay: View {
             .clipped()
 
             HStack(spacing: 6 * s) {
-                ARDataCell(label: "ELEV", value: SOU.text(r.pitch, .angle, signed: true), accent: ctx.accent, s: s)
-                ARDataCell(label: "BANK", value: SOU.text(r.roll, .angle, signed: true), accent: ctx.accent, s: s)
-                ARDataCell(label: "GND SPD", value: r.speedValid ? SOU.text(r.speed, .speed, digits: 0) : "--",
+                ARDataCell(label: L("ELEV"), value: SOU.text(r.pitch, .angle, signed: true), accent: ctx.accent, s: s)
+                ARDataCell(label: L("BANK"), value: SOU.text(r.roll, .angle, signed: true), accent: ctx.accent, s: s)
+                ARDataCell(label: L("GND SPD"), value: r.speedValid ? SOU.text(r.speed, .speed, digits: 0) : "--",
                            accent: ctx.accent, s: s)
-                ARDataCell(label: "STEADY", value: r.motionLive ? String(format: "%.1fs", r.steadyFor) : "--",
+                ARDataCell(label: L("STEADY"), value: r.motionLive ? String(format: "%.1fs", r.steadyFor) : "--",
                            tint: locked ? ARTheme.green : ARTheme.valueCy, accent: ctx.accent, s: s)
             }
         }
@@ -448,7 +448,7 @@ struct ARFighterDisplay: View {
         let r = ctx.r, s = ctx.s
         let load = SOU.text(r.gTotal, .acceleration, digits: 2)
         let peak = SOU.text(r.peakG, .acceleration, digits: 1)
-        let spoken: String = "Load \(load), peak \(peak)"
+        let spoken: String = L("Load \(load), peak \(peak)")
         return VStack(spacing: 3) {
             Text(SOU.symbol(.acceleration)).font(ARTheme.mono(10 * s, .heavy)).foregroundStyle(ctx.accent)
                 .lineLimit(1)
@@ -477,7 +477,7 @@ struct ARFighterDisplay: View {
                 .font(ARTheme.mono(11 * s, .bold)).foregroundStyle(ARTheme.textHi)
                 .lineLimit(1)
                 .soReadout(0.8)
-            Text("PK " + SOU.value(r.peakG, .acceleration, digits: 1))
+            Text(L("PK \(SOU.value(r.peakG, .acceleration, digits: 1))"))
                 .font(ARTheme.mono(8 * s)).foregroundStyle(ARTheme.yellow)
                 .lineLimit(1)
                 .soReadout(0.6)
@@ -491,14 +491,14 @@ struct ARFighterDisplay: View {
     private var altBox: some View {
         let r = ctx.r, s = ctx.s
         return VStack(alignment: .trailing, spacing: 3) {
-            Text(r.altitudeValid ? "ALT MSL" : "ALT Δ").font(ARTheme.mono(9 * s, .bold)).foregroundStyle(ctx.accent)
+            Text(r.altitudeValid ? L("ALT MSL") : L("ALT Δ")).font(ARTheme.mono(9 * s, .bold)).foregroundStyle(ctx.accent)
             Text(r.altitudeValid ? SOU.value(r.altitude, .length, digits: 0)
                                  : (r.baroLive ? SOU.value(r.relAltitude, .length, signed: true, delta: true) : "--"))
                 .font(ARTheme.display(18 * s, .bold)).foregroundStyle(ARTheme.textHi).monospacedDigit()
                 .lineLimit(1)
                 .soReadout()
             Text(SOU.symbol(.length)).font(ARTheme.mono(8 * s)).foregroundStyle(ARTheme.textMid)
-            Text(r.baroLive ? "VS " + SOU.text(r.vSpeed, .climb, signed: true) : "VS --")
+            Text(r.baroLive ? L("VS \(SOU.text(r.vSpeed, .climb, signed: true))") : L("VS --"))
                 .font(ARTheme.mono(9 * s)).foregroundStyle(ARTheme.textSoft)
                 .lineLimit(1)
                 .soReadout(0.6)
@@ -512,13 +512,13 @@ struct ARFighterDisplay: View {
         let r = ctx.r
         HStack(spacing: 6) {
             if r.motionLive && r.gTotal > 2 {
-                ARWarningGlyph(text: "OVER-G", anim: ctx.anim, s: ctx.s)
+                ARWarningGlyph(text: L("OVER-G"), anim: ctx.anim, s: ctx.s)
             }
             if r.motionLive && abs(r.roll) > 60 {
-                ARWarningGlyph(text: "BANK ANGLE", color: ARTheme.amber, anim: ctx.anim, s: ctx.s)
+                ARWarningGlyph(text: L("BANK ANGLE"), color: ARTheme.amber, anim: ctx.anim, s: ctx.s)
             }
             if r.motionLive && r.pitch < -45 {
-                ARWarningGlyph(text: "PULL UP", anim: ctx.anim, s: ctx.s)
+                ARWarningGlyph(text: L("PULL UP"), anim: ctx.anim, s: ctx.s)
             }
         }
     }
@@ -614,7 +614,7 @@ private struct ARFighterHUD: View {
                 dia.closeSubpath()
                 g.stroke(dia, with: .color(col.opacity(0.7)), lineWidth: 1)
             }
-            g.draw(Text(locked ? "LOCK" : "STABILIZE").font(ARTheme.mono(9, .heavy)).foregroundColor(col),
+            g.draw(Text(locked ? L("LOCK") : L("STABILIZE")).font(ARTheme.mono(9, .heavy)).foregroundColor(col),
                    at: CGPoint(x: c.x, y: rect.maxY + 9))
         }
         .accessibilityElement()
@@ -624,7 +624,7 @@ private struct ARFighterHUD: View {
     private var spoken: String {
         let elevation = SOU.text(r.pitch, .angle, digits: 0)
         let bank = SOU.text(r.roll, .angle, digits: 0)
-        return "Fighter HUD, elevation \(elevation), bank \(bank)"
+        return L("Fighter HUD, elevation \(elevation), bank \(bank)")
     }
 }
 
@@ -640,8 +640,8 @@ struct ARSonarDisplay: View {
         let axes: String = SOU.value(r.magX, .field, digits: 0) + "/" + SOU.value(r.magY, .field, digits: 0)
             + "/" + SOU.text(r.magZ, .field, digits: 0)
         VStack(spacing: 8 * s) {
-            ARStatusRow(ctx: ctx, trailing: "PASSIVE ARRAY")
-            ARSectionTitle(title: "MAGNETIC SONAR", trailing: "HORIZONTAL B-FIELD · " + SOU.symbol(.field),
+            ARStatusRow(ctx: ctx, trailing: L("PASSIVE ARRAY"))
+            ARSectionTitle(title: L("MAGNETIC SONAR"), trailing: L("HORIZONTAL B-FIELD · \(SOU.symbol(.field))"),
                            accent: ctx.accent, s: s)
 
             ZStack {
@@ -649,29 +649,29 @@ struct ARSonarDisplay: View {
                              reduceMotion: ctx.reduceMotion)
                     .frame(width: d, height: d)
                 if !r.magAvailable {
-                    Text("NO MAGNETOMETER").font(ARTheme.mono(11 * s, .bold)).foregroundStyle(ARTheme.amber)
+                    Text(L("NO MAGNETOMETER")).font(ARTheme.mono(11 * s, .bold)).foregroundStyle(ARTheme.amber)
                         .padding(6).background(ARTheme.deepBg.opacity(0.7), in: Capsule())
                 }
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement()
-            .accessibilityLabel("Magnetic field " + SOU.text(r.magField, .field))
+            .accessibilityLabel(L("Magnetic field \(SOU.text(r.magField, .field))"))
             .soReactive()
 
             if anomaly {
-                ARWarningGlyph(text: "MAGNETIC ANOMALY · >" + SOU.text(80, .field, digits: 0),
+                ARWarningGlyph(text: L("MAGNETIC ANOMALY · >\(SOU.text(80, .field, digits: 0))"),
                                color: ARTheme.amber, anim: ctx.anim, s: s)
             }
 
             ARDatumGrid(items: [
                 ARDatum(label: "|B|", value: r.magAvailable ? SOU.text(r.magField, .field) : "--",
                         tint: anomaly ? ARTheme.amber : ARTheme.valueCy),
-                ARDatum(label: "CAL", value: r.magCalibrated ? r.magAccuracyLabel : "RAW (UNCAL)",
+                ARDatum(label: L("CAL"), value: r.magCalibrated ? r.magAccuracyLabel : L("RAW (UNCAL)"),
                         tint: r.magCalibrated ? ARTheme.valueCy : ARTheme.amber),
-                ARDatum(label: "MAG N", value: r.headingValid ? ARFmt.heading(r.magneticHeading) : "--"),
-                ARDatum(label: "Bx/By/Bz", value: r.magAvailable ? axes : "--"),
-                ARDatum(label: "DEPTH Δ (BARO)", value: r.baroLive ? SOU.text(-r.relAltitude, .length, delta: true) : "--"),
-                ARDatum(label: "PRESSURE", value: r.baroLive ? SOU.text(r.pressureKPa, .pressure) : "--"),
+                ARDatum(label: L("MAG N"), value: r.headingValid ? ARFmt.heading(r.magneticHeading) : "--"),
+                ARDatum(label: L("Bx/By/Bz"), value: r.magAvailable ? axes : "--"),
+                ARDatum(label: L("DEPTH Δ (BARO)"), value: r.baroLive ? SOU.text(-r.relAltitude, .length, delta: true) : "--"),
+                ARDatum(label: L("PRESSURE"), value: r.baroLive ? SOU.text(r.pressureKPa, .pressure) : "--"),
             ], columns: 3, accent: ctx.accent, s: s)
             Spacer(minLength: 0)
         }
@@ -779,22 +779,21 @@ struct ARLanderDisplay: View {
         let contact = level && still && (!r.baroLive || abs(r.vSpeed) < 0.15)
         let crossD = max(110, min(ctx.size.width * 0.48, ctx.size.height * 0.34))
         let gpsAlt: String = r.altitudeValid
-            ? "GPS " + SOU.text(r.altitude, .length, digits: 0) + " MSL"
-            : (r.hasFix ? "GPS ALT --" : r.fixLabel)
-        let levelSpoken: String = "Level error pitch " + SOU.text(r.attPitch, .angle)
-            + ", roll " + SOU.text(r.attRoll, .angle)
+            ? L("GPS \(SOU.text(r.altitude, .length, digits: 0)) MSL")
+            : (r.hasFix ? L("GPS ALT --") : r.fixLabel)
+        let levelSpoken: String = L("Level error pitch \(SOU.text(r.attPitch, .angle)), roll \(SOU.text(r.attRoll, .angle))")
         VStack(spacing: 8 * s) {
             ARStatusRow(ctx: ctx, trailing: "T " + metClock(ctx.elapsed))
-            ARSectionTitle(title: "LANDER DESCENT", trailing: "PGNS · BARO", accent: ctx.accent, s: s)
+            ARSectionTitle(title: L("LANDER DESCENT"), trailing: L("PGNS · BARO"), accent: ctx.accent, s: s)
 
             HStack(spacing: 8 * s) {
-                bigReadout("ALT Δ (BARO)",
+                bigReadout(L("ALT Δ (BARO)"),
                            r.baroLive ? SOU.value(r.relAltitude, .length, signed: true, delta: true) : "--",
                            unit: SOU.symbol(.length), sub: gpsAlt, subReadout: r.altitudeValid)
-                bigReadout("ALT RATE",
+                bigReadout(L("ALT RATE"),
                            r.baroLive ? SOU.value(r.vSpeed, .climb, signed: true) : "--", unit: SOU.symbol(.climb),
-                           sub: r.baroLive ? (r.vSpeed < -0.2 ? "▼ DESCENDING" : (r.vSpeed > 0.2 ? "▲ CLIMBING" : "◆ HOLD"))
-                                           : (r.baroAvailable ? "BARO WARMING UP" : "NO BAROMETER"),
+                           sub: r.baroLive ? (r.vSpeed < -0.2 ? L("▼ DESCENDING") : (r.vSpeed > 0.2 ? L("▲ CLIMBING") : L("◆ HOLD")))
+                                           : (r.baroAvailable ? L("BARO WARMING UP") : L("NO BAROMETER")),
                            tint: r.vSpeed < -1 ? ARTheme.red : ARTheme.textHi)
             }
 
@@ -813,11 +812,11 @@ struct ARLanderDisplay: View {
             }
 
             HStack(spacing: 6 * s) {
-                bar("PROPELLANT · BATTERY", value: r.battery < 0 ? nil : Double(r.battery),
-                    label: r.batteryLabel + (r.lowPower ? " LPM" : ""),
+                bar(L("PROPELLANT · BATTERY"), value: r.battery < 0 ? nil : Double(r.battery),
+                    label: r.batteryLabel + (r.lowPower ? L(" LPM") : ""),
                     color: r.battery >= 0 && r.battery < 0.2 ? ARTheme.red : ARTheme.green)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ENGINE TEMP · THERMAL").arLabel(8 * s)
+                    Text(L("ENGINE TEMP · THERMAL")).arLabel(8 * s)
                     Text(r.thermalLabel).font(ARTheme.mono(12 * s, .bold)).foregroundStyle(r.thermalColor)
                 }
                 .padding(8 * s)
@@ -854,32 +853,32 @@ struct ARLanderDisplay: View {
     private func contactLight(_ on: Bool) -> some View {
         let s = ctx.s
         return VStack(spacing: 2) {
-            Text("CONTACT")
-            Text("LIGHT")
+            Text(L("CONTACT"))
+            Text(L("LIGHT"))
         }
         .font(ARTheme.mono(12 * s, .heavy))
-        .tracking(2)
+        .tracking(ScreenText.spacing(2))
         .foregroundStyle(on ? ARTheme.deepBg : ARTheme.amber.opacity(0.35))
         .frame(maxWidth: .infinity, minHeight: 46 * s)
         .background(on ? ARTheme.amber : ARTheme.amber.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(ARTheme.amber.opacity(on ? 1 : 0.4)))
         .shadow(color: on ? ARTheme.amber : .clear, radius: 12)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(on ? "Contact light on: level and still" : "Contact light off")
+        .accessibilityLabel(on ? L("Contact light on: level and still") : L("Contact light off"))
         .soReactive()
     }
 
     private func lampGrid(level: Bool, still: Bool) -> some View {
         let r = ctx.r
         let lamps: [(String, Color?)] = [
-            ("LEVEL", level ? ARTheme.green : nil),
-            ("STILL", still ? ARTheme.green : nil),
-            ("BARO", r.baroLive ? ARTheme.green : ARTheme.red),
-            ("GPS", r.fixState.isFix ? ARTheme.green : ARTheme.amber),
-            ("COMPASS", r.headingValid ? ARTheme.green : ARTheme.amber),
-            ("BATT LOW", r.battery >= 0 && r.battery < 0.2 ? ARTheme.red : nil),
-            ("TEMP", r.thermal == .serious || r.thermal == .critical ? ARTheme.red : nil),
-            ("LOW PWR", r.lowPower ? ARTheme.amber : nil),
+            (L("LEVEL"), level ? ARTheme.green : nil),
+            (L("STILL"), still ? ARTheme.green : nil),
+            (L("BARO"), r.baroLive ? ARTheme.green : ARTheme.red),
+            (L("GPS"), r.fixState.isFix ? ARTheme.green : ARTheme.amber),
+            (L("COMPASS"), r.headingValid ? ARTheme.green : ARTheme.amber),
+            (L("BATT LOW"), r.battery >= 0 && r.battery < 0.2 ? ARTheme.red : nil),
+            (L("TEMP"), r.thermal == .serious || r.thermal == .critical ? ARTheme.red : nil),
+            (L("LOW PWR"), r.lowPower ? ARTheme.amber : nil),
         ]
         let grid = rows(lamps.indices.map { $0 }, 2)
         return VStack(spacing: 4) {
@@ -948,7 +947,7 @@ private struct ARCrossPointers: View {
                 g.stroke(t, with: .color(ARTheme.textMid), lineWidth: 1)
             }
             guard valid else {
-                g.draw(Text("NO MOTION").font(ARTheme.mono(10, .bold)).foregroundColor(ARTheme.amber), at: c)
+                g.draw(Text(L("NO MOTION")).font(ARTheme.mono(10, .bold)).foregroundColor(ARTheme.amber), at: c)
                 return
             }
             // Full scale ±15°.
@@ -961,7 +960,7 @@ private struct ARCrossPointers: View {
             let ok = abs(pitch) < 3 && abs(roll) < 3
             g.stroke(v, with: .color(ok ? ARTheme.green : ARTheme.yellow), lineWidth: 2.5)
             g.stroke(h, with: .color(ok ? ARTheme.green : ARTheme.yellow), lineWidth: 2.5)
-            g.draw(Text("LEVEL " + SOU.accuracy(15, .angle, digits: 0)).font(ARTheme.mono(8)).foregroundColor(ARTheme.textMid),
+            g.draw(Text(L("LEVEL \(SOU.accuracy(15, .angle, digits: 0))")).font(ARTheme.mono(8)).foregroundColor(ARTheme.textMid),
                    at: CGPoint(x: c.x, y: size.height - 7))
         }
     }
@@ -976,22 +975,20 @@ struct ARExosuitDisplay: View {
         let r = ctx.r, s = ctx.s
         let gizmoD = max(110, min(ctx.size.width * 0.46, ctx.size.height * 0.42))
         let warn = (r.battery >= 0 && r.battery < 0.2) || r.thermal == .serious || r.thermal == .critical
-        let loadNow: String = "NOW " + SOU.value(r.gTotal, .acceleration, digits: 2)
-            + " · PK " + SOU.value(r.peakG, .acceleration, digits: 2)
-        let gizmoSpoken: String = "Acceleration " + SOU.text(r.gTotal, .acceleration, digits: 2)
-            + ", rotation " + SOU.text(r.gyroMag, .rotation, digits: 0)
+        let loadNow: String = L("NOW \(SOU.value(r.gTotal, .acceleration, digits: 2)) · PK \(SOU.value(r.peakG, .acceleration, digits: 2))")
+        let gizmoSpoken: String = L("Acceleration \(SOU.text(r.gTotal, .acceleration, digits: 2)), rotation \(SOU.text(r.gyroMag, .rotation, digits: 0))")
         VStack(spacing: 8 * s) {
-            ARStatusRow(ctx: ctx, trailing: "MK-II")
-            ARSectionTitle(title: "EXOSUIT SYSTEMS", trailing: warn ? "CAUTION" : "ALL SYSTEMS",
+            ARStatusRow(ctx: ctx, trailing: L("MK-II"))
+            ARSectionTitle(title: L("EXOSUIT SYSTEMS"), trailing: warn ? L("CAUTION") : L("ALL SYSTEMS"),
                            accent: warn ? ARTheme.amber : ctx.accent, s: s)
 
             HStack(alignment: .center, spacing: 8 * s) {
                 VStack(spacing: 6 * s) {
-                    sysCell("POWER", r.batteryLabel, sub: r.batteryStateLabel,
+                    sysCell(L("POWER"), r.batteryLabel, sub: r.batteryStateLabel,
                             tint: r.battery >= 0 && r.battery < 0.2 ? ARTheme.red : ARTheme.green)
-                    sysCell("THERMAL", r.thermalLabel, sub: r.lowPower ? "LOW POWER MODE" : "CORE", tint: r.thermalColor)
-                    sysCell("CPU", "\(r.cores) CORES",
-                            sub: SOU.bytes(Double(r.memoryBytes), binary: true) + " RAM", subReadout: true)
+                    sysCell(L("THERMAL"), r.thermalLabel, sub: r.lowPower ? L("LOW POWER MODE") : L("CORE"), tint: r.thermalColor)
+                    sysCell(L("CPU"), L("\(r.cores) CORES"),
+                            sub: L("\(SOU.bytes(Double(r.memoryBytes), binary: true)) RAM"), subReadout: true)
                 }
                 .frame(maxWidth: .infinity)
 
@@ -1002,14 +999,14 @@ struct ARExosuitDisplay: View {
                     .soReactive()
 
                 VStack(alignment: .leading, spacing: 3 * s) {
-                    Text("SERVOS / SENSORS").arLabel(8 * s)
-                    servo("ACCEL", r.motionLive)
-                    servo("GYRO", r.gyroAvailable && r.motionLive)
-                    servo("MAG " + r.magAccuracyLabel, r.magAvailable && r.magAccuracyLabel != "UNCAL")
-                    servo("BARO", r.baroLive)
-                    servo("GPS", r.fixState.isFix)
-                    servo("COMPASS", r.headingValid)
-                    Text("UP " + ARFmt.duration(r.uptime)).font(ARTheme.mono(8 * s)).foregroundStyle(ARTheme.textMid)
+                    Text(L("SERVOS / SENSORS")).arLabel(8 * s)
+                    servo(L("ACCEL"), r.motionLive)
+                    servo(L("GYRO"), r.gyroAvailable && r.motionLive)
+                    servo(L("MAG \(r.magAccuracyLabel)"), r.magAvailable && r.magAccuracyKey != "magaccuracy.uncalibrated")
+                    servo(L("BARO"), r.baroLive)
+                    servo(L("GPS"), r.fixState.isFix)
+                    servo(L("COMPASS"), r.headingValid)
+                    Text(L("UP \(ARFmt.duration(r.uptime))")).font(ARTheme.mono(8 * s)).foregroundStyle(ARTheme.textMid)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .padding(7 * s)
@@ -1019,7 +1016,7 @@ struct ARExosuitDisplay: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text("LOAD TRACE · |a| " + SOU.symbol(.acceleration)).arLabel(8 * s)
+                    Text(L("LOAD TRACE · |a| \(SOU.symbol(.acceleration))")).arLabel(8 * s)
                     Spacer()
                     Text(loadNow)
                         .font(ARTheme.mono(9 * s, .bold)).foregroundStyle(ctx.accent)
@@ -1033,7 +1030,7 @@ struct ARExosuitDisplay: View {
             .arPanel(0.25, accent: ctx.accent)
 
             if warn {
-                ARWarningGlyph(text: r.thermal == .serious || r.thermal == .critical ? "THERMAL LIMIT" : "POWER LOW",
+                ARWarningGlyph(text: r.thermal == .serious || r.thermal == .critical ? L("THERMAL LIMIT") : L("POWER LOW"),
                                color: ARTheme.amber, anim: ctx.anim, s: s)
             }
             Spacer(minLength: 0)
@@ -1225,14 +1222,14 @@ struct ARAstrogationDisplay: View {
         let sky = ARAstro.solve(date: r.now, lat: r.lat, lon: r.lon)
         let domeD = max(120, min(ctx.size.width * 0.6, ctx.size.height * 0.42))
         VStack(spacing: 8 * s) {
-            ARStatusRow(ctx: ctx, trailing: "UTC " + utc(r.now))
-            ARSectionTitle(title: "ASTROGATION", trailing: "LOW-PRECISION EPHEMERIS", accent: ctx.accent, s: s)
+            ARStatusRow(ctx: ctx, trailing: L("UTC \(utc(r.now))"))
+            ARSectionTitle(title: L("ASTROGATION"), trailing: L("LOW-PRECISION EPHEMERIS"), accent: ctx.accent, s: s)
 
             HStack(alignment: .top, spacing: 8 * s) {
                 ZStack {
                     ARSkyDome(r: r, sky: r.hasFix ? sky : nil, accent: ctx.accent)
                     if !r.hasFix {
-                        Text("SKY SOLUTION\nNEEDS A FIX").multilineTextAlignment(.center)
+                        Text(L("SKY SOLUTION\nNEEDS A FIX")).multilineTextAlignment(.center)
                             .font(ARTheme.mono(9 * s, .bold)).foregroundStyle(ARTheme.amber)
                             .padding(5).background(ARTheme.deepBg.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
                     }
@@ -1240,14 +1237,14 @@ struct ARAstrogationDisplay: View {
                 .frame(width: domeD, height: domeD)
                 .accessibilityElement()
                 .accessibilityLabel(r.hasFix
-                                    ? String(format: "Sun azimuth %.0f, elevation %.0f degrees", sky.sunAz, sky.sunEl)
-                                    : "Sky dome waiting for location fix")
+                                    ? LF("Sun azimuth %.0f, elevation %.0f degrees", sky.sunAz, sky.sunEl)
+                                    : L("Sky dome waiting for location fix"))
                 .soReactive()
 
                 VStack(spacing: 5 * s) {
-                    ARDataCell(label: "JULIAN DATE", value: String(format: "%.4f", sky.jd), accent: ctx.accent, s: s)
-                    ARDataCell(label: "GMST", value: ARAstro.hms(sky.gmstHours), accent: ctx.accent, s: s)
-                    ARDataCell(label: "LST", value: r.hasFix ? ARAstro.hms(sky.lstHours) : "--", accent: ctx.accent, s: s)
+                    ARDataCell(label: L("JULIAN DATE"), value: String(format: "%.4f", sky.jd), accent: ctx.accent, s: s)
+                    ARDataCell(label: L("GMST"), value: ARAstro.hms(sky.gmstHours), accent: ctx.accent, s: s)
+                    ARDataCell(label: L("LST"), value: r.hasFix ? ARAstro.hms(sky.lstHours) : "--", accent: ctx.accent, s: s)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -1264,24 +1261,24 @@ struct ARAstrogationDisplay: View {
 
     private func items(_ r: ARReadout, _ sky: ARAstro.Sky) -> [ARDatum] {
         var list: [ARDatum] = [
-            ARDatum(label: "LAT (DMS)", value: ARFmt.dms(r.lat, pos: "N", neg: "S")),
-            ARDatum(label: "LON (DMS)", value: ARFmt.dms(r.lon, pos: "E", neg: "W")),
-            ARDatum(label: "ZENITH RA", value: ARAstro.hms(sky.lstHours)),
-            ARDatum(label: "ZENITH DEC", value: String(format: "%+.3f°", r.lat)),
-            ARDatum(label: "SUN AZ / EL", value: String(format: "%03.0f° / %+.1f°", sky.sunAz, sky.sunEl),
+            ARDatum(label: L("LAT (DMS)"), value: ARFmt.dms(r.lat, pos: "N", neg: "S")),
+            ARDatum(label: L("LON (DMS)"), value: ARFmt.dms(r.lon, pos: "E", neg: "W")),
+            ARDatum(label: L("ZENITH RA"), value: ARAstro.hms(sky.lstHours)),
+            ARDatum(label: L("ZENITH DEC"), value: String(format: "%+.3f°", r.lat)),
+            ARDatum(label: L("SUN AZ / EL"), value: String(format: "%03.0f° / %+.1f°", sky.sunAz, sky.sunEl),
                     tint: sky.sunEl > 0 ? ARTheme.yellow : ARTheme.textMid),
-            ARDatum(label: "MOON AZ / EL ≈", value: String(format: "%03.0f° / %+.0f° · %.0f%%",
+            ARDatum(label: L("MOON AZ / EL ≈"), value: String(format: "%03.0f° / %+.0f° · %.0f%%",
                                                          sky.moonAz, sky.moonEl, sky.moonIllum * 100),
                     tint: sky.moonEl > 0 ? ARTheme.ice : ARTheme.textMid),
         ]
         if r.headingValid {
             let rel = ARReadout.angleDiff(sky.sunAz, r.heading)
-            list.append(ARDatum(label: "SUN BEARING",
-                                value: abs(rel) < 2 ? "DEAD AHEAD" : String(format: "TURN %.0f° %@", abs(rel), rel > 0 ? "R" : "L"),
+            list.append(ARDatum(label: L("SUN BEARING"),
+                                value: abs(rel) < 2 ? L("DEAD AHEAD") : LF("TURN %.0f° %@", abs(rel), rel > 0 ? "R" : "L"),
                                 tint: ARTheme.yellow))
         }
         if r.altitudeValid {
-            list.append(ARDatum(label: "ALT MSL / ELL",
+            list.append(ARDatum(label: L("ALT MSL / ELL"),
                                 value: SOU.value(r.altitude, .length, digits: 0) + " / "
                                     + SOU.text(r.ellipsoidalAltitude, .length, digits: 0)))
         }
@@ -1354,7 +1351,7 @@ private struct ARSkyDome: View {
             g.stroke(bx, with: .color(ARTheme.green), lineWidth: 1.6)
             g.stroke(Path(ellipseIn: CGRect(x: bp.x - 5, y: bp.y - 5, width: 10, height: 10)),
                      with: .color(ARTheme.green), lineWidth: 1)
-            g.draw(Text("ZENITH").font(ARTheme.mono(7)).foregroundColor(ARTheme.textMid), at: CGPoint(x: c.x, y: c.y + 8))
+            g.draw(Text(L("ZENITH")).font(ARTheme.mono(7)).foregroundColor(ARTheme.textMid), at: CGPoint(x: c.x, y: c.y + 8))
         }
     }
 }

@@ -15,7 +15,7 @@ struct AIProfileBadge: View {
                 HStack(spacing: 6) {
                     Image(systemName: "stopwatch")
                     Text(record.summary).fixedSize(horizontal: false, vertical: true)
-                    Text(record.failed ? "Failed" : record.intensity.rawValue)
+                    Text(record.failed ? L("Failed") : LS(record.intensity.rawValue))
                         .font(.caption2.weight(.bold))
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background((record.failed ? Color.red : record.intensity.color).opacity(0.25), in: Capsule())
@@ -29,7 +29,7 @@ struct AIProfileBadge: View {
                 .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Profile: \(record.summary), \(record.intensity.rawValue)")
+            .accessibilityLabel(L("Profile: \(record.summary), \(LS(record.intensity.rawValue))"))
             if expanded { AIProfileDetail(record: record) }
         }
     }
@@ -40,17 +40,17 @@ struct AIProfileDetail: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TBRow(label: "Wall time", value: AIFormat.duration(record.wallSeconds))
-            TBRow(label: "CPU time", value: String(format: "%.3f s  (avg %.2f cores)", record.cpuSeconds, record.avgCores))
-            TBRow(label: "RAM before → after", value: "\(AIFormat.bytes(record.ramBefore)) → \(AIFormat.bytes(record.ramAfter))")
-            TBRow(label: "RAM peak growth", value: AIFormat.signedBytes(record.peakGrowth))
-            TBRow(label: "Thermal", value: "\(AIFormat.thermal(record.thermalBefore)) → \(AIFormat.thermal(record.thermalAfter))")
-            TBRow(label: "Compute (estimated)", value: record.compute.label)
-            TBRow(label: "GPU / Neural Engine load", value: "n/a — not exposed by iOS")
+            TBRow(label: L("Wall time"), value: AIFormat.duration(record.wallSeconds))
+            TBRow(label: L("CPU time"), value: LF("%.3f s  (avg %.2f cores)", record.cpuSeconds, record.avgCores))
+            TBRow(label: L("RAM before → after"), value: "\(AIFormat.bytes(record.ramBefore)) → \(AIFormat.bytes(record.ramAfter))")
+            TBRow(label: L("RAM peak growth"), value: AIFormat.signedBytes(record.peakGrowth))
+            TBRow(label: L("Thermal"), value: "\(AIFormat.thermal(record.thermalBefore)) → \(AIFormat.thermal(record.thermalAfter))")
+            TBRow(label: L("Compute (estimated)"), value: record.compute.label)
+            TBRow(label: L("GPU / Neural Engine load"), value: L("n/a — not exposed by iOS"))
             if let n = record.computeNote {
-                Text(n).font(.caption2).foregroundStyle(TB.dim)
+                Text(LS(n)).font(.caption2).foregroundStyle(TB.dim)
             }
-            Text("CPU, RAM and time are measured for the whole app process during the run. Compute units are what the system may use, not a measured load.")
+            Text(L("CPU, RAM and time are measured for the whole app process during the run. Compute units are what the system may use, not a measured load."))
                 .font(.caption2).foregroundStyle(TB.dim)
         }
         .padding(10)
@@ -77,27 +77,27 @@ struct AIProfilerView: View {
     @ObservedObject private var profiler = AIProfiler.shared
 
     var body: some View {
-        TBPage(title: "AI Profiler", api: "getrusage · task_info(TASK_VM_INFO) · ProcessInfo.thermalState") {
-            TBLimitNote(text: "Time, CPU and RAM are measured for this app while each AI task runs. GPU / Neural Engine load is not available to apps, so those are shown as the units a task may use. Records live in memory for this session only.",
+        TBPage(title: L("AI Profiler"), api: "getrusage · task_info(TASK_VM_INFO) · ProcessInfo.thermalState") {
+            TBLimitNote(text: L("Time, CPU and RAM are measured for this app while each AI task runs. GPU / Neural Engine load is not available to apps, so those are shown as the units a task may use. Records live in memory for this session only."),
                         icon: "stopwatch")
             if profiler.records.isEmpty {
-                TBPanel(title: "No runs yet", icon: "stopwatch", accent: TB.ai) {
-                    Text("Run any AI tool and its profile appears here.").font(.footnote).foregroundStyle(TB.dim)
+                TBPanel(title: L("No runs yet"), icon: "stopwatch", accent: TB.ai) {
+                    Text(L("Run any AI tool and its profile appears here.")).font(.footnote).foregroundStyle(TB.dim)
                 }
             } else {
-                TBPanel(title: "Per tool", icon: "chart.bar", accent: TB.ai) {
+                TBPanel(title: L("Per tool"), icon: "chart.bar", accent: TB.ai) {
                     ForEach(AIProfiler.summarize(profiler.records)) { s in
                         HStack {
                             Text(AIProfileNames.title(s.id)).font(.footnote.weight(.semibold)).foregroundStyle(.white)
                             Spacer()
                             Text("\(s.runs)× · \(AIFormat.duration(s.minSeconds))/\(AIFormat.duration(s.avgSeconds))/\(AIFormat.duration(s.maxSeconds))")
                                 .font(TB.mono(10)).foregroundStyle(TB.dim)
-                            Text(s.worstIntensity.rawValue).font(.caption2.weight(.bold)).foregroundStyle(s.worstIntensity.color)
+                            Text(LS(s.worstIntensity.rawValue)).font(.caption2.weight(.bold)).foregroundStyle(s.worstIntensity.color)
                         }
                     }
-                    Text("min / avg / max wall time").font(.caption2).foregroundStyle(TB.dim)
+                    Text(L("min / avg / max wall time")).font(.caption2).foregroundStyle(TB.dim)
                 }
-                TBPanel(title: "Runs (newest first)", icon: "list.bullet", accent: TB.ai,
+                TBPanel(title: L("Runs (newest first)"), icon: "list.bullet", accent: TB.ai,
                         trailing: "\(profiler.records.count)") {
                     ForEach(profiler.records.reversed()) { r in
                         VStack(alignment: .leading, spacing: 4) {
@@ -107,7 +107,7 @@ struct AIProfilerView: View {
                         }
                     }
                 }
-                TBButton(title: "Clear history", icon: "trash", accent: .red) { profiler.clear() }
+                TBButton(title: L("Clear history"), icon: "trash", accent: .red) { profiler.clear() }
             }
         }
     }
@@ -116,15 +116,15 @@ struct AIProfilerView: View {
 enum AIProfileNames {
     static func title(_ tool: String) -> String {
         switch tool {
-        case "stt": return "Speech-to-Text"
-        case "tts": return "Text-to-Speech"
-        case "ocr": return "OCR"
-        case "vision": return "Vision Lab"
-        case "language": return "Natural Language"
-        case "translation": return "Translation"
-        case "llm": return "Apple Intelligence LLM"
-        case "sound": return "Sound Classification"
-        case "pipeline": return "AI Pipelines"
+        case "stt": return L("Speech-to-Text")
+        case "tts": return L("Text-to-Speech")
+        case "ocr": return L("OCR")
+        case "vision": return L("Vision Lab")
+        case "language": return L("Natural Language")
+        case "translation": return L("Translation")
+        case "llm": return L("Apple Intelligence LLM")
+        case "sound": return L("Sound Classification")
+        case "pipeline": return L("AI Pipelines")
         default: return tool
         }
     }

@@ -66,13 +66,13 @@ struct TBPanel<Content: View>: View {
                             .foregroundStyle(accent)
                     }
                     ReadingPair {
-                        Text(title.uppercased())
+                        Text(LS(title).uppercased())
                             .font(.caption.weight(.heavy))
-                            .tracking(0.8)
+                            .tracking(ScreenText.spacing(0.8))
                             .foregroundStyle(.white.opacity(0.85))
                     } reading: {
                         if let trailing {
-                            Text(trailing)
+                            Text(LS(trailing))
                                 .font(TB.mono(11))
                                 .foregroundStyle(TB.dim)
                         }
@@ -122,17 +122,17 @@ struct TBRow: View {
 
     var body: some View {
         ReadingPair {
-            Text(label)
+            Text(LS(label))
                 .font(.footnote)
                 .foregroundStyle(TB.dim)
         } reading: {
-            Text(value)
+            Text(LS(value))
                 .font(TB.mono(13, .semibold))
                 .foregroundStyle(accent ?? .white)
                 .textSelection(.enabled)
         }
         .accessibilityElement(children: .combine)
-        .copyable(label: label, value: value)
+        .copyable(label: LS(label), value: LS(value))
     }
 }
 
@@ -142,9 +142,9 @@ struct TBPill: View {
     var color: Color = TB.network
 
     var body: some View {
-        Text(text.uppercased())
+        Text(LS(text).uppercased())
             .font(.system(size: 10, weight: .heavy).width(.condensed))
-            .tracking(1)
+            .tracking(ScreenText.spacing(1))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 8)
@@ -166,7 +166,7 @@ struct TBLimitNote: View {
             Image(systemName: icon)
                 .font(.footnote)
                 .foregroundStyle(.yellow.opacity(0.85))
-            Text(text)
+            Text(LS(text))
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
@@ -205,7 +205,7 @@ struct TBConsole: View {
                 }
             }
             .preference(key: CopySectionsKey.self,
-                        value: lines.isEmpty ? [] : [CopySection(title: "Console", items: lines.map { CopyItem(label: "line", value: $0) })])
+                        value: lines.isEmpty ? [] : [CopySection(title: L("Console"), items: lines.map { CopyItem(label: "line", value: $0) })])
             .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(accent.opacity(0.25), lineWidth: 0.6))
             .onChange(of: lines.count) { _, n in
@@ -233,7 +233,7 @@ struct TBButton: View {
                 } else if let icon {
                     Image(systemName: icon)
                 }
-                Text(title)
+                Text(LS(title))
                     .allowsTightening(true)
                     .minimumScaleFactor(0.8)
                     .multilineTextAlignment(.center)

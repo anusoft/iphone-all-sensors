@@ -66,7 +66,7 @@ private struct ConnScrubChart: View {
         let i = max(0, min(n - 1, Int((frac * Double(n - 1)).rounded())))
         let x = size.width * CGFloat(i) / CGFloat(n - 1)
         let age = Double(n - 1 - i) * step
-        let ageText = age < 0.05 ? "now" : String(format: step < 1 ? "−%.1f s" : "−%.0f s", age)
+        let ageText = age < 0.05 ? L("now") : String(format: step < 1 ? "−%.1f s" : "−%.0f s", age)
         return ZStack(alignment: .topLeading) {
             Rectangle().fill(.white.opacity(0.75)).frame(width: 1, height: size.height)
                 .offset(x: x)
@@ -188,11 +188,11 @@ private struct BtRadar: View {
                 .overlay(alignment: .bottom) { selectionReadout }
                 .contentShape(Rectangle())
                 .soTappable(haptic: false) { stepSelection() }
-                .accessibilityLabel("Bluetooth radar")
-                .accessibilityHint("Steps through discovered devices")
+                .accessibilityLabel(L("Bluetooth radar"))
+                .accessibilityHint(L("Steps through discovered devices"))
                 Spacer().frame(height: 12)
                 SOFormattedTextLabel(format: "%d devices", value: conn.discoveredPeripherals.count)
-                    .font(.system(size: 18, weight: .heavy)).tracking(3)
+                    .font(.system(size: 18, weight: .heavy)).tracking(ScreenText.spacing(3))
                     .foregroundStyle(SO.btAccent)
                 SOLiveCaption("Distance from centre ≈ RSSI at discovery (−30 → −100 dBm). Angle is arbitrary: BLE has no direction.")
                     .padding(.horizontal, 24).padding(.top, 4)
@@ -342,7 +342,7 @@ private struct BtList: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(SO.btAccent)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name ?? "Unnamed device")
+                Text(name ?? SOText.shown("Unnamed device"))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(name == nil ? .white.opacity(0.5) : .white)
                     .lineLimit(1)
@@ -396,12 +396,12 @@ private struct BtBeacon: View {
                 .overlay(alignment: .bottom) { ConnHint(on ? "Tap the beacon to stop" : "Tap the beacon to start") }
                 .contentShape(Rectangle())
                 .soTappable { toggle(on: on) }
-                .accessibilityLabel(on ? "Stop beacon" : "Start beacon")
+                .accessibilityLabel(on ? L("Stop beacon") : L("Start beacon"))
                 Spacer().frame(height: 12)
-                Text(on ? "BROADCASTING" : "NOT BROADCASTING")
-                    .font(.system(size: 16, weight: .heavy)).tracking(3)
+                Text(SOText.shown(on ? "BROADCASTING" : "NOT BROADCASTING"))
+                    .font(.system(size: 16, weight: .heavy)).tracking(ScreenText.spacing(3))
                     .foregroundStyle(on ? SO.btAccent : .white.opacity(0.5))
-                SOLiveCaption(adv.lastError.map { "Error: \($0)" } ?? (adv.state == .unsupported
+                SOLiveCaption(adv.lastError.map { L("Error: \($0)") } ?? (adv.state == .unsupported
                     ? "This device (or the Simulator) can't advertise over Bluetooth LE."
                     : "Advertises a real iBeacon from this phone while the app is in the foreground."))
                     .padding(.horizontal, 24).padding(.top, 4)
@@ -413,7 +413,7 @@ private struct BtBeacon: View {
                 SOTickerBar(accent: SO.btAccent, items: [
                     .init(label: "UUID",  value: String(adv.beaconUUID.prefix(8)) + "…"),
                     .init(label: "MAJ",   value: adv.major),
-                    .init(label: "MIN",   value: adv.minor, accent: true),
+                    .init(label: L("MIN", meaning: "iBeacon minor"), value: adv.minor, accent: true),
                 ])
                 .padding(.horizontal, 18)
                 Spacer().frame(height: 12)
@@ -487,9 +487,9 @@ private struct NetSignalCity: View {
             return ("Supports", parts.isEmpty ? "—" : parts.joined(separator: " · "))
         case 3:
             guard p.satisfied else { return ("Path", "—") }
-            let parts = [p.isExpensive ? "expensive" : nil, p.isConstrained ? "low data mode" : nil]
+            let parts = [p.isExpensive ? L("expensive") : nil, p.isConstrained ? L("low data mode") : nil]
                 .compactMap { $0 }
-            return ("Path", parts.isEmpty ? "not expensive" : parts.joined(separator: " · "))
+            return ("Path", parts.isEmpty ? L("not expensive") : parts.joined(separator: " · "))
         default:
             return ("SSID", soDisplayNetworkValue(conn.wifiSSID))
         }
@@ -505,7 +505,7 @@ private struct NetSignalCity: View {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Signal City")
                 Text(localizedNetworkType.uppercased())
-                    .font(.system(size: 32, weight: .heavy)).tracking(2)
+                    .font(.system(size: 32, weight: .heavy)).tracking(ScreenText.spacing(2))
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .foregroundStyle(SO.netAccent)
                     .shadow(color: SO.netAccent, radius: 12)
@@ -517,7 +517,7 @@ private struct NetSignalCity: View {
                         SOHaptics.tick()
                         infoMode = (infoMode + 1) % 4
                     }
-                    .accessibilityLabel("Network path details")
+                    .accessibilityLabel(L("Network path details"))
                     .accessibilityValue("\(infoLine.label) \(infoLine.value)")
                 ConnHint("Tap the skyline for path details").frame(height: 12)
                 HStack(spacing: 8) {
@@ -528,7 +528,7 @@ private struct NetSignalCity: View {
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .padding(.horizontal, 18)
-                SOLiveCaption("Lit towers = NWPath link quality (\(net.path.linkQuality ?? (net.path.satisfied ? "connected" : "offline"))). iOS doesn't expose signal bars to apps.")
+                SOLiveCaption(L("Lit towers = NWPath link quality (\(LS(net.path.linkQuality ?? (net.path.satisfied ? "connected" : "offline")))). iOS doesn't expose signal bars to apps."))
                     .padding(.horizontal, 24).padding(.top, 4)
                 Spacer(minLength: 12)
                 SOTickerBar(accent: SO.netAccent, items: [
@@ -656,7 +656,7 @@ private struct NetThroughput: View {
                 .padding(.horizontal, 18)
                 ConnHint("Tap speed for units · drag chart to read").frame(height: 10)
                 SOTextLabel("LIVE TRAFFIC · NOT A SPEED TEST")
-                    .font(.system(size: 11, weight: .heavy)).tracking(2)
+                    .font(.system(size: 11, weight: .heavy)).tracking(ScreenText.spacing(2))
                     .foregroundStyle(SO.netAccent)
                     .padding(.horizontal, 12).padding(.vertical, 4)
                     .background(Capsule().fill(SO.netAccent.opacity(0.15)))
@@ -723,11 +723,11 @@ private struct NetTree: View {
 
     private var linkText: String {
         switch net.path.primaryType {
-        case "Wi-Fi": return soDisplayNetworkValue(conn.wifiSSID) == "—" ? "Wi-Fi (SSID needs Location)" : "Wi-Fi · \(conn.wifiSSID)"
+        case "Wi-Fi": return soDisplayNetworkValue(conn.wifiSSID) == "—" ? L("Wi-Fi (SSID needs Location)") : "Wi-Fi · \(conn.wifiSSID)"
         case "Cellular":
             let d = net.cellular.services.first(where: \.isDataService)
-            return "Cellular · \(d?.radio ?? "—")"
-        case "Disconnected": return "No link"
+            return L("Cellular · \(d?.radio ?? "—")")
+        case "Disconnected": return L("No link")
         default: return net.path.primaryType
         }
     }
@@ -748,8 +748,8 @@ private struct NetTree: View {
         var parts = p.interfaces
         if p.supportsIPv4 { parts.append("IPv4") }
         if p.supportsIPv6 { parts.append("IPv6") }
-        if p.isExpensive { parts.append("expensive") }
-        if p.isConstrained { parts.append("low data mode") }
+        if p.isExpensive { parts.append(L("expensive")) }
+        if p.isConstrained { parts.append(L("low data mode")) }
         return parts.isEmpty ? "—" : parts.joined(separator: " · ")
     }
 
@@ -792,7 +792,7 @@ private struct NetTree: View {
                      subtext: detail(2, short: dnsShort, full: dnsFull))
                 connector
                 node(3, icon: "network", text: path.satisfied ? "INTERNET PATH" : "OFFLINE",
-                     subtext: detail(3, short: path.satisfied ? "\(linkText) · path satisfied" : (path.unsatisfiedReason ?? "no route"),
+                     subtext: detail(3, short: path.satisfied ? L("\(linkText) · path satisfied") : (path.unsatisfiedReason ?? "no route"),
                                      full: path.satisfied ? pathFlags : nil),
                      accent: path.satisfied)
                 SOLiveCaption("From NWPathMonitor + getifaddrs + the system resolver. \"Path satisfied\" means iOS has a route — no server was contacted.")
@@ -818,8 +818,8 @@ private struct NetTree: View {
                 .background(Circle().fill(accent || open ? SO.netAccent.opacity(0.2) : Color.white.opacity(0.06)))
                 .shadow(color: accent ? SO.netAccent : .clear, radius: 12)
             VStack(alignment: .leading, spacing: 2) {
-                Text(text).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white)
-                Text(subtext)
+                Text(SOText.shown(text)).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white)
+                Text(SOText.shown(subtext))
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .lineLimit(open ? 4 : 2).minimumScaleFactor(0.7)
                     .multilineTextAlignment(.leading)
@@ -857,9 +857,9 @@ private struct SOLens: Hashable {
     /// "Wide · 73° FOV · 48 MP · focus ≥ 12 cm" — only the parts iOS reported.
     var specText: String {
         var parts = [name]
-        if let fov { parts.append(String(format: "%.0f° FOV", fov)) }
+        if let fov { parts.append(LF("%.0f° FOV", fov)) }
         if let megapixels { parts.append(String(format: "%.0f MP", megapixels)) }
-        if let minFocusCM { parts.append(String(format: "focus ≥ %.0f cm", minFocusCM)) }
+        if let minFocusCM { parts.append(LF("focus ≥ %.0f cm", minFocusCM)) }
         return parts.joined(separator: " · ")
     }
 
@@ -986,14 +986,14 @@ private struct CamLensBoard: View {
                         Circle().strokeBorder(.white.opacity(0.3), lineWidth: 1).padding(8)
                         Circle().fill(SO.camAccent.opacity(on ? 0.25 : 0)).frame(width: 56, height: 56)
                         Circle().fill(.white.opacity(0.05)).frame(width: 56, height: 56)
-                        Text(l.label).font(.system(size: 14, weight: .heavy)).foregroundStyle(.white)
+                        Text(SOText.shown(l.label)).font(.system(size: 14, weight: .heavy)).foregroundStyle(.white)
                     }
                     .frame(width: 86, height: 86)
                     .shadow(color: on ? SO.camAccent : .clear, radius: 10)
                     .contentShape(Circle())
                 }
                 .buttonStyle(SOPressStyle())
-                .accessibilityLabel("\(l.name) lens \(l.label)")
+                .accessibilityLabel(L("\(SOText.shown(l.name)) lens \(SOText.shown(l.label))"))
                 .accessibilityValue(on ? l.specText : "")
             }
         }
@@ -1002,10 +1002,10 @@ private struct CamLensBoard: View {
         HStack {
             Circle().fill(on ? .green : .red).frame(width: 8, height: 8)
                 .shadow(color: on ? .green : .red, radius: 6)
-            Text(name).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+            Text(SOText.shown(name)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
             Spacer()
-            Text(on ? "AVAIL" : "—")
-                .font(.system(size: 9, weight: .heavy)).tracking(2)
+            Text(SOText.shown(on ? "AVAIL" : "—"))
+                .font(.system(size: 9, weight: .heavy)).tracking(ScreenText.spacing(2))
                 .foregroundStyle(on ? .green : .red.opacity(0.6))
         }
         .accessibilityElement(children: .combine)
@@ -1050,7 +1050,7 @@ private struct CamViewfinder: View {
                     .accessibilityHidden(true)   // the lens chips below are the accessible control
                 Spacer().frame(height: 7)
                 zoomLadder
-                SOLiveCaption(String(format: "Lenses on this device · max zoom %.0f×. Live preview lives in the Camera Toolbox.", cam.maxZoomFactor))
+                SOLiveCaption(LF("Lenses on this device · max zoom %.0f×. Live preview lives in the Camera Toolbox.", cam.maxZoomFactor))
                     .padding(.horizontal, 24).padding(.top, 8)
                 Spacer(minLength: 12)
             }
@@ -1062,7 +1062,7 @@ private struct CamViewfinder: View {
     }
     @ViewBuilder private var fovLabel: some View {
         if let l = selected, let fov = l.fov {
-            SOFormattedLabel(format: "%@ · %@ field of view", values: [l.name, String(format: "%.0f°", fov)],
+            SOFormattedLabel(format: "%@ · %@ field of view", values: [SOText.shown(l.name), String(format: "%.0f°", fov)],
                              size: 9, opacity: 0.8)
         }
     }
@@ -1129,18 +1129,18 @@ private struct CamViewfinder: View {
                 let on = selected == l
                 Button { select(l) } label: {
                     VStack(spacing: 2) {
-                        Text(l.label)
+                        Text(SOText.shown(l.label))
                             .font(.system(size: 11, weight: .heavy))
                             .padding(.horizontal, 10).padding(.vertical, 6)
                             .background(Capsule().fill(on ? SO.camAccent : Color.white.opacity(0.06)))
                             .foregroundStyle(on ? .black : .white.opacity(0.7))
-                        Text(l.name.uppercased()).font(.system(size: 7, weight: .heavy)).foregroundStyle(.white.opacity(0.4))
+                        Text(SOText.shown(l.name).uppercased()).font(.system(size: 7, weight: .heavy)).foregroundStyle(.white.opacity(0.4))
                     }
                     .frame(minWidth: 52, minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(SOPressStyle())
-                .accessibilityLabel("\(l.name) lens \(l.label)")
+                .accessibilityLabel(L("\(SOText.shown(l.name)) lens \(SOText.shown(l.label))"))
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -1180,7 +1180,7 @@ private final class SOMicMeter: ObservableObject {
             try session.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers, .defaultToSpeaker])
             try session.setActive(true)
         } catch {
-            status = "Audio session error: \(error.localizedDescription)"
+            status = L("Audio session error: \(error.localizedDescription)")
             return
         }
         let input = engine.inputNode
@@ -1199,7 +1199,7 @@ private final class SOMicMeter: ObservableObject {
             status = nil
         } catch {
             input.removeTap(onBus: 0)
-            status = "Couldn't start the microphone: \(error.localizedDescription)"
+            status = L("Couldn't start the microphone: \(error.localizedDescription)")
         }
     }
 
@@ -1273,7 +1273,7 @@ private struct CamAudio: View {
                 SOTickerBar(accent: SO.camAccent, items: [
                     .init(label: "SR",  value: cam.audioSampleRate > 0 ? "\(Int(cam.audioSampleRate)) Hz" : "—"),
                     .init(label: "CH",  value: mic.running ? "\(mic.levels.count)" : "\(cam.audioInputChannels)"),
-                    .init(label: "LEVEL", value: mic.levels.first.map { String(format: "%.0f dB", $0) } ?? "—", accent: true),
+                    .init(label: L("LEVEL", meaning: "sound"), value: mic.levels.first.map { String(format: "%.0f dB", $0) } ?? "—", accent: true),
                 ])
                 .padding(.horizontal, 18)
                 Spacer().frame(height: 12)
@@ -1302,12 +1302,12 @@ private struct CamAudio: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(mic.levels.first.map { String(format: "Microphone level %.0f decibels", $0) } ?? "Microphone meter off")
+        .accessibilityLabel(mic.levels.first.map { LF("Microphone level %.0f decibels", $0) } ?? L("Microphone meter off"))
     }
     private func norm(_ db: Float?) -> Double { db.map { Double(max(0, min(1, ($0 + 60) / 60))) } ?? 0 }
     private func vuMeter(db: Float?, peak: Float?, channel: String) -> some View {
         VStack(spacing: 8) {
-            Text(channel).font(.system(size: 14, weight: .heavy)).foregroundStyle(SO.camAccent)
+            Text(SOText.shown(channel)).font(.system(size: 14, weight: .heavy)).foregroundStyle(SO.camAccent)
             ZStack(alignment: .bottom) {
                 Rectangle().fill(.white.opacity(0.06)).frame(width: 60, height: 240)
                 Rectangle()
@@ -1365,7 +1365,7 @@ private struct LightLuxMeter: View {
                         SOHaptics.thud()
                         pinned = pinned == nil ? val : nil
                     }
-                    .accessibilityHint("Pins the current brightness as a reference")
+                    .accessibilityHint(L("Pins the current brightness as a reference"))
                 Group {
                     if let pinned {
                         SOFormattedLabel(format: "Pinned %@ · change %@",
@@ -1378,7 +1378,7 @@ private struct LightLuxMeter: View {
                 }
                 .frame(height: 12)
                 SOTextLabel("NO LUX API · PROXY")
-                    .font(.system(size: 11, weight: .heavy)).tracking(2)
+                    .font(.system(size: 11, weight: .heavy)).tracking(ScreenText.spacing(2))
                     .foregroundStyle(SO.lightAccent)
                     .padding(.horizontal, 12).padding(.vertical, 4)
                     .background(Capsule().fill(SO.lightAccent.opacity(0.15)))
@@ -1419,7 +1419,7 @@ private struct LightLamp: View {
                         SOHaptics.thud()
                         low = val; high = val
                     }
-                    .accessibilityLabel("Restart brightness range")
+                    .accessibilityLabel(L("Restart brightness range"))
                 SOFormattedLabel(format: "Low %@ · High %@",
                                  values: [low.map { String(format: "%.0f%%", $0 * 100) } ?? "—",
                                           high.map { String(format: "%.0f%%", $0 * 100) } ?? "—"],
@@ -1478,7 +1478,7 @@ private final class SOLumaCapture: NSObject, AVCaptureVideoDataOutputSampleBuffe
             guard session.canAddInput(input) else { return "Camera input unavailable." }
             session.addInput(input)
         } catch {
-            return "Camera error: \(error.localizedDescription)"
+            return L("Camera error: \(error.localizedDescription)")
         }
         let output = AVCaptureVideoDataOutput()
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
@@ -1595,9 +1595,9 @@ private struct LightCamLux: View {
                        color: SO.lightAccent, glow: SO.lightAccent)
                     .lineLimit(1).minimumScaleFactor(0.5)
                 SOTextLabel("FRONT-CAM AVG LUMA")
-                    .font(.system(size: 12, weight: .heavy)).tracking(3)
+                    .font(.system(size: 12, weight: .heavy)).tracking(ScreenText.spacing(3))
                     .foregroundStyle(.white.opacity(0.5))
-                Text(meter.luxEstimate.map { "≈ " + SOU.text($0, .illuminance, digits: 0) + " (estimate)" } ?? "lux estimate —")
+                Text(meter.luxEstimate.map { L("≈ \(SOU.text($0, .illuminance, digits: 0)) (estimate)") } ?? L("lux estimate —"))
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.7))
                     .padding(.top, 6)
@@ -1626,7 +1626,7 @@ private struct LightCamLux: View {
                     SOHaptics.thud()
                     meter.resetStats()
                 }
-                .accessibilityHint("Resets minimum, average and maximum")
+                .accessibilityHint(L("Resets minimum, average and maximum"))
                 .padding(.horizontal, 18)
                 Spacer().frame(height: 12)
             }
@@ -1747,8 +1747,8 @@ private struct ProxRipple: View {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Proximity · ripple")
                     Spacer().frame(height: 14)
-                    Text(near ? "NEAR" : "FAR")
-                        .font(.system(size: 80, weight: .heavy)).tracking(6)
+                    Text(SOText.shown(near ? "NEAR" : "FAR"))
+                        .font(.system(size: 80, weight: .heavy)).tracking(ScreenText.spacing(6))
                         .foregroundStyle(near ? SO.proxAccent : .white.opacity(0.5))
                         .shadow(color: near ? SO.proxAccent : .clear, radius: 24)
                     stateLine.frame(height: 18)
@@ -1761,7 +1761,7 @@ private struct ProxRipple: View {
                         SOHaptics.tick()
                         showSince.toggle()
                     }
-                    .accessibilityLabel("Time in current state")
+                    .accessibilityLabel(L("Time in current state"))
                     SOLiveCaption("Cover the earpiece to trigger it — iOS dims the screen while NEAR.")
                         .padding(.horizontal, 24).padding(.top, 6)
                     Spacer(minLength: 12)
@@ -1835,7 +1835,7 @@ private struct ProxToggle: View {
                         SOHaptics.thud()
                         log.reset(near: env.proximityState)
                     }
-                    .accessibilityHint("Resets the counters")
+                    .accessibilityHint(L("Resets the counters"))
                     .padding(.horizontal, 18)
                     SOLiveCaption("Transitions counted since Proximity Show-Off opened.")
                         .padding(.top, 8)
@@ -1924,8 +1924,8 @@ private struct ProxEarpiece: View {
                                 SOHaptics.thud()
                                 log.reset(near: env.proximityState)
                             }
-                            .accessibilityHint("Resets the timer")
-                        Text(total >= 3600 ? "H:MM:SS" : "M:SS").font(.system(size: 11, weight: .heavy)).tracking(3)
+                            .accessibilityHint(L("Resets the timer"))
+                        Text(total >= 3600 ? "H:MM:SS" : "M:SS").font(.system(size: 11, weight: .heavy)).tracking(ScreenText.spacing(3))
                             .foregroundStyle(.white.opacity(0.4))
                         Spacer().frame(height: 6)
                         ConnHint("Tap the timer to reset").frame(height: 16)
@@ -2005,8 +2005,8 @@ private struct TorchSwitch: View {
                         )
                         .soInteractive()   // the bar owns its drags
                         .accessibilityElement()
-                        .accessibilityLabel("Torch level")
-                        .accessibilityValue("\(Int((cam.torchLevel * 100).rounded())) percent")
+                        .accessibilityLabel(L("Torch level"))
+                        .accessibilityValue(L("\(Int((cam.torchLevel * 100).rounded())) percent"))
                         .accessibilityAdjustableAction { direction in
                             let step = Int((cam.torchLevel * 10).rounded())
                             setStep(direction == .increment ? step + 1 : step - 1)
@@ -2065,10 +2065,10 @@ private struct TorchLighthouse: View {
                     lighthouse.frame(width: 280, height: 300)
                         .contentShape(Rectangle())
                         .soTappable { if sosTask == nil { playSOS() } else { stopSOS() } }
-                        .accessibilityLabel(sosTask == nil ? "Flash SOS" : "Stop")
+                        .accessibilityLabel(sosTask == nil ? L("Flash SOS") : L("Stop"))
                     Spacer().frame(height: 12)
                     SOTextLabel("SOS · MORSE")
-                        .font(.system(size: 16, weight: .heavy)).tracking(3)
+                        .font(.system(size: 16, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(SO.torchAccent)
                     HStack(spacing: 6) {
                         ForEach(Array(["S", "O", "S"].enumerated()), id: \.offset) { i, c in
@@ -2212,13 +2212,13 @@ private struct TorchColorTemp: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { g in setTemp(x: g.location.x) })
             .soInteractive()   // the strip owns its drags
             .accessibilityElement()
-            .accessibilityLabel("Colour temperature")
-            .accessibilityValue("\(Int(temp)) kelvin")
+            .accessibilityLabel(L("Colour temperature"))
+            .accessibilityValue(L("\(Int(temp)) kelvin"))
             .accessibilityAdjustableAction { direction in
                 setTemp(temp + (direction == .increment ? 500 : -500))
             }
             SOTextLabel("warmer · cooler")
-                .font(.system(size: 9, weight: .heavy)).tracking(2)
+                .font(.system(size: 9, weight: .heavy)).tracking(ScreenText.spacing(2))
                 .foregroundStyle(.white.opacity(0.4))
         }
     }

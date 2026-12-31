@@ -304,9 +304,9 @@ enum NDEFDecoder {
                 if let s = NFCHex.utf8OrNil(r.payload) { details.append(.init(label: "Payload (UTF-8)", value: s)) }
             }
         default:
-            summary = NFCHex.utf8OrNil(r.payload) ?? "\(r.payload.count) bytes"
+            summary = NFCHex.utf8OrNil(r.payload) ?? L("\(r.payload.count) bytes")
         }
-        if summary.isEmpty { summary = "\(r.payload.count) bytes" }
+        if summary.isEmpty { summary = L("\(r.payload.count) bytes") }
 
         return NDEFRecordInfo(
             index: index, tnf: r.tnf, tnfName: tnfName(r.tnf), typeString: typeString,
@@ -341,11 +341,11 @@ enum NDEFDecoder {
             if let v = payload.first { details.append(.init(label: "Version", value: "\(v >> 4).\(v & 0x0F)")) }
             return (names[type] ?? "Handover", "Connection handover (Bluetooth / Wi-Fi pairing)", details)
         case "Sig":
-            return ("Signature", "NDEF signature record (\(payload.count) bytes)", [])
+            return ("Signature", L("NDEF signature record (\(payload.count) bytes)"), [])
         case "act":
             return ("Action", actionName(payload.first), [])
         default:
-            return ("Well-known \"\(type)\"", NFCHex.utf8OrNil(payload) ?? "\(payload.count) bytes", [])
+            return (L("Well-known \"\(type)\""), NFCHex.utf8OrNil(payload) ?? L("\(payload.count) bytes"), [])
         }
     }
 
@@ -372,7 +372,7 @@ enum NDEFDecoder {
         case 0: return "Do the action (open)"
         case 1: return "Save for later"
         case 2: return "Open for editing"
-        case .some(let v): return "Reserved (\(v))"
+        case .some(let v): return L("Reserved (\(v))")
         case .none: return "—"
         }
     }
@@ -393,18 +393,18 @@ enum NDEFDecoder {
             case (1, "T"):
                 let tx = decodeText(r.payload)
                 titles.append(tx.text)
-                details.append(.init(label: "Title [\(tx.lang)]", value: tx.text))
+                details.append(.init(label: L("Title [\(tx.lang)]"), value: tx.text))
             case (1, "act"):
                 details.append(.init(label: "Action", value: actionName(r.payload.first)))
             case (1, "s"):
                 let n = r.payload.reduce(0) { $0 << 8 | Int($1) }
-                details.append(.init(label: "Size", value: "\(n) bytes"))
+                details.append(.init(label: "Size", value: L("\(n) bytes")))
             case (1, "t"):
                 details.append(.init(label: "Target type", value: String(data: r.payload, encoding: .utf8) ?? "—"))
             case (2, _):
-                details.append(.init(label: "Icon", value: "\(t) (\(r.payload.count) bytes)"))
+                details.append(.init(label: "Icon", value: L("\(t) (\(r.payload.count) bytes)")))
             default:
-                details.append(.init(label: "Record \(t)", value: "\(r.payload.count) bytes"))
+                details.append(.init(label: L("Record \(t)"), value: L("\(r.payload.count) bytes")))
             }
         }
         let summary = [titles.first, uri.isEmpty ? nil : uri].compactMap { $0 }.joined(separator: " — ")
@@ -425,7 +425,7 @@ enum NDEFDecoder {
         if let s = NFCHex.utf8OrNil(payload), type.hasPrefix("text/") || type.contains("json") || type.contains("xml") {
             return ("MIME \(type)", s, [.init(label: "Body", value: s)])
         }
-        return ("MIME \(type)", "\(payload.count) bytes", [])
+        return ("MIME \(type)", L("\(payload.count) bytes"), [])
     }
 }
 
@@ -624,7 +624,7 @@ struct NDEFDraft: Identifiable, Hashable, Sendable {
     func build() throws -> NDEFRawRecord {
         func require(_ s: String, _ what: String) throws -> String {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !t.isEmpty else { throw NDEFComposeError(message: "\(kind.rawValue): \(what) is empty") }
+            guard !t.isEmpty else { throw NDEFComposeError(message: L("\(LS(kind.rawValue)): \(LS(what)) is empty")) }
             return t
         }
         func uri(_ s: String) -> NDEFRawRecord { NDEFRawRecord(tnf: 1, type: "U", payload: NDEFURIPrefix.encode(s)) }
@@ -709,12 +709,12 @@ enum APDUStatus {
         case (0x91, 0xAF): return "Additional frame expected (DESFire)"
         case (0x91, 0xAE): return "Authentication error (DESFire)"
         case (0x91, 0x9D): return "Permission denied (DESFire)"
-        case (0x61, _): return "Success, \(sw2) more bytes available (GET RESPONSE)"
+        case (0x61, _): return L("Success, \(sw2) more bytes available (GET RESPONSE)")
         case (0x62, 0x83): return "Selected file invalidated"
         case (0x62, 0x82): return "End of file reached before Le bytes"
         case (0x62, _): return "Warning: memory unchanged"
         case (0x63, 0x00): return "Authentication failed"
-        case (0x63, let x) where x & 0xF0 == 0xC0: return "Verify failed, \(x & 0x0F) tries left"
+        case (0x63, let x) where x & 0xF0 == 0xC0: return L("Verify failed, \(x & 0x0F) tries left")
         case (0x63, _): return "Warning: memory changed"
         case (0x64, _): return "Execution error, memory unchanged"
         case (0x65, 0x81): return "Memory failure"
@@ -733,7 +733,7 @@ enum APDUStatus {
         case (0x6A, 0x88): return "Referenced data not found"
         case (0x6A, _): return "Wrong parameters"
         case (0x6B, 0x00): return "Wrong P1/P2 (offset outside EF)"
-        case (0x6C, _): return "Wrong Le, exact length is \(sw2)"
+        case (0x6C, _): return L("Wrong Le, exact length is \(sw2)")
         case (0x6D, 0x00): return "INS not supported"
         case (0x6E, 0x00): return "CLA not supported"
         case (0x6F, 0x00): return "No precise diagnosis"
@@ -757,7 +757,7 @@ enum NFCChipInfo {
             0x16: "EM Microelectronic-Marin", 0x17: "KSW Microtec", 0x19: "Xicor", 0x1A: "Sony",
             0x1F: "Melexis",
         ]
-        return t[code] ?? String(format: "Unknown (0x%02X)", code)
+        return t[code] ?? LF("Unknown (0x%02X)", code)
     }
 
     static func aidName(_ aid: String) -> String {
@@ -776,7 +776,7 @@ enum NFCChipInfo {
         let n = Int(storage >> 1)
         guard n < 24 else { return String(format: "0x%02X", storage) }
         let base = 1 << n
-        return storage & 1 == 0 ? "\(base) bytes" : "\(base)–\(base * 2) bytes"
+        return storage & 1 == 0 ? L("\(base) bytes") : L("\(base)–\(base * 2) bytes")
     }
 }
 
@@ -806,7 +806,7 @@ struct NTAGVersion: Sendable {
         case (0x03, _, 0x0E): return ("MIFARE Ultralight EV1 (MF0UL21)", 128, 41)
         case (0x03, _, _): return ("MIFARE Ultralight family", nil, nil)
         case (0x04, _, _): return ("NTAG family", nil, nil)
-        default: return (String(format: "Unknown product 0x%02X", productType), nil, nil)
+        default: return (LF("Unknown product 0x%02X", productType), nil, nil)
         }
     }
 
@@ -820,8 +820,8 @@ struct NTAGVersion: Sendable {
             .init(label: "Storage byte", value: String(format: "0x%02X (%@)", storage, NFCChipInfo.storageText(storage))),
             .init(label: "Protocol", value: protocolType == 0x03 ? "ISO/IEC 14443-3" : String(format: "0x%02X", protocolType)),
         ]
-        if let mem = p.1 { f.append(.init(label: "User memory", value: "\(mem) bytes")) }
-        if let pages = p.2 { f.append(.init(label: "Total pages", value: "\(pages) (\(pages * 4) bytes)")) }
+        if let mem = p.1 { f.append(.init(label: "User memory", value: L("\(mem) bytes"))) }
+        if let pages = p.2 { f.append(.init(label: "Total pages", value: L("\(pages) (\(pages * 4) bytes)"))) }
         return f
     }
 }
@@ -842,17 +842,17 @@ enum DESFireVersion {
             default: gen = String(format: "0x%02X", major)
             }
             return [
-                .init(label: "\(label) vendor", value: NFCChipInfo.manufacturer(Int(b[o]))),
-                .init(label: "\(label) type", value: String(format: "0x%02X / 0x%02X", b[o + 1], b[o + 2])),
-                .init(label: "\(label) version", value: "\(major).\(b[o + 4]) (\(gen))"),
-                .init(label: "\(label) storage", value: NFCChipInfo.storageText(b[o + 5])),
+                .init(label: L("\(label) vendor"), value: NFCChipInfo.manufacturer(Int(b[o]))),
+                .init(label: L("\(label) type"), value: String(format: "0x%02X / 0x%02X", b[o + 1], b[o + 2])),
+                .init(label: L("\(label) version"), value: "\(major).\(b[o + 4]) (\(gen))"),
+                .init(label: L("\(label) storage"), value: NFCChipInfo.storageText(b[o + 5])),
             ]
         }
         var out = part(0, "HW") + part(7, "SW")
         if b.count >= 28 {
             out.append(.init(label: "UID", value: NFCHex.string(Array(b[14..<21]))))
             out.append(.init(label: "Batch", value: NFCHex.string(Array(b[21..<26]))))
-            out.append(.init(label: "Production", value: String(format: "week %02X / 20%02X", b[26], b[27])))
+            out.append(.init(label: "Production", value: LF("week %02X / 20%02X", b[26], b[27])))
         }
         return out
     }
@@ -891,7 +891,7 @@ enum NFCErrorInfo {
         case 402: return ("Tag too small", "The NDEF message is larger than the tag's capacity.")
         case 403: return ("Empty NDEF message", "The tag contains no NDEF message (zero length).")
         case 500, 501, 502: return ("Location required", "Payment tag sessions need location access (iOS 26.6+).")
-        default: return ("NFC error \(code)", "Unrecognized Core NFC error code.")
+        default: return (L("NFC error \(code)"), "Unrecognized Core NFC error code.")
         }
     }
 
@@ -901,7 +901,7 @@ enum NFCErrorInfo {
         if ns.domain == NFCErrorDomain {
             let e = explain(code: ns.code)
             var detail = e.detail
-            if let r = ns.userInfo[NFCISO15693TagResponseErrorKey] { detail += " (ISO 15693 response error \(r))" }
+            if let r = ns.userInfo[NFCISO15693TagResponseErrorKey] { detail += L(" (ISO 15693 response error \(r))") }
             return (ns.code, e.title, detail)
         }
         #endif
@@ -973,11 +973,11 @@ enum NFCOperation: Sendable {
 
     var prompt: String {
         switch self {
-        case .read: "Hold the top of your iPhone near an NFC tag."
-        case .write: "Hold near a writable tag to write the NDEF message."
-        case .erase: "Hold near the tag to erase (write an empty NDEF record)."
-        case .lock: "Hold near the tag to PERMANENTLY lock it."
-        case .command(let c, _): "Hold near a \(c.family) tag."
+        case .read: L("Hold the top of your iPhone near an NFC tag.")
+        case .write: L("Hold near a writable tag to write the NDEF message.")
+        case .erase: L("Hold near the tag to erase (write an empty NDEF record).")
+        case .lock: L("Hold near the tag to PERMANENTLY lock it.")
+        case .command(let c, _): L("Hold near a \(LS(c.family)) tag.")
         }
     }
 }
@@ -1121,7 +1121,7 @@ final class NFCToolbox: ObservableObject {
         }
         runner = r
         isBusy = true
-        statusText = "Scanning — \(op.name)"
+        statusText = L("Scanning — \(LS(op.name))")
         haptics.prepare()
         #endif
     }
@@ -1169,11 +1169,11 @@ final class NFCToolbox: ObservableObject {
         if let errorTitle {
             lastErrorTitle = errorTitle
             lastErrorDetail = (errorDetail?.isEmpty ?? true) ? nil : errorDetail
-            statusText = "Failed — \(errorTitle)"
+            statusText = L("Failed — \(LS(errorTitle))")
             appendConsole("✗ \(errorTitle)\(lastErrorDetail.map { ": \($0)" } ?? "")")
             haptics.notificationOccurred(.error)
         } else {
-            statusText = "Done — \(record?.operation ?? "")"
+            statusText = L("Done — \(LS(record?.operation ?? ""))")
             haptics.notificationOccurred(.success)
         }
     }
@@ -1204,8 +1204,8 @@ final class NFCToolbox: ObservableObject {
                        note: "Raw ISO 14443 (MIFARE, ISO 7816), ISO 15693 and FeliCa access + NDEF via the NFCNDEFTag protocol. Entitlement: readersession.formats = TAG."))
         var configNote = "Per-session AID / system-code subsets and PACE combined with ISO 14443."
         var configOK = false
-        if #available(iOS 26.4, *) { configOK = true; configNote = "Active: sessions use NFCTagReaderSession.Configuration. " + configNote }
-        c.append(.init(name: "Session Configuration API (iOS 26.4)", status: configOK ? "Available" : "iOS \(os) — legacy init", ok: configOK, note: configNote))
+        if #available(iOS 26.4, *) { configOK = true; configNote = "Active: sessions use NFCTagReaderSession.Configuration. Per-session AID / system-code subsets and PACE combined with ISO 14443." }
+        c.append(.init(name: "Session Configuration API (iOS 26.4)", status: configOK ? "Available" : L("iOS \(os) — legacy init"), ok: configOK, note: configNote))
         c.append(.init(name: "NFCNDEFReaderSession (iOS 11)", status: "Not used", ok: nil,
                        note: "NDEF-only session. Not needed here: the tag session reads/writes NDEF directly through the NFCNDEFTag protocol. Whether it runs with only the TAG format value is not verified (needs a device)."))
         c.append(.init(name: "Background tag reading", status: "System-managed", ok: nil,
@@ -1306,7 +1306,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
     func tagReaderSession(_ session: NFCTagReaderSession, didDetect tags: [NFCTag]) {
         guard !working else { return }
         if tags.count > 1 {
-            session.alertMessage = "More than one tag detected. Remove all but one tag."
+            session.alertMessage = L("More than one tag detected. Remove all but one tag.")
             log("! \(tags.count) tags in field — restarting polling")
             queue.asyncAfter(deadline: .now() + .milliseconds(600)) { session.restartPolling() }
             return
@@ -1339,34 +1339,34 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
 
             switch operation {
             case .read(let dumpMemory):
-                session.alertMessage = "Reading tag…"
+                session.alertMessage = L("Reading tag…")
                 // A failed NDEF query (non-NDEF DESFire / FeliCa / eMRTD) must not
                 // abort the read: log it and still collect chip details.
                 do {
                     try await readNDEF(tag, into: &rec, note: note)
                 } catch {
                     let d = NFCErrorInfo.describe(error)
-                    rec.ndefStatus = "Query failed — \(d.title)"
+                    rec.ndefStatus = L("Query failed — \(LS(d.title))")
                     note("· NDEF query failed: \(d.title)")
                 }
                 await readExtras(tag, into: &rec, dumpMemory: dumpMemory, note: note)
-                session.alertMessage = "Tag read ✓"
+                session.alertMessage = L("Tag read ✓")
             case .write(let records):
-                session.alertMessage = "Writing…"
+                session.alertMessage = L("Writing…")
                 try await write(records, to: tag, into: &rec, note: note)
-                session.alertMessage = "Written ✓ (\(records.count) record\(records.count == 1 ? "" : "s"))"
+                session.alertMessage = records.count == 1 ? L("Written ✓ (1 record)") : L("Written ✓ (\(records.count) records)")
             case .erase:
-                session.alertMessage = "Erasing…"
+                session.alertMessage = L("Erasing…")
                 try await write([.empty], to: tag, into: &rec, note: note)
-                session.alertMessage = "Erased ✓"
+                session.alertMessage = L("Erased ✓")
             case .lock:
-                session.alertMessage = "Locking…"
+                session.alertMessage = L("Locking…")
                 try await lock(tag, into: &rec, note: note)
-                session.alertMessage = "Tag locked permanently ✓"
+                session.alertMessage = L("Tag locked permanently ✓")
             case .command(let cmd, let params):
-                session.alertMessage = "Running \(cmd.rawValue)…"
+                session.alertMessage = L("Running \(LS(cmd.rawValue))…")
                 try await run(cmd, params, on: tag, into: &rec, note: note)
-                session.alertMessage = "Command complete ✓"
+                session.alertMessage = L("Command complete ✓")
             }
             rec.success = true
             rec.log = box.lines
@@ -1404,13 +1404,13 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             case .unknown: fam = "Unknown MIFARE / ISO 14443-A (possibly MIFARE Classic — Core NFC can't read Classic sectors)"
             @unknown default: fam = "Unrecognized family"
             }
-            rec.tagType = "MIFARE · \(t.mifareFamily == .unknown ? "unknown family" : fam)"
+            rec.tagType = "MIFARE · \(t.mifareFamily == .unknown ? L("unknown family") : fam)"
             rec.uid = NFCHex.string(t.identifier)
             rec.fields += [
                 .init(label: "Technology", value: "ISO/IEC 14443-A (NFC-A)"),
                 .init(label: "MIFARE family", value: fam),
                 .init(label: "UID", value: rec.uid),
-                .init(label: "UID length", value: "\(t.identifier.count) bytes"),
+                .init(label: "UID length", value: L("\(t.identifier.count) bytes")),
             ]
             if t.identifier.count == 7, let m = t.identifier.first {
                 rec.fields.append(.init(label: "UID manufacturer", value: NFCChipInfo.manufacturer(Int(m))))
@@ -1498,7 +1498,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             }
             rec.records = NDEFDecoder.decodeMessage(raws)
             rec.ndefLength = message.length
-            rec.dumps.append(NFCDump(title: "NDEF message (\(message.length) bytes)", lines: NFCHex.dump(NDEFSerializer.serialize(raws))))
+            rec.dumps.append(NFCDump(title: L("NDEF message (\(message.length) bytes)"), lines: NFCHex.dump(NDEFSerializer.serialize(raws))))
             note("✓ NDEF: \(raws.count) record(s), \(message.length) bytes")
         } catch let e as NSError where e.domain == NFCErrorDomain && e.code == 403 {
             note("· NDEF message: empty (zero length)")
@@ -1518,14 +1518,14 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
         let message = NFCNDEFMessage(records: payloads)
         note("· message \(message.length) bytes / capacity \(cap) bytes")
         guard message.length <= cap else {
-            throw NFCToolError(message: "Message is \(message.length) bytes but the tag holds only \(cap) bytes")
+            throw NFCToolError(message: L("Message is \(message.length) bytes but the tag holds only \(cap) bytes"))
         }
         try await nfcAwait { (done: @escaping @Sendable (Result<Void, Error>) -> Void) in
             t.writeNDEF(message) { err in done(err.map { .failure($0) } ?? .success(())) }
         }
         rec.ndefLength = message.length
         rec.records = NDEFDecoder.decodeMessage(records)
-        rec.dumps.append(NFCDump(title: "Written NDEF (\(message.length) bytes)", lines: NFCHex.dump(NDEFSerializer.serialize(records))))
+        rec.dumps.append(NFCDump(title: L("Written NDEF (\(message.length) bytes)"), lines: NFCHex.dump(NDEFSerializer.serialize(records))))
         note("✓ wrote \(records.count) record(s)")
     }
 
@@ -1534,7 +1534,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
         let (s, cap) = try await status(t)
         rec.ndefStatus = statusName(s)
         rec.capacity = cap
-        guard s == .readWrite else { throw NFCToolError(message: "Only a read/write NDEF tag can be locked (status: \(statusName(s)))") }
+        guard s == .readWrite else { throw NFCToolError(message: L("Only a read/write NDEF tag can be locked (status: \(LS(statusName(s))))")) }
         try await nfcAwait { (done: @escaping @Sendable (Result<Void, Error>) -> Void) in
             t.writeLock { err in done(err.map { .failure($0) } ?? .success(())) }
         }
@@ -1572,7 +1572,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
         let r: Data = try await nfcAwait { t.sendMiFareCommand(commandPacket: Data(cmd), resultHandler: $0) }
         note("< \(NFCHex.string(r))")
         // A 4-bit NAK arrives as a single byte.
-        if r.count == 1 { throw NFCToolError(message: String(format: "Tag NAK 0x%02X (command not supported or protected)", r[r.startIndex])) }
+        if r.count == 1 { throw NFCToolError(message: LF("Tag NAK 0x%02X (command not supported or protected)", r[r.startIndex])) }
         return r
     }
 
@@ -1588,8 +1588,8 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
     @discardableResult
     private func ultralightSignature(_ t: any NFCMiFareTag, into rec: inout NFCScanRecord, note: (String) -> Void) async throws -> Data {
         let r = try await mifare(t, [0x3C, 0x00], note: note)
-        rec.fields.append(.init(label: "Originality signature", value: "\(r.count) bytes (ECC, not verified on-device)"))
-        rec.dumps.append(NFCDump(title: "READ_SIG (\(r.count) bytes)", lines: NFCHex.dump(r)))
+        rec.fields.append(.init(label: "Originality signature", value: L("\(r.count) bytes (ECC, not verified on-device)")))
+        rec.dumps.append(NFCDump(title: L("READ_SIG (\(r.count) bytes)"), lines: NFCHex.dump(r)))
         return r
     }
 
@@ -1625,10 +1625,10 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             let cc = [UInt8](data[12..<16])
             if cc[0] == 0xE1 {
                 rec.fields.append(.init(label: "Capability container", value:
-                    "\(NFCHex.string(cc)) — NDEF v\(cc[1] >> 4).\(cc[1] & 0xF), data area \(Int(cc[2]) * 8) bytes, access \(cc[3] == 0 ? "read/write" : String(format: "0x%02X", cc[3]))"))
+                    L("\(NFCHex.string(cc)) — NDEF v\(cc[1] >> 4).\(cc[1] & 0xF), data area \(Int(cc[2]) * 8) bytes, access \(cc[3] == 0 ? L("read/write") : String(format: "0x%02X", cc[3]))")))
             }
         }
-        rec.dumps.append(NFCDump(title: "Memory pages 0–\(max(0, data.count / 4 - 1)) (\(data.count) bytes)", lines: NFCHex.pageDump(data, firstPage: 0)))
+        rec.dumps.append(NFCDump(title: L("Memory pages 0–\(max(0, data.count / 4 - 1)) (\(data.count) bytes)"), lines: NFCHex.pageDump(data, firstPage: 0)))
         return data
     }
 
@@ -1664,7 +1664,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             ins = 0xAF
         }
         rec.fields += DESFireVersion.fields(bytes)
-        rec.dumps.append(NFCDump(title: "DESFire GET_VERSION (\(bytes.count) bytes)", lines: NFCHex.dump(Data(bytes))))
+        rec.dumps.append(NFCDump(title: L("DESFire GET_VERSION (\(bytes.count) bytes)"), lines: NFCHex.dump(Data(bytes))))
         return bytes
     }
 
@@ -1677,12 +1677,12 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
         rec.fields += [
             .init(label: "DSFID", value: v(info.dataStorageFormatIdentifier)),
             .init(label: "AFI", value: v(info.applicationFamilyIdentifier)),
-            .init(label: "Block size", value: info.blockSize < 0 ? "—" : "\(info.blockSize) bytes"),
+            .init(label: "Block size", value: info.blockSize < 0 ? "—" : L("\(info.blockSize) bytes")),
             .init(label: "Block count", value: info.totalBlocks < 0 ? "—" : "\(info.totalBlocks)"),
             .init(label: "IC reference", value: v(info.icReference)),
         ]
         if info.blockSize > 0, info.totalBlocks > 0 {
-            rec.fields.append(.init(label: "User memory", value: "\(info.blockSize * info.totalBlocks) bytes"))
+            rec.fields.append(.init(label: "User memory", value: L("\(info.blockSize * info.totalBlocks) bytes")))
         }
         note("< block size \(info.blockSize), \(info.totalBlocks) blocks")
         return info
@@ -1715,7 +1715,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
                 break
             }
         }
-        rec.dumps.append(NFCDump(title: "Blocks 0–\(max(0, i - 1)) (\(data.count) bytes)", lines: NFCHex.dump(data, bytesPerLine: blockSize)))
+        rec.dumps.append(NFCDump(title: L("Blocks 0–\(max(0, i - 1)) (\(data.count) bytes)"), lines: NFCHex.dump(data, bytesPerLine: blockSize)))
         return data
     }
 
@@ -1742,7 +1742,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
     }
 
     private func le16(_ hex: String) throws -> Data {
-        guard let d = NFCHex.parse(hex), d.count == 2 else { throw NFCToolError(message: "Expected 2-byte hex code, got \"\(hex)\"") }
+        guard let d = NFCHex.parse(hex), d.count == 2 else { throw NFCToolError(message: L("Expected 2-byte hex code, got \"\(hex)\"")) }
         return d
     }
 
@@ -1751,22 +1751,22 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
     private func run(_ cmd: NFCAdvancedCommand, _ p: NFCCommandParams, on tag: NFCTag, into rec: inout NFCScanRecord, note: (String) -> Void) async throws {
         func int(_ s: String, _ what: String, _ range: ClosedRange<Int>) throws -> Int {
             guard let v = Int(s.trimmingCharacters(in: .whitespaces)), range.contains(v) else {
-                throw NFCToolError(message: "\(what) must be \(range.lowerBound)…\(range.upperBound)")
+                throw NFCToolError(message: L("\(LS(what)) must be \(range.lowerBound)…\(range.upperBound)"))
             }
             return v
         }
         func requireUltralight() throws -> any NFCMiFareTag {
             guard case .miFare(let t) = tag, t.mifareFamily == .ultralight else {
-                throw NFCToolError(message: "Needs a MIFARE Ultralight / NTAG tag; detected \(rec.tagType)")
+                throw NFCToolError(message: L("Needs a MIFARE Ultralight / NTAG tag; detected \(rec.tagType)"))
             }
             return t
         }
         func require15693() throws -> any NFCISO15693Tag {
-            guard case .iso15693(let t) = tag else { throw NFCToolError(message: "Needs an ISO 15693 tag; detected \(rec.tagType)") }
+            guard case .iso15693(let t) = tag else { throw NFCToolError(message: L("Needs an ISO 15693 tag; detected \(rec.tagType)")) }
             return t
         }
         func requireFeliCa() throws -> any NFCFeliCaTag {
-            guard case .feliCa(let t) = tag else { throw NFCToolError(message: "Needs a FeliCa tag; detected \(rec.tagType)") }
+            guard case .feliCa(let t) = tag else { throw NFCToolError(message: L("Needs a FeliCa tag; detected \(rec.tagType)")) }
             return t
         }
 
@@ -1778,7 +1778,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             let start = try int(p.startPage, "Start page", 0...255)
             let count = try int(p.pageCount, "Page count", 1...64)
             let d = try await ultralightPages(t, start: start, count: count, note: note)
-            rec.dumps.append(NFCDump(title: "Pages \(start)–\(start + d.count / 4 - 1)", lines: NFCHex.pageDump(d, firstPage: start)))
+            rec.dumps.append(NFCDump(title: L("Pages \(start)–\(start + d.count / 4 - 1)"), lines: NFCHex.pageDump(d, firstPage: start)))
         case .ultralightReadSig:
             try await ultralightSignature(try requireUltralight(), into: &rec, note: note)
         case .ultralightDump:
@@ -1787,7 +1787,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             try await ultralightDump(t, pages: v?.product.2, into: &rec, note: note)
         case .desfireGetVersion:
             guard case .miFare(let t) = tag, t.mifareFamily == .desfire else {
-                throw NFCToolError(message: "Needs a MIFARE DESFire tag; detected \(rec.tagType)")
+                throw NFCToolError(message: L("Needs a MIFARE DESFire tag; detected \(rec.tagType)"))
             }
             try await desfireVersion(t, into: &rec, note: note)
         case .apduSelect:
@@ -1802,7 +1802,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             }
             let r = try await apdu(tag, a, note: note)
             rec.fields.append(.init(label: "Status word", value: String(format: "%02X %02X — %@", r.statusWord1, r.statusWord2, APDUStatus.describe(sw1: r.statusWord1, sw2: r.statusWord2))))
-            rec.dumps.append(NFCDump(title: "Response data (\(r.payload?.count ?? 0) bytes)", lines: NFCHex.dump(r.payload ?? Data())))
+            rec.dumps.append(NFCDump(title: L("Response data (\(r.payload?.count ?? 0) bytes)"), lines: NFCHex.dump(r.payload ?? Data())))
         case .iso15693SystemInfo:
             _ = try await iso15693Info(try require15693(), into: &rec, note: note)
         case .iso15693ReadSingle:
@@ -1811,13 +1811,13 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             note("> Read Single Block \(b)")
             let d: Data = try await nfcAwait { t.readSingleBlock(requestFlags: [.highDataRate], blockNumber: UInt8(b), resultHandler: $0) }
             note("< \(NFCHex.string(d))")
-            rec.dumps.append(NFCDump(title: "Block \(b)", lines: NFCHex.dump(d, bytesPerLine: max(1, d.count), baseOffset: 0)))
+            rec.dumps.append(NFCDump(title: L("Block \(b)"), lines: NFCHex.dump(d, bytesPerLine: max(1, d.count), baseOffset: 0)))
         case .iso15693ReadMultiple:
             let t = try require15693()
             let start = try int(p.block, "Start block", 0...255)
             let count = try int(p.blockCount, "Block count", 1...64)
             let blocks = try await iso15693Read(t, start: start, count: min(count, 256 - start), note: note)
-            rec.dumps.append(NFCDump(title: "Blocks \(start)–\(start + blocks.count - 1)", lines: blocks.enumerated().map {
+            rec.dumps.append(NFCDump(title: L("Blocks \(start)–\(start + blocks.count - 1)"), lines: blocks.enumerated().map {
                 String(format: "#%03d  ", start + $0.offset) + NFCHex.string($0.element)
             }))
         case .iso15693Dump:
@@ -1837,7 +1837,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
             let versions: [Data] = try await nfcAwait { t.requestService(nodeCodeList: nodes, resultHandler: $0) }
             for (n, v) in zip(nodes, versions) {
                 let exists = v != Data([0xFF, 0xFF])
-                rec.fields.append(.init(label: "Node \(NFCHex.string(n, separator: ""))", value: exists ? "key version \(NFCHex.string(v, separator: ""))" : "does not exist (FFFF)"))
+                rec.fields.append(.init(label: L("Node \(NFCHex.string(n, separator: ""))"), value: exists ? L("key version \(NFCHex.string(v, separator: ""))") : "does not exist (FFFF)"))
             }
             note("< \(versions.map { NFCHex.string($0, separator: "") }.joined(separator: ","))")
         case .felicaRead:
@@ -1851,7 +1851,7 @@ private final class NFCSessionRunner: NSObject, NFCTagReaderSessionDelegate, @un
                 t.readWithoutEncryption(serviceCodeList: [service], blockList: blockList, resultHandler: $0)
             }
             rec.fields.append(.init(label: "Status flags", value: String(format: "%02X %02X", flag.statusFlag1, flag.statusFlag2)))
-            rec.dumps.append(NFCDump(title: "FeliCa blocks (service \(NFCHex.string(service, separator: "")))", lines: blocks.enumerated().map {
+            rec.dumps.append(NFCDump(title: L("FeliCa blocks (service \(NFCHex.string(service, separator: "")))"), lines: blocks.enumerated().map {
                 String(format: "#%03d  ", first + $0.offset) + NFCHex.string($0.element)
             }))
             note("< \(blocks.count) block(s), status \(flag.statusFlag1)/\(flag.statusFlag2)")

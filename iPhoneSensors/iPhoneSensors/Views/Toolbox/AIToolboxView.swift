@@ -22,18 +22,18 @@ struct AIToolboxView: View {
     @State private var caps: [AICapability] = []
 
     var body: some View {
-        TBPage(title: "On-Device AI", api: "Speech · Vision · NaturalLanguage · Translation · FoundationModels", sectioned: true) {
-            TBLimitNote(text: "Every tool here runs locally on this device's Neural Engine / CPU. No audio, image or text leaves the device. Some models are system downloads that you start explicitly.",
+        TBPage(title: L("On-Device AI"), api: "Speech · Vision · NaturalLanguage · Translation · FoundationModels", sectioned: true) {
+            TBLimitNote(text: L("Every tool here runs locally on this device's Neural Engine / CPU. No audio, image or text leaves the device. Some models are system downloads that you start explicitly."),
                         icon: "lock.iphone")
             AdaptiveCardGrid(minWidth: 270) {
                 ForEach(orderedTools.usable) { tool in toolLink(tool) }
             }
-            sectionHeader("Utilities", "Models, voices and profiling for the tools above.")
+            sectionHeader(L("Utilities"), L("Models, voices and profiling for the tools above."))
             AdaptiveCardGrid(minWidth: 270) {
                 ForEach(orderedTools.utilities) { tool in toolLink(tool) }
             }
             if !orderedTools.unavailable.isEmpty {
-                sectionHeader("Not available on this device", "Missing hardware, OS version or Apple Intelligence. Open one to see why.")
+                sectionHeader(L("Not available on this device"), L("Missing hardware, OS version or Apple Intelligence. Open one to see why."))
                 AdaptiveCardGrid(minWidth: 270) {
                     ForEach(orderedTools.unavailable) { tool in toolLink(tool).opacity(0.6) }
                 }
@@ -53,12 +53,13 @@ struct AIToolboxView: View {
     private func toolLink(_ tool: AITool) -> some View {
         NavigationLink { tool.destination } label: { AIToolRow(tool: tool, capability: capability(for: tool)) }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("ai.tool.\(tool.rawValue)")
     }
 
     private func sectionHeader(_ title: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
-            Text(subtitle).font(.caption2).foregroundStyle(TB.dim)
+            Text(LS(subtitle)).font(.caption2).foregroundStyle(TB.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
@@ -77,35 +78,35 @@ private enum AITool: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .stt: return "Speech-to-Text"
-        case .tts: return "Text-to-Speech"
-        case .ocr: return "OCR · Live Text"
-        case .vision: return "Vision Lab"
-        case .language: return "Natural Language"
-        case .translation: return "Translation"
-        case .llm: return "Apple Intelligence LLM"
-        case .sound: return "Sound Classification"
-        case .capabilities: return "Capability Overview"
-        case .pipeline: return "AI Pipelines"
-        case .models: return "Models & Voices"
-        case .profiler: return "AI Profiler"
+        case .stt: return L("Speech-to-Text")
+        case .tts: return L("Text-to-Speech")
+        case .ocr: return L("OCR · Live Text")
+        case .vision: return L("Vision Lab")
+        case .language: return L("Natural Language")
+        case .translation: return L("Translation")
+        case .llm: return L("Apple Intelligence LLM")
+        case .sound: return L("Sound Classification")
+        case .capabilities: return L("Capability Overview")
+        case .pipeline: return L("AI Pipelines")
+        case .models: return L("Models & Voices")
+        case .profiler: return L("AI Profiler")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .stt: return "SpeechAnalyzer · DictationTranscriber · SFSpeechRecognizer"
-        case .tts: return "Voices · personal voice · SSML · word highlight"
-        case .ocr: return "Text recognition · documents · DataScanner · Live Text"
-        case .vision: return "Faces · pose · barcodes · saliency · subject lift"
-        case .language: return "Language ID · tagging · sentiment · embeddings"
-        case .translation: return "On-device translation sessions + system sheet"
-        case .llm: return "Foundation Models chat · structured output · tools"
-        case .sound: return "300+ sound classes from the microphone"
-        case .capabilities: return "What's available on this device and why"
-        case .pipeline: return "Chained use cases: speech/photo/text → translate → speech, summaries, document Q&A, photo description"
-        case .models: return "Installed · to download · personal voices · how-to guides"
-        case .profiler: return "Time · CPU · RAM for every AI run this session"
+        case .stt: return L("SpeechAnalyzer · DictationTranscriber · SFSpeechRecognizer")
+        case .tts: return L("Voices · personal voice · SSML · word highlight")
+        case .ocr: return L("Text recognition · documents · DataScanner · Live Text")
+        case .vision: return L("Faces · pose · barcodes · saliency · subject lift")
+        case .language: return L("Language ID · tagging · sentiment · embeddings")
+        case .translation: return L("On-device translation sessions + system sheet")
+        case .llm: return L("Foundation Models chat · structured output · tools")
+        case .sound: return L("300+ sound classes from the microphone")
+        case .capabilities: return L("What's available on this device and why")
+        case .pipeline: return L("Chained use cases: speech/photo/text → translate → speech, summaries, document Q&A, photo description")
+        case .models: return L("Installed · to download · personal voices · how-to guides")
+        case .profiler: return L("Time · CPU · RAM for every AI run this session")
         }
     }
 
@@ -129,13 +130,13 @@ private enum AITool: String, CaseIterable, Identifiable {
     var capabilityKey: String? {
         switch self {
         case .stt: return StT.analyzerKey
-        case .tts: return "Text-to-speech"
-        case .ocr: return "OCR"
-        case .vision: return "Vision lab"
-        case .language: return "Natural Language"
-        case .translation: return "Translation"
-        case .llm: return "Apple Intelligence LLM"
-        case .sound: return "Sound classification"
+        case .tts: return L("Text-to-speech")
+        case .ocr: return L("OCR")
+        case .vision: return L("Vision lab")
+        case .language: return L("Natural Language")
+        case .translation: return L("Translation")
+        case .llm: return L("Apple Intelligence LLM")
+        case .sound: return L("Sound classification")
         case .capabilities, .models, .profiler, .pipeline: return nil
         }
     }
@@ -160,7 +161,7 @@ private enum AITool: String, CaseIterable, Identifiable {
 
 private enum StT {
     static var analyzerKey: String {
-        SpeechToTextEngine.analyzerOSAvailable ? "Speech-to-text (SpeechAnalyzer)" : "Speech-to-text (classic)"
+        SpeechToTextEngine.analyzerOSAvailable ? L("Speech-to-text (SpeechAnalyzer)") : L("Speech-to-text (classic)")
     }
 }
 
@@ -184,8 +185,8 @@ private struct AIToolRow: View {
                 .frame(width: 46, height: 46)
                 .background(TB.ai.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                Text(tool.title).font(.headline).foregroundStyle(.white)
-                Text(tool.subtitle).font(.caption).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
+                Text(LS(tool.title)).font(.headline).foregroundStyle(.white)
+                Text(LS(tool.subtitle)).font(.caption).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
                 if let capability { AIStatePill(state: capability.state) }
             }
             Spacer(minLength: 6)
@@ -206,8 +207,8 @@ private struct AIStatePill: View {
     let state: AICapability.State
     var body: some View {
         switch state {
-        case .available: TBPill(text: "Ready", color: .green)
-        case .limited: TBPill(text: "Limited", color: .yellow)
+        case .available: TBPill(text: L("Ready"), color: .green)
+        case .limited: TBPill(text: L("Limited"), color: .yellow)
         case .unavailable: TBPill(text: "N/A", color: .red)
         }
     }
@@ -220,14 +221,14 @@ struct AIPermissionRow: View {
 
     var body: some View {
         BadgeRows(spacing: 8) {
-            Text(title).font(.footnote).foregroundStyle(TB.dim)
-            TBPill(text: state.rawValue, color: state.color)
+            Text(LS(title)).font(.footnote).foregroundStyle(TB.dim)
+            TBPill(text: LS(state.rawValue), color: state.color)
             if state == .notDetermined, let request {
-                Button("Ask") { Task { await request() } }
+                Button(L("Ask", meaning: "permission")) { Task { await request() } }
                     .font(.footnote.weight(.bold))
                     .frame(minWidth: 44, minHeight: 44)
             } else if state == .denied || state == .restricted {
-                Button("Settings") { AIPermissions.openSettings() }
+                Button(L("Settings")) { AIPermissions.openSettings() }
                     .font(.footnote.weight(.bold))
                     .frame(minWidth: 44, minHeight: 44)
             }
@@ -249,8 +250,8 @@ struct AILevelMeter: View {
             }
         }
         .frame(height: 8)
-        .accessibilityLabel("Input level")
-        .accessibilityValue("\(Int(level * 100)) percent")
+        .accessibilityLabel(L("Input level"))
+        .accessibilityValue(L("\(Int(level * 100)) percent"))
     }
 }
 
@@ -260,7 +261,7 @@ struct AIErrorNote: View {
         if let text {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                Text(text).font(.caption).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                Text(LS(text)).font(.caption).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -275,7 +276,7 @@ struct AIChip: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(LS(title))
                 .font(.caption.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
@@ -310,7 +311,7 @@ struct AILabeledSlider: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(label).font(.footnote).foregroundStyle(TB.dim)
+                Text(LS(label)).font(.footnote).foregroundStyle(TB.dim)
                 Spacer()
                 Text(String(format: format, value)).font(TB.mono(12)).foregroundStyle(.white)
             }
@@ -333,7 +334,7 @@ struct AIImageInput: View {
         VStack(alignment: .leading, spacing: 8) {
             AdaptiveCardGrid(minWidth: 124, spacing: 10) {
                 PhotosPicker(selection: $pickerItem, matching: .images) {
-                    Label("Photo", systemImage: "photo.on.rectangle")
+                    Label(L("Photo"), systemImage: "photo.on.rectangle")
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(.black)
@@ -341,12 +342,12 @@ struct AIImageInput: View {
                 }
                 Button {
                     if cameraState == .denied || cameraState == .restricted {
-                        loadError = "Camera access is \(cameraState.rawValue.lowercased()). Enable it in Settings."
+                        loadError = L("Camera access is \(LSInSentence(cameraState.rawValue)). Enable it in Settings.")
                     } else {
                         showCamera = true
                     }
                 } label: {
-                    Label("Camera", systemImage: "camera")
+                    Label(L("Camera"), systemImage: "camera")
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(AIPermissions.hasCamera ? .black : TB.dim)
@@ -357,12 +358,12 @@ struct AIImageInput: View {
                 .disabled(!AIPermissions.hasCamera)
             }
             if AIPermissions.hasCamera {
-                AIPermissionRow(title: "Camera", state: cameraState) {
+                AIPermissionRow(title: L("Camera"), state: cameraState) {
                     _ = await AIPermissions.requestCamera()
                     cameraState = AIPermissions.camera
                 }
             } else {
-                Text("No camera available (simulator) — use a photo.").font(.caption2).foregroundStyle(TB.dim)
+                Text(L("No camera available (simulator) — use a photo.")).font(.caption2).foregroundStyle(TB.dim)
             }
             AIErrorNote(text: loadError)
         }
@@ -374,7 +375,7 @@ struct AIImageInput: View {
                         image = AIImage.normalized(ui)
                         loadError = nil
                     } else {
-                        loadError = "Couldn't decode that image."
+                        loadError = L("Couldn't decode that image.")
                     }
                 } catch {
                     loadError = error.localizedDescription
@@ -447,7 +448,7 @@ struct AIOverlayImage: View {
         .frame(maxHeight: 460)
         .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .accessibilityLabel("Analyzed image with \(overlays.count) overlays")
+        .accessibilityLabel(L("Analyzed image with \(overlays.count) overlays"))
     }
 
     static func fitRect(_ img: CGSize, in box: CGSize) -> CGRect {
@@ -494,7 +495,7 @@ struct AIOverlayImage: View {
             labelPoint = map(first, r)
         }
         if let label = o.label, let p = labelPoint {
-            ctx.draw(Text(label).font(.system(size: 10, weight: .bold)).foregroundColor(o.color),
+            ctx.draw(Text(LS(label)).font(.system(size: 10, weight: .bold)).foregroundColor(o.color),
                      at: CGPoint(x: p.x, y: max(r.minY + 6, p.y)), anchor: .topLeading)
         }
     }
@@ -508,23 +509,23 @@ private struct SpeechToTextToolView: View {
     @State private var speechState = AIPermissions.speech
 
     var body: some View {
-        TBPage(title: "Speech-to-Text", api: "Speech · SpeechAnalyzer · SFSpeechRecognizer") {
+        TBPage(title: L("Speech-to-Text"), api: "Speech · SpeechAnalyzer · SFSpeechRecognizer") {
             backendPanel
             localePanel
             livePanel
             AILatestProfile(tool: "stt")
             permissionsPanel
-            TBLimitNote(text: "Recognition is forced on-device: SpeechAnalyzer models run locally, and the classic recognizer is used only when supportsOnDeviceRecognition is true (requiresOnDeviceRecognition = true). Server recognition is never used.")
+            TBLimitNote(text: L("Recognition is forced on-device: SpeechAnalyzer models run locally, and the classic recognizer is used only when supportsOnDeviceRecognition is true (requiresOnDeviceRecognition = true). Server recognition is never used."))
         }
         .task { await engine.refreshLocales() }
         .onChange(of: engine.backend) { _, _ in Task { await engine.refreshLocales() } }
         .onChange(of: engine.localeID) { _, _ in Task { await engine.refreshAssetStatus() } }
         .onDisappear { Task { await engine.stop() } }
-        .aiProfileSession(tool: "stt", task: "Live transcription", active: engine.isRunning)
+        .aiProfileSession(tool: "stt", task: L("Live transcription"), active: engine.isRunning)
     }
 
     private var backendPanel: some View {
-        TBPanel(title: "Engine", icon: "cpu", accent: TB.ai) {
+        TBPanel(title: L("Engine"), icon: "cpu", accent: TB.ai) {
             ForEach(engine.availableBackends) { b in
                 Button {
                     if !engine.isRunning { engine.backend = b }
@@ -533,8 +534,8 @@ private struct SpeechToTextToolView: View {
                         Image(systemName: engine.backend == b ? "largecircle.fill.circle" : "circle")
                             .foregroundStyle(TB.ai)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(b.rawValue).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                            Text(b.subtitle).font(.caption2).foregroundStyle(TB.dim)
+                            Text(LS(b.rawValue)).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                            Text(LS(b.subtitle)).font(.caption2).foregroundStyle(TB.dim)
                         }
                         Spacer()
                     }
@@ -545,16 +546,16 @@ private struct SpeechToTextToolView: View {
                 .disabled(engine.isRunning)
             }
             if !SpeechToTextEngine.analyzerOSAvailable {
-                TBLimitNote(text: "SpeechAnalyzer / SpeechTranscriber need iOS 26. Using the classic on-device recognizer.")
+                TBLimitNote(text: L("SpeechAnalyzer / SpeechTranscriber need iOS 26. Using the classic on-device recognizer."))
             } else if !SpeechToTextEngine.analyzerSupported {
-                TBLimitNote(text: "SpeechTranscriber.isAvailable is false on this device; DictationTranscriber or the classic recognizer may still work.")
+                TBLimitNote(text: L("SpeechTranscriber.isAvailable is false on this device; DictationTranscriber or the classic recognizer may still work."))
             }
         }
     }
 
     private var localePanel: some View {
-        TBPanel(title: "Language", icon: "globe", accent: TB.ai, trailing: "\(engine.locales.count) locales") {
-            Picker("Locale", selection: $engine.localeID) {
+        TBPanel(title: L("Language"), icon: "globe", accent: TB.ai, trailing: L("\(engine.locales.count) locales")) {
+            Picker(L("Locale"), selection: $engine.localeID) {
                 ForEach(engine.locales, id: \.identifier) { l in
                     Text(SpeechToTextEngine.name(l) + (engine.installedLocaleIDs.contains(l.identifier) ? "  ✓" : ""))
                         .tag(l.identifier)
@@ -563,12 +564,12 @@ private struct SpeechToTextToolView: View {
             .pickerStyle(.menu)
             .tint(TB.ai)
             .disabled(engine.isRunning)
-            TBRow(label: "Model", value: engine.assetStatus, accent: engine.assetInstalled ? .green : .yellow)
+            TBRow(label: L("Model"), value: engine.assetStatus, accent: engine.assetInstalled ? .green : .yellow)
             if let p = engine.downloadProgress {
                 ProgressView(value: p).tint(TB.ai)
             }
             if engine.backend != .legacy, !engine.assetInstalled, engine.onDeviceSupported != false {
-                TBButton(title: "Download model (system)", icon: "arrow.down.circle", accent: TB.ai,
+                TBButton(title: L("Download model (system)"), icon: "arrow.down.circle", accent: TB.ai,
                          busy: engine.downloadProgress != nil) {
                     Task { await engine.downloadModel() }
                 }
@@ -577,8 +578,8 @@ private struct SpeechToTextToolView: View {
     }
 
     private var livePanel: some View {
-        TBPanel(title: "Live transcription", icon: "waveform", accent: TB.ai,
-                trailing: engine.isRunning ? "LISTENING" : nil) {
+        TBPanel(title: L("Live transcription"), icon: "waveform", accent: TB.ai,
+                trailing: engine.isRunning ? L("LISTENING") : nil) {
             AILevelMeter(level: engine.level)
             ScrollView {
                 (Text(engine.finalized).foregroundColor(.white)
@@ -593,12 +594,12 @@ private struct SpeechToTextToolView: View {
             .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
             .overlay(alignment: .center) {
                 if engine.transcript.isEmpty {
-                    Text(engine.isRunning ? "Speak now…" : "Tap Start and speak").font(.footnote).foregroundStyle(TB.dim)
+                    Text(engine.isRunning ? L("Speak now…") : L("Tap Start and speak")).font(.footnote).foregroundStyle(TB.dim)
                 }
             }
-            Text("White = finalized · purple italic = volatile (partial) result").font(.caption2).foregroundStyle(TB.dim)
+            Text(L("White = finalized · purple italic = volatile (partial) result")).font(.caption2).foregroundStyle(TB.dim)
             AdaptiveCardGrid(minWidth: 136, spacing: 10) {
-                TBButton(title: engine.isRunning ? "Stop" : "Start", icon: engine.isRunning ? "stop.fill" : "mic.fill",
+                TBButton(title: engine.isRunning ? L("Stop") : L("Start"), icon: engine.isRunning ? "stop.fill" : "mic.fill",
                          accent: engine.isRunning ? .red : TB.ai, busy: engine.isBusy) {
                     Task {
                         await engine.toggle()
@@ -606,7 +607,7 @@ private struct SpeechToTextToolView: View {
                         speechState = AIPermissions.speech
                     }
                 }
-                TBButton(title: "Clear", icon: "trash", accent: Color.white.opacity(0.6)) { engine.clear() }
+                TBButton(title: L("Clear"), icon: "trash", accent: Color.white.opacity(0.6)) { engine.clear() }
                     .frame(maxWidth: 120)
             }
             AIErrorNote(text: engine.errorText)
@@ -614,16 +615,16 @@ private struct SpeechToTextToolView: View {
     }
 
     private var permissionsPanel: some View {
-        TBPanel(title: "Permissions", icon: "hand.raised", accent: TB.ai) {
-            AIPermissionRow(title: "Microphone", state: micState) {
+        TBPanel(title: L("Permissions"), icon: "hand.raised", accent: TB.ai) {
+            AIPermissionRow(title: L("Microphone"), state: micState) {
                 _ = await AIPermissions.requestMicrophone()
                 micState = AIPermissions.microphone
             }
-            AIPermissionRow(title: "Speech recognition", state: speechState) {
+            AIPermissionRow(title: L("Speech recognition"), state: speechState) {
                 speechState = await AIPermissions.requestSpeech()
             }
             if !AIPermissions.hasMicrophoneHardware {
-                TBLimitNote(text: "No audio input route is available (the simulator has no microphone).", icon: "mic.slash")
+                TBLimitNote(text: L("No audio input route is available (the simulator has no microphone)."), icon: "mic.slash")
             }
         }
     }
@@ -643,7 +644,7 @@ private struct TextToSpeechToolView: View {
     """
 
     var body: some View {
-        TBPage(title: "Text-to-Speech", api: "AVFoundation · AVSpeechSynthesizer") {
+        TBPage(title: L("Text-to-Speech"), api: "AVFoundation · AVSpeechSynthesizer") {
             inputPanel
             voicePanel
             controlsPanel
@@ -651,14 +652,14 @@ private struct TextToSpeechToolView: View {
             personalPanel
         }
         .onDisappear { tts.stop() }
-        .aiProfileSession(tool: "tts", task: "Speech playback", active: tts.isSpeaking)
+        .aiProfileSession(tool: "tts", task: L("Speech playback"), active: tts.isSpeaking)
     }
 
     private var inputPanel: some View {
-        TBPanel(title: "Text", icon: "text.quote", accent: TB.ai) {
+        TBPanel(title: L("Text"), icon: "text.quote", accent: TB.ai) {
             BadgeRows(spacing: 8) {
-                AIChip(title: "Plain text", selected: !ssml) { ssml = false }
-                AIChip(title: "SSML", selected: ssml) {
+                AIChip(title: L("Plain text"), selected: !ssml) { ssml = false }
+                AIChip(title: L("SSML"), selected: ssml) {
                     ssml = true
                     if !text.contains("<speak") { text = Self.ssmlSample }
                 }
@@ -672,12 +673,12 @@ private struct TextToSpeechToolView: View {
                 AITextEditor(text: $text)
             }
             AdaptiveCardGrid(minWidth: 136, spacing: 10) {
-                TBButton(title: tts.isSpeaking ? "Stop" : "Speak", icon: tts.isSpeaking ? "stop.fill" : "play.fill",
+                TBButton(title: tts.isSpeaking ? L("Stop") : L("Speak"), icon: tts.isSpeaking ? "stop.fill" : "play.fill",
                          accent: tts.isSpeaking ? .red : TB.ai) {
                     if tts.isSpeaking { tts.stop() } else { tts.speak(text, ssml: ssml) }
                 }
                 if tts.isSpeaking {
-                    TBButton(title: tts.isPaused ? "Resume" : "Pause", icon: tts.isPaused ? "play" : "pause",
+                    TBButton(title: tts.isPaused ? L("Resume") : L("Pause"), icon: tts.isPaused ? "play" : "pause",
                              accent: Color.white.opacity(0.7)) { tts.pauseOrResume() }
                 }
             }
@@ -700,40 +701,40 @@ private struct TextToSpeechToolView: View {
     }
 
     private var voicePanel: some View {
-        TBPanel(title: "Voice", icon: "person.wave.2", accent: TB.ai, trailing: "\(tts.voices.count) installed") {
+        TBPanel(title: L("Voice"), icon: "person.wave.2", accent: TB.ai, trailing: L("\(tts.voices.count) installed")) {
             if let v = tts.voices.first(where: { $0.id == tts.voiceID }) {
-                TBRow(label: "Selected", value: "\(v.name) · \(AIVoiceCatalog.languageName(v.language)) · \(v.quality)",
+                TBRow(label: L("Selected"), value: "\(v.name) · \(AIVoiceCatalog.languageName(v.language)) · \(LS(v.quality))",
                       accent: v.quality == "Default" ? nil : .green)
             }
             AIVoiceBrowser(tts: tts)
             NavigationLink { AIModelsView() } label: {
-                Label("Models & Voices — what's installed, what to download, how to add more", systemImage: "square.stack.3d.up")
+                Label(L("Models & Voices — what's installed, what to download, how to add more"), systemImage: "square.stack.3d.up")
                     .font(.footnote.weight(.semibold)).foregroundStyle(TB.ai).frame(minHeight: 44, alignment: .leading)
             }
         }
     }
 
     private var controlsPanel: some View {
-        TBPanel(title: "Prosody", icon: "slider.horizontal.3", accent: TB.ai) {
-            AILabeledSlider(label: "Rate", value: $tts.rate,
+        TBPanel(title: L("Prosody"), icon: "slider.horizontal.3", accent: TB.ai) {
+            AILabeledSlider(label: L("Rate"), value: $tts.rate,
                             range: AVSpeechUtteranceMinimumSpeechRate...AVSpeechUtteranceMaximumSpeechRate)
-            AILabeledSlider(label: "Pitch", value: $tts.pitch, range: 0.5...2.0)
-            AILabeledSlider(label: "Volume", value: $tts.volume, range: 0...1)
+            AILabeledSlider(label: L("Pitch"), value: $tts.pitch, range: 0.5...2.0)
+            AILabeledSlider(label: L("Volume"), value: $tts.volume, range: 0...1)
             if ssml {
-                TBLimitNote(text: "With SSML, <prosody> tags in the markup override these sliders for the tagged spans.", icon: "info.circle")
+                TBLimitNote(text: L("With SSML, <prosody> tags in the markup override these sliders for the tagged spans."), icon: "info.circle")
             }
         }
     }
 
     private var personalPanel: some View {
-        TBPanel(title: "Personal Voice", icon: "person.crop.circle.badge.checkmark", accent: TB.ai) {
-            TBRow(label: "Authorization", value: tts.personalVoiceStatus)
+        TBPanel(title: L("Personal Voice"), icon: "person.crop.circle.badge.checkmark", accent: TB.ai) {
+            TBRow(label: L("Authorization"), value: tts.personalVoiceStatus)
             if tts.personalVoiceStatus == "Not asked" {
-                TBButton(title: "Request Personal Voice access", icon: "person.badge.key", accent: TB.ai) {
+                TBButton(title: L("Request Personal Voice access"), icon: "person.badge.key", accent: TB.ai) {
                     Task { await tts.requestPersonalVoice() }
                 }
             }
-            TBLimitNote(text: "Personal Voice (iOS 17) must be created by the user in Settings › Accessibility › Personal Voice; it then appears in the voice list once authorized.", icon: "info.circle")
+            TBLimitNote(text: L("Personal Voice (iOS 17) must be created by the user in Settings › Accessibility › Personal Voice; it then appears in the voice list once authorized."), icon: "info.circle")
         }
     }
 }
@@ -758,16 +759,16 @@ private struct OCRToolView: View {
     @State private var scanned: [String] = []
 
     var body: some View {
-        TBPage(title: "OCR · Live Text", api: "VisionKit · DataScannerViewController · ImageAnalyzer · Vision.VNRecognizeTextRequest") {
+        TBPage(title: L("OCR · Live Text"), api: "VisionKit · DataScannerViewController · ImageAnalyzer · Vision.VNRecognizeTextRequest") {
             scannerPanel
-            TBPanel(title: "Image", icon: "photo", accent: TB.ai) {
+            TBPanel(title: L("Image"), icon: "photo", accent: TB.ai) {
                 AIImageInput(image: $image)
                 if let image {
                     AIOverlayImage(image: image, overlays: lines.map {
                         AIOverlay(shape: .rect($0.box), label: nil, color: TB.ai)
                     })
                     if ImageAnalyzer.isSupported {
-                        TBButton(title: "Open in Live Text (select text, lift subject)", icon: "text.viewfinder", accent: Color.white.opacity(0.75)) {
+                        TBButton(title: L("Open in Live Text (select text, lift subject)"), icon: "text.viewfinder", accent: Color.white.opacity(0.75)) {
                             showLiveText = true
                         }
                     }
@@ -789,44 +790,44 @@ private struct OCRToolView: View {
     }
 
     private var scannerPanel: some View {
-        TBPanel(title: "Live scanner", icon: "camera.viewfinder", accent: TB.ai, trailing: "DataScannerViewController") {
+        TBPanel(title: L("Live scanner"), icon: "camera.viewfinder", accent: TB.ai, trailing: L("DataScannerViewController")) {
             if DataScannerViewController.isSupported {
-                TBButton(title: "Scan text & barcodes live", icon: "viewfinder", accent: TB.ai) { showScanner = true }
+                TBButton(title: L("Scan text & barcodes live"), icon: "viewfinder", accent: TB.ai) { showScanner = true }
                     .disabled(cameraState == .denied || cameraState == .restricted)
-                AIPermissionRow(title: "Camera", state: cameraState) {
+                AIPermissionRow(title: L("Camera"), state: cameraState) {
                     _ = await AIPermissions.requestCamera()
                     cameraState = AIPermissions.camera
                 }
                 if cameraState == .granted, !DataScannerViewController.isAvailable {
-                    TBLimitNote(text: "Scanner is supported but currently unavailable (camera restricted by Screen Time or in use).")
+                    TBLimitNote(text: L("Scanner is supported but currently unavailable (camera restricted by Screen Time or in use)."))
                 }
                 if !scanned.isEmpty {
                     TBConsole(lines: scanned, accent: TB.ai, minHeight: 80)
                 }
             } else {
-                TBLimitNote(text: "DataScannerViewController isn't supported here (needs an A12 Bionic or newer device with a camera; never available in the simulator).")
+                TBLimitNote(text: L("DataScannerViewController isn't supported here (needs an A12 Bionic or newer device with a camera; never available in the simulator)."))
             }
         }
     }
 
     private var optionsPanel: some View {
-        TBPanel(title: "Recognition", icon: "gearshape", accent: TB.ai, trailing: OCREngine.engineName) {
+        TBPanel(title: L("Recognition"), icon: "gearshape", accent: TB.ai, trailing: OCREngine.engineName) {
             BadgeRows(spacing: 8) {
-                AIChip(title: "Accurate", selected: accurate) { accurate = true }
-                AIChip(title: "Fast", selected: !accurate) { accurate = false }
+                AIChip(title: L("Accurate"), selected: accurate) { accurate = true }
+                AIChip(title: L("Fast"), selected: !accurate) { accurate = false }
             }
-            Toggle("Language correction", isOn: $correction).tint(TB.ai).font(.footnote)
-            Toggle("Auto-detect language", isOn: $autoDetect).tint(TB.ai).font(.footnote)
-            Picker("Language", selection: $language) {
-                Text("Automatic / default").tag("")
+            Toggle(L("Language correction"), isOn: $correction).tint(TB.ai).font(.footnote)
+            Toggle(L("Auto-detect language"), isOn: $autoDetect).tint(TB.ai).font(.footnote)
+            Picker(L("Language"), selection: $language) {
+                Text(L("Automatic / default")).tag("")
                 ForEach(languages, id: \.self) { l in
-                    Text((Locale.current.localizedString(forIdentifier: l) ?? l) + " (\(l))").tag(l)
+                    Text((ScreenText.names.localizedString(forIdentifier: l) ?? l) + " (\(l))").tag(l)
                 }
             }
             .pickerStyle(.menu)
             .tint(TB.ai)
-            Text("\(languages.count) recognition languages (\(accurate ? "accurate" : "fast"))").font(.caption2).foregroundStyle(TB.dim)
-            TBButton(title: "Recognize text", icon: "text.magnifyingglass", accent: TB.ai, busy: busy) {
+            Text(L("\(languages.count) recognition languages (\(accurate ? L("accurate") : L("fast")))")).font(.caption2).foregroundStyle(TB.dim)
+            TBButton(title: L("Recognize text"), icon: "text.magnifyingglass", accent: TB.ai, busy: busy) {
                 Task { await recognize() }
             }
             .disabled(image == nil)
@@ -834,12 +835,12 @@ private struct OCRToolView: View {
     }
 
     private var resultsPanel: some View {
-        TBPanel(title: "Results", icon: "list.bullet.rectangle", accent: TB.ai,
-                trailing: lines.isEmpty ? nil : "\(lines.count) lines · \(Int(ms)) ms") {
+        TBPanel(title: L("Results"), icon: "list.bullet.rectangle", accent: TB.ai,
+                trailing: lines.isEmpty ? nil : L("\(lines.count) lines · \(Int(ms)) ms")) {
             AIErrorNote(text: error)
             AILatestProfile(tool: "ocr")
             if lines.isEmpty {
-                Text(image == nil ? "Pick a photo or take one." : (busy ? "Recognizing…" : "No text found."))
+                Text(image == nil ? L("Pick a photo or take one.") : (busy ? L("Recognizing…") : L("No text found.")))
                     .font(.footnote).foregroundStyle(TB.dim)
             } else {
                 ForEach(lines) { l in
@@ -853,7 +854,7 @@ private struct OCRToolView: View {
                 Button {
                     UIPasteboard.general.string = lines.map(\.text).joined(separator: "\n")
                 } label: {
-                    Label("Copy all", systemImage: "doc.on.doc").font(.footnote.weight(.bold)).frame(minHeight: 44)
+                    Label(L("Copy all"), systemImage: "doc.on.doc").font(.footnote.weight(.bold)).frame(minHeight: 44)
                 }
                 .tint(TB.ai)
             }
@@ -861,13 +862,13 @@ private struct OCRToolView: View {
     }
 
     private var documentPanel: some View {
-        TBPanel(title: "Document structure", icon: "tablecells", accent: TB.ai, trailing: "iOS 26") {
-            TBButton(title: "Read tables & lists", icon: "doc.text.magnifyingglass", accent: Color.white.opacity(0.75), busy: busy) {
+        TBPanel(title: L("Document structure"), icon: "tablecells", accent: TB.ai, trailing: L("iOS 26")) {
+            TBButton(title: L("Read tables & lists"), icon: "doc.text.magnifyingglass", accent: Color.white.opacity(0.75), busy: busy) {
                 Task {
                     guard let cg = image?.cgImage else { return }
                     busy = true
                     defer { busy = false }
-                    do { docLines = try await AIProfiler.shared.measure(tool: "ocr", task: "Document structure") { try await OCREngine.recognizeDocument(cg) } } catch { docLines = ["Error: \(error.localizedDescription)"] }
+                    do { docLines = try await AIProfiler.shared.measure(tool: "ocr", task: L("Document structure")) { try await OCREngine.recognizeDocument(cg) } } catch { docLines = [L("Error: \(error.localizedDescription)")] }
                 }
             }
             .disabled(image == nil)
@@ -881,7 +882,7 @@ private struct OCRToolView: View {
         error = nil
         let start = CFAbsoluteTimeGetCurrent()
         do {
-            lines = try await AIProfiler.shared.measure(tool: "ocr", task: accurate ? "Recognize text (accurate)" : "Recognize text (fast)") {
+            lines = try await AIProfiler.shared.measure(tool: "ocr", task: accurate ? L("Recognize text (accurate)") : L("Recognize text (fast)")) {
                 try await OCREngine.recognize(cg, accurate: accurate, correction: correction, autoDetect: autoDetect,
                                               languages: language.isEmpty ? [] : [language])
             }
@@ -903,7 +904,7 @@ private struct AIDataScannerSheet: View {
         ZStack(alignment: .top) {
             AIDataScanner(items: $items, error: $error).ignoresSafeArea()
             HStack {
-                Text(error ?? "Point at text or a barcode · tap an item to keep it")
+                Text(error ?? L("Point at text or a barcode · tap an item to keep it"))
                     .font(.footnote.weight(.semibold))
                     .padding(10)
                     .background(.ultraThinMaterial, in: Capsule())
@@ -912,7 +913,7 @@ private struct AIDataScannerSheet: View {
                     Image(systemName: "xmark.circle.fill").font(.title)
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("Close scanner")
+                .accessibilityLabel(L("Close scanner"))
             }
             .padding()
             .foregroundStyle(.white)
@@ -931,7 +932,7 @@ private struct AIDataScanner: UIViewControllerRepresentable {
                                            isPinchToZoomEnabled: true, isGuidanceEnabled: true, isHighlightingEnabled: true)
         vc.delegate = context.coordinator
         DispatchQueue.main.async {
-            do { try vc.startScanning() } catch { self.error = "Scanner unavailable: \(error.localizedDescription)" }
+            do { try vc.startScanning() } catch { self.error = L("Scanner unavailable: \(error.localizedDescription)") }
         }
         return vc
     }
@@ -959,7 +960,7 @@ private struct AIDataScanner: UIViewControllerRepresentable {
         }
 
         func dataScanner(_ dataScanner: DataScannerViewController, becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
-            parent.error = "Scanner became unavailable: \(error.localizedDescription)"
+            parent.error = L("Scanner became unavailable: \(error.localizedDescription)")
         }
     }
 }
@@ -972,10 +973,10 @@ private struct AILiveTextSheet: View {
         NavigationStack {
             AILiveTextView(image: image)
                 .background(Color.black)
-                .navigationTitle("Live Text")
+                .navigationTitle(L("Live Text"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } }
                 }
         }
         .preferredColorScheme(.dark)
@@ -1032,15 +1033,15 @@ private struct VisionLabToolView: View {
     @State private var runAllProgress: (done: Int, total: Int)?
 
     var body: some View {
-        TBPage(title: "Vision Lab", api: "Vision · VNClassifyImageRequest · VNGenerateForegroundInstanceMaskRequest") {
-            TBPanel(title: "Image", icon: "photo", accent: TB.ai) {
+        TBPage(title: L("Vision Lab"), api: "Vision · VNClassifyImageRequest · VNGenerateForegroundInstanceMaskRequest") {
+            TBPanel(title: L("Image"), icon: "photo", accent: TB.ai) {
                 AIImageInput(image: $image)
                 if let image {
                     let r = results[selected]
                     AIOverlayImage(image: image, overlays: r?.overlays ?? [], mask: r?.mask,
                                    maskOnly: (showMaskOnly || selected == .subjectLift) && r?.mask != nil)
                     if r?.mask != nil, selected != .subjectLift {
-                        Toggle("Show mask only", isOn: $showMaskOnly).tint(TB.ai).font(.footnote)
+                        Toggle(L("Show mask only"), isOn: $showMaskOnly).tint(TB.ai).font(.footnote)
                     }
                 }
             }
@@ -1056,7 +1057,7 @@ private struct VisionLabToolView: View {
     }
 
     private var tasksPanel: some View {
-        TBPanel(title: "Analyses", icon: "square.grid.2x2", accent: TB.ai) {
+        TBPanel(title: L("Analyses"), icon: "square.grid.2x2", accent: TB.ai) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
                 ForEach(VisionTask.allCases) { t in
                     Button {
@@ -1065,9 +1066,9 @@ private struct VisionLabToolView: View {
                         HStack(spacing: 6) {
                             Image(systemName: t.icon)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(t.title).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                                Text(LS(t.title)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                                 if let h = Self.headline(results[t]) {
-                                    Text(h).font(.caption2).lineLimit(1).foregroundStyle(selected == t ? .black.opacity(0.7) : TB.ai)
+                                    Text(LS(h)).font(.caption2).lineLimit(1).foregroundStyle(selected == t ? .black.opacity(0.7) : TB.ai)
                                 }
                             }
                             Spacer(minLength: 0)
@@ -1084,7 +1085,7 @@ private struct VisionLabToolView: View {
                     .buttonStyle(.plain)
                 }
             }
-            TBButton(title: runAllProgress.map { "Running \($0.done)/\($0.total)…" } ?? "Run all",
+            TBButton(title: runAllProgress.map { L("Running \($0.done)/\($0.total)…") } ?? L("Run all"),
                      icon: "play.rectangle.on.rectangle", accent: Color.white.opacity(0.75), busy: runAllProgress != nil) {
                 Task { await runAll() }
             }
@@ -1098,13 +1099,13 @@ private struct VisionLabToolView: View {
             Text(selected.api).font(TB.mono(11)).foregroundStyle(TB.dim)
             AILatestProfile(tool: "vision", task: selected.title)
             if !selected.isAvailableOnThisOS {
-                TBLimitNote(text: "Requires iOS \(selected.minOS); this device runs iOS \(UIDevice.current.systemVersion).")
+                TBLimitNote(text: L("Requires iOS \(selected.minOS); this device runs iOS \(UIDevice.current.systemVersion)."))
             } else if image == nil {
-                Text("Pick a photo to analyze.").font(.footnote).foregroundStyle(TB.dim)
+                Text(L("Pick a photo to analyze.")).font(.footnote).foregroundStyle(TB.dim)
             } else if let r = results[selected] {
-                AIErrorNote(text: r.error.map { "\($0)\n(Some Vision models are unavailable in the simulator.)" })
+                AIErrorNote(text: r.error.map { L("\($0)\n(Some Vision models are unavailable in the simulator.)") })
                 ForEach(Array(r.lines.enumerated()), id: \.offset) { _, line in
-                    Text(line).font(TB.mono(12)).foregroundStyle(.white).textSelection(.enabled)
+                    Text(LS(line)).font(TB.mono(12)).foregroundStyle(.white).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
@@ -1117,7 +1118,7 @@ private struct VisionLabToolView: View {
     static func headline(_ r: VisionLabResult?) -> String? {
         guard let r else { return nil }
         if r.error != nil { return "failed" }
-        guard let first = r.lines.first else { return "no result" }
+        guard let first = r.lines.first else { return L("no result") }
         return first.count > 34 ? String(first.prefix(34)) + "…" : first
     }
 
@@ -1135,20 +1136,20 @@ private struct VisionLabToolView: View {
         let done = VisionTask.allCases.compactMap { results[$0] }
         let failed = done.filter { $0.error != nil }.count
         let total = done.reduce(0.0) { $0 + $1.ms }
-        return TBPanel(title: "All results", icon: "list.bullet.rectangle", accent: TB.ai,
-                       trailing: "\(done.count - failed) ok · \(failed) failed · \(Int(total)) ms") {
+        return TBPanel(title: L("All results"), icon: "list.bullet.rectangle", accent: TB.ai,
+                       trailing: L("\(done.count - failed) ok · \(failed) failed · \(Int(total)) ms")) {
             ForEach(VisionTask.allCases) { t in
                 if let r = results[t] {
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(t.api).font(TB.mono(10)).foregroundStyle(TB.dim)
-                            if let e = r.error { Text(e).font(.caption).foregroundStyle(.orange) }
+                            if let e = r.error { Text(LS(e)).font(.caption).foregroundStyle(.orange) }
                             ForEach(Array(r.lines.enumerated()), id: \.offset) { _, l in
-                                Text(l).font(TB.mono(11)).foregroundStyle(.white).textSelection(.enabled)
+                                Text(LS(l)).font(TB.mono(11)).foregroundStyle(.white).textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             if !r.overlays.isEmpty || r.mask != nil {
-                                Button("Show on image") { selected = t }.buttonStyle(.bordered).tint(TB.ai).frame(minHeight: 44)
+                                Button(L("Show on image")) { selected = t }.buttonStyle(.bordered).tint(TB.ai).frame(minHeight: 44)
                             }
                             AILatestProfile(tool: "vision", task: t.title)
                         }
@@ -1157,7 +1158,7 @@ private struct VisionLabToolView: View {
                             Image(systemName: r.error == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                                 .foregroundStyle(r.error == nil ? .green : .orange)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(t.title).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                                Text(LS(t.title)).font(.footnote.weight(.semibold)).foregroundStyle(.white)
                                 Text(Self.headline(r) ?? "").font(.caption2).foregroundStyle(TB.dim).lineLimit(1)
                             }
                             Spacer()
@@ -1168,9 +1169,9 @@ private struct VisionLabToolView: View {
                 } else if !t.isAvailableOnThisOS {
                     HStack {
                         Image(systemName: "minus.circle").foregroundStyle(TB.dim)
-                        Text(t.title).font(.footnote).foregroundStyle(TB.dim)
+                        Text(LS(t.title)).font(.footnote).foregroundStyle(TB.dim)
                         Spacer()
-                        Text("iOS \(t.minOS)+").font(TB.mono(10)).foregroundStyle(TB.dim)
+                        Text(L("iOS \(t.minOS)+")).font(TB.mono(10)).foregroundStyle(TB.dim)
                     }
                     .frame(minHeight: 36)
                 }
@@ -1207,10 +1208,10 @@ private struct NaturalLanguageToolView: View {
     private var language: NLLanguage { NLLab.dominantLanguage(text) ?? .english }
 
     var body: some View {
-        TBPage(title: "Natural Language", api: "NaturalLanguage · NLTagger · NLLanguageRecognizer · NLEmbedding") {
-            TBPanel(title: "Input", icon: "text.alignleft", accent: TB.ai) {
+        TBPage(title: L("Natural Language"), api: "NaturalLanguage · NLTagger · NLLanguageRecognizer · NLEmbedding") {
+            TBPanel(title: L("Input"), icon: "text.alignleft", accent: TB.ai) {
                 AITextEditor(text: $text)
-                TBButton(title: "Analyze", icon: "wand.and.stars", accent: TB.ai) { analyze() }
+                TBButton(title: L("Analyze"), icon: "wand.and.stars", accent: TB.ai) { analyze() }
             }
             AILatestProfile(tool: "language")
             languagePanel
@@ -1224,7 +1225,7 @@ private struct NaturalLanguageToolView: View {
     }
 
     private func analyze() {
-        let run = AIProfiler.shared.begin(tool: "language", task: "Analyze text")
+        let run = AIProfiler.shared.begin(tool: "language", task: L("Analyze text"))
         defer { AIProfiler.shared.end(run) }
         hypotheses = NLLab.languageHypotheses(text)
         tokens = NLLab.tokens(text, unit: unit)
@@ -1234,7 +1235,7 @@ private struct NaturalLanguageToolView: View {
     }
 
     private var languagePanel: some View {
-        TBPanel(title: "Language identification", icon: "globe", accent: TB.ai, trailing: "NLLanguageRecognizer") {
+        TBPanel(title: L("Language identification"), icon: "globe", accent: TB.ai, trailing: L("NLLanguageRecognizer")) {
             ForEach(Array(hypotheses.enumerated()), id: \.offset) { _, h in
                 HStack {
                     Text(h.0).font(.footnote).foregroundStyle(.white)
@@ -1247,39 +1248,39 @@ private struct NaturalLanguageToolView: View {
     }
 
     private var sentimentPanel: some View {
-        TBPanel(title: "Sentiment", icon: "face.smiling", accent: TB.ai, trailing: "NLTagger .sentimentScore") {
+        TBPanel(title: L("Sentiment"), icon: "face.smiling", accent: TB.ai, trailing: L("NLTagger .sentimentScore")) {
             if let s = sentiment {
                 HStack {
-                    Text(s > 0.2 ? "Positive" : (s < -0.2 ? "Negative" : "Neutral")).font(.headline)
+                    Text(s > 0.2 ? L("Positive") : (s < -0.2 ? L("Negative") : L("Neutral"))).font(.headline)
                         .foregroundStyle(s > 0.2 ? .green : (s < -0.2 ? .red : .yellow))
                     Spacer()
                     Text(String(format: "%+.2f", s)).font(TB.mono(18, .bold)).foregroundStyle(.white)
                 }
                 ProgressView(value: (s + 1) / 2).tint(s >= 0 ? .green : .red)
-                    .accessibilityLabel("Sentiment from negative to positive")
+                    .accessibilityLabel(L("Sentiment from negative to positive"))
             } else {
-                TBLimitNote(text: "No sentiment model for this language.")
+                TBLimitNote(text: L("No sentiment model for this language."))
             }
         }
     }
 
     private var tokensPanel: some View {
-        TBPanel(title: "Tokenization", icon: "scissors", accent: TB.ai, trailing: "\(tokens.count) tokens") {
+        TBPanel(title: L("Tokenization"), icon: "scissors", accent: TB.ai, trailing: L("\(tokens.count) tokens")) {
             BadgeRows(spacing: 8) {
-                AIChip(title: "Words", selected: unit == .word) { unit = .word; tokens = NLLab.tokens(text, unit: .word) }
-                AIChip(title: "Sentences", selected: unit == .sentence) { unit = .sentence; tokens = NLLab.tokens(text, unit: .sentence) }
-                AIChip(title: "Paragraphs", selected: unit == .paragraph) { unit = .paragraph; tokens = NLLab.tokens(text, unit: .paragraph) }
+                AIChip(title: L("Words"), selected: unit == .word) { unit = .word; tokens = NLLab.tokens(text, unit: .word) }
+                AIChip(title: L("Sentences"), selected: unit == .sentence) { unit = .sentence; tokens = NLLab.tokens(text, unit: .sentence) }
+                AIChip(title: L("Paragraphs"), selected: unit == .paragraph) { unit = .paragraph; tokens = NLLab.tokens(text, unit: .paragraph) }
             }
             TBConsole(lines: tokens.enumerated().map { "\($0.offset + 1)\t\($0.element)" }, accent: TB.ai, minHeight: 80)
         }
     }
 
     private var tagsPanel: some View {
-        TBPanel(title: "Tagging · lemma · entities", icon: "tag", accent: TB.ai, trailing: "NLTagger") {
+        TBPanel(title: L("Tagging · lemma · entities"), icon: "tag", accent: TB.ai, trailing: L("NLTagger")) {
             ForEach(tagged) { t in
                 HStack(spacing: 8) {
-                    Text(t.token).font(.footnote.weight(.semibold)).foregroundStyle(.white)
-                    Text(t.lexical).font(TB.mono(10)).foregroundStyle(TB.ai)
+                    Text(LS(t.token)).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                    Text(LS(t.lexical)).font(TB.mono(10)).foregroundStyle(TB.ai)
                     if t.lemma.lowercased() != t.token.lowercased() {
                         Text("→ \(t.lemma)").font(TB.mono(10)).foregroundStyle(TB.dim)
                     }
@@ -1291,27 +1292,27 @@ private struct NaturalLanguageToolView: View {
     }
 
     private var embeddingsPanel: some View {
-        TBPanel(title: "Embeddings", icon: "point.3.connected.trianglepath.dotted", accent: TB.ai, trailing: "NLEmbedding") {
+        TBPanel(title: L("Embeddings"), icon: "point.3.connected.trianglepath.dotted", accent: TB.ai, trailing: L("NLEmbedding")) {
             HStack {
-                TBField(placeholder: "word A", text: $wordA, keyboard: .default)
-                TBField(placeholder: "word B", text: $wordB, keyboard: .default)
+                TBField(placeholder: L("word A"), text: $wordA, keyboard: .default)
+                TBField(placeholder: L("word B"), text: $wordB, keyboard: .default)
             }
-            TBField(placeholder: "Compare input with sentence…", text: $sentenceB, keyboard: .default)
-            TBButton(title: "Compare", icon: "arrow.left.arrow.right", accent: Color.white.opacity(0.75)) {
+            TBField(placeholder: L("Compare input with sentence…"), text: $sentenceB, keyboard: .default)
+            TBButton(title: L("Compare"), icon: "arrow.left.arrow.right", accent: Color.white.opacity(0.75)) {
                 var out: [String] = []
                 let lang = language
                 if let d = NLLab.wordDistance(wordA, wordB, language: lang) {
-                    out.append("Word cosine distance \(wordA)↔\(wordB): \(String(format: "%.3f", d))  (0 = identical, 2 = opposite)")
+                    out.append(L("Word cosine distance \(wordA)↔\(wordB): \(String(format: "%.3f", d))  (0 = identical, 2 = opposite)"))
                 } else {
-                    out.append("Word embedding: unavailable for \(lang.rawValue) or word not in vocabulary.")
+                    out.append(L("Word embedding: unavailable for \(lang.rawValue) or word not in vocabulary."))
                 }
                 if let n = NLLab.wordNeighbors(wordA, language: lang), !n.isEmpty {
-                    out.append("Neighbors of “\(wordA)”: " + n.map { "\($0.0) (\(String(format: "%.2f", $0.1)))" }.joined(separator: ", "))
+                    out.append(L("Neighbors of “\(wordA)”: ") + n.map { "\($0.0) (\(String(format: "%.2f", $0.1)))" }.joined(separator: ", "))
                 }
                 if let d = NLLab.sentenceDistance(text, sentenceB, language: lang) {
-                    out.append("Sentence distance (input ↔ sentence): \(String(format: "%.3f", d))")
+                    out.append(L("Sentence distance (input ↔ sentence): \(String(format: "%.3f", d))"))
                 } else {
-                    out.append("Sentence embedding: unavailable for \(lang.rawValue).")
+                    out.append(L("Sentence embedding: unavailable for \(lang.rawValue)."))
                 }
                 embedLines = out
             }
@@ -1322,13 +1323,13 @@ private struct NaturalLanguageToolView: View {
     }
 
     private var contextualPanel: some View {
-        TBPanel(title: "Contextual embedding", icon: "brain", accent: TB.ai, trailing: "NLContextualEmbedding · iOS 17") {
+        TBPanel(title: L("Contextual embedding"), icon: "brain", accent: TB.ai, trailing: L("NLContextualEmbedding · iOS 17")) {
             if let c = contextual {
-                TBRow(label: "Model", value: c.modelID)
-                TBRow(label: "Dimension · max tokens", value: "\(c.dimension) · \(c.maxSequence)")
-                TBRow(label: "Assets", value: c.hasAssets ? "Installed" : "Not downloaded", accent: c.hasAssets ? .green : .yellow)
+                TBRow(label: L("Model"), value: c.modelID)
+                TBRow(label: L("Dimension · max tokens"), value: "\(c.dimension) · \(c.maxSequence)")
+                TBRow(label: L("Assets"), value: c.hasAssets ? L("Installed") : L("Not downloaded"), accent: c.hasAssets ? .green : .yellow)
                 if !c.hasAssets {
-                    TBButton(title: "Download model assets (system)", icon: "arrow.down.circle", accent: TB.ai, busy: busy) {
+                    TBButton(title: L("Download model assets (system)"), icon: "arrow.down.circle", accent: TB.ai, busy: busy) {
                         Task {
                             guard let e = NLLab.contextual(for: language) else { return }
                             busy = true
@@ -1338,7 +1339,7 @@ private struct NaturalLanguageToolView: View {
                         }
                     }
                 } else {
-                    TBButton(title: "Similarity: input ↔ sentence", icon: "function", accent: Color.white.opacity(0.75), busy: busy) {
+                    TBButton(title: L("Similarity: input ↔ sentence"), icon: "function", accent: Color.white.opacity(0.75), busy: busy) {
                         Task {
                             guard let e = NLLab.contextual(for: language) else { return }
                             busy = true
@@ -1346,8 +1347,8 @@ private struct NaturalLanguageToolView: View {
                             let result = await Task.detached { () -> String in
                                 do {
                                     let (sim, la, lb) = try NLLab.contextualSimilarity(e, a, b, language: lang)
-                                    return "Cosine similarity \(String(format: "%.3f", sim)) (mean-pooled; \(la) & \(lb) tokens)"
-                                } catch { return "Error: \(error.localizedDescription)" }
+                                    return L("Cosine similarity \(String(format: "%.3f", sim)) (mean-pooled; \(la) & \(lb) tokens)")
+                                } catch { return L("Error: \(error.localizedDescription)") }
                             }.value
                             contextualStatus = result
                             busy = false
@@ -1355,10 +1356,10 @@ private struct NaturalLanguageToolView: View {
                     }
                 }
             } else {
-                TBLimitNote(text: "No contextual embedding model for \(language.rawValue).")
+                TBLimitNote(text: L("No contextual embedding model for \(language.rawValue)."))
             }
             if !contextualStatus.isEmpty {
-                Text(contextualStatus).font(TB.mono(11)).foregroundStyle(.white)
+                Text(LS(contextualStatus)).font(TB.mono(11)).foregroundStyle(.white)
             }
         }
     }
@@ -1372,23 +1373,23 @@ private struct NaturalLanguageToolView: View {
 
 private struct TranslationToolView: View {
     var body: some View {
-        TBPage(title: "Translation", api: "Translation · TranslationSession · LanguageAvailability") {
+        TBPage(title: L("Translation"), api: "Translation · TranslationSession · LanguageAvailability") {
             #if canImport(Translation)
             if #available(iOS 18, *) {
                 TranslationSessionPanel()
             } else {
-                TBLimitNote(text: "Programmatic TranslationSession needs iOS 18; this device runs iOS \(UIDevice.current.systemVersion).")
+                TBLimitNote(text: L("Programmatic TranslationSession needs iOS 18; this device runs iOS \(UIDevice.current.systemVersion)."))
             }
             if #available(iOS 17.4, *) {
                 TranslationSheetPanel()
             } else {
-                TBLimitNote(text: "The system translation sheet needs iOS 17.4.")
+                TBLimitNote(text: L("The system translation sheet needs iOS 17.4."))
             }
             #else
-            TBLimitNote(text: "The Translation framework isn't available in this build.")
+            TBLimitNote(text: L("The Translation framework isn't available in this build."))
             #endif
             AILatestProfile(tool: "translation")
-            TBLimitNote(text: "Translation runs fully on-device once a language pack is installed. Missing packs are downloaded by iOS after you confirm its prompt. The simulator often can't download packs.", icon: "lock.iphone")
+            TBLimitNote(text: L("Translation runs fully on-device once a language pack is installed. Missing packs are downloaded by iOS after you confirm its prompt. The simulator often can't download packs."), icon: "lock.iphone")
         }
     }
 }
@@ -1400,9 +1401,9 @@ private struct TranslationSheetPanel: View {
     @State private var show = false
 
     var body: some View {
-        TBPanel(title: "System translation sheet", icon: "rectangle.on.rectangle", accent: TB.ai, trailing: ".translationPresentation") {
-            TBField(placeholder: "Text", text: $text, keyboard: .default)
-            TBButton(title: "Show translation sheet", icon: "translate", accent: Color.white.opacity(0.75)) { show = true }
+        TBPanel(title: L("System translation sheet"), icon: "rectangle.on.rectangle", accent: TB.ai, trailing: L(".translationPresentation")) {
+            TBField(placeholder: L("Text"), text: $text, keyboard: .default)
+            TBButton(title: L("Show translation sheet"), icon: "translate", accent: Color.white.opacity(0.75)) { show = true }
                 .translationPresentation(isPresented: $show, text: text) { replacement in
                     text = replacement
                 }
@@ -1418,27 +1419,28 @@ private struct TranslationSessionPanel: View {
     @State private var sourceID = ""      // "" = auto-detect
     @State private var targetID = ""
     @State private var status = ""
+    @State private var packInstalled = false
     @State private var config: TranslationSession.Configuration?
     @State private var busy = false
     @State private var error: String?
 
     var body: some View {
-        TBPanel(title: "Translation session", icon: "translate", accent: TB.ai, trailing: "\(languages.count) languages") {
+        TBPanel(title: L("Translation session"), icon: "translate", accent: TB.ai, trailing: L("\(languages.count) languages")) {
             AITextEditor(text: $source, minHeight: 90)
-            Picker("From", selection: $sourceID) {
-                Text("Detect automatically").tag("")
+            Picker(L("From"), selection: $sourceID) {
+                Text(L("Detect automatically")).tag("")
                 ForEach(languages, id: \.maximalIdentifier) { l in Text(Self.name(l)).tag(l.maximalIdentifier) }
             }
             .pickerStyle(.menu).tint(TB.ai)
-            Picker("To", selection: $targetID) {
+            Picker(L("To"), selection: $targetID) {
                 ForEach(languages, id: \.maximalIdentifier) { l in Text(Self.name(l)).tag(l.maximalIdentifier) }
             }
             .pickerStyle(.menu).tint(TB.ai)
-            TBRow(label: "Pair status", value: status.isEmpty ? "—" : status,
-                  accent: status.hasPrefix("Installed") ? .green : .yellow)
+            TBRow(label: L("Pair status"), value: status.isEmpty ? "—" : status,
+                  accent: packInstalled ? .green : .yellow)
             AdaptiveCardGrid(minWidth: 136, spacing: 10) {
-                TBButton(title: "Translate", icon: "arrow.right", accent: TB.ai, busy: busy) { trigger() }
-                TBButton(title: "Check", icon: "checkmark.shield", accent: Color.white.opacity(0.7)) {
+                TBButton(title: L("Translate"), icon: "arrow.right", accent: TB.ai, busy: busy) { trigger() }
+                TBButton(title: L("Check"), icon: "checkmark.shield", accent: Color.white.opacity(0.7)) {
                     Task { await checkStatus() }
                 }
                 .frame(maxWidth: 130)
@@ -1468,7 +1470,7 @@ private struct TranslationSessionPanel: View {
     }
 
     static func name(_ l: Locale.Language) -> String {
-        Locale.current.localizedString(forIdentifier: l.minimalIdentifier) ?? l.minimalIdentifier
+        ScreenText.names.localizedString(forIdentifier: l.minimalIdentifier) ?? l.minimalIdentifier
     }
 
     private var sourceLang: Locale.Language? { sourceID.isEmpty ? nil : Locale.Language(identifier: sourceID) }
@@ -1483,14 +1485,16 @@ private struct TranslationSessionPanel: View {
             } else {
                 st = try await a.status(for: source, to: targetLang)
             }
+            packInstalled = st == .installed
             switch st {
             case .installed: status = "Installed (on-device)"
             case .supported: status = "Supported · pack not downloaded"
             case .unsupported: status = "Unsupported pair"
-            @unknown default: status = "Unknown"
+            @unknown default: status = L("Unknown")
             }
         } catch {
-            status = "Couldn't detect source language"
+            packInstalled = false
+            status = L("Couldn't detect source language")
         }
     }
 
@@ -1505,7 +1509,7 @@ private struct TranslationSessionPanel: View {
     }
 
     private func run(_ session: TranslationSession) async {
-        let prof = AIProfiler.shared.begin(tool: "translation", task: "Translate text")
+        let prof = AIProfiler.shared.begin(tool: "translation", task: L("Translate text"))
         defer { AIProfiler.shared.end(prof) }
         do {
             // Both calls show the system download prompt if a language pack is missing.
@@ -1514,7 +1518,8 @@ private struct TranslationSessionPanel: View {
             if sourceLang != nil { try await session.prepareTranslation() }
             let r = try await session.translate(source)
             output = r.targetText
-            status = "Installed (on-device) · \(Self.name(r.sourceLanguage)) → \(Self.name(r.targetLanguage))"
+            packInstalled = true
+            status = L("Installed (on-device) · \(Self.name(r.sourceLanguage)) → \(Self.name(r.targetLanguage))")
         } catch {
             self.error = error.localizedDescription
         }
@@ -1529,7 +1534,7 @@ private struct LLMToolView: View {
     @EnvironmentObject private var sensorManager: SensorManager
 
     var body: some View {
-        TBPage(title: "Apple Intelligence", api: "FoundationModels · LanguageModelSession · SystemLanguageModel") {
+        TBPage(title: L("Apple Intelligence"), api: "FoundationModels · LanguageModelSession · SystemLanguageModel") {
             #if canImport(FoundationModels)
             if #available(iOS 26, *) {
                 LLMPanel(snapshot: AISensorSnapshot.make(sensorManager))
@@ -1543,8 +1548,8 @@ private struct LLMToolView: View {
     }
 
     private var unavailable: some View {
-        TBPanel(title: "Foundation Models", icon: AISymbol.intelligence, accent: TB.ai) {
-            TBLimitNote(text: "The on-device Apple Intelligence model (FoundationModels) requires iOS 26 on an Apple Intelligence–capable device. This device runs iOS \(UIDevice.current.systemVersion).")
+        TBPanel(title: L("Foundation Models"), icon: AISymbol.intelligence, accent: TB.ai) {
+            TBLimitNote(text: L("The on-device Apple Intelligence model (FoundationModels) requires iOS 26 on an Apple Intelligence–capable device. This device runs iOS \(UIDevice.current.systemVersion)."))
         }
     }
 }
@@ -1616,53 +1621,53 @@ private struct LLMPanel: View {
             }
         }
         .onAppear { llm.prewarm() }
-        .aiProfileSession(tool: "llm", task: "Generate response", active: llm.isResponding)
+        .aiProfileSession(tool: "llm", task: L("Generate response"), active: llm.isResponding)
         .onDisappear { llm.stop() }
     }
 
     private var availabilityPanel: some View {
         let (state, detail) = LLMAvailability.describe(llm.availability)
-        return TBPanel(title: "System language model", icon: AISymbol.intelligence, accent: TB.ai) {
+        return TBPanel(title: L("System language model"), icon: AISymbol.intelligence, accent: TB.ai) {
             HStack {
-                Text("Availability").font(.footnote).foregroundStyle(TB.dim)
+                Text(L("Availability")).font(.footnote).foregroundStyle(TB.dim)
                 Spacer()
                 AIStatePill(state: state)
             }
-            Text(detail).font(.footnote).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+            Text(LS(detail)).font(.footnote).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
             if llm.model.isAvailable {
-                TBRow(label: "Context window", value: "\(llm.model.contextSize) tokens")
-                TBRow(label: "Languages", value: "\(llm.model.supportedLanguages.count)")
+                TBRow(label: L("Context window"), value: L("\(llm.model.contextSize) tokens"))
+                TBRow(label: L("Languages"), value: "\(llm.model.supportedLanguages.count)")
             }
             if state == .limited {
-                TBButton(title: "Open Settings", icon: "gear", accent: Color.white.opacity(0.6)) { AIPermissions.openSettings() }
+                TBButton(title: L("Open Settings"), icon: "gear", accent: Color.white.opacity(0.6)) { AIPermissions.openSettings() }
             }
             #if targetEnvironment(simulator)
-            TBLimitNote(text: "The simulator uses the host Mac's Apple Intelligence model only when the Mac itself has Apple Intelligence enabled.")
+            TBLimitNote(text: L("The simulator uses the host Mac's Apple Intelligence model only when the Mac itself has Apple Intelligence enabled."))
             #endif
         }
     }
 
     private var configPanel: some View {
-        TBPanel(title: "Session", icon: "slider.horizontal.3", accent: TB.ai) {
-            Text("Instructions").font(.footnote).foregroundStyle(TB.dim)
+        TBPanel(title: L("Session"), icon: "slider.horizontal.3", accent: TB.ai) {
+            Text(L("Instructions")).font(.footnote).foregroundStyle(TB.dim)
             AITextEditor(text: $llm.instructions, minHeight: 70)
-            Toggle("Tool calling: readSensor (live values)", isOn: $llm.useTool).tint(TB.ai).font(.footnote)
-            Text("Changing instructions or tools starts a fresh session.").font(.caption2).foregroundStyle(TB.dim)
+            Toggle(L("Tool calling: readSensor (live values)"), isOn: $llm.useTool).tint(TB.ai).font(.footnote)
+            Text(L("Changing instructions or tools starts a fresh session.")).font(.caption2).foregroundStyle(TB.dim)
         }
     }
 
     private var chatPanel: some View {
-        TBPanel(title: "Chat (streaming)", icon: "bubble.left.and.bubble.right", accent: TB.ai,
-                trailing: llm.isResponding ? "GENERATING" : nil) {
+        TBPanel(title: L("Chat (streaming)"), icon: "bubble.left.and.bubble.right", accent: TB.ai,
+                trailing: llm.isResponding ? L("GENERATING") : nil) {
             if llm.messages.isEmpty {
-                Text("Try: “What's my battery level and is the phone lying flat?”").font(.footnote).foregroundStyle(TB.dim)
+                Text(L("Try: “What's my battery level and is the phone lying flat?”")).font(.footnote).foregroundStyle(TB.dim)
             }
             ForEach(llm.messages) { m in
                 AIChatBubble(message: m)
             }
             AIErrorNote(text: llm.errorText)
             HStack(spacing: 8) {
-                TextField("Ask the on-device model…", text: $prompt, axis: .vertical)
+                TextField(L("Ask the on-device model…"), text: $prompt, axis: .vertical)
                     .lineLimit(1...4)
                     .focused($focused)
                     .padding(10)
@@ -1675,9 +1680,9 @@ private struct LLMPanel: View {
                         .foregroundStyle(TB.ai)
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel(llm.isResponding ? "Stop generating" : "Send")
+                .accessibilityLabel(llm.isResponding ? L("Stop generating") : L("Send"))
             }
-            Button("Reset conversation", role: .destructive) { llm.reset() }
+            Button(L("Reset conversation"), role: .destructive) { llm.reset() }
                 .font(.footnote).frame(minHeight: 44)
         }
     }
@@ -1689,19 +1694,19 @@ private struct LLMPanel: View {
     }
 
     private var digestPanel: some View {
-        TBPanel(title: "Structured output", icon: "curlybraces", accent: TB.ai, trailing: "@Generable SensorDigest") {
-            Text("Feeds the live sensor readings to the model and asks it to fill a typed Swift struct (guided generation).")
+        TBPanel(title: L("Structured output"), icon: "curlybraces", accent: TB.ai, trailing: L("@Generable SensorDigest")) {
+            Text(L("Feeds the live sensor readings to the model and asks it to fill a typed Swift struct (guided generation)."))
                 .font(.caption).foregroundStyle(TB.dim)
-            TBButton(title: "Summarize my sensors", icon: "sparkles", accent: TB.ai, busy: llm.digestBusy) {
+            TBButton(title: L("Summarize my sensors"), icon: "sparkles", accent: TB.ai, busy: llm.digestBusy) {
                 Task { await llm.summarizeSensors() }
             }
             if let d = llm.digest {
                 TBRow(label: "headline", value: d.headline)
                 TBRow(label: "likelyContext", value: d.likelyContext)
-                TBRow(label: "battery", value: d.battery)
-                TBRow(label: "confidence", value: "\(d.confidence)")
+                TBRow(label: L("battery"), value: d.battery)
+                TBRow(label: L("confidence"), value: "\(d.confidence)")
                 ForEach(Array(d.observations.enumerated()), id: \.offset) { i, o in
-                    TBRow(label: "observations[\(i)]", value: o)
+                    TBRow(label: L("observations[\(i)]"), value: o)
                 }
             }
         }
@@ -1747,9 +1752,9 @@ private struct SoundClassifierToolView: View {
     @State private var showAllChunks = false
 
     var body: some View {
-        TBPage(title: "Sound Classification", api: "SoundAnalysis · SNClassifySoundRequest · SNAudioStreamAnalyzer · SNAudioFileAnalyzer", sectioned: true) {
-            Picker("Source", selection: $source) {
-                ForEach(Source.allCases) { Text($0.rawValue).tag($0) }
+        TBPage(title: L("Sound Classification"), api: "SoundAnalysis · SNClassifySoundRequest · SNAudioStreamAnalyzer · SNAudioFileAnalyzer", sectioned: true) {
+            Picker(L("Source"), selection: $source) {
+                ForEach(Source.allCases) { Text(LS($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .disabled(engine.isRunning || engine.isAnalyzingFile)
@@ -1765,7 +1770,7 @@ private struct SoundClassifierToolView: View {
             }
         }
         .onDisappear { engine.stop() }
-        .aiProfileSession(tool: "sound", task: "Live classification", active: engine.isRunning)
+        .aiProfileSession(tool: "sound", task: L("Live classification"), active: engine.isRunning)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .movie, .mpeg4Audio, .wav, .mp3]) { result in
             switch result {
             case .success(let url): Task { await engine.classify(fileURL: url) }
@@ -1777,39 +1782,39 @@ private struct SoundClassifierToolView: View {
     // MARK: Sources
 
     private var livePanel: some View {
-        TBPanel(title: "Live classifier", icon: "ear.badge.waveform", accent: TB.ai,
-                trailing: engine.isRunning ? "LISTENING" : "\(engine.knownCount) classes") {
+        TBPanel(title: L("Live classifier"), icon: "ear.badge.waveform", accent: TB.ai,
+                trailing: engine.isRunning ? L("LISTENING") : L("\(engine.knownCount) classes")) {
             AILevelMeter(level: engine.level)
-            TBButton(title: engine.isRunning ? "Stop" : "Start listening", icon: engine.isRunning ? "stop.fill" : "mic.fill",
+            TBButton(title: engine.isRunning ? L("Stop") : L("Start listening"), icon: engine.isRunning ? "stop.fill" : "mic.fill",
                      accent: engine.isRunning ? .red : TB.ai) {
                 Task { await engine.toggle(); micState = AIPermissions.microphone }
             }
             AIErrorNote(text: engine.errorText)
-            nowPlaying(idleText: engine.isRunning ? "Listening… results every ~\(String(format: "%.1f", engine.windowSeconds / 2)) s" : "Start to classify ambient sound.")
+            nowPlaying(idleText: engine.isRunning ? L("Listening… results every ~\(String(format: "%.1f", engine.windowSeconds / 2)) s") : L("Start to classify ambient sound."))
         }
     }
 
     private var filePanel: some View {
-        TBPanel(title: "Audio file", icon: "waveform.badge.magnifyingglass", accent: TB.ai,
-                trailing: engine.isAnalyzingFile ? "ANALYZING" : nil) {
-            Text("Pick any audio (or video) file from Files. It is analysed on this device in the same ~\(String(format: "%.1f", engine.windowSeconds)) s windows as the microphone.")
+        TBPanel(title: L("Audio file"), icon: "waveform.badge.magnifyingglass", accent: TB.ai,
+                trailing: engine.isAnalyzingFile ? L("ANALYZING") : nil) {
+            Text(L("Pick any audio (or video) file from Files. It is analysed on this device in the same ~\(String(format: "%.1f", engine.windowSeconds)) s windows as the microphone."))
                 .font(.footnote).foregroundStyle(TB.dim)
             if engine.isAnalyzingFile {
                 ProgressView(value: engine.fileProgress ?? 0).tint(TB.ai)
-                Text("\(engine.sourceName) · \(Int((engine.fileProgress ?? 0) * 100))%").font(TB.mono(11)).foregroundStyle(TB.dim)
-                TBButton(title: "Cancel", icon: "xmark", accent: .red) { engine.cancelFile() }
+                Text("\(LS(engine.sourceName)) · \(Int((engine.fileProgress ?? 0) * 100))%").font(TB.mono(11)).foregroundStyle(TB.dim)
+                TBButton(title: L("Cancel"), icon: "xmark", accent: .red) { engine.cancelFile() }
             } else {
-                TBButton(title: "Choose audio file…", icon: "folder", accent: TB.ai) { importing = true }
+                TBButton(title: L("Choose audio file…"), icon: "folder", accent: TB.ai) { importing = true }
             }
             AIErrorNote(text: engine.errorText)
-            if !engine.isAnalyzingFile, !engine.chunks.isEmpty { Text("Analysed: \(engine.sourceName)").font(.caption).foregroundStyle(TB.dim) }
+            if !engine.isAnalyzingFile, !engine.chunks.isEmpty { Text(L("Analysed: \(LS(engine.sourceName))")).font(.caption).foregroundStyle(TB.dim) }
         }
     }
 
     @ViewBuilder
     private func nowPlaying(idleText: String) -> some View {
         if engine.labels.isEmpty {
-            Text(idleText).font(.footnote).foregroundStyle(TB.dim)
+            Text(LS(idleText)).font(.footnote).foregroundStyle(TB.dim)
         }
         ForEach(engine.labels) { l in
             HStack {
@@ -1830,16 +1835,16 @@ private struct SoundClassifierToolView: View {
         let segs = segments
         let labels = Array(Set(segs.map(\.label))).sorted()
         let total = max(engine.chunks.last?.end ?? 1, 1)
-        return TBPanel(title: "Timeline", icon: "chart.bar.xaxis", accent: TB.ai,
-                       trailing: "\(SoundTimeline.clock(total)) · \(engine.chunks.count) windows") {
+        return TBPanel(title: L("Timeline"), icon: "chart.bar.xaxis", accent: TB.ai,
+                       trailing: L("\(SoundTimeline.clock(total)) · \(engine.chunks.count) windows")) {
             if segs.isEmpty {
-                Text("No sound above \(Int(threshold * 100))% yet — lower the threshold to see more.")
+                Text(L("No sound above \(Int(threshold * 100))% yet — lower the threshold to see more."))
                     .font(.footnote).foregroundStyle(TB.dim)
             } else {
                 Chart(segs) { s in
-                    BarMark(xStart: .value("Start", s.start), xEnd: .value("End", max(s.end, s.start + 0.2)),
-                            y: .value("Sound", SoundTimeline.pretty(s.label)), height: .fixed(14))
-                        .foregroundStyle(by: .value("Sound", SoundTimeline.pretty(s.label)))
+                    BarMark(xStart: .value(L("Start"), s.start), xEnd: .value(L("End"), max(s.end, s.start + 0.2)),
+                            y: .value(L("Sound"), SoundTimeline.pretty(s.label)), height: .fixed(14))
+                        .foregroundStyle(by: .value(L("Sound"), SoundTimeline.pretty(s.label)))
                         .opacity(0.45 + 0.55 * s.meanConfidence)
                 }
                 .chartLegend(.hidden)
@@ -1848,10 +1853,10 @@ private struct SoundClassifierToolView: View {
                     AxisGridLine(); AxisValueLabel { if let d = v.as(Double.self) { Text(SoundTimeline.clock(d)).font(.caption2) } }
                 } }
                 .frame(height: CGFloat(min(max(labels.count, 2), 10)) * 30 + 40)
-                .accessibilityLabel("Timeline of detected sounds")
+                .accessibilityLabel(L("Timeline of detected sounds"))
             }
             HStack {
-                Text("Min confidence").font(.footnote).foregroundStyle(TB.dim)
+                Text(L("Min confidence")).font(.footnote).foregroundStyle(TB.dim)
                 Slider(value: $threshold, in: 0.1...0.95, step: 0.05).tint(TB.ai)
                 Text("\(Int(threshold * 100))%").font(TB.mono(11)).foregroundStyle(.white).frame(width: 40, alignment: .trailing)
             }
@@ -1860,24 +1865,24 @@ private struct SoundClassifierToolView: View {
 
     private var summaryPanel: some View {
         let sum = SoundTimeline.summary(engine.chunks, threshold: threshold)
-        return TBPanel(title: "What was heard", icon: "list.number", accent: TB.ai, trailing: "\(sum.count) sounds") {
+        return TBPanel(title: L("What was heard"), icon: "list.number", accent: TB.ai, trailing: L("\(sum.count) sounds")) {
             ForEach(sum.prefix(12)) { s in
                 HStack {
                     Text(SoundTimeline.pretty(s.label)).font(.footnote).foregroundStyle(.white)
                     Spacer()
-                    Text("\(String(format: "%.1f", s.seconds)) s · peak \(Int(s.peak * 100))% · \(SoundTimeline.clock(s.firstSeen))–\(SoundTimeline.clock(s.lastSeen))")
+                    Text(L("\(String(format: "%.1f", s.seconds)) s · peak \(Int(s.peak * 100))% · \(SoundTimeline.clock(s.firstSeen))–\(SoundTimeline.clock(s.lastSeen))"))
                         .font(TB.mono(10)).foregroundStyle(TB.dim)
                 }
                 .accessibilityElement(children: .combine)
             }
-            if sum.isEmpty { Text("Nothing above the threshold.").font(.footnote).foregroundStyle(TB.dim) }
+            if sum.isEmpty { Text(L("Nothing above the threshold.")).font(.footnote).foregroundStyle(TB.dim) }
         }
     }
 
     private var chunksPanel: some View {
         let ordered = engine.chunks.reversed() as [SoundChunk]
         let shown = showAllChunks ? ordered : Array(ordered.prefix(30))
-        return TBPanel(title: "Every window", icon: "clock", accent: TB.ai, trailing: "\(engine.chunks.count)") {
+        return TBPanel(title: L("Every window"), icon: "clock", accent: TB.ai, trailing: "\(engine.chunks.count)") {
             ForEach(shown) { c in
                 DisclosureGroup {
                     ForEach(Array(c.scores.enumerated()), id: \.offset) { _, sc in
@@ -1898,33 +1903,33 @@ private struct SoundClassifierToolView: View {
                 .tint(TB.ai)
             }
             if ordered.count > 30 {
-                Button(showAllChunks ? "Show fewer" : "Show all \(ordered.count)") { showAllChunks.toggle() }
+                Button(showAllChunks ? L("Show fewer") : L("Show all \(ordered.count)")) { showAllChunks.toggle() }
                     .font(.footnote.weight(.semibold)).frame(minHeight: 44)
             }
             HStack(spacing: 10) {
                 ShareLink(item: SoundTimeline.csv(engine.chunks, source: engine.sourceName)) {
-                    Label("Export CSV", systemImage: "square.and.arrow.up").font(.footnote.weight(.bold)).frame(minHeight: 44)
+                    Label(L("Export CSV"), systemImage: "square.and.arrow.up").font(.footnote.weight(.bold)).frame(minHeight: 44)
                 }
                 .tint(TB.ai)
                 Button(role: .destructive) { engine.clearTimeline() } label: {
-                    Label("Clear", systemImage: "trash").font(.footnote.weight(.bold)).frame(minHeight: 44)
+                    Label(L("Clear"), systemImage: "trash").font(.footnote.weight(.bold)).frame(minHeight: 44)
                 }
             }
         }
     }
 
     private var permissionsPanel: some View {
-        TBPanel(title: "Details", icon: "hand.raised", accent: TB.ai) {
+        TBPanel(title: L("Details"), icon: "hand.raised", accent: TB.ai) {
             if source == .mic {
-                AIPermissionRow(title: "Microphone", state: micState) {
+                AIPermissionRow(title: L("Microphone"), state: micState) {
                     _ = await AIPermissions.requestMicrophone()
                     micState = AIPermissions.microphone
                 }
             }
-            TBRow(label: "Classifier", value: "SNClassifierIdentifier.version1")
-            TBRow(label: "Window", value: String(format: "%.2f s · 50%% overlap", engine.windowSeconds))
+            TBRow(label: L("Classifier"), value: "SNClassifierIdentifier.version1")
+            TBRow(label: L("Window"), value: LF("%.2f s · 50%% overlap", engine.windowSeconds))
             if source == .mic, !AIPermissions.hasMicrophoneHardware {
-                TBLimitNote(text: "No audio input route is available (the simulator has no microphone). Use Audio file instead.", icon: "mic.slash")
+                TBLimitNote(text: L("No audio input route is available (the simulator has no microphone). Use Audio file instead."), icon: "mic.slash")
             }
         }
     }
@@ -1937,18 +1942,18 @@ private struct AICapabilitiesView: View {
     @State private var loading = true
 
     var body: some View {
-        TBPage(title: "AI Capabilities", api: "FoundationModels.SystemLanguageModel.availability · Speech · Vision · NaturalLanguage") {
-            TBPanel(title: "Device", icon: "iphone", accent: TB.ai) {
-                TBRow(label: "Model", value: UIDevice.current.model)
+        TBPage(title: L("AI Capabilities"), api: "FoundationModels.SystemLanguageModel.availability · Speech · Vision · NaturalLanguage") {
+            TBPanel(title: L("Device"), icon: "iphone", accent: TB.ai) {
+                TBRow(label: L("Model"), value: UIDevice.current.model)
                 TBRow(label: "iOS", value: UIDevice.current.systemVersion)
                 #if targetEnvironment(simulator)
-                TBRow(label: "Environment", value: "Simulator", accent: .yellow)
+                TBRow(label: L("Environment"), value: L("Simulator"), accent: .yellow)
                 #endif
-                TBRow(label: "Microphone", value: AIPermissions.microphone.rawValue, accent: AIPermissions.microphone.color)
-                TBRow(label: "Camera", value: AIPermissions.camera.rawValue, accent: AIPermissions.camera.color)
-                TBRow(label: "Speech recognition", value: AIPermissions.speech.rawValue, accent: AIPermissions.speech.color)
+                TBRow(label: L("Microphone"), value: LS(AIPermissions.microphone.rawValue), accent: AIPermissions.microphone.color)
+                TBRow(label: L("Camera"), value: LS(AIPermissions.camera.rawValue), accent: AIPermissions.camera.color)
+                TBRow(label: L("Speech recognition"), value: LS(AIPermissions.speech.rawValue), accent: AIPermissions.speech.color)
                 if [AIPermissions.microphone, AIPermissions.camera, AIPermissions.speech].contains(where: { $0 == .denied || $0 == .restricted }) {
-                    TBButton(title: "Open Settings", icon: "gear", accent: Color.white.opacity(0.6)) { AIPermissions.openSettings() }
+                    TBButton(title: L("Open Settings"), icon: "gear", accent: Color.white.opacity(0.6)) { AIPermissions.openSettings() }
                 }
             }
             if loading { ProgressView().tint(TB.ai) }
@@ -1956,9 +1961,9 @@ private struct AICapabilitiesView: View {
                 TBPanel {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(c.engine).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                            Text(LS(c.engine)).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                             Text(c.api).font(TB.mono(10)).foregroundStyle(TB.ai)
-                            Text(c.detail).font(.caption).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
+                            Text(LS(c.detail)).font(.caption).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 8)
                         AIStatePill(state: c.state)
@@ -1966,7 +1971,7 @@ private struct AICapabilitiesView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            TBLimitNote(text: "Status is read without prompting for permissions or loading models. Nothing on this screen uses the network.", icon: "info.circle")
+            TBLimitNote(text: L("Status is read without prompting for permissions or loading models. Nothing on this screen uses the network."), icon: "info.circle")
         }
         .task {
             caps = await AICapabilities.probe()

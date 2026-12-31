@@ -64,15 +64,15 @@ struct ScaleChip: View {
         Button(action: open) {
             VStack(spacing: 0) {
                 Text(ControlScale.label(scale.push)).font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
-                Text(scale.automatic ? "AUTO" : "SCALE").font(.system(size: 8, weight: .bold)).tracking(1).opacity(0.7)
+                Text(scale.automatic ? L("AUTO") : L("SCALE")).font(.system(size: 8, weight: .bold)).tracking(ScreenText.spacing(1)).opacity(0.7)
             }
             .foregroundStyle(.cyan).padding(.horizontal, 10).frame(minWidth: 50, minHeight: 44)
             .hudGlass(radius: 21, accent: .cyan)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Input scale, " + scale.summary)
+        .accessibilityLabel(L("Input scale, \(scale.summary)"))
         .accessibilityIdentifier("controller.scale")
-        .accessibilityHint("Change how far your movement reaches")
+        .accessibilityHint(L("Change how far your movement reaches"))
     }
 }
 
@@ -84,17 +84,17 @@ struct ScaleOptions: View {
     let subject: String
 
     var body: some View {
-        Section("Scale") {
-            LiveSegments("Scale", selection: $choice, options: ScaleChoice.allCases, identifier: "controller.scalePicker") { $0.title }
-            LabeledContent("Push 1 m/s²", value: String(format: "%.0f %@/s²", scale.push, unit))
-            LabeledContent("Drag 1 cm · approx.", value: String(format: "%.2f %@", scale.touch * 0.01, unit))
+        Section(L("Scale")) {
+            LiveSegments(L("Scale"), selection: $choice, options: ScaleChoice.allCases, identifier: "controller.scalePicker") { $0.title }
+            LabeledContent(L("Push 1 m/s²"), value: String(format: "%.0f %@/s²", scale.push, unit))
+            LabeledContent(L("Drag 1 cm · approx."), value: String(format: "%.2f %@", scale.touch * 0.01, unit))
             if scale.lag > 0.001 {
-                LabeledContent("Response lag from mass", value: String(format: "%.0f ms", scale.lag * 1000))
+                LabeledContent(L("Response lag from mass"), value: String(format: "%.0f ms", scale.lag * 1000))
             }
             Text(scale.push == 1
-                 ? "At ×1 the \(subject) gains exactly the speed your hand gives the device."
-                 : "The \(subject) gains \(ControlScale.label(scale.push)) the speed your hand gives the device. Auto picks the scale from its top speed and the width of its path.")
-            Text("Mass sets how quickly a heavy object answers. It never shrinks your push, so the smallest and largest things stay controllable.")
+                 ? L("At ×1 the \(subject) gains exactly the speed your hand gives the device.")
+                 : L("The \(subject) gains \(ControlScale.label(scale.push)) the speed your hand gives the device. Auto picks the scale from its top speed and the width of its path."))
+            Text(L("Mass sets how quickly a heavy object answers. It never shrinks your push, so the smallest and largest things stay controllable."))
                 .foregroundStyle(.secondary)
         }
     }

@@ -24,7 +24,7 @@ struct ProcessorDetailView: View {
                 }
                 .glassCard()
 
-                SDKSectionCard(title: "Per-Core Load", subtitle: "host_processor_info(PROCESSOR_CPU_LOAD_INFO)") {
+                SDKSectionCard(title: L("Per-Core Load"), subtitle: "host_processor_info(PROCESSOR_CPU_LOAD_INFO)") {
                     if sys.perCoreLoad.isEmpty {
                         Text(locManager.t("detail.processor.samplingNeedsTwoReadings2S"))
                             .font(.caption)
@@ -48,7 +48,7 @@ struct ProcessorDetailView: View {
                     DataRow(label: locManager.t("detail.processor.appThreads"), value: "\(sys.threadCount)", icon: "line.3.horizontal")
                 }
 
-                SDKSectionCard(title: "Platform", subtitle: "ProcessInfo · UIDevice") {
+                SDKSectionCard(title: L("Platform"), subtitle: "ProcessInfo · UIDevice") {
                     let p = ProcessInfo.processInfo
                     DataRow(label: locManager.t("detail.processor.modelIdentifier"), value: SystemSensorManager.hardwareModelIdentifier(), icon: "iphone")
                     DataRow(label: locManager.t("detail.processor.osVersion"), value: p.operatingSystemVersionString, icon: "gearshape")
@@ -58,10 +58,10 @@ struct ProcessorDetailView: View {
                     if #available(iOS 26.1, *) {
                         DataRow(label: locManager.t("detail.processor.iosAppOnVision"), value: SDKFormat.yesNo(p.isiOSAppOnVision), icon: "visionpro")
                     }
-                    DataRow(label: locManager.t("detail.processor.thermalState"), value: SystemSensorManager.thermalName(sys.thermalState), icon: "thermometer.medium")
+                    DataRow(label: locManager.t("detail.processor.thermalState"), value: LS(SystemSensorManager.thermalName(sys.thermalState)), icon: "thermometer.medium")
                 }
 
-                SensorLimitNote(text: "CPU frequency, chip name and performance/efficiency core types are not exposed by public iOS APIs. Per-core load is system-wide; per-app values only cover this app.")
+                SensorLimitNote(text: L("CPU frequency, chip name and performance/efficiency core types are not exposed by public iOS APIs. Per-core load is system-wide; per-app values only cover this app."))
             }
             .responsivePage()
         }

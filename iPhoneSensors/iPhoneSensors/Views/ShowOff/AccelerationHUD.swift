@@ -44,11 +44,11 @@ struct AccelerationState: Equatable {
     }
 
     var status: String {
-        if rewardTime > 0 && fraction < 0.01 { return "Clean stop  +100" }
-        if ringReward > 0 { return "Ring  +50" }
-        if rate > 0.005 { return "Accelerating" }
-        if rate < -0.005 { return braking ? "Braking" : "Slowing" }
-        return fraction > 0 ? "Cruising" : "Ready"
+        if rewardTime > 0 && fraction < 0.01 { return L("Clean stop  +100") }
+        if ringReward > 0 { return L("Ring  +50") }
+        if rate > 0.005 { return L("Accelerating") }
+        if rate < -0.005 { return braking ? L("Braking") : L("Slowing") }
+        return fraction > 0 ? L("Cruising") : L("Ready")
     }
 }
 
@@ -66,11 +66,11 @@ struct AccelerationHUD: View {
                 Text(state.status)
                 Text(rate).foregroundStyle(tint)
                 Spacer(minLength: 0)
-                Text("\(state.points) pts").foregroundStyle(reward ? .mint : .white)
+                Text(L("\(state.points) pts")).foregroundStyle(reward ? .mint : .white)
             }
             .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
             HStack(spacing: 8) {
-                Text(state.armed ? "Brake to stop" : "Reach 30%")
+                Text(state.armed ? L("Brake to stop") : L("Reach 30%"))
                 GeometryReader { bar in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.white.opacity(0.2))
@@ -86,7 +86,7 @@ struct AccelerationHUD: View {
                         Text(gate)
                     }
                     .foregroundStyle(.yellow)
-                    .accessibilityLabel("Next ring, \(gate)")
+                    .accessibilityLabel(L("Next ring, \(gate)"))
                 } else {
                     Text("\(Int(state.fraction * 100))%")
                 }

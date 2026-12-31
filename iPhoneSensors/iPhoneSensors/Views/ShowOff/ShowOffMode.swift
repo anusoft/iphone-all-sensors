@@ -51,7 +51,7 @@ extension GPSActivity {
 enum SOSensors {
     static let all: [SOSensorEntry] = [
         .init(id: "01", title: "GPS · LOCATION",   short: "GPS",       accent: SO.gpsAccent,
-              variants: ["HUD","MIN/MAX","ALTIMAP","COORDS","ORBIT","TRACK","MAP"] + GPSActivity.allCases.map { $0.title.uppercased() }),
+              variants: ["HUD","MIN/MAX","ALTIMAP","COORDS","ORBIT","TRACK","MAP"] + GPSActivity.allCases.map { $0.name.uppercased() }),
         .init(id: "02", title: "HEADING · COMPASS",short: "COMPASS",   accent: SO.headingAccent,
               variants: ["ROSE","RADAR","BEARING","DUAL"]),
         .init(id: "03", title: "ACCELEROMETER",    short: "ACCEL",     accent: SO.accelAccent,
@@ -557,7 +557,7 @@ struct ShowOffTutorialOverlay: View {
                             .foregroundStyle(accent)
                         Text(locManager.t("showoff.tutorial.title"))
                             .font(.system(size: 26, weight: .heavy).width(.condensed))
-                            .tracking(1)
+                            .tracking(ScreenText.spacing(1))
                             .foregroundStyle(.white)
                         Text(locManager.t("showoff.tutorial.subtitle"))
                             .font(.system(size: 14, weight: .medium))
@@ -690,7 +690,7 @@ struct SOSensorIndex: View {
                                 Text(s.localizedShort(language: locManager.currentLanguage))
                                     .lineLimit(1).minimumScaleFactor(0.75)
                                     .font(.system(size: 16, weight: .heavy).width(.condensed))
-                                    .tracking(0.5)
+                                    .tracking(ScreenText.spacing(0.5))
                                 Text("\(s.variants.count) \(locManager.t("showoff.variants"))")
                                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                                     .foregroundStyle(.secondary)

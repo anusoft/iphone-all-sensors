@@ -77,7 +77,7 @@ struct HeadingDetailView: View {
             Text(locManager.t("section.details"))
                 .font(.headline)
             DataRow(label: locManager.t("label.trueHeading"),
-                    value: loc.trueHeadingValid ? String(format: "%.1f°", loc.trueHeading) : "— (needs location)",
+                    value: loc.trueHeadingValid ? String(format: "%.1f°", loc.trueHeading) : L("— (needs location)"),
                     icon: "safari")
             DataRow(label: locManager.t("label.magneticHeading"),
                     value: loc.headingValid ? String(format: "%.1f°", loc.magneticHeading) : "—",
@@ -88,12 +88,12 @@ struct HeadingDetailView: View {
             DataRow(label: locManager.t("label.headingAccuracy"),
                     value: loc.headingValid ? String(format: "±%.1f°", loc.headingAccuracy) : "—",
                     icon: "scope")
-            DataRow(label: locManager.t("label.calibration"), value: loc.headingCount > 0 ? cal.label.capitalized : "—", icon: "gyroscope")
+            DataRow(label: locManager.t("label.calibration"), value: loc.headingCount > 0 ? SOText.shown(cal.label).capitalized : "—", icon: "gyroscope")
             DataRow(label: locManager.t("label.direction"),
                     value: loc.headingValid ? cardinalDirection(loc.bestHeading) : "—",
                     icon: "location.north")
             DataRow(label: locManager.t("detail.heading.courseOverGround"),
-                    value: loc.courseValid ? String(format: "%.1f°", loc.course) : "— (not moving)",
+                    value: loc.courseValid ? String(format: "%.1f°", loc.course) : L("— (not moving)"),
                     icon: "arrow.up.right")
             DataRow(label: locManager.t("detail.heading.compassHardware"), value: loc.headingAvailable ? locManager.t("detail.value.available") : locManager.t("detail.value.notAvailable"), icon: "cpu")
             DataRow(label: locManager.t("detail.heading.samplesThisSession"), value: "\(loc.headingCount)", icon: "number")
@@ -108,7 +108,7 @@ struct HeadingDetailView: View {
             if loc.headingCount > 0 && cal.level < 3 {
                 GeoLimitNote(text: cal.hint, icon: "figure.walk.motion")
             }
-            GeoLimitNote(text: "Heading comes from the magnetometer via CLHeading. iOS doesn't let apps trigger calibration directly — it shows its own calibration prompt when needed. Declination = true − magnetic heading and requires a location fix.",
+            GeoLimitNote(text: L("Heading comes from the magnetometer via CLHeading. iOS doesn't let apps trigger calibration directly — it shows its own calibration prompt when needed. Declination = true − magnetic heading and requires a location fix."),
                          icon: "info.circle")
         }
         .glassCard()

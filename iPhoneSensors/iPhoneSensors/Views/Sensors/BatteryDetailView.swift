@@ -40,9 +40,9 @@ struct BatteryDetailView: View {
 
                 VStack(spacing: 8) {
                     if !levelKnown {
-                        SensorLimitNote(text: "UIDevice reports batteryLevel = -1 (unknown). This happens in the simulator or while battery monitoring is off.")
+                        SensorLimitNote(text: L("UIDevice reports batteryLevel = -1 (unknown). This happens in the simulator or while battery monitoring is off."))
                     }
-                    SensorLimitNote(text: "iOS only exposes the charge level and state. Battery health, cycle count, temperature, voltage and charging watts are not available to apps.")
+                    SensorLimitNote(text: L("iOS only exposes the charge level and state. Battery health, cycle count, temperature, voltage and charging watts are not available to apps."))
                 }
             }
             .responsivePage()

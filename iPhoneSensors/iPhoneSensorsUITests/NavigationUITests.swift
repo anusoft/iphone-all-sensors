@@ -582,6 +582,42 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["toolbox.row.network"].waitForExistence(timeout: 5))
     }
 
+    /// A tool left open in the Toolbox tab must not stay in the old language.
+    func testToolboxFollowsALanguageChange() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the tab bar isn't exposed on iPad")
+        launch()
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 15))
+        func choose(_ language: String) {
+            bar.buttons.element(boundBy: 0).tap()
+            let gear = app.navigationBars.buttons.matching(NSPredicate(format: "identifier == 'gear' OR label == 'gear' OR label == 'Settings'")).firstMatch
+            XCTAssertTrue(gear.waitForExistence(timeout: 5))
+            gear.tap()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", language)).firstMatch
+            for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp() }
+            row.tap()
+            app.swipeDown(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        }
+        bar.buttons.element(boundBy: 1).tap()
+        let row = app.buttons["toolbox.row.network"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let english = row.label
+        row.tap()
+        _ = row.waitForNonExistence(timeout: 5)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        choose("Deutsch")
+        bar.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(row.label, english)
+        shot("toolbox_after_language_change")
+        choose("English")
+        bar.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(row.label, english)
+    }
+
     /// `UITEST_LANGS="de ar"` runs it in other languages; `UITEST_LOOKUP=1` also asks Apple for the place.
     func testPlaceButtonFitsAndProximityNeedsItsSensor() throws {
         let env = ProcessInfo.processInfo.environment

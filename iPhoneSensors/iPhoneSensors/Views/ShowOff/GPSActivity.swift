@@ -8,7 +8,10 @@ import MapKit
 enum GPSActivity: String, CaseIterable, Codable {
     case walk, hike, bicycle, run, motorcycle, car, train, aircraft, boat
 
-    var title: String {
+    var title: String { LS(name) }
+
+    /// English; the Show-Off list is built once and must not keep one language.
+    var name: String {
         switch self {
         case .walk: "Walk"
         case .hike: "Trail / Hike"
@@ -425,7 +428,7 @@ final class GPSTrailSession: ObservableObject {
         recordingActivity = nil
         activeSince = nil
         guard !trail.isEmpty else {
-            message = String(localized: "No trail saved. No current location arrived while recording.")
+            message = L("No trail saved. No current location arrived while recording.")
             return
         }
         save(trail)
@@ -436,7 +439,7 @@ final class GPSTrailSession: ObservableObject {
         lastSave = Task { [archive, weak self] in
             await pending?.value
             do { try await archive.save(snapshot) }
-            catch { self?.message = String(localized: "Couldn’t save this trail. \(error.localizedDescription)") }
+            catch { self?.message = L("Couldn’t save this trail. \(error.localizedDescription)") }
         }
     }
 
@@ -570,22 +573,22 @@ struct GPSActivityView: View {
                                 .padding(.vertical)
                         }
                         .soInteractive()
-                        .navigationTitle("GPS status")
+                        .navigationTitle(L("GPS status"))
                         .navigationBarTitleDisplayMode(.inline)
                     }
                 }
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { sheet = nil } label: { SOTextLabel("Done") }.soControl()
+                        Button { sheet = nil } label: { SOTextLabel(L("Done")) }.soControl()
                     }
                 }
             }
             .preferredColorScheme(.dark)
             .presentationDetents([.large])
         }
-        .alert("Trail recording", isPresented: Binding(get: { trails.message != nil },
+        .alert(L("Trail recording"), isPresented: Binding(get: { trails.message != nil },
                                                        set: { if !$0 { trails.message = nil } })) {
-            Button("OK") { trails.message = nil }
+            Button(L("OK")) { trails.message = nil }
         } message: {
             Text(trails.message ?? "")
         }
@@ -624,7 +627,7 @@ private struct GPSActivityMap: View {
                             .stroke(activity.color, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
                     }
                     if let first = trails.trail?.legs.first?.points.first {
-                        Marker("Start", systemImage: "play.fill", coordinate: first.coordinate).tint(.green)
+                        Marker(L("Start"), systemImage: "play.fill", coordinate: first.coordinate).tint(.green)
                     }
                 }
                 if let target = targets.selected {
@@ -638,7 +641,7 @@ private struct GPSActivityMap: View {
                 if let point {
                     MapCircle(center: point.coordinate, radius: point.accuracy)
                         .foregroundStyle(activity.color.opacity(0.15))
-                    Annotation("Location", coordinate: point.coordinate) {
+                    Annotation(L("Location"), coordinate: point.coordinate) {
                         Image(systemName: activity.symbol)
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(.black)
@@ -709,7 +712,7 @@ private struct GPSActivityMap: View {
     private func mapControls(narrow: Bool) -> some View {
         HStack(spacing: narrow ? 2 : 5) {
             if picking {
-                Label { SOTextLabel("Tap the map to set a pin") } icon: { Image(systemName: "flag.fill") }
+                Label { SOTextLabel(L("Tap the map to set a pin")) } icon: { Image(systemName: "flag.fill") }
                     .foregroundStyle(.orange)
                     .padding(.horizontal, 10)
                     .frame(height: 34)
@@ -720,9 +723,9 @@ private struct GPSActivityMap: View {
                     HStack(spacing: 5) {
                         Circle().fill(point == nil ? .yellow : activity.color).frame(width: 6, height: 6)
                         if let point {
-                            Text((simulated ? "SIM " : "GPS ") + SOU.accuracy(point.accuracy, .length, digits: 0))
+                            Text((simulated ? L("SIM ") : L("GPS ")) + SOU.accuracy(point.accuracy, .length, digits: 0))
                         } else {
-                            Text(state.isFix ? String(localized: "Invalid fix") : state.hudLabel())
+                            Text(state.isFix ? L("Invalid fix") : state.hudLabel())
                         }
                         if !narrow { Image(systemName: "info.circle") }
                     }
@@ -746,7 +749,7 @@ private struct GPSActivityMap: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: following ? "location.fill" : "location")
-                        if !narrow { SOTextLabel(following ? "Auto" : "Follow") }
+                        if !narrow { SOTextLabel(following ? L("Auto") : L("Follow")) }
                     }
                         .foregroundStyle(following ? Color.black : .white)
                         .padding(.horizontal, 9)
@@ -757,8 +760,8 @@ private struct GPSActivityMap: View {
                 }
                 .fixedSize()
                 .buttonStyle(SOPressStyle())
-                .accessibilityLabel("Recenter and zoom with speed")
-                .accessibilityValue(following ? "Auto" : "Explore")
+                .accessibilityLabel(L("Recenter and zoom with speed"))
+                .accessibilityValue(following ? L("Auto") : L("Explore"))
                 .accessibilityIdentifier("gps.follow")
             }
         }
@@ -803,7 +806,7 @@ private struct GPSTrailLine: MapContent {
             }
         }
         if let start = trail.legs.first?.points.first {
-            Marker("Start", systemImage: "play.fill", coordinate: start.coordinate)
+            Marker(L("Start"), systemImage: "play.fill", coordinate: start.coordinate)
                 .tint(.green)
         }
     }
@@ -928,9 +931,9 @@ private struct GPSActivityPanel: View {
                     Spacer(minLength: 4)
                     if !trail.isEmpty {
                         GPSDistance(trail.distance)
-                        Text("· \(trail.count) pts")
+                        Text(L("· \(trail.count) pts"))
                     } else {
-                        SOTextLabel("Waiting for GPS")
+                        SOTextLabel(L("Waiting for GPS"))
                     }
                 }
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -949,7 +952,7 @@ private struct GPSActivityPanel: View {
             }
             HStack(spacing: 6) {
                 let active = trails.recordingActivity != nil
-                GPSActivityButton(title: active ? "Stop" : "Record",
+                GPSActivityButton(title: active ? L("Stop") : L("Record"),
                                   symbol: active ? "stop.fill" : "record.circle",
                                   color: active ? .red : activity.color) {
                     stopPlayback()
@@ -958,20 +961,20 @@ private struct GPSActivityPanel: View {
                     else { trails.start(activity, point: point) }
                 }
                 .accessibilityIdentifier("gps.record")
-                GPSActivityButton(title: picking ? "Cancel" : (targets.selected == nil ? "Pin" : "Move"),
+                GPSActivityButton(title: picking ? L("Cancel") : (targets.selected == nil ? L("Pin") : L("Move")),
                                   symbol: picking ? "xmark" : "flag.fill", color: picking ? .orange : nil) {
                     stopPlayback()
                     picking.toggle()
                 }
-                .accessibilityLabel(picking ? "Cancel pin" : "Set destination")
+                .accessibilityLabel(picking ? L("Cancel pin") : L("Set destination"))
                 .accessibilityIdentifier("gps.destination")
-                GPSActivityButton(title: "Trails", symbol: "point.topleft.down.curvedto.point.bottomright.up") {
+                GPSActivityButton(title: L("Trails"), symbol: "point.topleft.down.curvedto.point.bottomright.up") {
                     present(.trails)
                 }
                 .accessibilityIdentifier("gps.trails")
                 GPSActivityButton(title: nil, symbol: "waveform.path.ecg") { present(.sensors) }
                     .frame(width: 44)
-                    .accessibilityLabel("All movement sensors")
+                    .accessibilityLabel(L("All movement sensors"))
                     .accessibilityIdentifier("gps.sensors")
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -998,7 +1001,7 @@ private struct GPSSpeedHistory: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack {
-                Label("Ground speed", systemImage: "chart.xyaxis.line")
+                Label(L("Ground speed"), systemImage: "chart.xyaxis.line")
                 Spacer()
                 Text("60 s").foregroundStyle(.secondary)
             }
@@ -1039,10 +1042,10 @@ private struct GPSSpeedHistory: View {
                     context.stroke(path, with: .color(activity.color), lineWidth: 2)
                 }
                 .frame(height: 98)
-                .overlay { if top == nil { Text("Waiting for GPS speed").foregroundStyle(.secondary) } }
+                .overlay { if top == nil { Text(L("Waiting for GPS speed")).foregroundStyle(.secondary) } }
                 .accessibilityHidden(true)
                 HStack {
-                    Text("Peak").foregroundStyle(.secondary)
+                    Text(L("Peak")).foregroundStyle(.secondary)
                     Text(SOU.text(top, .speed)).soReadout()
                     Spacer()
                     Text(GPSMovement.direction(point.course))
@@ -1056,7 +1059,7 @@ private struct GPSSpeedHistory: View {
                 }
                 .font(.callout.monospacedDigit())
             } else {
-                Text("Waiting for a fresh GPS fix").foregroundStyle(.secondary)
+                Text(L("Waiting for a fresh GPS fix")).foregroundStyle(.secondary)
             }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
@@ -1109,7 +1112,7 @@ private struct GPSDestinationRow: View {
                     .font(.system(size: 15, weight: .bold))
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .accessibilityLabel("Show destination on map")
+            .accessibilityLabel(L("Show destination on map"))
             .accessibilityIdentifier("gps.targetOverview")
             TargetGuidanceView(compact: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1120,7 +1123,7 @@ private struct GPSDestinationRow: View {
                 Image(systemName: "xmark.circle.fill").font(.title3)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .accessibilityLabel("Clear destination")
+            .accessibilityLabel(L("Clear destination"))
             .accessibilityIdentifier("gps.clearDestination")
         }
         .buttonStyle(SOPressStyle())
@@ -1178,11 +1181,11 @@ private struct GPSInstrumentReadings: View {
             .lineLimit(1)
             .minimumScaleFactor(0.56)
             HStack(spacing: 3) {
-                GPSMetric(title: "Accel", value: movement.acceleration, unit: .acceleration, digits: 2)
+                GPSMetric(title: L("Accel"), value: movement.acceleration, unit: .acceleration, digits: 2)
                 Divider()
-                GPSMetric(title: "Gyro", value: movement.rotation, unit: .rotation)
+                GPSMetric(title: L("Gyro"), value: movement.rotation, unit: .rotation)
                 Divider()
-                GPSMetric(title: "Compass", text: movement.compass)
+                GPSMetric(title: L("Compass"), text: movement.compass)
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, compact ? 3 : 7)
@@ -1194,33 +1197,33 @@ private struct GPSInstrumentReadings: View {
     private func profile(_ data: GPSMovement) -> some View {
         switch activity {
         case .walk:
-            GPSMetric(title: "Steps", text: data.steps?.numberOfSteps.stringValue ?? SOU.missing, inline: true)
-            GPSMetric(title: "Cadence", text: data.cadence, inline: true)
+            GPSMetric(title: L("Steps"), text: data.steps?.numberOfSteps.stringValue ?? SOU.missing, inline: true)
+            GPSMetric(title: L("Cadence"), text: data.cadence, inline: true)
         case .hike:
-            GPSMetric(title: "Altitude", value: point?.altitude, unit: .length, inline: true)
-            GPSMetric(title: "Relative", value: data.barometer?.relativeAltitude.doubleValue, unit: .length, inline: true)
+            GPSMetric(title: L("Altitude"), value: point?.altitude, unit: .length, inline: true)
+            GPSMetric(title: L("Relative"), value: data.barometer?.relativeAltitude.doubleValue, unit: .length, inline: true)
         case .bicycle:
-            GPSMetric(title: "Course", text: GPSMovement.direction(point?.course), inline: true)
-            GPSMetric(title: "Altitude", value: point?.altitude, unit: .length, inline: true)
+            GPSMetric(title: L("Course"), text: GPSMovement.direction(point?.course), inline: true)
+            GPSMetric(title: L("Altitude"), value: point?.altitude, unit: .length, inline: true)
         case .run:
-            GPSMetric(title: "Pace", text: GPSNavigationEstimate.pace(point?.speed, system: SOU.system), inline: true)
-            GPSMetric(title: "Cadence", text: data.cadence, inline: true)
+            GPSMetric(title: L("Pace"), text: GPSNavigationEstimate.pace(point?.speed, system: SOU.system), inline: true)
+            GPSMetric(title: L("Cadence"), text: data.cadence, inline: true)
         case .motorcycle:
-            GPSMetric(title: "Device pitch", value: data.motion.map { $0.attitude.pitch * 180 / .pi }, unit: .angle, inline: true)
-            GPSMetric(title: "Course", text: GPSMovement.direction(point?.course), inline: true)
+            GPSMetric(title: L("Device pitch"), value: data.motion.map { $0.attitude.pitch * 180 / .pi }, unit: .angle, inline: true)
+            GPSMetric(title: L("Course"), text: GPSMovement.direction(point?.course), inline: true)
         case .car:
-            GPSMetric(title: "Course", text: GPSMovement.direction(point?.course), inline: true)
-            GPSMetric(title: "Accuracy", value: point?.accuracy, unit: .length, inline: true)
+            GPSMetric(title: L("Course"), text: GPSMovement.direction(point?.course), inline: true)
+            GPSMetric(title: L("Accuracy"), value: point?.accuracy, unit: .length, inline: true)
         case .train:
-            GPSMetric(title: "Peak", value: point == nil ? nil : metrics.peakSpeed, unit: .speed, inline: true)
-            GPSMetric(title: "Speed ±", value: point?.speed == nil || loc.speedAccuracy < 0 ? nil : loc.speedAccuracy,
+            GPSMetric(title: L("Peak"), value: point == nil ? nil : metrics.peakSpeed, unit: .speed, inline: true)
+            GPSMetric(title: L("Speed ±"), value: point?.speed == nil || loc.speedAccuracy < 0 ? nil : loc.speedAccuracy,
                       unit: .speed, inline: true)
         case .aircraft:
-            GPSMetric(title: "GPS alt", value: point?.altitude, unit: .length, digits: 0, inline: true)
-            GPSMetric(title: "Pressure", value: data.barometer?.pressure.doubleValue, unit: .pressure, inline: true)
+            GPSMetric(title: L("GPS alt"), value: point?.altitude, unit: .length, digits: 0, inline: true)
+            GPSMetric(title: L("Pressure"), value: data.barometer?.pressure.doubleValue, unit: .pressure, inline: true)
         case .boat:
-            GPSMetric(title: "Course", text: GPSMovement.direction(point?.course), inline: true)
-            GPSMetric(title: "Device pitch", value: data.motion.map { $0.attitude.pitch * 180 / .pi }, unit: .angle, inline: true)
+            GPSMetric(title: L("Course"), text: GPSMovement.direction(point?.course), inline: true)
+            GPSMetric(title: L("Device pitch"), value: data.motion.map { $0.attitude.pitch * 180 / .pi }, unit: .angle, inline: true)
         }
     }
 }
@@ -1260,42 +1263,42 @@ private struct GPSActivityDial: View {
                 switch activity {
                 case .walk:
                     Image(systemName: "stopwatch")
-                    SOLabel(text: "Pace")
+                    SOLabel(text: L("Pace"))
                     Text(GPSNavigationEstimate.pace(point?.speed, system: SOU.system)).soReadout()
                 case .hike:
-                    SOLabel(text: "Ascent")
+                    SOLabel(text: L("Ascent"))
                     quantity(point == nil || metrics.elevations.isEmpty ? nil : metrics.ascent, .length, digits: 0)
                 case .bicycle:
-                    SOLabel(text: "Grade")
+                    SOLabel(text: L("Grade"))
                     Text(point.flatMap { _ in metrics.grade }.map { String(format: "%+.1f%%", $0) } ?? SOU.missing)
                         .soReadout()
                 case .run:
-                    SOLabel(text: SOU.system == .imperial ? "Last mile" : "Last km")
+                    SOLabel(text: SOU.system == .imperial ? L("Last mile") : L("Last km"))
                     Text(splitTime).soReadout()
                     GPSDistance(hasDistance ? split.distance : nil)
                         .font(.system(size: max(11, diameter * 0.1), weight: .medium))
                         .foregroundStyle(.white.opacity(0.78))
                 case .motorcycle:
-                    SOLabel(text: "Device roll")
+                    SOLabel(text: L("Device roll"))
                     quantity(roll.map { $0 * 180 / .pi }, .angle)
                 case .car:
                     if !hasTarget {
                         Image(systemName: "speedometer")
-                        SOLabel(text: "Peak")
+                        SOLabel(text: L("Peak"))
                         quantity(point == nil ? nil : metrics.peakSpeed, .speed)
                     } else {
                         Image(systemName: "clock")
-                        SOLabel(text: "Direct time")
+                        SOLabel(text: L("Direct time"))
                         Text(timeToTarget.map(GeoIntelService.elapsed) ?? SOU.missing).soReadout()
                     }
                 case .train:
-                    SOLabel(text: "Course")
+                    SOLabel(text: L("Course"))
                     Text(GPSMovement.direction(point?.course)).soReadout()
                 case .aircraft:
-                    SOLabel(text: "GPS climb")
+                    SOLabel(text: L("GPS climb"))
                     quantity(point == nil ? nil : metrics.climb, .climb)
                 case .boat:
-                    SOLabel(text: "Over ground")
+                    SOLabel(text: L("Over ground"))
                     Text(GPSNavigationEstimate.knots(point?.speed).map { String(format: "%.1f kn", $0) } ?? SOU.missing)
                         .soReadout()
                 }
@@ -1492,89 +1495,89 @@ private struct GPSMovementDetails: View {
                 Section {
                     switch activity {
                     case .walk:
-                        Text("Pace uses your current GPS speed. Steps and cadence come from the pedometer.")
+                        Text(L("Pace uses your current GPS speed. Steps and cadence come from the pedometer."))
                     case .hike:
-                        Text("Ascent adds GPS elevation gains larger than the estimated vertical uncertainty. The graph shows up to 40 recent altitude readings.")
+                        Text(L("Ascent adds GPS elevation gains larger than the estimated vertical uncertainty. The graph shows up to 40 recent altitude readings."))
                     case .bicycle:
-                        Text("Estimated grade compares the GPS elevation change to at least 100 m of travel within 90 seconds. A positive value indicates a climb.")
+                        Text(L("Estimated grade compares the GPS elevation change to at least 100 m of travel within 90 seconds. A positive value indicates a climb."))
                     case .run:
-                        Text("The ring tracks the next kilometre or mile. Its centre shows the last completed split and distance into the current one. A pause or lost fix restarts an unfinished split.")
+                        Text(L("The ring tracks the next kilometre or mile. Its centre shows the last completed split and distance into the current one. A pause or lost fix restarts an unfinished split."))
                     case .motorcycle:
-                        Text("The white bars show device roll. Mount position affects this reading, so the angle can differ from the rider’s lean.")
+                        Text(L("The white bars show device roll. Mount position affects this reading, so the angle can differ from the rider’s lean."))
                     case .car:
-                        Text("Choose a destination to replace peak speed with straight-line travel time at current speed. This estimate ignores roads, turns and traffic.")
+                        Text(L("Choose a destination to replace peak speed with straight-line travel time at current speed. This estimate ignores roads, turns and traffic."))
                     case .train:
-                        Text("The triangle shows the true course of travel. The orange dot marks the destination bearing. Peak shows the highest GPS speed measured during this activity.")
+                        Text(L("The triangle shows the true course of travel. The orange dot marks the destination bearing. Peak shows the highest GPS speed measured during this activity."))
                     case .aircraft:
-                        Text("Climb estimates the GPS altitude change per second over 8 to 20 seconds. Pressure is measured inside the cabin. For observation only.")
+                        Text(L("Climb estimates the GPS altitude change per second over 8 to 20 seconds. Pressure is measured inside the cabin. For observation only."))
                     case .boat:
-                        Text("Knots measure speed over ground. The triangle marks the true course and the orange dot marks the destination bearing. This map does not show navigable channels.")
+                        Text(L("Knots measure speed over ground. The triangle marks the true course and the orange dot marks the destination bearing. This map does not show navigable channels."))
                     }
                 } header: {
                     GPSActivityTitle(activity: activity)
                 } footer: {
-                    Text("Activity statistics start when you open the view. Recording starts a new session and keeps the readings across screen changes.")
+                    Text(L("Activity statistics start when you open the view. Recording starts a new session and keeps the readings across screen changes."))
                 }
-                Section("Position") {
-                    LabeledContent("GPS", value: loc.fixState.hudLabel())
-                    LabeledContent("Speed", value: SOU.text(point?.speed, .speed))
-                    LabeledContent("Course", value: GPSMovement.direction(point?.course))
-                    LabeledContent("Compass", value: data.compass)
-                    LabeledContent("Altitude", value: SOU.text(point?.altitude, .length))
-                    LabeledContent("Accuracy", value: SOU.accuracy(point?.accuracy, .length))
+                Section(L("Position")) {
+                    LabeledContent(L("GPS"), value: loc.fixState.hudLabel())
+                    LabeledContent(L("Speed"), value: SOU.text(point?.speed, .speed))
+                    LabeledContent(L("Course"), value: GPSMovement.direction(point?.course))
+                    LabeledContent(L("Compass"), value: data.compass)
+                    LabeledContent(L("Altitude"), value: SOU.text(point?.altitude, .length))
+                    LabeledContent(L("Accuracy"), value: SOU.accuracy(point?.accuracy, .length))
                 }
                 Section {
-                    GPSAxes("Accelerometer", .acceleration, data.accelerometer.map {
+                    GPSAxes(L("Accelerometer"), .acceleration, data.accelerometer.map {
                         ($0.acceleration.x, $0.acceleration.y, $0.acceleration.z)
                     })
-                    GPSAxes("User acceleration", .acceleration, data.motion.map {
+                    GPSAxes(L("User acceleration"), .acceleration, data.motion.map {
                         ($0.userAcceleration.x, $0.userAcceleration.y, $0.userAcceleration.z)
                     })
-                    GPSAxes("Gravity", .acceleration, data.motion.map {
+                    GPSAxes(L("Gravity"), .acceleration, data.motion.map {
                         ($0.gravity.x, $0.gravity.y, $0.gravity.z)
                     })
-                    GPSAxes("Gyroscope", .rotation, data.gyro.map {
+                    GPSAxes(L("Gyroscope"), .rotation, data.gyro.map {
                         ($0.rotationRate.x, $0.rotationRate.y, $0.rotationRate.z)
                     })
-                    GPSAxes("Magnetometer", .field, data.magnetometer.map {
+                    GPSAxes(L("Magnetometer"), .field, data.magnetometer.map {
                         ($0.magneticField.x, $0.magneticField.y, $0.magneticField.z)
                     })
                 } header: {
-                    Text("Device axes")
+                    Text(L("Device axes"))
                 } footer: {
-                    Text("Accel and gyro show total magnitudes on the map. Accel includes gravity. T means true north and M means magnetic north.")
+                    Text(L("Accel and gyro show total magnitudes on the map. Accel includes gravity. T means true north and M means magnetic north."))
                 }
-                Section("Device attitude") {
-                    LabeledContent("Roll", value: SOU.text(data.motion.map { $0.attitude.roll * 180 / .pi }, .angle))
-                    LabeledContent("Pitch", value: SOU.text(data.motion.map { $0.attitude.pitch * 180 / .pi }, .angle))
-                    LabeledContent("Yaw", value: SOU.text(data.motion.map { $0.attitude.yaw * 180 / .pi }, .angle))
+                Section(L("Device attitude")) {
+                    LabeledContent(L("Roll"), value: SOU.text(data.motion.map { $0.attitude.roll * 180 / .pi }, .angle))
+                    LabeledContent(L("Pitch"), value: SOU.text(data.motion.map { $0.attitude.pitch * 180 / .pi }, .angle))
+                    LabeledContent(L("Yaw"), value: SOU.text(data.motion.map { $0.attitude.yaw * 180 / .pi }, .angle))
                 }
                 Section {
-                    LabeledContent("Steps", value: data.steps?.numberOfSteps.stringValue ?? SOU.missing)
-                    LabeledContent("Cadence", value: data.cadence)
-                    LabeledContent("Walking distance", value: GPSDistance(data.steps?.distance?.doubleValue).label)
-                    LabeledContent("Relative altitude", value: SOU.text(data.barometer?.relativeAltitude.doubleValue, .length))
-                    LabeledContent("Pressure", value: SOU.text(data.barometer?.pressure.doubleValue, .pressure))
+                    LabeledContent(L("Steps"), value: data.steps?.numberOfSteps.stringValue ?? SOU.missing)
+                    LabeledContent(L("Cadence"), value: data.cadence)
+                    LabeledContent(L("Walking distance"), value: GPSDistance(data.steps?.distance?.doubleValue).label)
+                    LabeledContent(L("Relative altitude"), value: SOU.text(data.barometer?.relativeAltitude.doubleValue, .length))
+                    LabeledContent(L("Pressure"), value: SOU.text(data.barometer?.pressure.doubleValue, .pressure))
                 } header: {
-                    Text("Pedometer and barometer")
+                    Text(L("Pedometer and barometer"))
                 } footer: {
-                    Text("Steps, walking distance and relative altitude start with the app’s sensor session. A dash means a current reading is unavailable.")
+                    Text(L("Steps, walking distance and relative altitude start with the app’s sensor session. A dash means a current reading is unavailable."))
                 }
             }
             .monospacedDigit()
             .soInteractive()
         }
-        .navigationTitle(SOText.localized("Movement sensors", language: locale.currentLanguage))
+        .navigationTitle(SOText.localized(L("Movement sensors"), language: locale.currentLanguage))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 private struct GPSAxes: View {
-    let title: LocalizedStringKey
+    let title: String
     let unit: SOQuantity
     let axes: (Double, Double, Double)?
 
-    init(_ title: LocalizedStringKey, _ unit: SOQuantity, _ axes: (Double, Double, Double)?) {
+    init(_ title: String, _ unit: SOQuantity, _ axes: (Double, Double, Double)?) {
         self.title = title
         self.unit = unit
         self.axes = axes
@@ -1619,8 +1622,8 @@ private struct GPSTrailLibrary: View {
             Section {
                 if loading { ProgressView() }
                 else if saved.isEmpty {
-                    ContentUnavailableView("No saved trails", systemImage: "map",
-                                           description: Text("Tap Record, then Stop to save a GPS trail."))
+                    ContentUnavailableView(L("No saved trails"), systemImage: "map",
+                                           description: Text(L("Tap Record, then Stop to save a GPS trail.")))
                 }
                 ForEach(saved) { summary in
                     HStack {
@@ -1630,8 +1633,8 @@ private struct GPSTrailLibrary: View {
                             Label {
                                 VStack(alignment: .leading, spacing: 4) {
                                     GPSActivityTitle(activity: summary.activity).font(.headline)
-                                    Text(summary.started.formatted(date: .abbreviated, time: .shortened))
-                                    Text("\(GPSDistance(summary.distance).label) · \(summary.count) pts")
+                                    Text(ScreenText.dateAndTime(summary.started))
+                                    Text(L("\(GPSDistance(summary.distance).label) · \(summary.count) pts"))
                                 }
                                 .font(.subheadline)
                             } icon: {
@@ -1643,26 +1646,26 @@ private struct GPSTrailLibrary: View {
                         }
                         .buttonStyle(.borderless)
                         .soControl()
-                        .accessibilityLabel("Delete trail")
+                        .accessibilityLabel(L("Delete trail"))
                         .accessibilityIdentifier("gps.deleteTrail")
                     }
                 }
             } footer: {
-                Text("Saved on this device. Recording continues across Show-Off screens while the app is active. Leaving Show-Off saves the trail. A destination pin gives a direct bearing and distance.")
+                Text(L("Saved on this device. Recording continues across Show-Off screens while the app is active. Leaving Show-Off saves the trail. A destination pin gives a direct bearing and distance."))
             }
         }
         .soInteractive()
-        .navigationTitle("Saved trails")
+        .navigationTitle(L("Saved trails"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do { saved = try await trails.savedTrails() }
             catch { self.error = error.localizedDescription }
             loading = false
         }
-        .confirmationDialog("Delete this trail?", isPresented: Binding(
+        .confirmationDialog(L("Delete this trail?"), isPresented: Binding(
             get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }
         ), titleVisibility: .visible, presenting: pendingDeletion) { summary in
-            Button("Delete trail", role: .destructive) {
+            Button(L("Delete trail"), role: .destructive) {
                 Task {
                     do {
                         try await trails.archive.delete(summary.id)
@@ -1671,8 +1674,8 @@ private struct GPSTrailLibrary: View {
                 }
             }
         }
-        .alert("Saved trails", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK") { error = nil }
+        .alert(L("Saved trails"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button(L("OK")) { error = nil }
         } message: { Text(error ?? "") }
     }
 }
@@ -1703,7 +1706,7 @@ private struct GPSSavedMap: View {
                 Map {
                     GPSTrailLine(trail: trail)
                     if trail.count > 1, let last = trail.last {
-                        Marker("End", systemImage: "flag.fill", coordinate: last.coordinate).tint(.orange)
+                        Marker(L("End"), systemImage: "flag.fill", coordinate: last.coordinate).tint(.orange)
                     }
                     if let target = targets.selected,
                        !matches(target, trail.legs.first?.points.first), !matches(target, trail.last) {
@@ -1726,10 +1729,10 @@ private struct GPSSavedMap: View {
                     TargetGuidanceView(compact: true).padding(.horizontal)
                 }
             } else if let error {
-                ContentUnavailableView("Trail unavailable", systemImage: "map", description: Text(error))
+                ContentUnavailableView(L("Trail unavailable"), systemImage: "map", description: Text(error))
             } else { ProgressView() }
         }
-        .navigationTitle(trail?.started.formatted(date: .abbreviated, time: .shortened) ?? "")
+        .navigationTitle(trail.map { ScreenText.dateAndTime($0.started) } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do { trail = try await archive.load(id) }
@@ -1745,10 +1748,10 @@ private struct GPSSavedMap: View {
         let selected = targets.selected?.latitude == point.latitude && targets.selected?.longitude == point.longitude
         return Button {
             SOHaptics.tap()
-            targets.set(point.coordinate, name: start ? String(localized: "Trail start") : String(localized: "Trail end"))
+            targets.set(point.coordinate, name: start ? L("Trail start") : L("Trail end"))
         } label: {
             Label {
-                Text(start ? "Target start" : "Target end")
+                Text(start ? L("Target start") : L("Target end"))
                     .lineLimit(1).minimumScaleFactor(0.68)
             } icon: {
                 Image(systemName: selected ? "checkmark.circle.fill" : "scope")

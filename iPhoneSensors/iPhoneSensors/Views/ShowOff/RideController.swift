@@ -16,9 +16,9 @@ enum SteeringMode: String, CaseIterable {
 
     var instruction: String {
         switch self {
-        case .wheel: "Turn your device like a steering wheel."
-        case .aim: "Point the rear camera left or right."
-        case .touch: "Drag on the scene to steer. Device motion has no effect on controls."
+        case .wheel: L("Turn your device like a steering wheel.")
+        case .aim: L("Point the rear camera left or right.")
+        case .touch: L("Drag on the scene to steer. Device motion has no effect on controls.")
         }
     }
 }
@@ -114,49 +114,49 @@ struct ControlOptions: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Steering") {
-                    LiveSegments("Steering", selection: $mode, options: SteeringMode.allCases) { $0.rawValue }
+                Section(L("Steering")) {
+                    LiveSegments(L("Steering"), selection: $mode, options: SteeringMode.allCases) { LS($0.rawValue) }
                     PracticePad(mode: mode, sensitivity: sensitivity)
                     Label(mode.instruction, systemImage: mode.icon)
                     if mode == .touch {
-                        Text("The scene follows your finger: its travel on the glass, times the drag scale.")
+                        Text(L("The scene follows your finger: its travel on the glass, times the drag scale."))
                     }
                     if mode != .touch {
 
-                        if vertical { Text("Tip the device up or down to change height.") }
+                        if vertical { Text(L("Tip the device up or down to change height.")) }
                         HStack {
-                            Text("Sensitivity")
+                            Text(L("Sensitivity"))
                             Spacer()
-                            Text("\(Int((30 / sensitivity).rounded()))° for full turn").monospacedDigit()
+                            Text(L("\(Int((30 / sensitivity).rounded()))° for full turn")).monospacedDigit()
                         }
                         Slider(value: $sensitivity, in: 0.65...1.8, step: 0.05) {
-                            Text("Steering sensitivity")
-                        } minimumValueLabel: { Text("Gentle") } maximumValueLabel: { Text("Quick") }
-                        Text("Hold your device comfortably when closing this panel. Tap Center anytime to set a new neutral position.")
+                            Text(L("Steering sensitivity"))
+                        } minimumValueLabel: { Text(L("Gentle")) } maximumValueLabel: { Text(L("Quick")) }
+                        Text(L("Hold your device comfortably when closing this panel. Tap Center anytime to set a new neutral position."))
                     }
                 }
                 ScaleOptions(choice: $choice, scale: scale, unit: unit, subject: subject)
                 NavigationLink { SceneDownloadsView() } label: {
-                    Label("3D Downloads", systemImage: "arrow.down.circle")
+                    Label(L("3D Downloads"), systemImage: "arrow.down.circle")
                 }
-                Section("Speed control") {
-                    Text("Hold \(action) or Brake. Slide up for more power or down for a softer response. Release to coast.")
+                Section(L("Speed control")) {
+                    Text(L("Hold \(action) or Brake. Slide up for more power or down for a softer response. Release to coast."))
                     if mode != .touch {
-                        Text("For an extra burst, gently push away while holding \(action). Pull back while holding Brake for a stronger stop.")
+                        Text(L("For an extra burst, gently push away while holding \(action). Pull back while holding Brake for a stronger stop."))
                     }
                 }
-                Section("Challenges") {
-                    Toggle("Target steering", isOn: $challenge)
-                    Text("While moving, keep the white dot in the mint zone for a moment to earn 25 points. Reach 30% speed and brake to a stop for 100.")
+                Section(L("Challenges")) {
+                    Toggle(L("Target steering"), isOn: $challenge)
+                    Text(L("While moving, keep the white dot in the mint zone for a moment to earn 25 points. Reach 30% speed and brake to a stop for 100."))
                     if hasGates {
-                        Text("Pass through a gold ring for 50 points. The arrow shows which way to steer. Cruise keeps the ride moving until you tap it again or brake.")
+                        Text(L("Pass through a gold ring for 50 points. The arrow shows which way to steer. Cruise keeps the ride moving until you tap it again or brake."))
                     }
-                    Toggle("Haptic feedback", isOn: $feedback)
+                    Toggle(L("Haptic feedback"), isOn: $feedback)
                 }
             }
-            .navigationTitle("Controller")
+            .navigationTitle(L("Controller"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar { Button(L("Done")) { dismiss() } }
         }.preferredColorScheme(.dark)
     }
 }
@@ -174,9 +174,9 @@ struct ControllerStrip: View {
 
     private var source: String {
         if gauge.touch || mode == .touch || !live {
-            return gauge.touch ? String(format: "Drag %+.0f%%", gauge.input.x * 100) : "Touch"
+            return gauge.touch ? LF("Drag %+.0f%%", gauge.input.x * 100) : L("Touch")
         }
-        let name = mode == .wheel ? "Tilt" : "Aim"
+        let name = mode == .wheel ? L("Tilt") : L("Aim")
         return name + (gauge.degrees.map { String(format: " %+.0f°", $0) } ?? "")
     }
 
@@ -208,10 +208,10 @@ struct ControllerStrip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Controller, " + control.rawValue)
-        .accessibilityValue(source + (pushG.map { String(format: ", push %+.2f g", $0) } ?? ""))
+        .accessibilityLabel(L("Controller, \(LS(control.rawValue))"))
+        .accessibilityValue(source + (pushG.map { LF(", push %+.2f g", $0) } ?? ""))
         .accessibilityIdentifier("controller.options")
-        .accessibilityHint("Choose steering mode and sensitivity")
+        .accessibilityHint(L("Choose steering mode and sensitivity"))
     }
 }
 
@@ -248,9 +248,9 @@ private struct ThrustMeter: View {
         let tint: Color = abs(g) <= ControlScale.quiet ? .white : g > 0 ? .cyan : .orange
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 5) {
-                Text("Pull").font(.system(size: 12, weight: .bold)).foregroundStyle(g < -ControlScale.quiet ? Color.orange : .secondary)
+                Text(L("Pull")).font(.system(size: 12, weight: .bold)).foregroundStyle(g < -ControlScale.quiet ? Color.orange : .secondary)
                 track.frame(minWidth: 52)
-                Text("Push").font(.system(size: 12, weight: .bold)).foregroundStyle(g > ControlScale.quiet ? Color.cyan : .secondary)
+                Text(L("Push")).font(.system(size: 12, weight: .bold)).foregroundStyle(g > ControlScale.quiet ? Color.cyan : .secondary)
                 Text(String(format: "%+.2f g", g)).foregroundStyle(tint)
             }
             HStack(spacing: 4) {
@@ -295,8 +295,8 @@ struct Pedal: View {
             Image(systemName: braking ? "arrow.down.to.line" : "chevron.up.2")
                 .font(.system(size: compact ? 17 : 21, weight: .heavy)).foregroundStyle(down ? .white : tint)
             Text(label).font(.system(size: compact ? 14 : 17, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.62)
-            Text(down ? "\(Int((value * 100).rounded()))%" : "HOLD")
-                .font(.system(size: 10, weight: .bold).monospacedDigit()).tracking(1).opacity(down ? 1 : 0.55)
+            Text(down ? "\(Int((value * 100).rounded()))%" : L("HOLD"))
+                .font(.system(size: 10, weight: .bold).monospacedDigit()).tracking(ScreenText.spacing(1)).opacity(down ? 1 : 0.55)
         }
         .padding(.horizontal, 8).frame(maxWidth: 160, minHeight: compact ? 70 : 88)
         .foregroundStyle(.white)
@@ -321,7 +321,7 @@ struct Pedal: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Hold and slide up for more power or down for less")
+        .accessibilityHint(L("Hold and slide up for more power or down for less"))
         .accessibilityIdentifier(id)
     }
 }
@@ -343,9 +343,9 @@ private struct PracticePad: View {
         let touch = drag != nil || mode == .touch || acceleration == nil
         VStack(spacing: 8) {
             HStack {
-                Label(touch ? "Drag to try" : "Live motion", systemImage: touch ? "hand.draw" : "gyroscope")
+                Label(touch ? L("Drag to try") : L("Live motion"), systemImage: touch ? "hand.draw" : "gyroscope")
                 Spacer()
-                Text(String(format: "%+.0f%% steer", x * 100))
+                Text(LF("%+.0f%% steer", x * 100))
             }.font(.caption.bold().monospacedDigit())
             GeometryReader { geo in
                 ZStack {
@@ -371,7 +371,7 @@ private struct PracticePad: View {
             if let acceleration, mode != .touch {
                 ThrustMeter(g: acceleration).font(.subheadline.monospacedDigit())
             } else {
-                Text(mode == .touch ? "Touch steering only" : "Motion unavailable · Touch steering active")
+                Text(mode == .touch ? L("Touch steering only") : L("Motion unavailable · Touch steering active"))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

@@ -35,7 +35,7 @@ struct LightDetailView: View {
                 // (it changes with ambient light and HDR content on XDR displays).
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     let screen = UIScreen.main
-                    SDKSectionCard(title: "Display", subtitle: "UIScreen") {
+                    SDKSectionCard(title: L("Display"), subtitle: "UIScreen") {
                         DataRow(label: locManager.t("detail.light.currentEdrHeadroom"), value: String(format: "%.2f×", screen.currentEDRHeadroom), icon: "sun.max.trianglebadge.exclamationmark")
                         DataRow(label: locManager.t("detail.light.potentialEdrHeadroom"), value: String(format: "%.2f×", screen.potentialEDRHeadroom), icon: "sparkles")
                         DataRow(label: locManager.t("detail.light.referenceMode"), value: Self.referenceModeName(screen.referenceDisplayModeStatus), icon: "checkmark.seal")
@@ -45,7 +45,7 @@ struct LightDetailView: View {
                     }
                 }
 
-                SensorLimitNote(text: "iOS has no public ambient-light sensor (lux) API. This page shows screen brightness, which follows auto-brightness, plus the display's EDR headroom (higher in bright surroundings on HDR screens).")
+                SensorLimitNote(text: L("iOS has no public ambient-light sensor (lux) API. This page shows screen brightness, which follows auto-brightness, plus the display's EDR headroom (higher in bright surroundings on HDR screens)."))
             }
             .responsivePage()
         }
@@ -62,11 +62,11 @@ struct LightDetailView: View {
 
     static func referenceModeName(_ s: UIScreen.ReferenceDisplayModeStatus) -> String {
         switch s {
-        case .notSupported: return "Not supported"
-        case .notEnabled: return "Not enabled"
-        case .limited: return "Limited"
-        case .enabled: return "Enabled"
-        @unknown default: return "Unknown"
+        case .notSupported: return L("Not supported")
+        case .notEnabled: return L("Not enabled")
+        case .limited: return L("Limited")
+        case .enabled: return L("Enabled")
+        @unknown default: return L("Unknown")
         }
     }
 }

@@ -14,26 +14,26 @@ struct ToolboxItem: Identifiable, Hashable {
     let icon: String
     let accent: Color
 
-    static let all: [ToolboxItem] = [
-        .init(id: "sign", title: "ป้ายไฟ · LED Sign",
-              subtitle: "Scrolling text · Touch drawing · Neon, fire, water & 3D",
+    static var all: [ToolboxItem] { [
+        .init(id: "sign", title: L("ป้ายไฟ · LED Sign"),
+              subtitle: L("Scrolling text · Touch drawing · Neon, fire, water & 3D"),
               icon: "textformat.abc.dottedunderline", accent: .pink),
-        .init(id: "network", title: "Network Toolbox",
-              subtitle: "Wi-Fi · VPN · IP geo · ping · trace · dig · secure DNS · netcat · WebSocket · SIP · router",
+        .init(id: "network", title: L("Network Toolbox"),
+              subtitle: L("Wi-Fi · VPN · IP geo · ping · trace · dig · secure DNS · netcat · WebSocket · SIP · router"),
               icon: "network", accent: TB.network),
-        .init(id: "bluetooth", title: "Bluetooth Toolbox",
-              subtitle: "BLE scanner · RSSI radar · GATT explorer · beacons",
+        .init(id: "bluetooth", title: L("Bluetooth Toolbox"),
+              subtitle: L("BLE scanner · RSSI radar · GATT explorer · beacons"),
               icon: "dot.radiowaves.left.and.right", accent: TB.bluetooth),
-        .init(id: "nfc", title: "NFC Toolbox",
-              subtitle: "Read · write · tag info · NDEF records",
+        .init(id: "nfc", title: L("NFC Toolbox"),
+              subtitle: L("Read · write · tag info · NDEF records"),
               icon: "wave.3.right.circle", accent: TB.nfc),
-        .init(id: "camera", title: "Manual Camera",
-              subtitle: "ISO · shutter · focus · WB · RAW · lenses · depth",
+        .init(id: "camera", title: L("Manual Camera"),
+              subtitle: L("ISO · shutter · focus · WB · RAW · lenses · depth"),
               icon: "camera.aperture", accent: TB.camera),
-        .init(id: "ai", title: "On-Device AI",
-              subtitle: "Speech-to-text · TTS · OCR · Vision · language · LLM",
+        .init(id: "ai", title: L("On-Device AI"),
+              subtitle: L("Speech-to-text · TTS · OCR · Vision · language · LLM"),
               icon: "brain.head.profile", accent: TB.ai),
-    ]
+    ] }
 }
 
 /// Static, permission-free hardware checks so unusable toolboxes sink to the bottom of the hub.
@@ -42,10 +42,10 @@ enum ToolboxAvailability {
         switch id {
         case "nfc":
             return NFCReaderSession.readingAvailable ? (true, nil)
-                : (false, "This device can't read NFC tags (no NFC reader — iPads and the Simulator). Open it to see what is still possible.")
+                : (false, L("This device can't read NFC tags (no NFC reader — iPads and the Simulator). Open it to see what is still possible."))
         case "camera":
             let has = AVCaptureDevice.default(for: .video) != nil
-            return has ? (true, nil) : (false, "No camera available (Simulator or restricted device).")
+            return has ? (true, nil) : (false, L("No camera available (Simulator or restricted device)."))
         default:
             return (true, nil)
         }
@@ -63,8 +63,8 @@ struct ToolboxHubView: View {
             }
             if !unavailable.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("NOT AVAILABLE ON THIS DEVICE").font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
-                    Text("Still openable — each page explains what is and isn't possible.").font(.caption2).foregroundStyle(TB.dim)
+                    Text(L("NOT AVAILABLE ON THIS DEVICE")).font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
+                    Text(L("Still openable — each page explains what is and isn't possible.")).font(.caption2).foregroundStyle(TB.dim)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 8)
@@ -73,7 +73,7 @@ struct ToolboxHubView: View {
                     ForEach(unavailable) { item in row(item) }
                 }
             }
-            TBLimitNote(text: "Everything runs on this device. Network tools only contact a host when you tap Run.",
+            TBLimitNote(text: L("Everything runs on this device. Network tools only contact a host when you tap Run."),
                         icon: "lock.iphone")
         }
     }

@@ -28,10 +28,10 @@ enum PipelineError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .packMissing(let f, let t): return "The \(f) → \(t) translation pack isn't downloaded yet."
-        case .unsupportedPair(let f, let t): return "On-device translation doesn't support \(f) → \(t)."
+        case .packMissing(let f, let t): return L("The \(f) → \(t) translation pack isn't downloaded yet.")
+        case .unsupportedPair(let f, let t): return L("On-device translation doesn't support \(f) → \(t).")
         case .sameLanguage: return "Source and target language are the same — nothing to translate."
-        case .emptyInput(let what): return "No \(what) to work with."
+        case .emptyInput(let what): return L("No \(LS(what)) to work with.")
         case .unavailable(let why): return why
         }
     }
@@ -101,11 +101,11 @@ final class PipelineRun: ObservableObject {
 
 enum PipelineLang {
     static func name(_ l: Locale.Language) -> String {
-        Locale.current.localizedString(forIdentifier: l.minimalIdentifier) ?? l.minimalIdentifier
+        ScreenText.names.localizedString(forIdentifier: l.minimalIdentifier) ?? l.minimalIdentifier
     }
 
     static func name(_ id: String) -> String {
-        Locale.current.localizedString(forIdentifier: id) ?? id
+        ScreenText.names.localizedString(forIdentifier: id) ?? id
     }
 
     /// Dominant language of `text` (NaturalLanguage), nil when too short / unknown.

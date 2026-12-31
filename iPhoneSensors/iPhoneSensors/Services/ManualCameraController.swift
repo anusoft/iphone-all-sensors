@@ -547,7 +547,7 @@ final class ManualCameraController: NSObject, ObservableObject {
                     self.depthExport = r
                     self.appendLog("Depth export: \(r.summary)")
                 case .failure(let e):
-                    self.depthExportError = "Export failed: \(e.localizedDescription)"
+                    self.depthExportError = L("Export failed: \(e.localizedDescription)")
                 }
             }
         }
@@ -644,7 +644,7 @@ final class ManualCameraController: NSObject, ObservableObject {
                 case .videoDeviceNotAvailableWithMultipleForegroundApps: reason = "Camera unavailable in Split View / Slide Over / Stage Manager"
                 case .videoDeviceNotAvailableDueToSystemPressure: reason = "Stopped due to thermal/system pressure"
                 case .sensitiveContentMitigationActivated: reason = "Sensitive content mitigation active"
-                @unknown default: reason = "Interrupted (\(raw))"
+                @unknown default: reason = L("Interrupted (\(raw))")
                 }
             }
             Task { @MainActor [weak self] in
@@ -847,7 +847,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
                 if session.canSetSessionPreset(.photo) { session.sessionPreset = .photo }
                 guard attachInput(device) else {
                     session.commitConfiguration()
-                    post { $0.status = .failed("Could not open \(device.localizedName)") }
+                    post { $0.status = .failed(L("Could not open \(device.localizedName)")) }
                     return
                 }
                 if session.canAddOutput(photoOutput) { session.addOutput(photoOutput) }
@@ -1122,10 +1122,10 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         }
         depthOutput.isFilteringEnabled = options.depthFiltered
         let source = Self.depthSourceName(device)
-        var text = "Waiting for depth frames · \(source)"
+        var text = L("Waiting for depth frames · \(LS(source))")
         if let active = device.activeDepthDataFormat {
             let dims = CMVideoFormatDescriptionGetDimensions(active.formatDescription)
-            text = "Live · \(source) · \(dims.width)×\(dims.height) · \(Self.depthTypeName(CMFormatDescriptionGetMediaSubType(active.formatDescription)))"
+            text = L("Live · \(LS(source)) · \(dims.width)×\(dims.height) · \(Self.depthTypeName(CMFormatDescriptionGetMediaSubType(active.formatDescription)))")
         }
         post { $0.depthStatus = text }
     }
@@ -1705,7 +1705,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             let minS = f.minExposureDuration.seconds, maxS = f.maxExposureDuration.seconds
             let values = all.filter { 1 / Double($0) >= minS && 1 / Double($0) <= maxS }.sorted()
             if values.count >= 2 {
-                let shutter = AVCaptureSlider("Shutter", symbolName: "timer", values: values)
+                let shutter = AVCaptureSlider(L("Shutter"), symbolName: "timer", values: values)
                 shutter.value = values.last ?? 60
                 shutter.localizedValueFormat = "1/%.0f"
                 shutter.setActionQueue(queue) { [weak self] v in
@@ -1716,7 +1716,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             }
         }
         if device.isLockingWhiteBalanceWithCustomDeviceGainsSupported {
-            let wb = AVCaptureSlider("White Balance", symbolName: "thermometer.sun", in: 2500...9000, step: 100)
+            let wb = AVCaptureSlider(L("White Balance"), symbolName: "thermometer.sun", in: 2500...9000, step: 100)
             wb.value = 5500
             wb.localizedValueFormat = "%.0f K"
             wb.setActionQueue(queue) { [weak self] v in
@@ -1730,7 +1730,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             let presets: [(title: String, kelvin: Float)] = [
                 ("Auto", 0), ("Tungsten", 3200), ("Fluorescent", 4000), ("Daylight", 5500), ("Cloudy", 6500), ("Shadow", 7500),
             ]
-            let picker = AVCaptureIndexPicker("WB Preset", symbolName: "sun.max", localizedIndexTitles: presets.map(\.title))
+            let picker = AVCaptureIndexPicker(L("WB Preset"), symbolName: "sun.max", localizedIndexTitles: presets.map { LS($0.title) })
             picker.setActionQueue(queue) { [weak self] index in
                 guard let self, presets.indices.contains(index) else { return }
                 let p = presets[index]
@@ -1745,7 +1745,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             candidates.append(picker)
         }
         if device.isLockingFocusWithCustomLensPositionSupported {
-            let focus = AVCaptureSlider("Focus", symbolName: "scope", in: 0...1)
+            let focus = AVCaptureSlider(L("Focus"), symbolName: "scope", in: 0...1)
             focus.value = device.lensPosition
             focus.localizedValueFormat = "%.2f"
             focus.setActionQueue(queue) { [weak self] v in
@@ -1761,7 +1761,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         }
         session.commitConfiguration()
         let max = session.maxControlsCount
-        post { $0.controlsState = "\(added) of max \(max) controls installed — press Camera Control lightly to open the overlay" }
+        post { $0.controlsState = L("\(added) of max \(max) controls installed — press Camera Control lightly to open the overlay") }
     }
 
     // MARK: Live sampling
@@ -1959,7 +1959,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             let dims = CMVideoFormatDescriptionGetDimensions(df.formatDescription)
             let fps = df.videoSupportedFrameRateRanges.map(\.maxFrameRate).max() ?? 0
             return MCDepthFormatInfo(id: i, title: "\(dims.width)×\(dims.height)",
-                                     detail: "\(Self.depthTypeName(CMFormatDescriptionGetMediaSubType(df.formatDescription))) · \(String(format: "%.0f", fps)) fps",
+                                     detail: L("\(Self.depthTypeName(CMFormatDescriptionGetMediaSubType(df.formatDescription))) · \(String(format: "%.0f", fps)) fps"),
                                      active: activeDepth == df)
         }
         post { c in
@@ -2015,7 +2015,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         return String(bytes: bytes, encoding: .ascii)?.trimmingCharacters(in: .whitespaces) ?? "\(v)"
     }
 
-    static func yesNo(_ b: Bool) -> String { b ? "Yes" : "No" }
+    static func yesNo(_ b: Bool) -> String { b ? L("Yes") : L("No") }
 
     /// SDK / OS-level feature table — no hardware required (shown on Simulator too).
     static func sdkFeatureSections() -> [MCInfoSection] {
@@ -2104,7 +2104,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             rows.append(("Focus / exposure rect of interest", "\(yesNo(d.isFocusRectOfInterestSupported)) / \(yesNo(d.isExposureRectOfInterestSupported))"))
             rows.append(("Cinematic Video", yesNo(f.isCinematicVideoCaptureSupported)))
             if f.isCinematicVideoCaptureSupported {
-                rows.append(("Simulated aperture", String(format: "f/%.1f – f/%.1f (default f/%.1f)", f.minSimulatedAperture, f.maxSimulatedAperture, f.defaultSimulatedAperture)))
+                rows.append(("Simulated aperture", LF("f/%.1f – f/%.1f (default f/%.1f)", f.minSimulatedAperture, f.maxSimulatedAperture, f.defaultSimulatedAperture)))
             }
             rows.append(("Lens smudge detection", yesNo(f.isCameraLensSmudgeDetectionSupported)))
             rows.append(("Dynamic aspect ratios", f.supportedDynamicAspectRatios.map { $0.rawValue.replacingOccurrences(of: "AVCaptureAspectRatio", with: "") }.joined(separator: ", ").ifEmpty("None")))
@@ -2112,7 +2112,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         }
         if #available(iOS 26.2, *) { rows.append(("Edge Light (format)", yesNo(f.isEdgeLightSupported))) }
         if #available(iOS 27.0, *) {
-            rows.append(("Aperture range", String(format: "f/%.2f – f/%.2f (default f/%.2f)", f.minLensAperture, f.maxLensAperture, f.defaultLensAperture)))
+            rows.append(("Aperture range", LF("f/%.2f – f/%.2f (default f/%.2f)", f.minLensAperture, f.maxLensAperture, f.defaultLensAperture)))
             rows.append(("Recommended f-stops", f.recommendedLensApertureStops.map { String(format: "%.1f", $0) }.joined(separator: ", ").ifEmpty("—")))
             rows.append(("Exposure signals", d.supportedExposureSignals.map { signalName($0.rawValue) }.sorted().joined(separator: ", ").ifEmpty("None")))
             rows.append(("CAF tracking", yesNo(f.isContinuousAutoFocusTrackingSupported)))
@@ -2124,7 +2124,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             return "\(dd.width)×\(dd.height) \(fourCC(CMFormatDescriptionGetMediaSubType(df.formatDescription)))"
         }
         if !depth.isEmpty { rows.append(("Depth formats", depth.joined(separator: ", "))) }
-        return [MCInfoSection(id: "Device · \(d.localizedName)", rows: rows)]
+        return [MCInfoSection(id: L("Device · \(d.localizedName)"), rows: rows)]
     }
 
     static func outputSections(photo p: AVCapturePhotoOutput, movie: AVCaptureMovieFileOutput?, session: AVCaptureSession) -> [MCInfoSection] {
@@ -2136,25 +2136,25 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
             ("Max quality prioritization", qualityName(p.maxPhotoQualityPrioritization)),
             ("Flash modes", p.supportedFlashModes.map(name).joined(separator: ", ").ifEmpty("None")),
             ("Depth / matte", "\(yesNo(p.isDepthDataDeliverySupported)) / \(yesNo(p.isPortraitEffectsMatteDeliverySupported))"),
-            ("Live Photo supported", "\(yesNo(p.isLivePhotoCaptureSupported)) (kept off)"),
-            ("Zero shutter lag", "\(yesNo(p.isZeroShutterLagSupported)) / on: \(yesNo(p.isZeroShutterLagEnabled))"),
-            ("Responsive capture", "\(yesNo(p.isResponsiveCaptureSupported)) / on: \(yesNo(p.isResponsiveCaptureEnabled))"),
-            ("Fast capture prioritization", "\(yesNo(p.isFastCapturePrioritizationSupported)) / on: \(yesNo(p.isFastCapturePrioritizationEnabled))"),
-            ("Deferred photo delivery", "\(yesNo(p.isAutoDeferredPhotoDeliverySupported)) / on: \(yesNo(p.isAutoDeferredPhotoDeliveryEnabled))"),
+            ("Live Photo supported", L("\(yesNo(p.isLivePhotoCaptureSupported)) (kept off)")),
+            ("Zero shutter lag", L("\(yesNo(p.isZeroShutterLagSupported)) / on: \(yesNo(p.isZeroShutterLagEnabled))")),
+            ("Responsive capture", L("\(yesNo(p.isResponsiveCaptureSupported)) / on: \(yesNo(p.isResponsiveCaptureEnabled))")),
+            ("Fast capture prioritization", L("\(yesNo(p.isFastCapturePrioritizationSupported)) / on: \(yesNo(p.isFastCapturePrioritizationEnabled))")),
+            ("Deferred photo delivery", L("\(yesNo(p.isAutoDeferredPhotoDeliverySupported)) / on: \(yesNo(p.isAutoDeferredPhotoDeliveryEnabled))")),
             ("Max bracket count", "\(p.maxBracketedCapturePhotoCount)"),
             ("Virtual device fusion / constituent delivery", "\(yesNo(p.isVirtualDeviceFusionSupported)) / \(yesNo(p.isVirtualDeviceConstituentPhotoDeliverySupported))"),
             ("Content-aware distortion correction", yesNo(p.isContentAwareDistortionCorrectionSupported)),
             ("Session preset", session.sessionPreset.rawValue.replacingOccurrences(of: "AVCaptureSessionPreset", with: "")),
-            ("Multitasking camera access", "\(yesNo(session.isMultitaskingCameraAccessSupported)) / on: \(yesNo(session.isMultitaskingCameraAccessEnabled))"),
+            ("Multitasking camera access", L("\(yesNo(session.isMultitaskingCameraAccessSupported)) / on: \(yesNo(session.isMultitaskingCameraAccessEnabled))")),
             ("Wide color auto-config", yesNo(session.automaticallyConfiguresCaptureDeviceForWideColor)),
         ]
         if #available(iOS 18.0, *) {
-            rows.append(("Constant color", "\(yesNo(p.isConstantColorSupported)) / on: \(yesNo(p.isConstantColorEnabled))"))
+            rows.append(("Constant color", L("\(yesNo(p.isConstantColorSupported)) / on: \(yesNo(p.isConstantColorEnabled))")))
             rows.append(("Shutter sound suppression", yesNo(p.isShutterSoundSuppressionSupported)))
-            rows.append(("Camera Control (session)", "\(yesNo(session.supportsControls)) · max \(session.maxControlsCount)"))
+            rows.append(("Camera Control (session)", L("\(yesNo(session.supportsControls)) · max \(session.maxControlsCount)")))
         }
         if #available(iOS 26.0, *) {
-            rows.append(("Sensor orientation compensation", "\(yesNo(p.isCameraSensorOrientationCompensationSupported)) / on: \(yesNo(p.isCameraSensorOrientationCompensationEnabled))"))
+            rows.append(("Sensor orientation compensation", L("\(yesNo(p.isCameraSensorOrientationCompensationSupported)) / on: \(yesNo(p.isCameraSensorOrientationCompensationEnabled))")))
             rows.append(("Manual deferred start", yesNo(session.isManualDeferredStartSupported)))
             rows.append(("AirPods HQ BT recording opted in", yesNo(session.configuresApplicationAudioSessionForBluetoothHighQualityRecording)))
         }
@@ -2224,7 +2224,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         default:
             if #available(iOS 18.0, *), m == .cinematicExtendedEnhanced { return "Cinematic Ext. Enhanced" }
             if #available(iOS 26.0, *), m == .lowLatency { return "Low Latency" }
-            return "Mode \(m.rawValue)"
+            return L("Mode \(m.rawValue)")
         }
     }
 
@@ -2236,7 +2236,7 @@ final class ManualCameraEngine: NSObject, @unchecked Sendable {
         case .appleLog: return "Apple Log"
         default:
             if #available(iOS 26.0, *), cs == .appleLog2 { return "Apple Log 2" }
-            return "Color space \(cs.rawValue)"
+            return L("Color space \(cs.rawValue)")
         }
     }
 
@@ -2371,7 +2371,7 @@ extension ManualCameraEngine: AVCaptureFileOutputRecordingDelegate {
         let finishedOK = error == nil || ((error as NSError?)?.userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool ?? false)
         queue.async { [weak self] in self?.recordingStart = nil }
         guard finishedOK else {
-            log("Recording failed: \(error?.localizedDescription ?? "unknown")")
+            log("Recording failed: \(error?.localizedDescription ?? L("unknown"))")
             try? FileManager.default.removeItem(at: outputFileURL)
             return
         }
@@ -2439,7 +2439,7 @@ final class MCPhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecke
         let dims = resolvedSettings.photoDimensions
         let summary = "\(dims.width)×\(dims.height)"
         if processed.isEmpty && raw == nil && proxy == nil {
-            completion(self, "Capture failed: \(errors.first ?? "no image data")", nil)
+            completion(self, L("Capture failed: \(errors.first ?? L("no image data"))"), nil)
             return
         }
         var capture: DepthCapture?
@@ -2450,9 +2450,9 @@ final class MCPhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecke
             let isHEIC = first.count > 12 && first.subdata(in: 4..<8) == Data("ftyp".utf8)
             capture = DepthCapture(grid: grid, rgb: rgb, photoData: first, photoExtension: isHEIC ? "heic" : "jpg",
                                    label: DepthExporter.label(prefix: "photo"), capturedAt: Date())
-            depthNote = " · depth \(grid.width)×\(grid.height) ready to export"
+            depthNote = L(" · depth \(grid.width)×\(grid.height) ready to export")
         } else if depthRequested {
-            depthNote = proxy != nil ? " · no depth (deferred photos carry none)" : " · no depth data came back with this shot"
+            depthNote = proxy != nil ? L(" · no depth (deferred photos carry none)") : L(" · no depth data came back with this shot")
         }
         MCPhotoSaver.savePhotos(processed: processed, raw: raw, proxy: proxy) { [self] message in
             completion(self, "\(summary) — \(message)\(depthNote)", capture)
@@ -2488,10 +2488,10 @@ enum MCPhotoSaver {
                     }
                 }
             }, completionHandler: { ok, error in
-                let what = proxy != nil ? "deferred proxy" : (raw != nil ? (processed.isEmpty ? "RAW DNG" : "RAW + processed") : (processed.count > 1 ? "\(processed.count)-shot bracket" : "photo"))
-                done(ok ? "Saved \(what) to Photos" : "Save failed: \(error?.localizedDescription ?? "unknown")")
+                let what = proxy != nil ? "deferred proxy" : (raw != nil ? (processed.isEmpty ? "RAW DNG" : "RAW + processed") : (processed.count > 1 ? L("\(processed.count)-shot bracket") : "photo"))
+                done(ok ? L("Saved \(LS(what)) to Photos") : L("Save failed: \(error?.localizedDescription ?? L("unknown"))"))
             })
-        }, denied: { done("Captured, but Photos add access is denied — not saved") })
+        }, denied: { done(L("Captured, but Photos add access is denied — not saved")) })
     }
 
     static func saveVideo(_ url: URL, done: @escaping (String) -> Void) {
@@ -2502,7 +2502,7 @@ enum MCPhotoSaver {
                 PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: options)
             }, completionHandler: { ok, error in
                 if !ok { try? FileManager.default.removeItem(at: url) }
-                done(ok ? "Saved video to Photos" : "Video save failed: \(error?.localizedDescription ?? "unknown")")
+                done(ok ? "Saved video to Photos" : L("Video save failed: \(error?.localizedDescription ?? L("unknown"))"))
             })
         }, denied: {
             try? FileManager.default.removeItem(at: url)

@@ -299,8 +299,8 @@ enum Ride: String, CaseIterable, Identifiable {
     func readout(speed: Float, distance: Float) -> String {
         // A hand-held object moves at hand speeds, so show it in the units the sensor uses.
         if mirrorsDevice { return String(format: "%.2f m/s · %.2f m", speed, distance) }
-        return scaled ? String(format: "Scaled · %.1f u/s · %.0f u", speed, distance)
-               : String(format: "%.1f km/h · %.0f m", speed * 3.6, distance)
+        return scaled ? LF("Scaled · %.1f u/s · %.0f u", speed, distance)
+               : LF("%.1f km/h · %.0f m", speed * 3.6, distance)
     }
 
     var action: String {
@@ -375,7 +375,7 @@ enum Ride: String, CaseIterable, Identifiable {
         case .foot, .sport: "human"
         default: ""
         }
-        return [rawValue, group.rawValue, Self.aliases[self] ?? "", family, "Cockpits"].contains { $0.localizedStandardContains(query) }
+        return [rawValue, LS(rawValue), group.rawValue, LS(group.rawValue), Self.aliases[self] ?? "", family, "Cockpits"].contains { $0.localizedStandardContains(query) }
     }
 }
 
@@ -392,9 +392,9 @@ struct RideLauncher: View {
             HStack(spacing: 12) {
                 Image(systemName: "steeringwheel").font(.title2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(choices.count == 1 ? choices[0].rawValue : "Ride Cockpits").font(.headline)
+                    Text(choices.count == 1 ? LS(choices[0].rawValue) : L("Ride Cockpits")).font(.headline)
                     if query.isEmpty {
-                        Text(heightClass == .compact ? "\(choices.count) rides" : "\(choices.count) first-person rides · Motion or touch").font(.caption)
+                        Text(heightClass == .compact ? L("\(choices.count) rides") : L("\(choices.count) first-person rides · Motion or touch")).font(.caption)
                     }
                 }.lineLimit(1).minimumScaleFactor(0.7)
                 Spacer()
@@ -434,9 +434,9 @@ private struct RidePicker: View {
                     .foregroundStyle(.cyan)
                     .background(.cyan.opacity(0.13), in: RoundedRectangle(cornerRadius: 11))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(ride.rawValue).font(.headline).foregroundStyle(.primary)
-                    Text(ride == .starship ? "Free flight" : ride.mirrorsDevice ? "Device motion" :
-                         ride.verticalRange > 0 ? "Steer and climb" : ride == .treadmill ? "Belt speed" : "Steer and brake")
+                    Text(LS(ride.rawValue)).font(.headline).foregroundStyle(.primary)
+                    Text(ride == .starship ? L("Free flight") : ride.mirrorsDevice ? L("Device motion") :
+                         ride.verticalRange > 0 ? L("Steer and climb") : ride == .treadmill ? L("Belt speed") : L("Steer and brake"))
                         .font(.caption).foregroundStyle(.secondary)
                 }.lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 3)
@@ -446,7 +446,7 @@ private struct RidePicker: View {
                         .font(.caption.monospacedDigit().bold())
                         .lineLimit(1).minimumScaleFactor(0.75)
                         .foregroundStyle(.mint)
-                        .accessibilityLabel("Simulation speed limit, \(limit)")
+                        .accessibilityLabel(L("Simulation speed limit, \(limit)"))
                 }
                 Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
             }
@@ -462,9 +462,9 @@ private struct RidePicker: View {
                     if filter.isEmpty {
                         NavigationLink {
                             List(items) { row($0) }
-                                .navigationTitle(group.rawValue)
+                                .navigationTitle(LS(group.rawValue))
                                 .navigationBarTitleDisplayMode(.inline)
-                                .toolbar { Button("Done") { dismiss() } }
+                                .toolbar { Button(L("Done")) { dismiss() } }
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: group.icon)
@@ -472,8 +472,8 @@ private struct RidePicker: View {
                                     .background(.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
                                     .foregroundStyle(.cyan)
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(group.rawValue).font(.headline)
-                                    Text(items.prefix(3).map(\.rawValue).joined(separator: " · "))
+                                    Text(LS(group.rawValue)).font(.headline)
+                                    Text(items.prefix(3).map { LS($0.rawValue) }.joined(separator: " · "))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }.lineLimit(1).minimumScaleFactor(0.75)
                                 Spacer()
@@ -481,21 +481,21 @@ private struct RidePicker: View {
                             }
                         }.accessibilityIdentifier("category." + group.rawValue)
                     } else if !items.isEmpty {
-                        Section(group.rawValue) { ForEach(items) { row($0) } }
+                        Section(LS(group.rawValue)) { ForEach(items) { row($0) } }
                     }
                 }
             }
             .overlay { if rides.isEmpty { ContentUnavailableView.search(text: filter) } }
-            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search rides and activities")
-            .navigationTitle("Ride Cockpits")
+            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always), prompt: L("Search rides and activities"))
+            .navigationTitle(L("Ride Cockpits"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink { SceneDownloadsView() } label: {
-                        Label("3D Downloads", systemImage: "arrow.down.circle")
+                        Label(L("3D Downloads"), systemImage: "arrow.down.circle")
                     }.accessibilityIdentifier("scenes.downloads")
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } }
             }
         }
         .preferredColorScheme(.dark)
@@ -593,8 +593,8 @@ extension Ride {
     }
 
     var massLabel: String {
-        guard let mass = referenceMass else { return "Unknown" }
-        if mass == 0 { return "0 kg rest mass" }
+        guard let mass = referenceMass else { return L("Unknown") }
+        if mass == 0 { return L("0 kg rest mass") }
         return String(format: mass < 0.001 || mass > 1e7 ? "%.2e kg" : "%.6g kg", mass)
     }
 }
@@ -865,10 +865,10 @@ private struct RideScreen: View {
                 VStack(spacing: 6) {
                     header {
                         HStack(spacing: 6) {
-                            HUDIconButton(icon: "chevron.backward", label: direct ? "Back to search" : "Back to rides") { dismiss() }
+                            HUDIconButton(icon: "chevron.backward", label: direct ? L("Back to search") : L("Back to rides")) { dismiss() }
                             RideSpeed(ride: ride, text: display.text)
                             ScaleChip(scale: scale) { options = true }
-                            HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? "Resume" : "Pause") {
+                            HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? L("Resume") : L("Pause")) {
                                 paused.toggle()
                                 center += 1
                             }
@@ -877,7 +877,7 @@ private struct RideScreen: View {
                             AccelerationHUD(state: display.vector, scaled: ride.scaled, gate: targets ? display.gate : nil)
                             HUDIconButton(icon: "info.circle", label: comparisonLabel) { showComparison = true }
                                 .accessibilityIdentifier("ride.comparison")
-                                .accessibilityHint("Review motion, the last hold and mass comparison")
+                                .accessibilityHint(L("Review motion, the last hold and mass comparison"))
                         }
                     }
                     .frame(maxWidth: wide ? 980 : 480)
@@ -885,7 +885,7 @@ private struct RideScreen: View {
                     Spacer(minLength: 0)
                     if !wide { steering }
                     HStack(alignment: .center, spacing: 6) {
-                        Pedal(label: "Brake", id: "ride.brake", braking: true, level: $braking, compact: compact)
+                        Pedal(label: L("Brake"), id: "ride.brake", braking: true, level: $braking, compact: compact)
                             .frame(maxWidth: pedalWidth)
                             .disabled(paused)
                         if wide {
@@ -900,7 +900,7 @@ private struct RideScreen: View {
                         } else {
                             actions
                         }
-                        Pedal(label: ride.action, id: "ride.power", braking: false, level: $throttle,
+                        Pedal(label: LS(ride.action), id: "ride.power", braking: false, level: $throttle,
                               highlight: ride.action == "Pulse" && !hasHeld && !paused && !power && !brake, compact: compact)
                             .frame(maxWidth: pedalWidth)
                             .disabled(paused)
@@ -919,8 +919,8 @@ private struct RideScreen: View {
         .onDisappear { motion.setControllerActive(false, id: motionClient) }
         .sheet(isPresented: $options, onDismiss: { center += 1 }) {
             ControlOptions(mode: $mode, sensitivity: $sensitivity, challenge: $challenge, feedback: $feedback,
-                           choice: $scaleChoice, scale: scale, unit: ride.scaled ? "u" : "m", subject: ride.rawValue.lowercased(),
-                           vertical: ride.verticalRange > 0, action: ride.action, hasGates: ride.lane > 0 && !ride.mirrorsDevice)
+                           choice: $scaleChoice, scale: scale, unit: ride.scaled ? "u" : "m", subject: LSInSentence(ride.rawValue),
+                           vertical: ride.verticalRange > 0, action: LS(ride.action), hasGates: ride.lane > 0 && !ride.mirrorsDevice)
         }
         .sensoryFeedback(.success, trigger: display.vector.stops) { old, new in feedback && new > old }
         .sensoryFeedback(.impact(weight: .light), trigger: display.vector.gauge.hits) { old, new in feedback && new > old }
@@ -934,28 +934,28 @@ private struct RideScreen: View {
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
     private var guidance: String {
-        if paused { return "Paused" }
+        if paused { return L("Paused") }
         let touch = !display.live || mode == .touch
-        let steer = touch ? "Drag" : mode == .wheel ? "Turn" : "Aim"
+        let steer = touch ? L("Drag") : mode == .wheel ? L("Turn") : L("Aim")
         if cruise && throttle == 0 && !brake {
-            return targets ? "Cruise on · \(steer) through gold rings · Brake to exit" : "Cruise on · Brake to exit"
+            return targets ? L("Cruise on · \(steer) through gold rings · Brake to exit") : L("Cruise on · Brake to exit")
         }
         if power || brake {
-            let action = brake ? "Brake" : ride.action
+            let action = brake ? L("Brake") : LS(ride.action)
             let strength = Int((pedal * 100).rounded())
-            let hint = touch ? "Slide ↑ stronger · ↓ softer" : brake ? "Pull toward you" : "Push away"
-            let goal = targets ? "\(steer) through gold rings" : ride.mirrorsDevice && !touch ? "Stop your hand to stop" : "Release to coast"
+            let hint = touch ? L("Slide ↑ stronger · ↓ softer") : brake ? L("Pull toward you") : L("Push away")
+            let goal = targets ? L("\(steer) through gold rings") : ride.mirrorsDevice && !touch ? L("Stop your hand to stop") : L("Release to coast")
             return "\(action) · \(strength)% · \(hint)\n" + goal
         }
         if ride.mirrorsDevice && !touch {
             let gain = scale.push == 1 ? "1:1" : ControlScale.label(scale.push)
-            return "Hold Move and push the \(device) away · \(gain)\nStop your hand and it stops"
+            return L("Hold Move and push the \(device) away · \(gain)\nStop your hand and it stops")
         }
         if touch {
-            let source = mode == .touch ? "Drag to steer" : "Motion unavailable · Drag to steer"
-            return "Hold \(ride.action) to speed up · Hold Brake to slow\n" + source
+            let source = mode == .touch ? L("Drag to steer") : L("Motion unavailable · Drag to steer")
+            return L("Hold \(LS(ride.action)) to speed up · Hold Brake to slow\n\(source)")
         }
-        return "Hold \(ride.action) + push away · Hold Brake + pull back\n\(steer) to steer · Tap the gauge for controls"
+        return L("Hold \(LS(ride.action)) + push away · Hold Brake + pull back\n\(steer) to steer · Tap the gauge for controls")
     }
 
     private var steering: some View {
@@ -965,25 +965,25 @@ private struct RideScreen: View {
 
     private var actions: some View {
         HStack(spacing: 2) {
-            HUDIconButton(icon: "scope", label: "Center") { center += 1 }
+            HUDIconButton(icon: "scope", label: L("Center")) { center += 1 }
             if !ride.mirrorsDevice {
                 Button { cruise.toggle() } label: {
                     VStack(spacing: 2) {
                         Image(systemName: "speedometer").font(.system(size: 16, weight: .bold))
-                        Text("Cruise").font(.system(size: 10, weight: .semibold))
+                        Text(L("Cruise")).font(.system(size: 10, weight: .semibold))
                     }
                     .foregroundStyle(cruise ? Color.mint : .white)
                     .frame(width: 53, height: 44)
                     .hudGlass(radius: 16, accent: cruise ? .mint : nil)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Cruise")
+                .accessibilityLabel(L("Cruise"))
                 .accessibilityIdentifier("ride.cruise")
-                .accessibilityHint("Keep moving at 65 percent pedal. Brake to stop cruising.")
-                .accessibilityValue(cruise ? "On" : "Off")
+                .accessibilityHint(L("Keep moving at 65 percent pedal. Brake to stop cruising."))
+                .accessibilityValue(cruise ? L("On") : L("Off"))
                 .disabled(paused)
             }
-            HUDIconButton(icon: "arrow.counterclockwise", label: "Reset") {
+            HUDIconButton(icon: "arrow.counterclockwise", label: L("Reset")) {
                 reset += 1
                 center += 1
                 hasHeld = false
@@ -994,66 +994,66 @@ private struct RideScreen: View {
 
     private var comparisonLabel: String {
         let last = display.button.map { " · " + $0 + " · " + display.change } ?? ""
-        return "Motion & mass, \(ride.rawValue) · \(ride.massLabel)" + last
+        return L("Motion & mass, \(LS(ride.rawValue)) · \(ride.massLabel)\(last)")
     }
 
     private var comparisonSheet: some View {
         NavigationStack {
             List {
-                Section("How to move") {
+                Section(L("How to move")) {
                     if mode == .touch || !display.live {
-                        Text("Drag the scene to steer. Hold a pedal and slide up or down to change its strength.")
+                        Text(L("Drag the scene to steer. Hold a pedal and slide up or down to change its strength."))
                     } else {
-                        Text("Start still. Hold \(ride.action) and gently push the \(device) away. Hold Brake and pull it toward you. Release to coast. Tilt or drag to steer.")
+                        Text(L("Start still. Hold \(LS(ride.action)) and gently push the \(device) away. Hold Brake and pull it toward you. Release to coast. Tilt or drag to steer."))
                         if ride.mirrorsDevice {
-                            Text("The virtual phone follows your estimated movement. Keep your hand still to stop.")
+                            Text(L("The virtual phone follows your estimated movement. Keep your hand still to stop."))
                         } else {
-                            Text("Holding alone gives a steady response. A quicker movement increases the effect.")
+                            Text(L("Holding alone gives a steady response. A quicker movement increases the effect."))
                         }
                     }
                 }
-                Section("Controller snapshot") {
-                    LabeledContent("Steering", value: display.vector.gauge.touch ? "Touch" : display.vector.gauge.degrees.map { String(format: "%+.1f°", $0) } ?? "Touch")
+                Section(L("Controller snapshot")) {
+                    LabeledContent(L("Steering"), value: display.vector.gauge.touch ? L("Touch") : display.vector.gauge.degrees.map { String(format: "%+.1f°", $0) } ?? L("Touch"))
                     if let g = display.vector.device {
-                        LabeledContent("Device X / Y / Z", value: String(format: "%+.2f / %+.2f / %+.2f g", g.x, g.y, g.z))
+                        LabeledContent(L("Device X / Y / Z"), value: String(format: "%+.2f / %+.2f / %+.2f g", g.x, g.y, g.z))
                     } else {
-                        Text(mode == .touch ? "Motion controls off" : "Motion unavailable")
+                        Text(mode == .touch ? L("Motion controls off") : L("Motion unavailable"))
                     }
-                    if !display.force.isEmpty { LabeledContent("Estimated force", value: display.force) }
-                    if !ride.mirrorsDevice { Text("Tap the speedometer for Cruise at 65% pedal. Brake to exit Cruise.") }
+                    if !display.force.isEmpty { LabeledContent(L("Estimated force"), value: display.force) }
+                    if !ride.mirrorsDevice { Text(L("Tap the speedometer for Cruise at 65% pedal. Brake to exit Cruise.")) }
                 }
-                Section("Input scale") {
-                    LabeledContent("Push", value: ControlScale.label(scale.push))
-                    LabeledContent("Drag", value: ControlScale.label(scale.touch))
-                    Text("Your push is measured in m/s² and multiplied by the scale. A 0.5 m/s push of the \(device) adds \(String(format: "%.3g", 0.5 * scale.push)) \(ride.scaled ? "u" : "m")/s to the \(ride.rawValue.lowercased()). Change the scale from the controller panel.")
+                Section(L("Input scale")) {
+                    LabeledContent(L("Push"), value: ControlScale.label(scale.push))
+                    LabeledContent(L("Drag"), value: ControlScale.label(scale.touch))
+                    Text(L("Your push is measured in m/s² and multiplied by the scale. A 0.5 m/s push of the \(device) adds \(String(format: "%.3g", 0.5 * scale.push)) \(ride.scaled ? "u" : "m")/s to the \(LSInSentence(ride.rawValue)). Change the scale from the controller panel."))
                 }
-                Section("Acceleration challenge") {
-                    if targets { Text("Steer through gold rings for 50 points each. Align the white dot with the mint zone to earn 25 points.") }
-                    Text("Reach 30% of top speed, then hold Brake to stop for 100 points. Reset clears the score.")
-                    Text("The colored arrow shows simulated acceleration. Cyan points up as you speed up. Orange points down as you slow. The white arrow shows device acceleration in g when available.")
+                Section(L("Acceleration challenge")) {
+                    if targets { Text(L("Steer through gold rings for 50 points each. Align the white dot with the mint zone to earn 25 points.")) }
+                    Text(L("Reach 30% of top speed, then hold Brake to stop for 100 points. Reset clears the score."))
+                    Text(L("The colored arrow shows simulated acceleration. Cyan points up as you speed up. Orange points down as you slow. The white arrow shows device acceleration in g when available."))
                 }
-                Section("Last hold") {
-                    LabeledContent("Control", value: display.button ?? "—")
-                    LabeledContent("Speed change · travel", value: display.change)
-                    LabeledContent("Device peak · travel", value: display.phone)
-                    LabeledContent("Motion gain", value: display.bonus.isEmpty ? "—" : display.bonus)
-                    Text("Motion gain compares speed and distance with the same hold without movement. Negative distance means less travel under braking. Device estimates use motion perpendicular to the screen and can drift. Use short strokes.")
+                Section(L("Last hold")) {
+                    LabeledContent(L("Control"), value: display.button ?? "—")
+                    LabeledContent(L("Speed change · travel"), value: display.change)
+                    LabeledContent(L("Device peak · travel"), value: display.phone)
+                    LabeledContent(L("Motion gain"), value: display.bonus.isEmpty ? "—" : display.bonus)
+                    Text(L("Motion gain compares speed and distance with the same hold without movement. Negative distance means less travel under braking. Device estimates use motion perpendicular to the screen and can drift. Use short strokes."))
                     if ride.scaled {
-                        Text("u represents a simulated distance unit. Speeds and distances are scaled for the scene.")
+                        Text(L("u represents a simulated distance unit. Speeds and distances are scaled for the scene."))
                     }
                 }
-                Section("Mass comparison") {
-                    Stepper("\(device) reference · \(deviceGrams) g", value: $deviceGrams, in: 50...2000, step: 1)
-                    LabeledContent(ride.rawValue, value: ride.massLabel)
+                Section(L("Mass comparison")) {
+                    Stepper(L("\(device) reference · \(deviceGrams) g"), value: $deviceGrams, in: 50...2000, step: 1)
+                    LabeledContent(LS(ride.rawValue), value: ride.massLabel)
                     if let mass = ride.referenceMass, mass > 0 {
-                        LabeledContent("Object ÷ device", value: String(format: "%.3g×", mass * 1000 / Double(deviceGrams)))
+                        LabeledContent(L("Object ÷ device"), value: String(format: "%.3g×", mass * 1000 / Double(deviceGrams)))
                     }
-                    Text("Set the reference to your device’s weight including its case. Object masses are approximate. Mass sets how quickly the object answers and the force shown for it. It does not shrink your push.")
+                    Text(L("Set the reference to your device’s weight including its case. Object masses are approximate. Mass sets how quickly the object answers and the force shown for it. It does not shrink your push."))
                 }
             }
-            .navigationTitle("Motion & mass")
+            .navigationTitle(L("Motion & mass"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { showComparison = false } }
+            .toolbar { Button(L("Done")) { showComparison = false } }
         }
     }
 
@@ -1065,7 +1065,7 @@ private struct RideSpeed: View {
 
     var body: some View {
         VStack(spacing: 1) {
-            Text(ride.rawValue.uppercased()).tracking(1.2)
+            Text(LS(ride.rawValue).uppercased()).tracking(ScreenText.spacing(1.2))
                 .font(.system(size: 10, weight: .bold)).foregroundStyle(.cyan)
             Text(text.isEmpty ? ride.readout(speed: 0, distance: 0) : text)
                 .font(.system(size: 16, weight: .heavy, design: .rounded).monospacedDigit())
@@ -1133,11 +1133,11 @@ private struct RideDisplay: Equatable {
         self.text = text
         self.live = live
         guard let braking = stroke.braking else { return }
-        button = braking ? "Brake" : ride.action
+        button = braking ? L("Brake") : LS(ride.action)
         let unit = ride.scaled ? "u" : "m"
         change = String(format: "%+.2f %@/s · %.2f %@", stroke.speedChange, unit, stroke.travel, unit)
         if let peak = stroke.peak {
-            phone = String(format: "%.2f m/s · %.1f cm", peak, stroke.phoneDistance * 100)
+            phone = LF("%.2f m/s · %.1f cm", peak, stroke.phoneDistance * 100)
             bonus = String(format: "%+.2f %@/s · %+.2f %@", stroke.extraSpeed, unit, stroke.extraDistance, unit)
         }
     }

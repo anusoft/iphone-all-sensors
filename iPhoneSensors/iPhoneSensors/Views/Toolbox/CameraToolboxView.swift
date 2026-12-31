@@ -33,14 +33,14 @@ struct CameraToolboxView: View {
             }
         }
         .background(TB.bg.ignoresSafeArea())
-        .navigationTitle("Manual Camera")
+        .navigationTitle(L("Manual Camera"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(TB.bg, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                CopyMenu(box: copyBox, title: "Manual Camera",
+                CopyMenu(box: copyBox, title: L("Manual Camera"),
                          api: "AVFoundation · AVCaptureSession · AVCaptureDevice · AVCapturePhotoOutput",
                          accent: TB.camera, rawJSON: { rawCameraJSON() })
             }
@@ -80,7 +80,7 @@ struct CameraToolboxView: View {
                         .gesture(
                             SpatialTapGesture().onEnded { value in handleTap(value.location) }
                         )
-                        .accessibilityLabel("Camera preview. Double-tap to focus and meter at the center.")
+                        .accessibilityLabel(L("Camera preview. Double-tap to focus and meter at the center."))
                         .accessibilityAction { handleTap(CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)) }
                 }
                 if showsPreview {
@@ -142,15 +142,15 @@ struct CameraToolboxView: View {
         case .idle, .starting:
             VStack(spacing: 10) {
                 ProgressView().tint(TB.camera)
-                Text("Starting camera…").font(.footnote).foregroundStyle(TB.dim)
+                Text(L("Starting camera…")).font(.footnote).foregroundStyle(TB.dim)
             }
         case .denied:
-            CamStatusCard(icon: "camera.badge.ellipsis", title: "Camera access denied",
-                          message: "Allow camera access in Settings to use the manual camera. Device capabilities are still listed in the Info tab.") {
+            CamStatusCard(icon: "camera.badge.ellipsis", title: L("Camera access denied"),
+                          message: L("Allow camera access in Settings to use the manual camera. Device capabilities are still listed in the Info tab.")) {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
         case .unavailable(let why):
-            CamStatusCard(icon: "camera.metering.unknown", title: "No camera available", message: why, action: nil)
+            CamStatusCard(icon: "camera.metering.unknown", title: L("No camera available"), message: why, action: nil)
         case .interrupted(let why):
             VStack { CamBanner(text: why, color: .orange); Spacer() }.padding(.top, 54)
         case .failed(let why):
@@ -190,7 +190,7 @@ struct CameraToolboxView: View {
 
     private func depthJSON() -> [String: Any] {
         var d: [String: Any] = ["status": cam.depthStatus, "style": cam.depthStyle.rawValue,
-                                "formats": cam.depthFormats.map { "\($0.title) · \($0.detail)\($0.active ? " (active)" : "")" }]
+                                "formats": cam.depthFormats.map { "\($0.title) · \($0.detail)\($0.active ? L(" (active)") : "")" }]
         if let live = cam.depthLive {
             let g = live.grid, st = live.stats
             d["frame"] = ["width": g.width, "height": g.height, "source": g.source, "mapType": g.sourceType, "accuracy": g.accuracy,
@@ -210,7 +210,7 @@ struct CameraToolboxView: View {
             return out
         }
         let root: [String: Any] = [
-            "api": "AVFoundation · AVCaptureSession · AVCaptureDevice · AVCapturePhotoOutput",
+            "api": L("AVFoundation · AVCaptureSession · AVCaptureDevice · AVCapturePhotoOutput"),
             "status": "\(cam.status)",
             "live": fields(cam.live),
             "limits": fields(cam.limits),
@@ -318,7 +318,7 @@ private struct CamSlider: View {
         let shown = min(r.upperBound, max(r.lowerBound, draft ?? (value.isFinite ? value : r.lowerBound)))
         VStack(alignment: .leading, spacing: 2) {
             ReadingPair {
-                Text(title).font(.footnote).foregroundStyle(TB.dim)
+                Text(LS(title)).font(.footnote).foregroundStyle(TB.dim)
             } reading: {
                 Text(display(shown)).font(TB.mono(13, .semibold)).foregroundStyle(enabled ? .white : TB.dim)
             }
@@ -392,13 +392,13 @@ private struct CamToggle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Toggle(isOn: Binding(get: { isOn }, set: onChange)) {
-                Text(title).font(.subheadline).foregroundStyle(enabled ? .white : TB.dim)
+                Text(LS(title)).font(.subheadline).foregroundStyle(enabled ? .white : TB.dim)
             }
             .tint(TB.camera)
             .disabled(!enabled)
             .frame(minHeight: 44)
             if let note {
-                Text(note).font(.caption2).foregroundStyle(TB.dim)
+                Text(LS(note)).font(.caption2).foregroundStyle(TB.dim)
             }
         }
     }
@@ -410,7 +410,7 @@ private struct CamSmallButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(LS(title))
                 .font(.caption.weight(.heavy))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -434,10 +434,10 @@ private struct CamStatusCard: View {
             ScrollView {
                 VStack(spacing: 10) {
                     Image(systemName: icon).font(.system(size: 40)).foregroundStyle(TB.camera)
-                    Text(title).font(.headline)
-                    Text(message).font(.footnote).foregroundStyle(TB.dim).multilineTextAlignment(.center)
+                    Text(LS(title)).font(.headline)
+                    Text(LS(message)).font(.footnote).foregroundStyle(TB.dim).multilineTextAlignment(.center)
                     if let action {
-                        Button("Open Settings", action: action)
+                        Button(L("Open Settings"), action: action)
                             .buttonStyle(.borderedProminent)
                             .tint(TB.camera)
                             .foregroundStyle(.black)
@@ -457,7 +457,7 @@ private struct CamBanner: View {
     let text: String
     let color: Color
     var body: some View {
-        Text(text)
+        Text(LS(text))
             .font(.caption.weight(.bold))
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(color.opacity(0.85), in: Capsule())
@@ -595,7 +595,7 @@ private struct CamHistogram: View {
             }
             .frame(height: 56)
             HStack(spacing: 6) {
-                Text(paused ? "HISTOGRAM PAUSED" : "LUMA")
+                Text(paused ? L("HISTOGRAM PAUSED") : L("LUMA"))
                 Spacer(minLength: 0)
                 Text(String(format: "▲%.1f%% ▼%.1f%%", analysis.clipHigh * 100, analysis.clipLow * 100))
             }
@@ -607,7 +607,7 @@ private struct CamHistogram: View {
         .padding(8)
         .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(format: "Histogram. %.1f percent clipped highlights, %.1f percent crushed shadows", analysis.clipHigh * 100, analysis.clipLow * 100))
+        .accessibilityLabel(LF("Histogram. %.1f percent clipped highlights, %.1f percent crushed shadows", analysis.clipHigh * 100, analysis.clipLow * 100))
     }
 }
 
@@ -618,24 +618,24 @@ private struct CamHUD: View {
 
     var body: some View {
         let items: [(String, String, Bool)] = [
-            ("ISO", CamFmt.iso(live.iso), live.adjustingExposure),
+            (L("ISO"), CamFmt.iso(live.iso), live.adjustingExposure),
             ("S", CamFmt.shutter(live.duration), live.adjustingExposure),
-            ("EV", String(format: "%+.2f", live.offset), false),
-            ("WB", String(format: "%.0fK", live.temperature), live.adjustingWB),
+            (L("EV"), String(format: "%+.2f", live.offset), false),
+            (L("WB"), String(format: "%.0fK", live.temperature), live.adjustingWB),
             ("F", String(format: "%.2f", live.lensPosition), live.adjustingFocus),
             ("Z", CamFmt.zoom(live.zoom), false),
             ("f/", String(format: "%.2f", live.aperture), false),
-            ("FOV", String(format: "%.0f°", live.fov), false),
+            (L("FOV"), String(format: "%.0f°", live.fov), false),
             ("mm", live.focal35 > 0 ? String(format: "%.0f", live.focal35) : "—", false),
-            ("FPS", live.measuredFPS > 0 ? String(format: "%.0f", live.measuredFPS) : String(format: "%.0f", live.configuredFPS), false),
+            (L("FPS"), live.measuredFPS > 0 ? String(format: "%.0f", live.measuredFPS) : String(format: "%.0f", live.configuredFPS), false),
         ]
         VStack(spacing: 4) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(items, id: \.0) { item in
                         HStack(spacing: 3) {
-                            Text(item.0).foregroundStyle(TB.camera.opacity(0.85))
-                            Text(item.1).foregroundStyle(item.2 ? .yellow : .white)
+                            Text(LS(item.0)).foregroundStyle(TB.camera.opacity(0.85))
+                            Text(LS(item.1)).foregroundStyle(item.2 ? .yellow : .white)
                         }
                     }
                 }
@@ -644,14 +644,14 @@ private struct CamHUD: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             BadgeRows {
-                TBPill(text: "AE \(live.exposureMode)", color: TB.camera)
-                TBPill(text: "AF \(live.focusMode)", color: TB.camera)
-                TBPill(text: "AWB \(live.wbMode)", color: TB.camera)
+                TBPill(text: L("AE \(LS(live.exposureMode))"), color: TB.camera)
+                TBPill(text: L("AF \(LS(live.focusMode))"), color: TB.camera)
+                TBPill(text: L("AWB \(LS(live.wbMode))"), color: TB.camera)
                 if live.isRecording {
-                    TBPill(text: String(format: "● REC %02d:%02d", Int(live.recordedSeconds) / 60, Int(live.recordedSeconds) % 60), color: .red)
+                    TBPill(text: LF("● REC %02d:%02d", Int(live.recordedSeconds) / 60, Int(live.recordedSeconds) % 60), color: .red)
                 }
-                if live.pressure != "Nominal" && live.pressure != "—" { TBPill(text: "Thermal \(live.pressure)", color: .orange) }
-                if live.smudge == "SMUDGED" { TBPill(text: "Lens smudged", color: .orange) }
+                if live.pressure != "Nominal" && live.pressure != "—" { TBPill(text: L("Thermal \(LS(live.pressure))"), color: .orange) }
+                if live.smudge == "SMUDGED" { TBPill(text: L("Lens smudged"), color: .orange) }
             }
         }
         .padding(.vertical, 6)
@@ -668,12 +668,12 @@ private struct CamShutterBar: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Picker("Mode", selection: Binding(get: { cam.mode }, set: { cam.setMode($0) })) {
-                    ForEach(MCMode.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L("Mode"), selection: Binding(get: { cam.mode }, set: { cam.setMode($0) })) {
+                    ForEach(MCMode.allCases) { Text(LS($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 200)
-                Text(cam.lastMessage.isEmpty ? "Readiness: \(cam.readiness)" : cam.lastMessage)
+                Text(cam.lastMessage.isEmpty ? L("Readiness: \(LS(cam.readiness))") : LS(cam.lastMessage))
                     .font(TB.mono(10))
                     .foregroundStyle(TB.dim)
                     .lineLimit(2)
@@ -707,7 +707,7 @@ private struct CamShutterBar: View {
         }
         .buttonStyle(.plain)
         .disabled(disabled)
-        .accessibilityLabel(cam.mode == .video ? (recording ? "Stop recording" : "Start recording") : "Take photo")
+        .accessibilityLabel(cam.mode == .video ? (recording ? L("Stop recording") : L("Start recording")) : L("Take photo"))
     }
 }
 
@@ -720,7 +720,7 @@ private struct CamTabBar: View {
                 HStack(spacing: 6) {
                     ForEach(CamTab.allCases) { t in
                         Button { tab = t } label: {
-                            Label(t.rawValue, systemImage: t.icon)
+                            Label(LS(t.rawValue), systemImage: t.icon)
                                 .font(.caption.weight(.bold))
                                 .lineLimit(1)
                                 .padding(.horizontal, 12)
@@ -731,6 +731,7 @@ private struct CamTabBar: View {
                         .buttonStyle(.plain)
                         .id(t)
                         .accessibilityAddTraits(tab == t ? .isSelected : [])
+                        .accessibilityIdentifier("section.\(t.rawValue)")
                     }
                 }
                 .padding(.horizontal, 12)
@@ -748,24 +749,24 @@ private struct CamLensTab: View {
     @State private var ramp = true
 
     var body: some View {
-        TBPanel(title: "Cameras", icon: "camera.aperture", accent: TB.camera, trailing: "\(cam.devices.count) found") {
+        TBPanel(title: L("Cameras"), icon: "camera.aperture", accent: TB.camera, trailing: L("\(cam.devices.count) found")) {
             if cam.devices.isEmpty {
-                TBLimitNote(text: "AVCaptureDevice.DiscoverySession returned no video devices (Simulator, or camera access not granted).", icon: "camera.metering.unknown")
+                TBLimitNote(text: L("AVCaptureDevice.DiscoverySession returned no video devices (Simulator, or camera access not granted)."), icon: "camera.metering.unknown")
             }
             ForEach(cam.devices) { d in
                 Button { cam.selectDevice(d.id) } label: {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
-                            Text(d.typeName).font(.subheadline.weight(.bold))
-                            Text(d.position).font(.caption).foregroundStyle(TB.dim)
+                            Text(LS(d.typeName)).font(.subheadline.weight(.bold))
+                            Text(LS(d.position)).font(.caption).foregroundStyle(TB.dim)
                             Spacer()
-                            if d.id == cam.selectedDeviceID { TBPill(text: "Active", color: TB.camera) }
+                            if d.id == cam.selectedDeviceID { TBPill(text: L("Active"), color: TB.camera) }
                         }
                         Text(d.name).font(.caption).foregroundStyle(TB.dim)
                         if d.isVirtual {
-                            Text("Constituents: \(d.constituents.joined(separator: " + "))")
+                            Text(L("Constituents: \(d.constituents.joined(separator: " + "))"))
                                 .font(TB.mono(10)).foregroundStyle(.white.opacity(0.7))
-                            Text("Switch-over zooms: \(d.switchOverZooms.map { String(format: "%.1f×", $0) }.joined(separator: ", ")) · switching: \(d.switchingBehavior)")
+                            Text(L("Switch-over zooms: \(d.switchOverZooms.map { String(format: "%.1f×", $0) }.joined(separator: ", ")) · switching: \(d.switchingBehavior)"))
                                 .font(TB.mono(10)).foregroundStyle(.white.opacity(0.7))
                         }
                     }
@@ -778,9 +779,9 @@ private struct CamLensTab: View {
         }
 
         if cam.status == .live {
-            TBPanel(title: "Zoom", icon: "plus.magnifyingglass", accent: TB.camera, trailing: CamFmt.zoom(cam.live.zoom)) {
+            TBPanel(title: L("Zoom"), icon: "plus.magnifyingglass", accent: TB.camera, trailing: CamFmt.zoom(cam.live.zoom)) {
                 let lo = cam.limits.minZoom, hi = max(cam.limits.minZoom, cam.limits.maxZoom)
-                CamSlider(title: "Zoom factor", value: CamFmt.toLog(cam.live.zoom, lo, hi), range: 0...1,
+                CamSlider(title: L("Zoom factor"), value: CamFmt.toLog(cam.live.zoom, lo, hi), range: 0...1,
                           enabled: hi > lo, display: { CamFmt.zoom(CamFmt.fromLog($0, lo, hi)) }) { t in
                     cam.setZoom(CamFmt.fromLog(t, lo, hi), ramp: false)
                 }
@@ -788,28 +789,28 @@ private struct CamLensTab: View {
                 CamChips(items: presets, selected: presets.first { abs($0 - cam.live.zoom) < 0.02 }, label: { CamFmt.zoom($0) }) { z in
                     cam.setZoom(z, ramp: ramp)
                 }
-                CamToggle(title: "Smooth ramp (rampToVideoZoomFactor)", isOn: ramp) { ramp = $0 }
-                TBRow(label: "Switch-over factors", value: cam.limits.switchOverZooms.map { String(format: "%.2f×", $0) }.joined(separator: ", ").ifEmptyDash)
-                TBRow(label: "Secondary native-res factors", value: cam.limits.secondaryNativeZooms.map { String(format: "%.1f×", $0) }.joined(separator: ", ").ifEmptyDash)
-                TBRow(label: "Active constituent", value: cam.live.activeConstituent)
+                CamToggle(title: L("Smooth ramp (rampToVideoZoomFactor)"), isOn: ramp) { ramp = $0 }
+                TBRow(label: L("Switch-over factors"), value: cam.limits.switchOverZooms.map { String(format: "%.2f×", $0) }.joined(separator: ", ").ifEmptyDash)
+                TBRow(label: L("Secondary native-res factors"), value: cam.limits.secondaryNativeZooms.map { String(format: "%.1f×", $0) }.joined(separator: ", ").ifEmptyDash)
+                TBRow(label: L("Active constituent"), value: cam.live.activeConstituent)
             }
 
             if cam.limits.lockConstituent {
-                TBPanel(title: "Lock constituent (iOS 27)", icon: "lock", accent: TB.camera) {
+                TBPanel(title: L("Lock constituent (iOS 27)"), icon: "lock", accent: TB.camera) {
                     CamChips(items: ["auto"] + cam.limits.constituents.map(\.id),
                              selected: cam.live.switching == "Locked" ? cam.live.activeConstituentID : "auto",
-                             label: { id in id == "auto" ? "Auto switching" : (cam.limits.constituents.first { $0.id == id }?.name ?? id) }) { id in
+                             label: { id in id == "auto" ? L("Auto switching") : (cam.limits.constituents.first { $0.id == id }?.name ?? id) }) { id in
                         cam.lockConstituent(id == "auto" ? nil : id)
                     }
                 }
             }
 
-            TBPanel(title: "Torch", icon: "flashlight.on.fill", accent: TB.camera, trailing: cam.live.torchActive ? "ON" : "OFF") {
+            TBPanel(title: L("Torch"), icon: "flashlight.on.fill", accent: TB.camera, trailing: cam.live.torchActive ? L("ON") : L("OFF")) {
                 if cam.limits.torch {
-                    CamSlider(title: "Torch level", value: cam.live.torchActive ? Double(cam.live.torchLevel) : 0, range: 0...1,
-                              display: { $0 < 0.01 ? "Off" : String(format: "%.0f%%", $0 * 100) }) { cam.setTorch(Float($0)) }
+                    CamSlider(title: L("Torch level"), value: cam.live.torchActive ? Double(cam.live.torchLevel) : 0, range: 0...1,
+                              display: { $0 < 0.01 ? L("Off") : String(format: "%.0f%%", $0 * 100) }) { cam.setTorch(Float($0)) }
                 } else {
-                    TBLimitNote(text: "This camera has no torch.", icon: "flashlight.off.fill")
+                    TBLimitNote(text: L("This camera has no torch."), icon: "flashlight.off.fill")
                 }
             }
         }
@@ -821,41 +822,41 @@ private struct CamExposureTab: View {
 
     var body: some View {
         let l = cam.limits
-        TBPanel(title: "Exposure mode", icon: "sun.max", accent: TB.camera, trailing: cam.live.exposureMode) {
+        TBPanel(title: L("Exposure mode"), icon: "sun.max", accent: TB.camera, trailing: cam.live.exposureMode) {
             AdaptiveCardGrid(minWidth: 72, spacing: 8) {
-                CamSmallButton(title: "AUTO", active: !cam.exposureManual && cam.live.exposureMode == "Continuous") { cam.setExposureAuto() }
-                CamSmallButton(title: "AE LOCK", active: cam.live.exposureMode == "Locked") { cam.setExposureLocked() }
-                CamSmallButton(title: "MANUAL", active: cam.exposureManual) {
+                CamSmallButton(title: L("AUTO"), active: !cam.exposureManual && cam.live.exposureMode == "Continuous") { cam.setExposureAuto() }
+                CamSmallButton(title: L("AE LOCK"), active: cam.live.exposureMode == "Locked") { cam.setExposureLocked() }
+                CamSmallButton(title: L("MANUAL"), active: cam.exposureManual) {
                     cam.setManualExposure(iso: cam.live.iso, duration: cam.live.duration)
                 }
             }
             if l.priorityModes.count > 1 {
-                CamChips(items: MCExposurePriority.allCases.filter { l.priorityModes.contains($0) }, selected: cam.priority, label: { $0.rawValue }) { p in
+                CamChips(items: MCExposurePriority.allCases.filter { l.priorityModes.contains($0) }, selected: cam.priority, label: { LS($0.rawValue) }) { p in
                     cam.priority = p
                     cam.setManualExposure(iso: cam.live.iso, duration: cam.live.duration,
                                           aperture: p == .aperture ? cam.live.aperture : nil)
                 }
             }
             if !l.customExposure && cam.status == .live {
-                TBLimitNote(text: "This camera/format does not support custom exposure (setExposureModeCustom).")
+                TBLimitNote(text: L("This camera/format does not support custom exposure (setExposureModeCustom)."))
             }
         }
 
-        TBPanel(title: "ISO · shutter", icon: "camera.aperture", accent: TB.camera) {
+        TBPanel(title: L("ISO · shutter"), icon: "camera.aperture", accent: TB.camera) {
             let isoEnabled = l.customExposure && cam.priority != .shutter && cam.priority != .aperture
             let durEnabled = l.customExposure && cam.priority != .iso && cam.priority != .aperture
-            CamSlider(title: String(format: "ISO (%.0f – %.0f)", l.minISO, l.maxISO),
+            CamSlider(title: LF("ISO (%.0f – %.0f)", l.minISO, l.maxISO),
                       value: CamFmt.toLog(Double(cam.live.iso), Double(l.minISO), Double(l.maxISO)), range: 0...1,
                       enabled: isoEnabled, display: { CamFmt.iso(Float(CamFmt.fromLog($0, Double(l.minISO), Double(l.maxISO)))) }) { t in
                 cam.setManualExposure(iso: Float(CamFmt.fromLog(t, Double(l.minISO), Double(l.maxISO))), duration: nil)
             }
-            CamSlider(title: "Shutter (\(CamFmt.shutter(l.minDuration)) – \(CamFmt.shutter(l.maxDuration)))",
+            CamSlider(title: L("Shutter (\(CamFmt.shutter(l.minDuration)) – \(CamFmt.shutter(l.maxDuration)))"),
                       value: CamFmt.toLog(cam.live.duration, l.minDuration, l.maxDuration), range: 0...1,
                       enabled: durEnabled, display: { CamFmt.shutter(CamFmt.fromLog($0, l.minDuration, l.maxDuration)) }) { t in
                 cam.setManualExposure(iso: nil, duration: CamFmt.fromLog(t, l.minDuration, l.maxDuration))
             }
             if l.apertureStops.count > 1 {
-                Text("Aperture (iOS 27 variable aperture)").font(.footnote).foregroundStyle(TB.dim)
+                Text(L("Aperture (iOS 27 variable aperture)")).font(.footnote).foregroundStyle(TB.dim)
                 CamChips(items: l.apertureStops, selected: l.apertureStops.min { abs($0 - cam.live.aperture) < abs($1 - cam.live.aperture) },
                          label: { String(format: "f/%.1f", $0) }) { a in
                     if cam.priority != .aperture && cam.priority != .manual { cam.priority = .manual }
@@ -863,29 +864,29 @@ private struct CamExposureTab: View {
                                           duration: cam.priority == .manual ? cam.live.duration : nil, aperture: a)
                 }
             } else {
-                TBRow(label: "Aperture", value: String(format: "f/%.2f (fixed)", cam.live.aperture))
+                TBRow(label: L("Aperture"), value: LF("f/%.2f (fixed)", cam.live.aperture))
             }
-            TBLimitNote(text: "With manual exposure, photos use the Speed quality prioritization — AVFoundation only honors custom ISO/shutter at .speed (Balanced/Quality may fuse frames with their own exposure).", icon: "info.circle")
+            TBLimitNote(text: L("With manual exposure, photos use the Speed quality prioritization — AVFoundation only honors custom ISO/shutter at .speed (Balanced/Quality may fuse frames with their own exposure)."), icon: "info.circle")
         }
 
-        TBPanel(title: "Bias & metering", icon: "plusminus", accent: TB.camera) {
-            CamSlider(title: "Exposure target bias", value: Double(cam.live.bias), range: Double(l.minBias)...Double(l.maxBias), step: 0.1,
-                      display: { String(format: "%+.1f EV", $0) }) { cam.setBias(Float($0)) }
-            TBRow(label: "Exposure target offset (meter)", value: String(format: "%+.2f EV", cam.live.offset),
+        TBPanel(title: L("Bias & metering"), icon: "plusminus", accent: TB.camera) {
+            CamSlider(title: L("Exposure target bias"), value: Double(cam.live.bias), range: Double(l.minBias)...Double(l.maxBias), step: 0.1,
+                      display: { LF("%+.1f EV", $0) }) { cam.setBias(Float($0)) }
+            TBRow(label: L("Exposure target offset (meter)"), value: LF("%+.2f EV", cam.live.offset),
                   accent: abs(cam.live.offset) > 1 ? .orange : nil)
-            TBRow(label: "Exposure point of interest", value: l.exposurePOI ? "Tap the preview" : "Unsupported")
-            CamToggle(title: "Low-light boost (auto when available)", isOn: cam.live.lowLightBoostAuto, enabled: l.lowLightBoost,
-                      note: l.lowLightBoost ? "Currently \(cam.live.lowLightBoostOn ? "boosting" : "idle")" : "Not supported by this camera") { cam.setLowLightBoost($0) }
+            TBRow(label: L("Exposure point of interest"), value: l.exposurePOI ? L("Tap the preview") : L("Unsupported"))
+            CamToggle(title: L("Low-light boost (auto when available)"), isOn: cam.live.lowLightBoostAuto, enabled: l.lowLightBoost,
+                      note: l.lowLightBoost ? L("Currently \(cam.live.lowLightBoostOn ? L("boosting") : L("idle"))") : L("Not supported by this camera")) { cam.setLowLightBoost($0) }
         }
 
         if !l.exposureSignals.isEmpty {
-            TBPanel(title: "Exposure signals (iOS 27)", icon: "waveform.path.ecg", accent: TB.camera) {
-                TBRow(label: "Active now", value: cam.live.activeSignals.joined(separator: ", ").ifEmptyDash)
-                TBRow(label: "Selection", value: cam.live.signalsAuto ? "System (automatic)" : "Custom")
+            TBPanel(title: L("Exposure signals (iOS 27)"), icon: "waveform.path.ecg", accent: TB.camera) {
+                TBRow(label: L("Active now"), value: cam.live.activeSignals.joined(separator: ", ").ifEmptyDash)
+                TBRow(label: L("Selection"), value: cam.live.signalsAuto ? L("System (automatic)") : L("Custom"))
                 ForEach(l.exposureSignals, id: \.self) { raw in
-                    CamToggle(title: "Enable \(ManualCameraEngine.signalName(raw))", isOn: cam.live.enabledSignals.contains(raw)) { cam.setExposureSignal(raw, enabled: $0) }
+                    CamToggle(title: L("Enable \(LS(ManualCameraEngine.signalName(raw)))"), isOn: cam.live.enabledSignals.contains(raw)) { cam.setExposureSignal(raw, enabled: $0) }
                 }
-                TBButton(title: "Let the system choose signals", icon: "wand.and.stars", accent: TB.camera) { cam.setExposureSignalsAuto() }
+                TBButton(title: L("Let the system choose signals"), icon: "wand.and.stars", accent: TB.camera) { cam.setExposureSignalsAuto() }
             }
         }
     }
@@ -897,28 +898,28 @@ private struct CamFocusTab: View {
 
     var body: some View {
         let l = cam.limits
-        TBPanel(title: "Focus", icon: "scope", accent: TB.camera, trailing: cam.live.focusMode) {
+        TBPanel(title: L("Focus"), icon: "scope", accent: TB.camera, trailing: cam.live.focusMode) {
             CamChips(items: l.focusModes, selected: cam.focusManual ? nil : l.focusModes.first { ManualCameraEngine.name($0) == cam.live.focusMode },
                      label: { ManualCameraEngine.name($0) }) { cam.setFocusMode($0) }
-            CamSlider(title: "Lens position (0 = near, 1 = far)", value: Double(cam.live.lensPosition), range: 0...1,
+            CamSlider(title: L("Lens position (0 = near, 1 = far)"), value: Double(cam.live.lensPosition), range: 0...1,
                       enabled: l.lockLensPosition, display: { String(format: "%.3f", $0) }) { cam.setLensPosition(Float($0)) }
             if !l.lockLensPosition && cam.status == .live {
-                TBLimitNote(text: "Manual lens position is not supported on this camera (fixed-focus or unsupported).")
+                TBLimitNote(text: L("Manual lens position is not supported on this camera (fixed-focus or unsupported)."))
             }
-            Text("Tap on preview sets").font(.footnote).foregroundStyle(TB.dim)
-            CamChips(items: TapTarget.allCases, selected: tapTarget, label: { $0.rawValue }) { tapTarget = $0 }
-            TBRow(label: "Focus point of interest", value: l.focusPOI ? "Supported" : "Unsupported")
+            Text(L("Tap on preview sets")).font(.footnote).foregroundStyle(TB.dim)
+            CamChips(items: TapTarget.allCases, selected: tapTarget, label: { LS($0.rawValue) }) { tapTarget = $0 }
+            TBRow(label: L("Focus point of interest"), value: l.focusPOI ? L("Supported") : L("Unsupported"))
         }
-        TBPanel(title: "Autofocus behaviour", icon: "dot.viewfinder", accent: TB.camera) {
-            Text("AF range restriction").font(.footnote).foregroundStyle(TB.dim)
+        TBPanel(title: L("Autofocus behaviour"), icon: "dot.viewfinder", accent: TB.camera) {
+            Text(L("AF range restriction")).font(.footnote).foregroundStyle(TB.dim)
             CamChips(items: [AVCaptureDevice.AutoFocusRangeRestriction.none, .near, .far], selected: l.afRangeRestriction ? cam.live.afRange : nil,
-                     label: { $0 == .none ? "None" : ($0 == .near ? "Near" : "Far") },
+                     label: { $0 == .none ? L("None") : ($0 == .near ? L("Near") : L("Far")) },
                      enabled: { _ in l.afRangeRestriction }) { cam.setAFRange($0) }
-            CamToggle(title: "Smooth autofocus (video)", isOn: cam.live.smoothAFOn, enabled: l.smoothAF,
-                      note: l.smoothAF ? nil : "Not supported") { cam.setSmoothAF($0) }
+            CamToggle(title: L("Smooth autofocus (video)"), isOn: cam.live.smoothAFOn, enabled: l.smoothAF,
+                      note: l.smoothAF ? nil : L("Not supported")) { cam.setSmoothAF($0) }
             if l.cafTracking {
-                CamToggle(title: "Continuous AF subject tracking (iOS 27)", isOn: cam.live.cafTrackingOn,
-                          note: "Subject acquired: \(cam.live.cafAcquired ? "yes" : "no")") { cam.setCAFTracking($0) }
+                CamToggle(title: L("Continuous AF subject tracking (iOS 27)"), isOn: cam.live.cafTrackingOn,
+                          note: L("Subject acquired: \(cam.live.cafAcquired ? L("yes") : L("no"))")) { cam.setCAFTracking($0) }
             }
         }
     }
@@ -929,37 +930,37 @@ private struct CamColorTab: View {
 
     var body: some View {
         let l = cam.limits
-        TBPanel(title: "White balance", icon: "thermometer.sun", accent: TB.camera, trailing: cam.live.wbMode) {
+        TBPanel(title: L("White balance"), icon: "thermometer.sun", accent: TB.camera, trailing: cam.live.wbMode) {
             AdaptiveCardGrid(minWidth: 72, spacing: 8) {
-                CamSmallButton(title: "AUTO", active: !cam.wbManual && cam.live.wbMode == "Continuous") { cam.setWBAuto() }
-                CamSmallButton(title: "LOCK", active: cam.live.wbMode == "Locked" && !cam.wbManual) { cam.setWBLocked() }
-                CamSmallButton(title: "GRAY WORLD", active: false) { cam.setWBGrayWorld() }
+                CamSmallButton(title: L("AUTO"), active: !cam.wbManual && cam.live.wbMode == "Continuous") { cam.setWBAuto() }
+                CamSmallButton(title: L("LOCK", meaning: "button"), active: cam.live.wbMode == "Locked" && !cam.wbManual) { cam.setWBLocked() }
+                CamSmallButton(title: L("GRAY WORLD"), active: false) { cam.setWBGrayWorld() }
             }
-            CamSlider(title: "Temperature", value: Double(cam.live.temperature), range: 2000...10000, step: 50,
+            CamSlider(title: L("Temperature"), value: Double(cam.live.temperature), range: 2000...10000, step: 50,
                       enabled: l.lockCustomWB, display: { String(format: "%.0f K", $0) }) { k in
                 cam.setWB(temperature: Float(k), tint: cam.live.tint)
             }
-            CamSlider(title: "Tint", value: Double(cam.live.tint), range: -150...150, step: 1,
+            CamSlider(title: L("Tint"), value: Double(cam.live.tint), range: -150...150, step: 1,
                       enabled: l.lockCustomWB, display: { String(format: "%+.0f", $0) }) { t in
                 cam.setWB(temperature: cam.live.temperature, tint: Float(t))
             }
             if l.wbPresets {
-                Text("Presets (iOS 26 temperature/tint constants)").font(.footnote).foregroundStyle(TB.dim)
-                CamChips(items: ["Tungsten", "Fluorescent", "Daylight", "Cloudy", "Shadow"], selected: nil, label: { $0 }) { cam.setWBPreset($0) }
+                Text(L("Presets (iOS 26 temperature/tint constants)")).font(.footnote).foregroundStyle(TB.dim)
+                CamChips(items: ["Tungsten", "Fluorescent", "Daylight", "Cloudy", "Shadow"], selected: nil, label: { LS($0) }) { cam.setWBPreset($0) }
             }
-            TBRow(label: "Max WB gain", value: String(format: "%.2f (gains clamped 1…max)", l.maxWBGain))
+            TBRow(label: L("Max WB gain"), value: LF("%.2f (gains clamped 1…max)", l.maxWBGain))
             if !l.lockCustomWB && cam.status == .live {
-                TBLimitNote(text: "Custom white-balance gains are not supported on this camera.")
+                TBLimitNote(text: L("Custom white-balance gains are not supported on this camera."))
             }
         }
-        TBPanel(title: "Color space", icon: "paintpalette", accent: TB.camera, trailing: cam.live.colorSpace) {
+        TBPanel(title: L("Color space"), icon: "paintpalette", accent: TB.camera, trailing: cam.live.colorSpace) {
             CamChips(items: l.colorSpaces, selected: l.colorSpaces.first { ManualCameraEngine.name($0) == cam.live.colorSpace },
                      label: { ManualCameraEngine.name($0) }) { cam.setColorSpace($0) }
             if l.colorSpaces.count <= 1 && cam.status == .live {
-                TBLimitNote(text: "Pick an HLG/Apple Log capable format in the Format tab to unlock more color spaces.", icon: "info.circle")
+                TBLimitNote(text: L("Pick an HLG/Apple Log capable format in the Format tab to unlock more color spaces."), icon: "info.circle")
             }
             if l.photoBlockedByLog {
-                TBLimitNote(text: "Photo capture is not supported while Apple Log is active (AVCapturePhotoOutput rule). Switch to Video or another color space.")
+                TBLimitNote(text: L("Photo capture is not supported while Apple Log is active (AVCapturePhotoOutput rule). Switch to Video or another color space."))
             }
         }
     }
@@ -970,42 +971,42 @@ private struct CamImageTab: View {
 
     var body: some View {
         let l = cam.limits
-        TBPanel(title: "Dynamic range", icon: "camera.filters", accent: TB.camera) {
-            Text("Video HDR").font(.footnote).foregroundStyle(TB.dim)
+        TBPanel(title: L("Dynamic range"), icon: "camera.filters", accent: TB.camera) {
+            Text(L("Video HDR")).font(.footnote).foregroundStyle(TB.dim)
             CamChips(items: ["Auto", "On", "Off"], selected: l.videoHDR ? (cam.live.hdrAuto ? "Auto" : (cam.live.hdrOn ? "On" : "Off")) : nil,
-                     label: { $0 }, enabled: { _ in l.videoHDR }) { c in
+                     label: { LS($0) }, enabled: { _ in l.videoHDR }) { c in
                 cam.setVideoHDR(c == "Auto" ? nil : c == "On")
             }
-            CamToggle(title: "Global tone mapping", isOn: cam.live.toneMappingOn, enabled: l.toneMapping,
-                      note: l.toneMapping ? nil : "Not supported by the active format") { cam.setToneMapping($0) }
+            CamToggle(title: L("Global tone mapping"), isOn: cam.live.toneMappingOn, enabled: l.toneMapping,
+                      note: l.toneMapping ? nil : L("Not supported by the active format")) { cam.setToneMapping($0) }
         }
-        TBPanel(title: "Lens & noise", icon: "camera.macro", accent: TB.camera) {
-            CamToggle(title: "Geometric distortion correction", isOn: cam.live.gdcOn, enabled: l.gdc,
-                      note: l.gdc ? nil : "Not supported") { cam.setGDC($0) }
-            CamToggle(title: "Lens smudge detection (iOS 26)", isOn: cam.live.smudgeDetectionOn, enabled: l.smudgeDetection,
-                      note: l.smudgeDetection ? "Status: \(cam.live.smudge)" : "Not supported by the active format / iOS") { cam.setSmudgeDetection($0) }
-            CamToggle(title: "Low-light video noise reduction (iOS 27)", isOn: cam.live.lowLightNROn, enabled: l.lowLightNR,
-                      note: l.lowLightNR ? nil : "Not supported") { cam.setLowLightNR($0) }
+        TBPanel(title: L("Lens & noise"), icon: "camera.macro", accent: TB.camera) {
+            CamToggle(title: L("Geometric distortion correction"), isOn: cam.live.gdcOn, enabled: l.gdc,
+                      note: l.gdc ? nil : L("Not supported")) { cam.setGDC($0) }
+            CamToggle(title: L("Lens smudge detection (iOS 26)"), isOn: cam.live.smudgeDetectionOn, enabled: l.smudgeDetection,
+                      note: l.smudgeDetection ? L("Status: \(LS(cam.live.smudge))") : L("Not supported by the active format / iOS")) { cam.setSmudgeDetection($0) }
+            CamToggle(title: L("Low-light video noise reduction (iOS 27)"), isOn: cam.live.lowLightNROn, enabled: l.lowLightNR,
+                      note: l.lowLightNR ? nil : L("Not supported")) { cam.setLowLightNR($0) }
         }
-        TBPanel(title: "Frame rate", icon: "speedometer", accent: TB.camera,
-                trailing: String(format: "%.0f fps set · %.0f measured", cam.live.configuredFPS, cam.live.measuredFPS)) {
-            CamSlider(title: String(format: "Frame rate (%.0f – %.0f)", l.fpsMin, l.fpsMax), value: cam.live.configuredFPS,
+        TBPanel(title: L("Frame rate"), icon: "speedometer", accent: TB.camera,
+                trailing: LF("%.0f fps set · %.0f measured", cam.live.configuredFPS, cam.live.measuredFPS)) {
+            CamSlider(title: LF("Frame rate (%.0f – %.0f)", l.fpsMin, l.fpsMax), value: cam.live.configuredFPS,
                       range: l.fpsMin...max(l.fpsMin, l.fpsMax), step: 1, enabled: l.fpsMax > l.fpsMin,
                       display: { String(format: "%.0f fps", $0) }) { cam.setFrameRate($0) }
-            TBButton(title: "Reset to format default", icon: "arrow.counterclockwise", accent: TB.camera) { cam.setFrameRate(nil) }
+            TBButton(title: L("Reset to format default"), icon: "arrow.counterclockwise", accent: TB.camera) { cam.setFrameRate(nil) }
             if l.autoFrameRate {
-                CamToggle(title: "Auto video frame rate (iOS 18)", isOn: cam.live.autoFPSOn) { cam.setAutoFrameRate($0) }
+                CamToggle(title: L("Auto video frame rate (iOS 18)"), isOn: cam.live.autoFPSOn) { cam.setAutoFrameRate($0) }
             }
         }
-        TBPanel(title: "System state", icon: "thermometer.medium", accent: TB.camera) {
-            TBRow(label: "System pressure", value: cam.live.pressure, accent: cam.live.pressure == "Nominal" ? nil : .orange)
-            TBRow(label: "Center Stage active", value: cam.live.centerStageActive ? "Yes" : "No")
-            TBRow(label: "Portrait effect active", value: cam.live.portraitEffectActive ? "Yes" : "No")
-            TBRow(label: "Studio Light active", value: cam.live.studioLightActive ? "Yes" : "No")
-            TBRow(label: "Background replacement active", value: cam.live.backgroundReplacementActive ? "Yes" : "No")
-            TBRow(label: "Reactions in progress", value: "\(cam.live.reactionsInProgress)")
-            TBRow(label: "Cinematic scene status", value: cam.live.sceneStatus)
-            TBLimitNote(text: "Center Stage, Portrait, Studio Light, Reactions and Background replacement are user-controlled in Control Center → Video Effects; apps can only read their state.", icon: "info.circle")
+        TBPanel(title: L("System state"), icon: "thermometer.medium", accent: TB.camera) {
+            TBRow(label: L("System pressure"), value: cam.live.pressure, accent: cam.live.pressure == "Nominal" ? nil : .orange)
+            TBRow(label: L("Center Stage active"), value: cam.live.centerStageActive ? L("Yes") : L("No"))
+            TBRow(label: L("Portrait effect active"), value: cam.live.portraitEffectActive ? L("Yes") : L("No"))
+            TBRow(label: L("Studio Light active"), value: cam.live.studioLightActive ? L("Yes") : L("No"))
+            TBRow(label: L("Background replacement active"), value: cam.live.backgroundReplacementActive ? L("Yes") : L("No"))
+            TBRow(label: L("Reactions in progress"), value: "\(cam.live.reactionsInProgress)")
+            TBRow(label: L("Cinematic scene status"), value: cam.live.sceneStatus)
+            TBLimitNote(text: L("Center Stage, Portrait, Studio Light, Reactions and Background replacement are user-controlled in Control Center → Video Effects; apps can only read their state."), icon: "info.circle")
         }
     }
 }
@@ -1014,11 +1015,11 @@ private struct CamFormatTab: View {
     @ObservedObject var cam: ManualCameraController
 
     var body: some View {
-        TBPanel(title: "Formats", icon: "rectangle.stack", accent: TB.camera, trailing: "\(cam.formats.count)") {
+        TBPanel(title: L("Formats"), icon: "rectangle.stack", accent: TB.camera, trailing: "\(cam.formats.count)") {
             if cam.formats.isEmpty {
-                TBLimitNote(text: "No formats — camera not running.", icon: "camera.metering.unknown")
+                TBLimitNote(text: L("No formats — camera not running."), icon: "camera.metering.unknown")
             }
-            TBLimitNote(text: "Choosing a format sets device.activeFormat; the session switches to the .inputPriority preset.", icon: "info.circle")
+            TBLimitNote(text: L("Choosing a format sets device.activeFormat; the session switches to the .inputPriority preset."), icon: "info.circle")
             LazyVStack(spacing: 6) {
                 ForEach(cam.formats) { f in
                     Button { cam.selectFormat(index: f.id) } label: {
@@ -1026,7 +1027,7 @@ private struct CamFormatTab: View {
                             HStack {
                                 Text("#\(f.id)  \(f.title)").font(TB.mono(12, .bold))
                                 Spacer()
-                                if f.isActive { TBPill(text: "Active", color: TB.camera) }
+                                if f.isActive { TBPill(text: L("Active"), color: TB.camera) }
                             }
                             Text(f.detail).font(TB.mono(10)).foregroundStyle(TB.dim).multilineTextAlignment(.leading)
                         }
@@ -1046,54 +1047,54 @@ private struct CamPhotoTab: View {
 
     var body: some View {
         let l = cam.limits
-        TBPanel(title: "Photo format", icon: "photo", accent: TB.camera, trailing: cam.readiness) {
+        TBPanel(title: L("Photo format"), icon: "photo", accent: TB.camera, trailing: cam.readiness) {
             CamChips(items: l.photoCodecs.filter { $0 == .hevc || $0 == .jpeg }, selected: cam.options.photoCodec,
                      label: { $0 == .hevc ? "HEIF" : "JPEG" }) { cam.options.photoCodec = $0 }
-            Text("RAW").font(.footnote).foregroundStyle(TB.dim)
-            CamChips(items: MCRawMode.allCases, selected: cam.options.raw, label: { $0.rawValue },
+            Text(L("RAW")).font(.footnote).foregroundStyle(TB.dim)
+            CamChips(items: MCRawMode.allCases, selected: cam.options.raw, label: { LS($0.rawValue) },
                      enabled: { m in m == .off || (m == .bayer && l.bayerRAW) || (m == .proRAW && l.proRAW) }) { cam.options.raw = $0 }
             if cam.options.raw == .bayer {
-                TBLimitNote(text: "Bayer RAW requires zoom 1.0× and Speed prioritization — both are applied automatically on capture.", icon: "info.circle")
+                TBLimitNote(text: L("Bayer RAW requires zoom 1.0× and Speed prioritization — both are applied automatically on capture."), icon: "info.circle")
             }
             if !l.bayerRAW && !l.proRAW && cam.status == .live {
-                TBLimitNote(text: "No RAW formats on this camera. Virtual (multi-lens) cameras don't offer Bayer RAW — pick a physical lens; Apple ProRAW needs an iPhone Pro.")
+                TBLimitNote(text: L("No RAW formats on this camera. Virtual (multi-lens) cameras don't offer Bayer RAW — pick a physical lens; Apple ProRAW needs an iPhone Pro."))
             }
             if !l.maxPhotoDims.isEmpty {
-                Text("Max photo dimensions").font(.footnote).foregroundStyle(TB.dim)
+                Text(L("Max photo dimensions")).font(.footnote).foregroundStyle(TB.dim)
                 CamChips(items: Array(l.maxPhotoDims.indices), selected: cam.options.maxDimIndex < 0 ? l.maxPhotoDims.count - 1 : cam.options.maxDimIndex,
                          label: { l.maxPhotoDims[$0] }) { cam.options.maxDimIndex = $0 }
             }
-            Text("Quality prioritization").font(.footnote).foregroundStyle(TB.dim)
+            Text(L("Quality prioritization")).font(.footnote).foregroundStyle(TB.dim)
             CamChips(items: [AVCapturePhotoOutput.QualityPrioritization.speed, .balanced, .quality], selected: cam.options.quality,
                      label: { ManualCameraEngine.qualityName($0) }) { cam.options.quality = $0 }
-            Text("Flash").font(.footnote).foregroundStyle(TB.dim)
+            Text(L("Flash")).font(.footnote).foregroundStyle(TB.dim)
             CamChips(items: [AVCaptureDevice.FlashMode.off, .auto, .on], selected: cam.options.flash,
                      label: { ManualCameraEngine.name($0) }, enabled: { l.flashModes.contains($0) }) { cam.options.flash = $0 }
-            CamToggle(title: "Auto exposure bracket (−2 / 0 / +2 EV)", isOn: cam.options.bracket, enabled: l.bracketMax >= 3 && cam.options.raw == .off,
-                      note: "Max bracket: \(l.bracketMax)") { cam.options.bracket = $0 }
-            TBRow(label: "Live Photo", value: "Off (not used)")
+            CamToggle(title: L("Auto exposure bracket (−2 / 0 / +2 EV)"), isOn: cam.options.bracket, enabled: l.bracketMax >= 3 && cam.options.raw == .off,
+                      note: L("Max bracket: \(l.bracketMax)")) { cam.options.bracket = $0 }
+            TBRow(label: L("Live Photo"), value: L("Off (not used)"))
         }
-        TBPanel(title: "Depth & color", icon: "cube.transparent", accent: TB.camera) {
-            CamToggle(title: "Depth data delivery", isOn: cam.options.depth, enabled: l.depth,
-                      note: l.depth ? nil : "Needs a dual / TrueDepth / LiDAR camera") { cam.options.depth = $0 }
-            CamToggle(title: "Portrait effects matte", isOn: cam.options.matte, enabled: l.matte && cam.options.depth,
-                      note: l.matte ? "Requires depth delivery" : "Not supported") { cam.options.matte = $0 }
-            CamToggle(title: "Constant color (iOS 18)", isOn: cam.options.constantColor, enabled: l.constantColor,
-                      note: l.constantColor ? "Fires flash (set Flash to Auto/On); not with RAW" : "Not supported") { cam.options.constantColor = $0 }
+        TBPanel(title: L("Depth & color"), icon: "cube.transparent", accent: TB.camera) {
+            CamToggle(title: L("Depth data delivery"), isOn: cam.options.depth, enabled: l.depth,
+                      note: l.depth ? nil : L("Needs a dual / TrueDepth / LiDAR camera")) { cam.options.depth = $0 }
+            CamToggle(title: L("Portrait effects matte"), isOn: cam.options.matte, enabled: l.matte && cam.options.depth,
+                      note: l.matte ? L("Requires depth delivery") : L("Not supported")) { cam.options.matte = $0 }
+            CamToggle(title: L("Constant color (iOS 18)"), isOn: cam.options.constantColor, enabled: l.constantColor,
+                      note: l.constantColor ? L("Fires flash (set Flash to Auto/On); not with RAW") : L("Not supported")) { cam.options.constantColor = $0 }
         }
-        TBPanel(title: "Responsiveness (iOS 17)", icon: "bolt", accent: TB.camera) {
-            CamToggle(title: "Zero shutter lag", isOn: cam.options.zeroShutterLag, enabled: l.zeroShutterLag) { cam.options.zeroShutterLag = $0 }
-            CamToggle(title: "Responsive capture", isOn: cam.options.responsive, enabled: l.responsive,
-                      note: "Requires zero shutter lag") { cam.options.responsive = $0 }
-            CamToggle(title: "Fast capture prioritization", isOn: cam.options.fastCapture, enabled: l.fastCapture,
-                      note: "Requires responsive capture") { cam.options.fastCapture = $0 }
-            CamToggle(title: "Deferred photo delivery", isOn: cam.options.deferred, enabled: l.deferred,
-                      note: "Saves a proxy that Photos finishes processing later") { cam.options.deferred = $0 }
-            CamToggle(title: "Suppress shutter sound (iOS 18)", isOn: cam.options.suppressShutterSound, enabled: l.shutterSuppression,
-                      note: l.shutterSuppression ? nil : "Not allowed in this region / device") { cam.options.suppressShutterSound = $0 }
-            TBRow(label: "Capture readiness (coordinator)", value: cam.readiness)
+        TBPanel(title: L("Responsiveness (iOS 17)"), icon: "bolt", accent: TB.camera) {
+            CamToggle(title: L("Zero shutter lag"), isOn: cam.options.zeroShutterLag, enabled: l.zeroShutterLag) { cam.options.zeroShutterLag = $0 }
+            CamToggle(title: L("Responsive capture"), isOn: cam.options.responsive, enabled: l.responsive,
+                      note: L("Requires zero shutter lag")) { cam.options.responsive = $0 }
+            CamToggle(title: L("Fast capture prioritization"), isOn: cam.options.fastCapture, enabled: l.fastCapture,
+                      note: L("Requires responsive capture")) { cam.options.fastCapture = $0 }
+            CamToggle(title: L("Deferred photo delivery"), isOn: cam.options.deferred, enabled: l.deferred,
+                      note: L("Saves a proxy that Photos finishes processing later")) { cam.options.deferred = $0 }
+            CamToggle(title: L("Suppress shutter sound (iOS 18)"), isOn: cam.options.suppressShutterSound, enabled: l.shutterSuppression,
+                      note: l.shutterSuppression ? nil : L("Not allowed in this region / device")) { cam.options.suppressShutterSound = $0 }
+            TBRow(label: L("Capture readiness (coordinator)"), value: cam.readiness)
         }
-        TBLimitNote(text: "Photos are saved with add-only Photos access (PHAccessLevel.addOnly) — the app cannot read your library.", icon: "lock.shield")
+        TBLimitNote(text: L("Photos are saved with add-only Photos access (PHAccessLevel.addOnly) — the app cannot read your library."), icon: "lock.shield")
     }
 }
 
@@ -1102,27 +1103,27 @@ private struct CamVideoTab: View {
 
     var body: some View {
         let l = cam.limits
-        TBPanel(title: "Recording", icon: "video", accent: TB.camera, trailing: cam.live.isRecording ? "REC" : "Idle") {
+        TBPanel(title: L("Recording"), icon: "video", accent: TB.camera, trailing: cam.live.isRecording ? L("REC") : L("Idle")) {
             if cam.mode != .video {
-                TBButton(title: "Switch to Video mode", icon: "video", accent: TB.camera) { cam.setMode(.video) }
+                TBButton(title: L("Switch to Video mode"), icon: "video", accent: TB.camera) { cam.setMode(.video) }
             }
             if cam.micDenied {
-                TBLimitNote(text: "Microphone access denied — videos are recorded without sound.", icon: "mic.slash")
+                TBLimitNote(text: L("Microphone access denied — videos are recorded without sound."), icon: "mic.slash")
             }
-            Text("Codec").font(.footnote).foregroundStyle(TB.dim)
+            Text(L("Codec")).font(.footnote).foregroundStyle(TB.dim)
             if l.movieCodecs.isEmpty {
-                TBLimitNote(text: "Codecs appear once Video mode is active.", icon: "info.circle")
+                TBLimitNote(text: L("Codecs appear once Video mode is active."), icon: "info.circle")
             } else {
                 CamChips(items: l.movieCodecs, selected: cam.options.movieCodec, label: { codecName($0) }) { cam.options.movieCodec = $0 }
                 if !l.movieCodecs.contains(where: { $0.rawValue.hasPrefix("ap") }) {
-                    TBLimitNote(text: "ProRes is only offered on Pro iPhones/iPads with a ProRes-capable format selected.")
+                    TBLimitNote(text: L("ProRes is only offered on Pro iPhones/iPads with a ProRes-capable format selected."))
                 }
             }
-            Text("Stabilization").font(.footnote).foregroundStyle(TB.dim)
+            Text(L("Stabilization")).font(.footnote).foregroundStyle(TB.dim)
             CamChips(items: l.stabilizationModes, selected: cam.options.stabilization, label: { ManualCameraEngine.name($0) }) { cam.options.stabilization = $0 }
-            TBRow(label: "Active stabilization", value: cam.live.stabilization)
-            TBRow(label: "Cinematic Video (iOS 26) format support", value: l.cinematicVideo ? "Yes" : "No")
-            TBLimitNote(text: "Cinematic Video recording, spatial video and multi-cam are reported but not recorded by this toolbox (kept simple: one movie file output).", icon: "info.circle")
+            TBRow(label: L("Active stabilization"), value: cam.live.stabilization)
+            TBRow(label: L("Cinematic Video (iOS 26) format support"), value: l.cinematicVideo ? L("Yes") : L("No"))
+            TBLimitNote(text: L("Cinematic Video recording, spatial video and multi-cam are reported but not recorded by this toolbox (kept simple: one movie file output)."), icon: "info.circle")
         }
     }
 
@@ -1146,18 +1147,18 @@ private struct CamControlTab: View {
 
     var body: some View {
         let l = cam.limits
-        TBPanel(title: "Camera Control (iOS 18)", icon: "button.horizontal.top.press", accent: TB.camera) {
-            TBRow(label: "Session supports controls", value: l.controlsSupported ? "Yes" : "No")
-            TBRow(label: "Max controls", value: "\(l.maxControls)")
-            TBRow(label: "State", value: cam.controlsState)
-            Text("Installed (in order, as many as maxControlsCount allows): system zoom slider, system exposure-bias slider, custom ISO and shutter sliders, white-balance slider, white-balance preset index picker, focus slider.")
+        TBPanel(title: L("Camera Control (iOS 18)"), icon: "button.horizontal.top.press", accent: TB.camera) {
+            TBRow(label: L("Session supports controls"), value: l.controlsSupported ? L("Yes") : L("No"))
+            TBRow(label: L("Max controls"), value: "\(l.maxControls)")
+            TBRow(label: L("State"), value: cam.controlsState)
+            Text(L("Installed (in order, as many as maxControlsCount allows): system zoom slider, system exposure-bias slider, custom ISO and shutter sliders, white-balance slider, white-balance preset index picker, focus slider."))
                 .font(.caption).foregroundStyle(TB.dim)
             if !l.controlsSupported {
-                TBLimitNote(text: "The Camera Control button exists on iPhone 16 and later. On other devices the volume buttons still work as a shutter.")
+                TBLimitNote(text: L("The Camera Control button exists on iPhone 16 and later. On other devices the volume buttons still work as a shutter."))
             }
         }
-        TBPanel(title: "Hardware shutter", icon: "button.programmable", accent: TB.camera) {
-            Text("Volume buttons and a Camera Control click trigger the shutter via onCameraCaptureEvent. On iOS 26, AirPods Camera Control (stem press) uses the same capture-event path where Apple offers it — it is not available in the EU.")
+        TBPanel(title: L("Hardware shutter"), icon: "button.programmable", accent: TB.camera) {
+            Text(L("Volume buttons and a Camera Control click trigger the shutter via onCameraCaptureEvent. On iOS 26, AirPods Camera Control (stem press) uses the same capture-event path where Apple offers it — it is not available in the EU."))
                 .font(.caption).foregroundStyle(TB.dim)
         }
     }
@@ -1167,14 +1168,14 @@ private struct CamOverlayTab: View {
     @Binding var overlays: CamOverlays
 
     var body: some View {
-        TBPanel(title: "Viewfinder overlays", icon: "squareshape.split.3x3", accent: TB.camera) {
-            CamToggle(title: "Rule-of-thirds grid", isOn: overlays.grid) { overlays.grid = $0 }
-            CamToggle(title: "Level (horizon)", isOn: overlays.level) { overlays.level = $0 }
-            CamToggle(title: "Luma histogram (~10 Hz)", isOn: overlays.histogram) { overlays.histogram = $0 }
-            CamToggle(title: "Metadata HUD", isOn: overlays.hud) { overlays.hud = $0 }
-            CamToggle(title: "Zebra (≥ 98 % luma)", isOn: overlays.zebra) { overlays.zebra = $0 }
-            CamToggle(title: "Focus peaking (edge contrast)", isOn: overlays.peaking) { overlays.peaking = $0 }
-            TBLimitNote(text: "Analysis runs on a downsampled luma grid from an AVCaptureVideoDataOutput; it may pause while recording on devices that can't run both outputs.", icon: "info.circle")
+        TBPanel(title: L("Viewfinder overlays"), icon: "squareshape.split.3x3", accent: TB.camera) {
+            CamToggle(title: L("Rule-of-thirds grid"), isOn: overlays.grid) { overlays.grid = $0 }
+            CamToggle(title: L("Level (horizon)"), isOn: overlays.level) { overlays.level = $0 }
+            CamToggle(title: L("Luma histogram (~10 Hz)"), isOn: overlays.histogram) { overlays.histogram = $0 }
+            CamToggle(title: L("Metadata HUD"), isOn: overlays.hud) { overlays.hud = $0 }
+            CamToggle(title: L("Zebra (≥ 98 % luma)"), isOn: overlays.zebra) { overlays.zebra = $0 }
+            CamToggle(title: L("Focus peaking (edge contrast)"), isOn: overlays.peaking) { overlays.peaking = $0 }
+            TBLimitNote(text: L("Analysis runs on a downsampled luma grid from an AVCaptureVideoDataOutput; it may pause while recording on devices that can't run both outputs."), icon: "info.circle")
         }
     }
 }
@@ -1186,13 +1187,13 @@ private struct CamInfoTab: View {
         ForEach(cam.infoSections) { section in
             TBPanel(title: section.id, icon: "info.circle", accent: TB.camera) {
                 ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in
-                    TBRow(label: row.0, value: row.1)
+                    TBRow(label: row.0, value: row.1.components(separatedBy: " / ").map(LS).joined(separator: " / "))
                 }
             }
         }
-        TBPanel(title: "Log", icon: "text.alignleft", accent: TB.camera) {
-            TBConsole(lines: cam.log.isEmpty ? ["No events yet"] : cam.log, accent: TB.camera, minHeight: 100)
-            TBButton(title: "Refresh capabilities", icon: "arrow.clockwise", accent: TB.camera) { cam.refreshInfo() }
+        TBPanel(title: L("Log"), icon: "text.alignleft", accent: TB.camera) {
+            TBConsole(lines: cam.log.isEmpty ? [L("No events yet")] : cam.log, accent: TB.camera, minHeight: 100)
+            TBButton(title: L("Refresh capabilities"), icon: "arrow.clockwise", accent: TB.camera) { cam.refreshInfo() }
         }
     }
 }
@@ -1276,20 +1277,20 @@ private struct CamDepthLegend: View {
     var body: some View {
         let center = frame.center
         VStack(alignment: .trailing, spacing: 3) {
-            Text("Center \(DepthFmt.m(center))")
+            Text(L("Center \(DepthFmt.m(center))"))
                 .font(TB.mono(11, .bold)).foregroundStyle(.white)
             RoundedRectangle(cornerRadius: 3).fill(gradient).frame(width: 110, height: 8)
             HStack {
                 Text(DepthFmt.m(frame.near)); Spacer(minLength: 8); Text(DepthFmt.m(frame.far))
             }
             .font(TB.mono(9)).foregroundStyle(.white.opacity(0.9)).frame(width: 110)
-            Text("\(frame.grid.source) · \(frame.grid.accuracy)")
+            Text("\(LS(frame.grid.source)) · \(LS(frame.grid.accuracy))")
                 .font(TB.mono(9)).foregroundStyle(.white.opacity(0.7))
         }
         .padding(8)
         .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Depth legend. Center \(DepthFmt.m(center)). Range \(DepthFmt.m(frame.near)) to \(DepthFmt.m(frame.far)). \(frame.grid.source), \(frame.grid.accuracy) accuracy.")
+        .accessibilityLabel(L("Depth legend. Center \(DepthFmt.m(center)). Range \(DepthFmt.m(frame.near)) to \(DepthFmt.m(frame.far)). \(LS(frame.grid.source)), \(LS(frame.grid.accuracy)) accuracy."))
         .accessibilityIdentifier("camera.depth.legend")
     }
 }
@@ -1303,104 +1304,104 @@ private struct CamDepthTab: View {
         let depthDevices = cam.devices.filter { Self.depthTypes.contains($0.typeName) }
         let streamOn = cam.options.depthStream
 
-        TBPanel(title: "Depth camera", icon: "cube.transparent", accent: TB.camera) {
-            TBRow(label: "Status", value: cam.depthStatus)
+        TBPanel(title: L("Depth camera"), icon: "cube.transparent", accent: TB.camera) {
+            TBRow(label: L("Status"), value: cam.depthStatus)
             if depthDevices.isEmpty && !cam.depthDemoActive {
-                TBLimitNote(text: "No LiDAR, TrueDepth or dual-camera depth source was found. LiDAR is on iPhone / iPad Pro models that include it, TrueDepth on devices with Face ID.", icon: "camera.metering.unknown")
+                TBLimitNote(text: L("No LiDAR, TrueDepth or dual-camera depth source was found. LiDAR is on iPhone / iPad Pro models that include it, TrueDepth on devices with Face ID."), icon: "camera.metering.unknown")
             }
             ForEach(depthDevices) { d in
                 Button { cam.selectDevice(d.id) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(d.typeName).font(.subheadline.weight(.bold))
-                            Text("\(d.position) · \(d.name)").font(.caption).foregroundStyle(TB.dim)
+                            Text(LS(d.typeName)).font(.subheadline.weight(.bold))
+                            Text("\(LS(d.position)) · \(d.name)").font(.caption).foregroundStyle(TB.dim)
                         }
                         Spacer()
-                        if d.id == cam.selectedDeviceID { TBPill(text: "Active", color: TB.camera) }
+                        if d.id == cam.selectedDeviceID { TBPill(text: L("Active"), color: TB.camera) }
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
-            TBLimitNote(text: "LiDAR and TrueDepth are separate camera devices — pick one, then turn on the overlay. Dual-camera disparity is usually relative (ordering only); the legend and export JSON state each frame’s accuracy.", icon: "info.circle")
+            TBLimitNote(text: L("LiDAR and TrueDepth are separate camera devices — pick one, then turn on the overlay. Dual-camera disparity is usually relative (ordering only); the legend and export JSON state each frame’s accuracy."), icon: "info.circle")
         }
 
-        TBPanel(title: "Live depth", icon: "eye", accent: TB.camera) {
-            CamToggle(title: "Show depth overlay", isOn: streamOn, enabled: !cam.depthFormats.isEmpty,
-                      note: cam.depthFormats.isEmpty ? "The active camera has no depth sensor" : "Streams the depth map next to the video (off = capture graph unchanged)") {
+        TBPanel(title: L("Live depth"), icon: "eye", accent: TB.camera) {
+            CamToggle(title: L("Show depth overlay"), isOn: streamOn, enabled: !cam.depthFormats.isEmpty,
+                      note: cam.depthFormats.isEmpty ? L("The active camera has no depth sensor") : L("Streams the depth map next to the video (off = capture graph unchanged)")) {
                 cam.options.depthStream = $0
                 if !$0 { cam.depthLive = nil }
             }
             .accessibilityIdentifier("camera.depth.toggle")
-            Text("Colour map").font(.footnote).foregroundStyle(TB.dim)
-            CamChips(items: DepthStyle.allCases, selected: cam.depthStyle, label: { $0.rawValue }) { cam.depthStyle = $0 }
-            CamSlider(title: "Overlay opacity", value: cam.depthOpacity, range: 0.1...1, display: { "\(Int($0 * 100))%" }) { cam.depthOpacity = $0 }
-            CamToggle(title: "Auto range", isOn: cam.depthAutoRange, enabled: true,
-                      note: "Colours span the 2nd–98th percentile of what the sensor sees") { cam.depthAutoRange = $0 }
+            Text(L("Colour map")).font(.footnote).foregroundStyle(TB.dim)
+            CamChips(items: DepthStyle.allCases, selected: cam.depthStyle, label: { LS($0.rawValue) }) { cam.depthStyle = $0 }
+            CamSlider(title: L("Overlay opacity"), value: cam.depthOpacity, range: 0.1...1, display: { "\(Int($0 * 100))%" }) { cam.depthOpacity = $0 }
+            CamToggle(title: L("Auto range"), isOn: cam.depthAutoRange, enabled: true,
+                      note: L("Colours span the 2nd–98th percentile of what the sensor sees")) { cam.depthAutoRange = $0 }
             if !cam.depthAutoRange {
-                CamSlider(title: "Near", value: Double(cam.depthNear), range: 0...8, display: { String(format: "%.1f m", $0) }) { cam.depthNear = Float($0) }
-                CamSlider(title: "Far", value: Double(cam.depthFar), range: 0.5...20, display: { String(format: "%.1f m", $0) }) { cam.depthFar = Float($0) }
+                CamSlider(title: L("Near"), value: Double(cam.depthNear), range: 0...8, display: { String(format: "%.1f m", $0) }) { cam.depthNear = Float($0) }
+                CamSlider(title: L("Far"), value: Double(cam.depthFar), range: 0.5...20, display: { String(format: "%.1f m", $0) }) { cam.depthFar = Float($0) }
             }
-            CamToggle(title: "Filtered (hole-filled)", isOn: cam.options.depthFiltered, enabled: true,
-                      note: "Off keeps holes as “no measurement” — best for computer vision and point clouds") { cam.options.depthFiltered = $0 }
+            CamToggle(title: L("Filtered (hole-filled)"), isOn: cam.options.depthFiltered, enabled: true,
+                      note: L("Off keeps holes as “no measurement” — best for computer vision and point clouds")) { cam.options.depthFiltered = $0 }
             if streamOn {
-                Text("Tap the preview to measure the distance at that point.").font(.caption).foregroundStyle(TB.dim)
+                Text(L("Tap the preview to measure the distance at that point.")).font(.caption).foregroundStyle(TB.dim)
             }
         }
 
         if let live = cam.depthLive {
             let g = live.grid, st = live.stats
-            TBPanel(title: "Depth readout", icon: "ruler", accent: TB.camera) {
-                TBRow(label: "Center", value: DepthFmt.m(live.center))
-                TBRow(label: "Nearest", value: DepthFmt.m(st.minM))
-                TBRow(label: "Farthest", value: DepthFmt.m(st.maxM))
-                TBRow(label: "Valid pixels", value: String(format: "%.0f%%", st.validFraction * 100))
-                TBRow(label: "Map size", value: "\(g.width)×\(g.height)")
-                TBRow(label: "Source", value: g.source)
-                TBRow(label: "Map type", value: g.sourceType + (g.wasDisparity ? " → converted to meters" : ""))
-                TBRow(label: "Accuracy", value: g.accuracy == "absolute" ? "absolute (metric)" : "relative (ordering only)")
-                TBRow(label: "Filtered", value: g.filtered ? "yes (holes filled)" : "no (holes = 0)")
-                if let q = g.qualityHigh { TBRow(label: "Quality", value: q ? "high" : "low") }
+            TBPanel(title: L("Depth readout"), icon: "ruler", accent: TB.camera) {
+                TBRow(label: L("Center", meaning: "middle"), value: DepthFmt.m(live.center))
+                TBRow(label: L("Nearest"), value: DepthFmt.m(st.minM))
+                TBRow(label: L("Farthest"), value: DepthFmt.m(st.maxM))
+                TBRow(label: L("Valid pixels"), value: String(format: "%.0f%%", st.validFraction * 100))
+                TBRow(label: L("Map size"), value: "\(g.width)×\(g.height)")
+                TBRow(label: L("Source"), value: g.source)
+                TBRow(label: L("Map type"), value: g.sourceType + (g.wasDisparity ? L(" → converted to meters") : ""))
+                TBRow(label: L("Accuracy"), value: g.accuracy == "absolute" ? L("absolute (metric)") : L("relative (ordering only)"))
+                TBRow(label: L("Filtered"), value: g.filtered ? L("yes (holes filled)") : L("no (holes = 0)"))
+                if let q = g.qualityHigh { TBRow(label: L("Quality"), value: q ? L("high") : L("low")) }
                 if let k = g.intrinsics {
-                    TBRow(label: "Focal length (px)", value: String(format: "%.1f × %.1f", k.fx, k.fy))
+                    TBRow(label: L("Focal length (px)"), value: String(format: "%.1f × %.1f", k.fx, k.fy))
                 } else {
-                    TBRow(label: "Calibration", value: "not provided")
+                    TBRow(label: L("Calibration"), value: L("not provided"))
                 }
             }
         }
 
         if !cam.depthFormats.isEmpty {
-            TBPanel(title: "Depth map format", icon: "square.grid.3x3", accent: TB.camera) {
+            TBPanel(title: L("Depth map format"), icon: "square.grid.3x3", accent: TB.camera) {
                 CamChips(items: cam.depthFormats.map(\.id), selected: cam.depthFormats.first(where: \.active)?.id,
                          label: { id in cam.depthFormats.first { $0.id == id }?.title ?? "#\(id)" }) { cam.selectDepthFormat($0) }
-                if let a = cam.depthFormats.first(where: \.active) { TBRow(label: "Active", value: a.detail) }
-                TBLimitNote(text: "Available maps depend on the active video format. Disparity maps are converted to meters on export.", icon: "info.circle")
+                if let a = cam.depthFormats.first(where: \.active) { TBRow(label: L("Active"), value: a.detail) }
+                TBLimitNote(text: L("Available maps depend on the active video format. Disparity maps are converted to meters on export."), icon: "info.circle")
             }
         }
 
-        TBPanel(title: "Photo depth", icon: "photo", accent: TB.camera) {
-            CamToggle(title: "Capture depth with photos", isOn: cam.options.depth, enabled: cam.limits.depth,
-                      note: cam.limits.depth ? "Embedded in the HEIC/JPEG saved to Photos, and exportable below" : "Needs a LiDAR / TrueDepth / dual camera") { cam.options.depth = $0 }
+        TBPanel(title: L("Photo depth"), icon: "photo", accent: TB.camera) {
+            CamToggle(title: L("Capture depth with photos"), isOn: cam.options.depth, enabled: cam.limits.depth,
+                      note: cam.limits.depth ? L("Embedded in the HEIC/JPEG saved to Photos, and exportable below") : L("Needs a LiDAR / TrueDepth / dual camera")) { cam.options.depth = $0 }
             if let c = cam.lastDepthCapture {
-                TBRow(label: "Last photo depth", value: "\(c.grid.width)×\(c.grid.height) · \(c.grid.source)")
+                TBRow(label: L("Last photo depth"), value: "\(c.grid.width)×\(c.grid.height) · \(LS(c.grid.source))")
             } else {
-                TBRow(label: "Last photo depth", value: "none yet")
+                TBRow(label: L("Last photo depth"), value: L("none yet"))
             }
-            TBLimitNote(text: "Depth isn’t delivered with RAW, exposure-bracketed or deferred photos — the status line says so after a shot.", icon: "exclamationmark.triangle")
+            TBLimitNote(text: L("Depth isn’t delivered with RAW, exposure-bracketed or deferred photos — the status line says so after a shot."), icon: "exclamationmark.triangle")
         }
 
-        TBPanel(title: "Export depth", icon: "square.and.arrow.up", accent: TB.camera) {
-            TBButton(title: "Export last photo’s depth", icon: "photo.on.rectangle", accent: TB.camera, busy: cam.depthExporting) {
+        TBPanel(title: L("Export depth"), icon: "square.and.arrow.up", accent: TB.camera) {
+            TBButton(title: L("Export last photo’s depth"), icon: "photo.on.rectangle", accent: TB.camera, busy: cam.depthExporting) {
                 cam.exportDepth(photo: true)
             }
             .accessibilityIdentifier("camera.depth.exportPhoto")
-            TBButton(title: "Export current depth frame", icon: "cube.transparent", accent: TB.camera, busy: cam.depthExporting) {
+            TBButton(title: L("Export current depth frame"), icon: "cube.transparent", accent: TB.camera, busy: cam.depthExporting) {
                 cam.exportDepth(photo: false)
             }
             .accessibilityIdentifier("camera.depth.exportFrame")
             if let e = cam.depthExportError {
-                Text(e).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("camera.depth.error")
+                Text(LS(e)).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("camera.depth.error")
             }
             if let r = cam.depthExport {
                 Text(r.summary).font(TB.mono(11, .bold)).foregroundStyle(TB.camera)
@@ -1409,15 +1410,15 @@ private struct CamDepthTab: View {
                     Text(f.lastPathComponent).font(TB.mono(10)).foregroundStyle(.white.opacity(0.8)).textSelection(.enabled)
                 }
                 ShareLink(items: r.files) {
-                    Label("Share \(r.files.count) files…", systemImage: "square.and.arrow.up")
+                    Label(L("Share \(r.files.count) files…"), systemImage: "square.and.arrow.up")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .tint(TB.camera)
                 .accessibilityIdentifier("camera.depth.share")
             }
-            TBLimitNote(text: "Each export writes: a 16-bit PNG in millimeters (0 = no measurement), a float32 .bin in meters, a colour PNG, a PLY point cloud (when the camera provides calibration), a JSON file with units, accuracy, intrinsics and orientation — and, for photos, the photo with its embedded depth. Maps are rotated to match the upright image.", icon: "doc.text")
-            TBLimitNote(text: "Recorded video has no depth track. Use the overlay while filming, and export single frames.", icon: "video")
+            TBLimitNote(text: L("Each export writes: a 16-bit PNG in millimeters (0 = no measurement), a float32 .bin in meters, a colour PNG, a PLY point cloud (when the camera provides calibration), a JSON file with units, accuracy, intrinsics and orientation — and, for photos, the photo with its embedded depth. Maps are rotated to match the upright image."), icon: "doc.text")
+            TBLimitNote(text: L("Recorded video has no depth track. Use the overlay while filming, and export single frames."), icon: "video")
         }
     }
 }

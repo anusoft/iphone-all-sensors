@@ -129,20 +129,20 @@ struct Motion3DPhone: View {
                         VStack(spacing: 5) {
                             controls(live: live)
                             if flyMode {
-                                Text(live ? (demo ? "Demo motion · Drag to look" : "Tilt to steer · Drag to look") : "Drag to look · Touch controls")
+                                Text(live ? (demo ? L("Demo motion · Drag to look") : L("Tilt to steer · Drag to look")) : L("Drag to look · Touch controls"))
                                     .font(.caption).foregroundStyle(.white.opacity(0.78))
                                     .lineLimit(1).minimumScaleFactor(0.65)
                             } else if live {
                                 let spin = simd_length(SIMD3(motion.rotX, motion.rotY, motion.rotZ))
                                 let acc = simd_length(SIMD3(motion.userAccX, motion.userAccY, motion.userAccZ))
-                                Text("Roll \(SOU.text(motion.roll * 180 / .pi, .angle, digits: 0))   Pitch \(SOU.text(motion.pitch * 180 / .pi, .angle, digits: 0))   Yaw \(SOU.text(motion.yaw * 180 / .pi, .angle, digits: 0))")
+                                Text(L("Roll \(SOU.text(motion.roll * 180 / .pi, .angle, digits: 0))   Pitch \(SOU.text(motion.pitch * 180 / .pi, .angle, digits: 0))   Yaw \(SOU.text(motion.yaw * 180 / .pi, .angle, digits: 0))"))
                                     .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
                                     .soUnitReading(.angle, value: motion.roll * 180 / .pi, digits: 0)
-                                Text((demo ? "DEMO  " : "") + "Gyro \(SOU.text(Double(spin), .rotation))   Accel \(SOU.text(Double(acc), .acceleration, digits: 2))")
+                                Text((demo ? L("DEMO  ") : "") + L("Gyro \(SOU.text(Double(spin), .rotation))   Accel \(SOU.text(Double(acc), .acceleration, digits: 2))"))
                                     .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
                                     .soUnitReading(.rotation, value: Double(spin))
                             } else {
-                                Text("Static preview · No motion data").font(.caption)
+                                Text(L("Static preview · No motion data")).font(.caption)
                             }
                         }
                         .frame(width: paired ? min(350, proxy.size.width * 0.46) : nil)
@@ -179,13 +179,13 @@ struct Motion3DPhone: View {
                 importedName = url.lastPathComponent
                 resetView(flyMode: false)
             case .failure(MotionAsset.Failure.tooLarge):
-                problem = "Choose a model under 50 MB with at most two million vertices."
+                problem = L("Choose a model under 50 MB with at most two million vertices.")
             case .failure:
-                problem = "Choose a readable USDZ or standalone OBJ file with a visible mesh."
+                problem = L("Choose a readable USDZ or standalone OBJ file with a visible mesh.")
             }
         }
-        .alert("Couldn’t load model", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK") { problem = nil }
+        .alert(L("Couldn’t load model"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button(L("OK")) { problem = nil }
         } message: { Text(problem ?? "") }
     }
 
@@ -198,10 +198,10 @@ struct Motion3DPhone: View {
     private func controls(live: Bool) -> some View {
         VStack(spacing: 2) {
             HStack(spacing: 5) {
-                Button("Library") { stop(); flying = false; library = true }
-                Button("Load 3D") { stop(); flying = false; picking = true }.disabled(selection != nil)
+                Button(L("Library")) { stop(); flying = false; library = true }
+                Button(L("Load 3D")) { stop(); flying = false; picking = true }.disabled(selection != nil)
                 if exhibit != .livingRoom {
-                    Button(flyMode ? "Inspect" : "Fly") {
+                    Button(flyMode ? L("Inspect") : L("Fly")) {
                         stop()
                         resetView(flyMode: !flyMode)
                     }
@@ -209,21 +209,21 @@ struct Motion3DPhone: View {
             }
             HStack(spacing: 5) {
                 if flyMode {
-                    Button(flying ? "Pause" : "Start Flight") {
+                    Button(flying ? L("Pause") : L("Start Flight")) {
                         stop()
                         if !flying { center += 1 }
                         flying.toggle()
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("motion.flight.play")
-                    Button("Reset") {
+                    Button(L("Reset")) {
                         flying = false
                         resetFlight += 1
                         center += 1
                     }
                 } else {
-                    Button("Center") { stop(); center += 1; flipped = false }.disabled(!live)
-                    Button("Flip") { stop(); flipped.toggle() }
+                    Button(L("Center")) { stop(); center += 1; flipped = false }.disabled(!live)
+                    Button(L("Flip")) { stop(); flipped.toggle() }
                 }
             }
         }

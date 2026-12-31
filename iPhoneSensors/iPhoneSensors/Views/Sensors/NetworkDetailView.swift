@@ -305,7 +305,7 @@ private struct NetworkLiveStatusCard: View {
     @EnvironmentObject var locManager: LocalizationManager
     @ObservedObject var status: NetworkStatusEngine
 
-    private func yesNo(_ b: Bool) -> String { b ? "Yes" : "No" }
+    private func yesNo(_ b: Bool) -> String { b ? L("Yes") : L("No") }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -313,11 +313,11 @@ private struct NetworkLiveStatusCard: View {
                 Text(locManager.t("detail.network.livePath"))
                     .font(.headline)
                 Spacer()
-                StatusBadge(text: status.vpn.verdict == .likely ? "VPN likely" : "No VPN detected",
+                StatusBadge(text: status.vpn.verdict == .likely ? L("VPN likely") : L("No VPN detected"),
                             color: status.vpn.verdict == .likely ? .orange : .green)
             }
-            DataRow(label: locManager.t("detail.network.pathStatus"), value: status.path.status + (status.path.unsatisfiedReason.map { " (\($0))" } ?? ""), icon: "point.3.connected.trianglepath.dotted")
-            DataRow(label: locManager.t("detail.network.linkQuality"), value: status.path.linkQuality ?? "n/a (iOS 26+)", icon: "gauge.with.dots.needle.50percent")
+            DataRow(label: locManager.t("detail.network.pathStatus"), value: LS(status.path.status) + (status.path.unsatisfiedReason.map { " (\(LS($0)))" } ?? ""), icon: "point.3.connected.trianglepath.dotted")
+            DataRow(label: locManager.t("detail.network.linkQuality"), value: status.path.linkQuality.map(LS) ?? L("n/a (iOS 26+)"), icon: "gauge.with.dots.needle.50percent")
             DataRow(label: locManager.t("detail.network.lowDataMode"), value: yesNo(status.path.isConstrained), icon: "tortoise")
             DataRow(label: locManager.t("detail.network.expensive"), value: yesNo(status.path.isExpensive), icon: "dollarsign.circle")
             DataRow(label: locManager.t("detail.network.ipv4Ipv6Dns"), value: "\(yesNo(status.path.supportsIPv4)) / \(yesNo(status.path.supportsIPv6)) / \(yesNo(status.path.supportsDNS))", icon: "number")
@@ -326,10 +326,10 @@ private struct NetworkLiveStatusCard: View {
             }
             if status.wifi.state == .ok {
                 DataRow(label: locManager.t("detail.network.bssid"), value: status.wifi.bssid ?? "—", icon: "wifi.router")
-                DataRow(label: locManager.t("detail.network.wiFiSecurity"), value: status.wifi.security ?? "—", icon: "lock")
+                DataRow(label: locManager.t("detail.network.wiFiSecurity"), value: status.wifi.security.map(LS) ?? "—", icon: "lock")
             }
             ForEach(status.cellular.services) { s in
-                DataRow(label: s.isDataService ? "Cellular (data)" : "Cellular", value: "\(s.generation) · \(s.radio)", icon: "cellularbars")
+                DataRow(label: s.isDataService ? L("Cellular (data)") : L("Cellular"), value: "\(s.generation) · \(s.radio)", icon: "cellularbars")
             }
             if let dns = status.dnsServers, !dns.isEmpty {
                 DataRow(label: locManager.t("detail.network.dns"), value: dns.prefix(3).joined(separator: ", "), icon: "server.rack")

@@ -38,18 +38,18 @@ struct ActivityDetailView: View {
                     Text(locManager.t("label.status"))
                         .font(.headline)
                     DataRow(label: locManager.t("label.available"), value: motion.isActivityAvailable ? locManager.t("value.yes") : locManager.t("value.no"), icon: "checkmark.circle")
-                    DataRow(label: locManager.t("detail.activity.confidence"), value: MotionSensorManager.confidenceName(motion.activityConfidence), icon: "gauge.medium")
+                    DataRow(label: locManager.t("detail.activity.confidence"), value: LS(MotionSensorManager.confidenceName(motion.activityConfidence)), icon: "gauge.medium")
                     DataRow(label: locManager.t("detail.activity.since"), value: SDKFormat.time(motion.activityStartDate), icon: "clock")
-                    DataRow(label: locManager.t("label.authorization"), value: MotionSensorManager.authorizationName(CMMotionActivityManager.authorizationStatus()), icon: "lock.shield")
+                    DataRow(label: locManager.t("label.authorization"), value: LS(MotionSensorManager.authorizationName(CMMotionActivityManager.authorizationStatus())), icon: "lock.shield")
                     if !motion.isActivityAvailable {
-                        SensorLimitNote(text: "Motion activity is not available on this device (or the simulator).")
+                        SensorLimitNote(text: L("Motion activity is not available on this device (or the simulator)."))
                     } else if CMMotionActivityManager.authorizationStatus() == .denied {
-                        SensorLimitNote(text: "Motion & Fitness access is denied. Enable it in Settings › Privacy & Security › Motion & Fitness.")
+                        SensorLimitNote(text: L("Motion & Fitness access is denied. Enable it in Settings › Privacy & Security › Motion & Fitness."))
                     }
                 }
                 .glassCard()
 
-                SDKSectionCard(title: "Last 24 Hours", subtitle: "CMMotionActivityManager.queryActivityStarting(from:to:to:)") {
+                SDKSectionCard(title: L("Last 24 Hours"), subtitle: "CMMotionActivityManager.queryActivityStarting(from:to:to:)") {
                     if motion.isLoadingActivityHistory {
                         ProgressView().frame(maxWidth: .infinity)
                     } else if let err = motion.activityHistoryError {
@@ -65,10 +65,10 @@ struct ActivityDetailView: View {
                                     .font(.caption.monospaced())
                                     .foregroundStyle(.secondary)
                                     .frame(minWidth: 64, alignment: .leading)
-                                Text(seg.types.isEmpty ? "unknown" : seg.types.joined(separator: ", "))
+                                Text(seg.types.isEmpty ? L("unknown") : seg.types.map(LS).joined(separator: ", "))
                                     .font(.subheadline)
                                 Spacer(minLength: 4)
-                                Text(MotionSensorManager.confidenceName(seg.confidence))
+                                Text(LS(MotionSensorManager.confidenceName(seg.confidence)))
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(seg.confidence >= 2 ? .green : seg.confidence == 1 ? .orange : .secondary)
                             }

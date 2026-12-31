@@ -129,8 +129,8 @@ private final class SceneTransfers: ObservableObject {
                 SceneAsset.invalidate(id)
                 states[id] = remove ? .available : .installed
             } catch {
-                states[id] = .failed(remove ? "Couldn’t remove this pack. Try again." :
-                    "Download unavailable. Check your connection and try again. The standard scenes still work offline.", removing: remove)
+                states[id] = .failed(remove ? L("Couldn’t remove this pack. Try again.") :
+                    L("Download unavailable. Check your connection and try again. The standard scenes still work offline."), removing: remove)
             }
         }
     }
@@ -143,11 +143,11 @@ struct SceneDownloadsView: View {
             if #available(iOS 26, *) {
                 ScenePackList()
             } else {
-                ContentUnavailableView("Standard graphics included", systemImage: "cube",
-                    description: Text("High-detail downloads require iOS or iPadOS 26. You can play every ride offline."))
+                ContentUnavailableView(L("Standard graphics included"), systemImage: "cube",
+                    description: Text(L("High-detail downloads require iOS or iPadOS 26. You can play every ride offline.")))
             }
         }
-        .navigationTitle("3D Downloads")
+        .navigationTitle(L("3D Downloads"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -168,19 +168,19 @@ private struct ScenePackList: View {
     var body: some View {
         List {
             Section {
-                Label("Standard graphics included", systemImage: "checkmark.circle.fill")
+                Label(L("Standard graphics included"), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.mint).font(.headline)
-                Text("Every ride works offline. Choose extra detail below, then reopen your ride to see the change.")
+                Text(L("Every ride works offline. Choose extra detail below, then reopen your ride to see the change."))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            Section("Optional packs") {
+            Section(L("Optional packs")) {
                 ForEach(entries, id: \.0) { entry in
                     if let pack = ScenePack.catalog[entry.0] {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label(entry.1, systemImage: entry.3).font(.headline)
-                            Text(entry.2).font(.subheadline).foregroundStyle(.secondary)
+                            Label(LS(entry.1), systemImage: entry.3).font(.headline)
+                            Text(LS(entry.2)).font(.subheadline).foregroundStyle(.secondary)
                             HStack {
-                                Text(ByteCountFormatter.string(fromByteCount: pack.bytes, countStyle: .file) + " on disk")
+                                Text(L("\(ByteCountFormatter.string(fromByteCount: pack.bytes, countStyle: .file)) on disk"))
                                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                 Spacer()
                                 action(pack)
@@ -195,31 +195,31 @@ private struct ScenePackList: View {
                 }
             }
         }
-        .alert("Remove downloaded detail?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+        .alert(L("Remove downloaded detail?"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                presenting: removing) { pack in
-            Button("Remove", role: .destructive) { transfers.change(pack, remove: true) }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in Text("Standard graphics will still be available.") }
+            Button(L("Remove"), role: .destructive) { transfers.change(pack, remove: true) }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: { _ in Text(L("Standard graphics will still be available.")) }
     }
 
     @ViewBuilder private func action(_ pack: ScenePack) -> some View {
         switch transfers.states[pack.id] {
         case .installed, .failed(_, true):
-            Button("Remove", role: .destructive) { removing = pack }.buttonStyle(.bordered)
+            Button(L("Remove"), role: .destructive) { removing = pack }.buttonStyle(.bordered)
         case .working(let fraction):
             if let fraction {
                 ProgressView(value: fraction).frame(maxWidth: 105)
                 Text(fraction, format: .percent.precision(.fractionLength(0))).font(.caption.monospacedDigit())
             } else {
-                ProgressView().accessibilityLabel("Updating")
+                ProgressView().accessibilityLabel(L("Updating"))
             }
         case .available, .failed(_, false):
             Button { transfers.change(pack, remove: false) } label: {
-                Label("Download", systemImage: "arrow.down.circle")
+                Label(L("Download"), systemImage: "arrow.down.circle")
             }
             .buttonStyle(.bordered).accessibilityIdentifier("scenes." + pack.id)
         case nil:
-            ProgressView().accessibilityLabel("Checking storage")
+            ProgressView().accessibilityLabel(L("Checking storage"))
         }
     }
 }
@@ -240,7 +240,7 @@ struct SceneCreditsView: View {
             .frame(maxWidth: 680, alignment: .leading)
             .padding()
         }
-        .navigationTitle("3D Art Credits")
+        .navigationTitle(L("3D Art Credits"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

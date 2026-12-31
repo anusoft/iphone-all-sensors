@@ -46,7 +46,7 @@ struct ProximityDetailView: View {
                 if !hasSensor {
                     SensorLimitNote(text: locManager.t("detail.proximity.noSensorNote"))
                 } else {
-                    SensorLimitNote(text: "Cover the top of the screen (near the earpiece) to trigger it. iOS turns the display off while an object is near; only a near/far flag is exposed, not a distance.", icon: "info.circle")
+                    SensorLimitNote(text: L("Cover the top of the screen (near the earpiece) to trigger it. iOS turns the display off while an object is near; only a near/far flag is exposed, not a distance."), icon: "info.circle")
                 }
             }
             .responsivePage()

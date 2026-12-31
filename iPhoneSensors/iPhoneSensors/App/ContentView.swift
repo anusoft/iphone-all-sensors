@@ -116,7 +116,9 @@ struct ContentView: View {
                 .tabItem { Label(locManager.t("tab.sensors"), systemImage: "sensor.tag.radiowaves.forward") }
                 .tag(AppTab.sensors)
 
+            // The tools read the language when they are drawn, so a new one starts the tab over.
             NavigationStack { ToolboxHubView() }
+                .id(locManager.currentLanguage)
                 .tabItem { Label(locManager.t("toolbox.hub.toolbox"), systemImage: "wrench.and.screwdriver") }
                 .tag(AppTab.tools)
 

@@ -30,7 +30,17 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **AI profiler memory peak.** The peak is now sampled by a high-priority timer. Before that, one run on GitHub's 3-core machine recorded a peak of zero while 40 MB was in use. The likely cause is that the background sampler never got a turn. This Mac could not reproduce it, and the fix has not run on that machine.
 
-**Still in English in every language** (listed in `DEFERRED_LOCALIZATION_PATHS` in `Scripts/validate_localization.rb`): about 230 texts on the newer 3D, ride, GPS activity, magnetic scan and AI pipeline screens. In Hindi, Bengali and Urdu, 392 of the 510 older texts are also English.
+**How the text of the Toolbox, the Show-Off screens and the sensor pages is translated.** The English text is the key, and the translations are in `iPhoneSensors/iPhoneSensors/Resources/Screens.xcstrings` (about 3,420 texts, 14 languages). Three functions in `Services/ScreenText.swift` look them up in the language chosen in the app, not the device language:
+
+- `L("\(count) devices")` for a text in the code. `L("Run", meaning: "start")` when one English word has two meanings.
+- `LF("%.1f km", x)` for a number format.
+- `LS(value)` for a text that isn't written where it is shown, such as an enum's raw value. Services keep these in English, because the app compares, logs and exports them. Never compare the result of `L`, `LF` or `LS`.
+
+The older Show-Off screens keep their fixed labels in `LocalizationManager.swift` (`showOffVariantTable`). `SOText.localized` looks there first and then in the catalog, so a new label only needs a catalog entry. Use `SOText.shown(value)` for a label that arrives in a variable, and `.tracking(ScreenText.spacing(n))` instead of `.tracking(n)`: letter spacing breaks up Arabic, Urdu, Hindi and Bengali words.
+
+A list of texts must be a computed property. A `static let` keeps the language it was first read in. `Scripts/validate_localization.rb` fails when a text has no translation, a placeholder differs, or nothing uses a catalog entry any more. `ScreenTextUITests` photographs every page and lists its texts: set `TEST_RUNNER_UITEST_LANGS="de ar"` and `TEST_RUNNER_UITEST_SHOTS=<dir>`.
+
+Still English on purpose: console output and logs (ping, dig, GATT, camera, NFC), Bluetooth packet decoding, vendor, protocol and API names, unit symbols, the example texts and instructions for the AI tools, compass letters, and the exact names of system states on the data rows.
 
 ## App Review 1.4 (29), 2026-12-27
 

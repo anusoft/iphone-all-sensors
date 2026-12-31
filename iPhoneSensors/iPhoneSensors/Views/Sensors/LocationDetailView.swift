@@ -157,7 +157,7 @@ struct LocationDetailView: View {
             if let err = loc.lastErrorDescription {
                 DataRow(label: locManager.t("detail.location.lastError"), value: err, icon: "exclamationmark.triangle")
             }
-            GeoLimitNote(text: "iOS does not expose GNSS satellite count, signal strength (SNR), DOP or raw NMEA to apps — CoreLocation only reports the fused position and its accuracy, so none are shown here.",
+            GeoLimitNote(text: L("iOS does not expose GNSS satellite count, signal strength (SNR), DOP or raw NMEA to apps — CoreLocation only reports the fused position and its accuracy, so none are shown here."),
                          icon: "antenna.radiowaves.left.and.right.slash")
         }
         .glassCard()
@@ -237,7 +237,7 @@ struct LocationDetailView: View {
                 GeoSourceRow(source: source)
                 if source.id == "ip" && intel.ipResult == nil {
                     Button { intel.locateViaIP() } label: {
-                        Label(intel.isLocatingViaIP ? "Locating…" : "Locate via IP", systemImage: "network")
+                        Label(intel.isLocatingViaIP ? L("Locating…") : L("Locate via IP"), systemImage: "network")
                             .frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.bordered)

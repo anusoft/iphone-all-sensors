@@ -272,7 +272,7 @@ struct DiagnosticView: View {
         }) {
             HStack {
                 Image(systemName: diagnosticManager.isRunning ? "stop.fill" : "play.fill")
-                Text(diagnosticManager.isRunning ? "Running Tests..." : "Run All Tests")
+                Text(diagnosticManager.isRunning ? L("Running Tests...") : L("Run All Tests"))
             }
             .font(.headline)
             .foregroundStyle(.white)

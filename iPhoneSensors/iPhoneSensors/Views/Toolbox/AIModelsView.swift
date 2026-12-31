@@ -31,20 +31,21 @@ struct AIModelsView: View {
     private static let rowLimit = 40
 
     var body: some View {
-        TBPage(title: "Models & Voices", api: "SpeechTranscriber · AVSpeechSynthesisVoice · LanguageAvailability · NLContextualEmbedding", sectioned: true) {
-            TBLimitNote(text: "Everything listed here runs on this device. Downloads are system-managed and only start when you tap a button. Apps can't install Enhanced/Premium voices or create Personal Voices — the guides below show where to do that.",
+        TBPage(title: L("Models & Voices"), api: "SpeechTranscriber · AVSpeechSynthesisVoice · LanguageAvailability · NLContextualEmbedding", sectioned: true) {
+            TBLimitNote(text: L("Everything listed here runs on this device. Downloads are system-managed and only start when you tap a button. Apps can't install Enhanced/Premium voices or create Personal Voices — the guides below show where to do that."),
                         icon: "lock.iphone")
             summary
-            Picker("State", selection: $tab) {
-                ForEach(Tab.allCases) { t in Text("\(t.rawValue) \(count(t))").tag(t) }
+            Picker(L("State"), selection: $tab) {
+                ForEach(Tab.allCases) { t in Text("\(LS(t.rawValue)) \(count(t))").tag(t) }
             }
             .toolboxSegments(minWidth: 516)
+            .accessibilityIdentifier("sections")
             if loading { ProgressView().tint(TB.ai).frame(maxWidth: .infinity) }
             AIErrorNote(text: message)
             if tab == .custom { customPanel }
             let groups = AIModelCatalog.byKind(partition[tab.state] ?? [])
             if groups.isEmpty, !loading, tab != .custom {
-                TBPanel { Text("Nothing here.").font(.footnote).foregroundStyle(TB.dim) }
+                TBPanel { Text(L("Nothing here.")).font(.footnote).foregroundStyle(TB.dim) }
             }
             TBPanelGrid {
                 ForEach(groups, id: \.0) { kind, xs in kindPanel(kind, xs) }
@@ -58,14 +59,14 @@ struct AIModelsView: View {
     private func count(_ t: Tab) -> String { loading ? "" : "(\(partition[t.state]?.count ?? 0))" }
 
     private var summary: some View {
-        TBPanel(title: "Overview", icon: "square.stack.3d.up", accent: TB.ai) {
+        TBPanel(title: L("Overview"), icon: "square.stack.3d.up", accent: TB.ai) {
             ForEach(AIModelKind.allCases, id: \.self) { k in
                 let xs = items.filter { $0.kind == k }
                 if !xs.isEmpty {
                     ReadingPair {
-                        Label(k.rawValue, systemImage: k.icon).font(.footnote).foregroundStyle(.white)
+                        Label(LS(k.rawValue), systemImage: k.icon).font(.footnote).foregroundStyle(.white)
                     } reading: {
-                        Text("\(xs.filter { $0.state == .ready || $0.state == .custom }.count) ready · \(xs.filter { $0.state == .needsDownload }.count) to download")
+                        Text(L("\(xs.filter { $0.state == .ready || $0.state == .custom }.count) ready · \(xs.filter { $0.state == .needsDownload }.count) to download"))
                             .font(TB.mono(10)).foregroundStyle(TB.dim)
                     }
                 }
@@ -74,10 +75,10 @@ struct AIModelsView: View {
     }
 
     private func kindPanel(_ kind: AIModelKind, _ xs: [AIModelItem]) -> some View {
-        TBPanel(title: kind.rawValue, icon: kind.icon, accent: TB.ai, trailing: "\(xs.count)") {
+        TBPanel(title: LS(kind.rawValue), icon: kind.icon, accent: TB.ai, trailing: "\(xs.count)") {
             ForEach(xs.prefix(Self.rowLimit)) { item in row(item) }
             if xs.count > Self.rowLimit {
-                Text("+ \(xs.count - Self.rowLimit) more — use the tool's own language picker to see all.")
+                Text(L("+ \(xs.count - Self.rowLimit) more — use the tool's own language picker to see all."))
                     .font(.caption2).foregroundStyle(TB.dim)
             }
         }
@@ -86,14 +87,14 @@ struct AIModelsView: View {
     private func row(_ item: AIModelItem) -> some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(.footnote.weight(.semibold)).foregroundStyle(.white)
-                Text(item.detail).font(.caption2).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
+                Text(LS(item.title)).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                Text(LS(item.detail)).font(.caption2).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
             if item.action != .none {
                 Button { Task { await perform(item) } } label: {
                     if busyID == item.id { ProgressView().controlSize(.small) }
-                    else { Label("Get", systemImage: "arrow.down.circle").font(.caption.weight(.bold)) }
+                    else { Label(L("Get"), systemImage: "arrow.down.circle").font(.caption.weight(.bold)) }
                 }
                 .buttonStyle(.bordered).tint(TB.ai).disabled(busyID != nil)
                 .frame(minHeight: 44)
@@ -105,15 +106,15 @@ struct AIModelsView: View {
     // MARK: Custom & personal
 
     private var customPanel: some View {
-        TBPanel(title: "Personal Voice", icon: "person.crop.circle.badge.checkmark", accent: TB.ai) {
-            TBRow(label: "Authorization", value: tts.personalVoiceStatus)
+        TBPanel(title: L("Personal Voice"), icon: "person.crop.circle.badge.checkmark", accent: TB.ai) {
+            TBRow(label: L("Authorization"), value: tts.personalVoiceStatus)
             if tts.personalVoiceStatus == "Not asked" {
-                TBButton(title: "Continue", icon: "person.badge.key", accent: TB.ai) {
+                TBButton(title: L("Continue"), icon: "person.badge.key", accent: TB.ai) {
                     Task { await tts.requestPersonalVoice(); await reload() }
                 }
             }
             if tts.voices.filter(\.isPersonal).isEmpty {
-                Text("No Personal Voice available yet. Create one in Settings (guide below), then come back here.")
+                Text(L("No Personal Voice available yet. Create one in Settings (guide below), then come back here."))
                     .font(.footnote).foregroundStyle(TB.dim)
             }
         }
@@ -122,7 +123,7 @@ struct AIModelsView: View {
     // MARK: Guides
 
     private var guides: some View {
-        TBPanel(title: "How to add more", icon: "questionmark.circle", accent: TB.ai) {
+        TBPanel(title: L("How to add more"), icon: "questionmark.circle", accent: TB.ai) {
             ForEach(AIModelGuide.all) { g in
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 6) {
@@ -131,7 +132,7 @@ struct AIModelsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if g.opensSettings {
-                            Button("Open Settings") { AIPermissions.openSettings() }
+                            Button(L("Open Settings")) { AIPermissions.openSettings() }
                                 .buttonStyle(.bordered).tint(TB.ai).frame(minHeight: 44)
                         }
                     }
@@ -182,30 +183,30 @@ struct AIModelGuide: Identifiable {
     let id: String, title: String, icon: String, steps: [String]
     var opensSettings = true
 
-    static let all: [AIModelGuide] = [
-        .init(id: "voices", title: "Install Enhanced / Premium voices", icon: "speaker.wave.3",
-              steps: ["Open Settings › Accessibility › Spoken Content › Voices.",
-                      "Pick a language, then tap a voice. Voices marked Enhanced or Premium have a download button.",
-                      "Come back to All Sensors — new voices appear in the voice list automatically."]),
-        .init(id: "personal", title: "Create a Personal Voice", icon: "person.crop.circle.badge.checkmark",
-              steps: ["Open Settings › Accessibility › Personal Voice and tap Create a Personal Voice.",
-                      "Record the 150 prompts (about 15–30 minutes) — your voice is processed on-device while charging.",
-                      "Turn on Allow Apps to Request to Use in the same screen.",
-                      "In this screen open the Custom tab and tap Continue."]),
-        .init(id: "dictation", title: "Add a speech-recognition language", icon: "waveform.and.mic",
-              steps: ["Open the To download tab and tap Get next to a language — iOS downloads the model.",
-                      "Or open Speech-to-Text, choose the language, and tap Download model (system).",
-                      "Keep the device on Wi-Fi; the model is stored by iOS and shared with other apps."],
+    static var all: [AIModelGuide] { [
+        .init(id: "voices", title: L("Install Enhanced / Premium voices"), icon: "speaker.wave.3",
+              steps: [L("Open Settings › Accessibility › Spoken Content › Voices."),
+                      L("Pick a language, then tap a voice. Voices marked Enhanced or Premium have a download button."),
+                      L("Come back to All Sensors — new voices appear in the voice list automatically.")]),
+        .init(id: "personal", title: L("Create a Personal Voice"), icon: "person.crop.circle.badge.checkmark",
+              steps: [L("Open Settings › Accessibility › Personal Voice and tap Create a Personal Voice."),
+                      L("Record the 150 prompts (about 15–30 minutes) — your voice is processed on-device while charging."),
+                      L("Turn on Allow Apps to Request to Use in the same screen."),
+                      L("In this screen open the Custom tab and tap Continue.")]),
+        .init(id: "dictation", title: L("Add a speech-recognition language"), icon: "waveform.and.mic",
+              steps: [L("Open the To download tab and tap Get next to a language — iOS downloads the model."),
+                      L("Or open Speech-to-Text, choose the language, and tap Download model (system)."),
+                      L("Keep the device on Wi-Fi; the model is stored by iOS and shared with other apps.")],
               opensSettings: false),
-        .init(id: "translation", title: "Install translation languages", icon: "translate",
-              steps: ["Open Translation in the AI toolbox and run a translation for the language pair.",
-                      "iOS shows its download prompt the first time; confirm it.",
-                      "Or manage packs in Settings › Apps › Translate › Downloaded Languages."]),
-        .init(id: "apple-intelligence", title: "Enable the Apple Intelligence model", icon: "sparkles",
-              steps: ["Open Settings › Apple Intelligence & Siri and turn Apple Intelligence on.",
-                      "Wait for the model to finish downloading (Wi-Fi + charging helps).",
-                      "Reopen this screen — the model moves to Ready."]),
-    ]
+        .init(id: "translation", title: L("Install translation languages"), icon: "translate",
+              steps: [L("Open Translation in the AI toolbox and run a translation for the language pair."),
+                      L("iOS shows its download prompt the first time; confirm it."),
+                      L("Or manage packs in Settings › Apps › Translate › Downloaded Languages.")]),
+        .init(id: "apple-intelligence", title: L("Enable the Apple Intelligence model"), icon: "sparkles",
+              steps: [L("Open Settings › Apple Intelligence & Siri and turn Apple Intelligence on."),
+                      L("Wait for the model to finish downloading (Wi-Fi + charging helps)."),
+                      L("Reopen this screen — the model moves to Ready.")]),
+    ] }
 }
 
 // MARK: - Voice browser (used by Text-to-Speech)
@@ -230,21 +231,21 @@ struct AIVoiceBrowser: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TBField(placeholder: "Search voice or language", text: $query, keyboard: .default)
+            TBField(placeholder: L("Search voice or language"), text: $query, keyboard: .default)
             BadgeRows {
-                AIChip(title: "All", selected: minQuality == 0 && !personalOnly) { minQuality = 0; personalOnly = false }
-                AIChip(title: "Enhanced+", selected: minQuality == 1) { minQuality = 1; personalOnly = false }
-                AIChip(title: "Premium", selected: minQuality == 2) { minQuality = 2; personalOnly = false }
-                AIChip(title: "Personal", selected: personalOnly) { personalOnly = true; minQuality = 0 }
+                AIChip(title: L("All"), selected: minQuality == 0 && !personalOnly) { minQuality = 0; personalOnly = false }
+                AIChip(title: L("Enhanced+"), selected: minQuality == 1) { minQuality = 1; personalOnly = false }
+                AIChip(title: L("Premium"), selected: minQuality == 2) { minQuality = 2; personalOnly = false }
+                AIChip(title: L("Personal"), selected: personalOnly) { personalOnly = true; minQuality = 0 }
             }
-            Picker("Group by", selection: $byName) {
-                Text("By language").tag(false)
-                Text("By voice name").tag(true)
+            Picker(L("Group by"), selection: $byName) {
+                Text(L("By language")).tag(false)
+                Text(L("By voice name")).tag(true)
             }
             .pickerStyle(.segmented)
             if byName { nameGroups } else { languageGroups }
             if filtered.isEmpty {
-                Text("No voices match. Install more in Settings › Accessibility › Spoken Content › Voices.")
+                Text(L("No voices match. Install more in Settings › Accessibility › Spoken Content › Voices."))
                     .font(.footnote).foregroundStyle(TB.dim)
             }
         }
@@ -265,7 +266,7 @@ struct AIVoiceBrowser: View {
                 ForEach(g.voices) { v in voiceRow(v) }
             } label: {
                 ReadingPair {
-                    Text(g.displayName).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                    Text(LS(g.displayName)).font(.footnote.weight(.semibold)).foregroundStyle(.white)
                 } reading: {
                     Text("\(g.voices.count) · \(g.regions.joined(separator: " "))").font(TB.mono(10)).foregroundStyle(TB.dim)
                 }
@@ -278,12 +279,12 @@ struct AIVoiceBrowser: View {
         let multi = AIVoiceCatalog.multiLanguageVoices(filtered)
         return VStack(alignment: .leading, spacing: 8) {
             if multi.isEmpty {
-                Text("No voice name in this list is installed for more than one language. Voices are per-language on iOS; Personal Voices speak any language you choose.")
+                Text(L("No voice name in this list is installed for more than one language. Voices are per-language on iOS; Personal Voices speak any language you choose."))
                     .font(.footnote).foregroundStyle(TB.dim)
             }
             ForEach(multi) { m in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(m.name).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                    Text(LS(m.name)).font(.footnote.weight(.semibold)).foregroundStyle(.white)
                     ForEach(m.variants) { v in voiceRow(v) }
                 }
             }
@@ -301,8 +302,8 @@ struct AIVoiceBrowser: View {
                     }
                 } reading: {
                     BadgeRows {
-                        if v.isPersonal { TBPill(text: "Personal", color: .purple) }
-                        if v.isNovelty { TBPill(text: "Novelty", color: .orange) }
+                        if v.isPersonal { TBPill(text: L("Personal"), color: .purple) }
+                        if v.isNovelty { TBPill(text: L("Novelty"), color: .orange) }
                         TBPill(text: v.quality, color: v.qualityRank == 2 ? .green : (v.qualityRank == 1 ? .teal : .gray))
                     }
                 }

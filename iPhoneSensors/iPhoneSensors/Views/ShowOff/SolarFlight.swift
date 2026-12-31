@@ -125,7 +125,7 @@ struct SolarFlightButton: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "globe.americas.fill").font(.title2).foregroundStyle(.cyan)
-                Text("Solar Flight").font(.headline)
+                Text(L("Solar Flight")).font(.headline)
                 Spacer()
                 Image(systemName: "chevron.forward").font(.caption)
             }
@@ -193,11 +193,11 @@ struct SolarFlight: View {
                 let row = wide ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 6))
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
-                        HUDIconButton(icon: "xmark", label: "Close flight") { dismiss() }
-                        LiveSegments("Camera", selection: $pov, options: [.chase, starship ? .starship : .helmet, .front]) { $0.rawValue }
+                        HUDIconButton(icon: "xmark", label: L("Close flight")) { dismiss() }
+                        LiveSegments(L("Camera", meaning: "viewpoint"), selection: $pov, options: [.chase, starship ? .starship : .helmet, .front]) { LS($0.rawValue) }
                         .frame(maxWidth: 285).frame(maxWidth: .infinity)
                         ScaleChip(scale: scale) { options = true }
-                        HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? "Resume" : "Pause") {
+                        HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? L("Resume") : L("Pause")) {
                             paused.toggle()
                             center += 1
                         }
@@ -212,7 +212,7 @@ struct SolarFlight: View {
                     Spacer(minLength: 0)
                     if !wide { steering }
                     HStack(spacing: 6) {
-                        Pedal(label: "Brake", id: "solar.brake", braking: true, level: $braking, compact: compact)
+                        Pedal(label: L("Brake"), id: "solar.brake", braking: true, level: $braking, compact: compact)
                             .frame(maxWidth: pedalWidth)
                             .disabled(paused)
                         if wide {
@@ -226,12 +226,12 @@ struct SolarFlight: View {
                         } else {
                             actions
                         }
-                        Pedal(label: "Thrust", id: "solar.thrust", braking: false, level: $throttle, compact: compact)
+                        Pedal(label: L("Thrust"), id: "solar.thrust", braking: false, level: $throttle, compact: compact)
                             .frame(maxWidth: pedalWidth)
                             .disabled(paused)
                     }.frame(maxWidth: wide ? .infinity : 460)
                     if !compact {
-                        Text("Simulation · Compressed distances · Release to coast")
+                        Text(L("Simulation · Compressed distances · Release to coast"))
                             .font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
@@ -247,8 +247,8 @@ struct SolarFlight: View {
         .onDisappear { motion.setControllerActive(false, id: motionClient) }
         .sheet(isPresented: $options, onDismiss: { center += 1 }) {
             ControlOptions(mode: $mode, sensitivity: $sensitivity, challenge: $challenge, feedback: $feedback,
-                           choice: $scaleChoice, scale: scale, unit: "u", subject: starship ? "ship" : "explorer",
-                           vertical: true, action: "Thrust")
+                           choice: $scaleChoice, scale: scale, unit: "u", subject: starship ? L("ship") : L("explorer"),
+                           vertical: true, action: L("Thrust"))
         }
         .sensoryFeedback(.success, trigger: telemetry.vector.stops) { old, new in feedback && new > old }
         .sensoryFeedback(.impact(weight: .light), trigger: telemetry.vector.gauge.hits) { old, new in feedback && new > old }
@@ -256,10 +256,10 @@ struct SolarFlight: View {
     }
 
     private var guide: String {
-        if paused { return "Paused" }
-        if mode == .touch { return "Drag to steer · Hold Thrust to move" }
-        if !telemetry.motion { return "Motion unavailable · Drag to steer · Hold Thrust to move" }
-        return "Hold Thrust and push · Hold Brake and pull back"
+        if paused { return L("Paused") }
+        if mode == .touch { return L("Drag to steer · Hold Thrust to move") }
+        if !telemetry.motion { return L("Motion unavailable · Drag to steer · Hold Thrust to move") }
+        return L("Hold Thrust and push · Hold Brake and pull back")
     }
 
     private var steering: some View {
@@ -269,8 +269,8 @@ struct SolarFlight: View {
 
     private var actions: some View {
         HStack(spacing: 4) {
-            HUDIconButton(icon: "scope", label: "Center") { center += 1 }
-            HUDIconButton(icon: "arrow.counterclockwise", label: "Reset") {
+            HUDIconButton(icon: "scope", label: L("Center")) { center += 1 }
+            HUDIconButton(icon: "arrow.counterclockwise", label: L("Reset")) {
                 reset += 1
                 center += 1
                 target = SolarBody.system[3]
@@ -290,14 +290,14 @@ private struct FlightTracking: View {
             Steady(key: target.name) {
                 Menu {
                     ForEach(SolarBody.system) { planet in
-                        Button(planet.name) {
+                        Button(LS(planet.name)) {
                             target = planet
                             aim += 1
                             center += 1
                         }
                     }
                 } label: {
-                    Label(target.name, systemImage: "scope")
+                    Label(LS(target.name), systemImage: "scope")
                         .font(.system(size: 14, weight: .bold))
                 }
                 .accessibilityIdentifier("solar.target")
@@ -482,7 +482,7 @@ private struct FlightViewport: UIViewRepresentable {
 
         private func publishSpeed(live: Bool = false) {
             let distance = simd_distance(input.target.position, pilot.position) - input.target.radius
-            let info = String(format: "%.1f u/s  ·  %.1f u away", simd_length(pilot.velocity), distance)
+            let info = LF("%.1f u/s  ·  %.1f u away", simd_length(pilot.velocity), distance)
             let readout = FlightReadout(vector: vector, text: info, motion: live)
             if input.telemetry != readout { input.telemetry = readout }
         }

@@ -134,9 +134,9 @@ struct SOLiveButton: View {
         } label: {
             HStack(spacing: 6) {
                 if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)) }
-                Text(title.uppercased())
+                Text(SOText.shown(title).uppercased())
                     .font(.system(size: 11, weight: .heavy).width(.condensed))
-                    .tracking(1.2)
+                    .tracking(ScreenText.spacing(1.2))
                     .lineLimit(1)
             }
             .foregroundStyle(active ? Color.black : Color.white)
@@ -147,7 +147,7 @@ struct SOLiveButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(SOPressStyle())
-        .accessibilityLabel(title)
+        .accessibilityLabel(SOText.shown(title))
     }
 }
 
@@ -164,8 +164,8 @@ struct SOLiveUnavailable: View {
             Image(systemName: icon)
                 .font(.system(size: 56, weight: .light))
                 .foregroundStyle(accent.opacity(0.7))
-            Text(title.uppercased())
-                .font(.system(size: 18, weight: .heavy)).tracking(2)
+            Text(SOText.shown(title).uppercased())
+                .font(.system(size: 18, weight: .heavy)).tracking(ScreenText.spacing(2))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
             SOLiveCaption(detail).padding(.horizontal, 30)
@@ -227,7 +227,7 @@ private struct EnvHint: View {
         let hint = SOText.localized(text, language: locManager.currentLanguage).uppercased()
         Text(unit.map { "\($0) · \(hint)" } ?? hint)
             .font(.system(size: compact ? 13 : 11, weight: .semibold).width(.condensed))
-            .tracking(0.7)
+            .tracking(ScreenText.spacing(0.7))
             .foregroundStyle(.white.opacity(0.68))
             .lineLimit(1).minimumScaleFactor(0.7)
     }
@@ -418,9 +418,9 @@ private struct MagStrength: View {
                         .soUnitsAction()
                         .soUnitReading(.field, value: f.magnitude)
                     Spacer().frame(height: 12)
-                    Text(motion.soCalibrationLabel)
+                    Text(SOText.shown(motion.soCalibrationLabel))
                         .font(.system(size: 11, weight: .heavy))
-                        .tracking(2)
+                        .tracking(ScreenText.spacing(2))
                         .foregroundStyle(SO.magAccent)
                         .padding(.horizontal, 12).padding(.vertical, 4)
                         .background(Capsule().fill(SO.magAccent.opacity(0.15)))
@@ -478,7 +478,7 @@ private struct MagFieldAR: View {
                     SOTickerBar(accent: SO.magAccent, items: [
                         .init(label: "|B|",    value: SOU.text(f.magnitude, .field, digits: 1), accent: true),
                         .init(label: "DIR",    value: String(format: "%.0f°", deg)),
-                        .init(label: "SOURCE", value: f.calibrated ? "CAL" : "RAW"),
+                        .init(label: "SOURCE", value: f.calibrated ? L("CAL", meaning: "calibrated") : L("RAW", meaning: "uncalibrated")),
                     ])
                     .padding(.horizontal, 18)
                     Spacer().frame(height: 12)
@@ -753,7 +753,7 @@ private struct MotionQuat: View {
                         .envTap {
                             held = held == nil ? [motion.quatW, motion.quatX, motion.quatY, motion.quatZ] : nil
                         }
-                    SOLiveCaption("Trail = the last \(trailLength) attitude quaternion (x, y) samples; the ring is |q| = 1.")
+                    SOLiveCaption(L("Trail = the last \(trailLength) attitude quaternion (x, y) samples; the ring is |q| = 1."))
                         .padding(.horizontal, 24).padding(.top, 6)
                     Spacer().frame(height: 14)
                     quaternionRow
@@ -967,12 +967,12 @@ private struct AltElevator: View {
                     .soReactive()
                     .padding(.top, 4)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(floor) floors from start")
+                    .accessibilityLabel(L("\(floor) floors from start"))
                     .envTap { zero = zero == nil ? motion.relativeAltitude : nil }
                     Text(zero == nil
-                         ? (floor < 0 ? "FLOORS BELOW START" : "FLOORS ABOVE START")
-                         : (floor < 0 ? "FLOORS BELOW ZERO POINT" : "FLOORS ABOVE ZERO POINT"))
-                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                         ? (floor < 0 ? L("FLOORS BELOW START") : L("FLOORS ABOVE START"))
+                         : (floor < 0 ? L("FLOORS BELOW ZERO POINT") : L("FLOORS ABOVE ZERO POINT")))
+                        .font(.system(size: 12, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(.white.opacity(0.4))
                         .padding(.top, 12)
                     SOLiveCaption("Estimate: relative altitude ÷ 3 m per floor.")
@@ -1171,7 +1171,7 @@ private struct AltStairs: View {
                         .lineLimit(1).minimumScaleFactor(0.5)
                         .padding(.top, 8)
                     SOTextLabel("FLIGHTS UP")
-                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .font(.system(size: 12, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(.white.opacity(0.5))
                     Spacer().frame(height: 20)
                     stairs(lit: min(14, up)).frame(width: 280, height: 190)
@@ -1229,7 +1229,7 @@ private struct AltGeoAlt: View {
                     .soUnitReading(.length, value: loc.verticalValid ? loc.altitude : nil, signed: true)
                 SOTextLabel(SOU.system == .imperial ? "FEET GPS" : "METERS GPS")
                     .font(.system(size: 12, weight: .heavy))
-                    .tracking(3)
+                    .tracking(ScreenText.spacing(3))
                     .foregroundStyle(.white.opacity(0.5))
                     .padding(.top, 4)
                 if !loc.showsFix {
@@ -1343,7 +1343,7 @@ private struct AltGeoAlt: View {
 
     private func accLabel(_ v: Double) -> String {
         if v < 5 { return "FINE" }
-        if v < 15 { return "FAIR" }
+        if v < 15 { return L("FAIR", meaning: "accuracy") }
         return "POOR"
     }
 
@@ -1375,7 +1375,7 @@ private enum BaroTrend {
         case .measuring: return "MEASURING"
         case .rising: return "RISING"
         case .falling: return "FALLING"
-        case .steady: return "STEADY"
+        case .steady: return L("STEADY", meaning: "trend")
         }
     }
 }
@@ -1454,8 +1454,8 @@ private struct BaroStation: View {
                 SOU.text($0, .pressure, digits: 1)
             }
             .padding(8)
-            Text(perHour.map { "\(trend.label) · \(SOU.value($0, .pressure, digits: 2, signed: true, delta: true))/h" } ?? trend.label)
-                .font(.system(size: 10, weight: .heavy)).tracking(1.5)
+            Text(perHour.map { "\(SOText.shown(trend.label)) · \(SOU.value($0, .pressure, digits: 2, signed: true, delta: true))/h" } ?? SOText.shown(trend.label))
+                .font(.system(size: 10, weight: .heavy)).tracking(ScreenText.spacing(1.5))
                 .foregroundStyle(SO.baroAccent)
                 .soReadout()
                 .padding(8)
@@ -1498,7 +1498,7 @@ private struct BaroStormGlass: View {
                         .soUnitsAction()
                         .soUnitReading(.pressure, value: env.pressure > 0 ? env.pressure : nil)
                     Spacer().frame(height: 14)
-                    Text("\(trend.label) · \(outlook(trend))")
+                    Text("\(SOText.shown(trend.label)) · \(SOText.shown(outlook(trend)))")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(SO.baroAccent)
                     Text(env.pressure > 0 ? SOU.text(env.pressure, .pressure, digits: 1) : "—")
@@ -1562,7 +1562,7 @@ private struct BaroElev: View {
                         .soUnitsAction()
                         .soUnitReading(.length, value: env.relativeAltitude, signed: true, delta: true)
                     SOTextLabel(SOU.system == .imperial ? "FEET" : "METERS")
-                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .font(.system(size: 12, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(.white.opacity(0.5))
                     EnvHint("TAP TO CHANGE UNITS").padding(.top, 4)
                     Spacer().frame(height: 8)
@@ -1627,7 +1627,7 @@ private struct PedBig: View {
                            glow: SO.pedAccent.opacity(0.6))
                         .lineLimit(1).minimumScaleFactor(0.4)
                     SOTextLabel("OF 10,000 GOAL")
-                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .font(.system(size: 12, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(.white.opacity(0.5))
                     Spacer().frame(height: 22)
                     progressArc(steps: steps, distance: distance)
@@ -1681,8 +1681,8 @@ private struct PedPace: View {
                                   valueText: SOLiveFormat.opt(spm, "%.0f"),
                                   accent: SO.pedAccent, ticks: 16, size: 240)
                     Spacer().frame(height: 14)
-                    Text(motion.isWalking || motion.isRunning ? (motion.isRunning ? "RUNNING" : "WALKING") : "NOT WALKING")
-                        .font(.system(size: 14, weight: .heavy)).tracking(2)
+                    Text(SOText.shown(motion.isWalking || motion.isRunning ? (motion.isRunning ? L("RUNNING", meaning: "activity") : "WALKING") : "NOT WALKING"))
+                        .font(.system(size: 14, weight: .heavy)).tracking(ScreenText.spacing(2))
                         .foregroundStyle(motion.isWalking || motion.isRunning ? SO.pedAccent : .white.opacity(0.4))
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Capsule().fill((motion.isWalking || motion.isRunning ? SO.pedAccent : Color.white).opacity(0.15)))
@@ -1743,12 +1743,12 @@ private struct PedStreak: View {
                     SOHero(text: list.isEmpty ? "—" : "\(streak(list))", size: 140, color: SO.pedAccent, glow: SO.pedAccent)
                         .lineLimit(1).minimumScaleFactor(0.5)
                     SOTextLabel("DAYS HIT GOAL")
-                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .font(.system(size: 12, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(.white.opacity(0.5))
                     Spacer().frame(height: 18)
                     weekChart(list, shown: shown?.start).frame(height: 140)
                         .soReactive()
-                    SOLiveCaption(days.error.map { "Pedometer history unavailable: \($0)" }
+                    SOLiveCaption(days.error.map { L("Pedometer history unavailable: \($0)") }
                                   ?? "Daily totals from Core Motion's 7-day pedometer history. Goal: 10,000 steps.")
                         .padding(.horizontal, 24).padding(.top, 8)
                     Spacer(minLength: 10)
@@ -1801,7 +1801,7 @@ private struct PedStreak: View {
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(Self.weekday.string(from: d.start)): \(d.steps) steps")
+                .accessibilityLabel(L("\(Self.weekday.string(from: d.start)): \(d.steps) steps"))
                 .envTap { selected = selected == d.start ? nil : d.start }
             }
             if list.isEmpty, days.error == nil {
@@ -1831,7 +1831,7 @@ private struct PedStairmaster: View {
                     SOHero(text: "\(up)", size: 140, color: .white)
                         .lineLimit(1).minimumScaleFactor(0.5)
                     SOTextLabel("FLIGHTS")
-                        .font(.system(size: 12, weight: .heavy)).tracking(3)
+                        .font(.system(size: 12, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(.white.opacity(0.5))
                     Spacer().frame(height: 24)
                     stairs(lit: min(10, up)).frame(width: 280, height: 220)
@@ -1959,13 +1959,13 @@ private struct ActBadge: View {
                         .soReactive()
                         .envTap { showElapsed.toggle() }
                     Text(localizedActivityState.uppercased())
-                        .font(.system(size: 34, weight: .heavy)).tracking(4)
+                        .font(.system(size: 34, weight: .heavy)).tracking(ScreenText.spacing(4))
                         .lineLimit(2).minimumScaleFactor(0.5)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
                         .padding(.top, 14)
-                    Text(confidenceText)
-                        .font(.system(size: 11, weight: .heavy)).tracking(3)
+                    Text(SOText.shown(confidenceText))
+                        .font(.system(size: 11, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(SO.activityAccent)
                         .padding(.horizontal, 12).padding(.vertical, 4)
                         .background(Capsule().fill(SO.activityAccent.opacity(0.15)))
@@ -1979,7 +1979,7 @@ private struct ActBadge: View {
                                 .foregroundStyle(.white.opacity(0.75))
                                 .padding(.top, 8)
                         } else {
-                            SOLiveCaption("Since \(SOLiveFormat.timeHM.string(from: start)) · confidence as reported by Core Motion")
+                            SOLiveCaption(L("Since \(SOLiveFormat.timeHM.string(from: start)) · confidence as reported by Core Motion"))
                                 .padding(.top, 8)
                         }
                         EnvHint(showElapsed ? "TAP ICON FOR START TIME" : "TAP ICON FOR ELAPSED TIME").padding(.top, 6)
@@ -1992,7 +1992,7 @@ private struct ActBadge: View {
     private var confidenceText: String {
         motion.activityConfidence < 0
             ? "WAITING FOR FIRST UPDATE"
-            : "\(MotionSensorManager.confidenceName(motion.activityConfidence).uppercased()) CONFIDENCE"
+            : L("\(LS(MotionSensorManager.confidenceName(motion.activityConfidence)).uppercased()) CONFIDENCE")
     }
     private var localizedActivityState: String {
         motion.activityState
@@ -2068,7 +2068,7 @@ private struct ActLifeLog: View {
                     .padding(.horizontal, 18)
                     Spacer().frame(height: 14)
                     if let err = motion.activityHistoryError {
-                        SOLiveCaption("Activity history unavailable: \(err)").padding(.horizontal, 24)
+                        SOLiveCaption(L("Activity history unavailable: \(err)")).padding(.horizontal, 24)
                     } else if spans.isEmpty {
                         SOLiveCaption(motion.isLoadingActivityHistory ? "Loading activity history…" : "No activity recorded in the last 24 h.")
                             .padding(.horizontal, 24)
@@ -2093,7 +2093,7 @@ private struct ActLifeLog: View {
         let t = now.addingTimeInterval(-24 * 3600 * (1 - Double(f)))
         let time = SOLiveFormat.timeHM.string(from: t)
         guard let s = spans.last(where: { $0.start <= t && t <= $0.end }) else { return "\(time) · —" }
-        return "\(time) · \(SOActivityKind.short(s.kind)) · \(SOActivityKind.duration(s.duration))"
+        return "\(time) · \(SOText.shown(SOActivityKind.short(s.kind))) · \(SOActivityKind.duration(s.duration))"
     }
     private func dayBand(_ spans: [SOActivitySpan], now: Date) -> some View {
         Canvas { ctx, size in
@@ -2119,7 +2119,7 @@ private struct ActLifeLog: View {
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.5))
                     Capsule().fill(SOActivityKind.color(s.kind)).frame(width: 18, height: 6)
-                    Text(SOActivityKind.short(s.kind))
+                    Text(SOText.shown(SOActivityKind.short(s.kind)))
                         .font(.system(size: 11, weight: .heavy))
                         .foregroundStyle(SOActivityKind.color(s.kind))
                     Spacer()
@@ -2133,7 +2133,7 @@ private struct ActLifeLog: View {
     private func legend(_ l: String, _ c: Color) -> some View {
         HStack(spacing: 4) {
             Capsule().fill(c).frame(width: 12, height: 4)
-            Text(l).font(.system(size: 9, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
+            Text(SOText.shown(l)).font(.system(size: 9, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
         }
     }
 }
@@ -2170,12 +2170,13 @@ private struct ActConfidence: View {
                     EnvHint(showDuration ? "TAP FOR PERCENT" : "TAP FOR DURATIONS").padding(.top, 10)
                     SOLiveCaption(spans.isEmpty
                                   ? (motion.isLoadingActivityHistory ? "Loading activity history…" : "No activity history yet.")
-                                  : "Share of the \(SOActivityKind.duration(total)) covered by Core Motion's history. iOS reports one confidence level, not per-class probabilities.")
+                                  : L("Share of the \(SOActivityKind.duration(total)) covered by Core Motion's history. iOS reports one confidence level, not per-class probabilities."))
                         .padding(.horizontal, 24).padding(.top, 12)
                     Spacer(minLength: 12)
-                    SOFormattedText("NOW %@ · CONFIDENCE %@", SOActivityKind.short(SOActivityKind.primary(currentTypes)), MotionSensorManager.confidenceName(motion.activityConfidence).uppercased())
-                        .font(.system(size: 13, weight: .heavy)).tracking(3)
+                    SOFormattedText("NOW %@ · CONFIDENCE %@", SOText.shown(SOActivityKind.short(SOActivityKind.primary(currentTypes))), LS(MotionSensorManager.confidenceName(motion.activityConfidence)).uppercased())
+                        .font(.system(size: 13, weight: .heavy)).tracking(ScreenText.spacing(3))
                         .foregroundStyle(SO.activityAccent)
+                        .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 18)
                     Spacer().frame(height: 12)
                 }
             }
@@ -2194,10 +2195,10 @@ private struct ActConfidence: View {
     private func confBar(_ l: String, _ v: Double, text: String, color: Color, accent: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(l).font(.system(size: 11, weight: .heavy)).tracking(1)
+                Text(SOText.shown(l).uppercased()).font(.system(size: 11, weight: .heavy)).tracking(ScreenText.spacing(1))
                     .foregroundStyle(color)
                 Spacer()
-                Text(text)
+                Text(SOText.shown(text))
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(.white)

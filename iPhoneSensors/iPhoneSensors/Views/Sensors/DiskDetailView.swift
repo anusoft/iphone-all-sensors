@@ -52,12 +52,12 @@ struct DiskDetailView: View {
                 }
                 .glassCard()
 
-                SDKSectionCard(title: "Volume Capacity", subtitle: "URLResourceValues volume…Capacity keys") {
+                SDKSectionCard(title: L("Volume Capacity"), subtitle: "URLResourceValues volume…Capacity keys") {
                     DataRow(label: locManager.t("detail.disk.totalCapacity"), value: SDKFormat.fileBytes(sys.volumeTotalCapacity), icon: "externaldrive")
                     DataRow(label: locManager.t("status.available"), value: SDKFormat.fileBytes(sys.volumeAvailableCapacity), icon: "externaldrive.badge.checkmark")
                     DataRow(label: locManager.t("detail.disk.availableImportantUse"), value: SDKFormat.fileBytes(sys.volumeAvailableForImportantUsage), icon: "star")
                     DataRow(label: locManager.t("detail.disk.availableOpportunistic"), value: SDKFormat.fileBytes(sys.volumeAvailableForOpportunisticUsage), icon: "clock.arrow.circlepath")
-                    SensorLimitNote(text: "“Important use” is the capacity iOS will make available for important resources, which can include space it frees on demand. “Available” is space free right now.", icon: "info.circle")
+                    SensorLimitNote(text: L("“Important use” is the capacity iOS will make available for important resources, which can include space it frees on demand. “Available” is space free right now."), icon: "info.circle")
                 }
             }
             .responsivePage()

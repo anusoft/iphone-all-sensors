@@ -29,22 +29,22 @@ struct AltimeterDetailView: View {
                 .glassCard()
 
                 if !motion.isAltimeterAvailable {
-                    SensorLimitNote(text: "This device (or the simulator) has no barometric altimeter: CMAltimeter.isRelativeAltitudeAvailable() is false, so the values above stay at 0.")
+                    SensorLimitNote(text: L("This device (or the simulator) has no barometric altimeter: CMAltimeter.isRelativeAltitudeAvailable() is false, so the values above stay at 0."))
                 }
 
-                SDKSectionCard(title: "Absolute Altitude", subtitle: "CMAltimeter.startAbsoluteAltitudeUpdates → CMAbsoluteAltitudeData") {
+                SDKSectionCard(title: L("Absolute Altitude"), subtitle: "CMAltimeter.startAbsoluteAltitudeUpdates → CMAbsoluteAltitudeData") {
                     if motion.isAbsoluteAltitudeAvailable {
                         DataRow(label: locManager.t("detail.altimeter.altitudeAboveSeaLevel"), value: SDKFormat.number(motion.absoluteAltitude, "%.1f", unit: "m"), icon: "mountain.2")
                         DataRow(label: locManager.t("section.accuracy"), value: SDKFormat.number(motion.absoluteAltitudeAccuracy, "±%.1f", unit: "m"), icon: "scope")
                         DataRow(label: locManager.t("detail.altimeter.precision"), value: SDKFormat.number(motion.absoluteAltitudePrecision, "±%.2f", unit: "m"), icon: "ruler")
                         DataRow(label: locManager.t("detail.altimeter.altitudeFeet"), value: SDKFormat.number(motion.absoluteAltitude.map { $0 * 3.28084 }, "%.0f", unit: "ft"), icon: "ruler")
                         if let err = motion.lastErrors["CMAltimeter.absolute"] {
-                            SensorLimitNote(text: "Absolute altitude error: \(err)", icon: "exclamationmark.triangle")
+                            SensorLimitNote(text: L("Absolute altitude error: \(err)"), icon: "exclamationmark.triangle")
                         } else if motion.absoluteAltitude == nil {
-                            SensorLimitNote(text: "Waiting for the first absolute fix. iOS fuses barometer + GPS, so it may take a moment outdoors.", icon: "hourglass")
+                            SensorLimitNote(text: L("Waiting for the first absolute fix. iOS fuses barometer + GPS, so it may take a moment outdoors."), icon: "hourglass")
                         }
                     } else {
-                        SensorLimitNote(text: "CMAltimeter.isAbsoluteAltitudeAvailable() is false: this hardware (or the simulator) does not provide absolute altitude.")
+                        SensorLimitNote(text: L("CMAltimeter.isAbsoluteAltitudeAvailable() is false: this hardware (or the simulator) does not provide absolute altitude."))
                     }
                 }
             }
