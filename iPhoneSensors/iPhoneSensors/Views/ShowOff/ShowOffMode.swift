@@ -479,7 +479,7 @@ private struct SOSensorSelector: View {
             arrow(1)
         }
         .foregroundStyle(.white)
-        .background(.black.opacity(0.62), in: Capsule())
+        .background(.black.opacity(0.84), in: Capsule())
         .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
     }
 

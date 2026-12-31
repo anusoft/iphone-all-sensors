@@ -1804,7 +1804,7 @@ private struct PedStreak: View {
                 .accessibilityLabel("\(Self.weekday.string(from: d.start)): \(d.steps) steps")
                 .envTap { selected = selected == d.start ? nil : d.start }
             }
-            if list.isEmpty {
+            if list.isEmpty, days.error == nil {
                 SOLiveCaption("Loading pedometer history…").frame(maxWidth: .infinity)
             }
         }

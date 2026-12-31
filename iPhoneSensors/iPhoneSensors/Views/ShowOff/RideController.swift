@@ -115,9 +115,7 @@ struct ControlOptions: View {
         NavigationStack {
             Form {
                 Section("Steering") {
-                    Picker("Steering", selection: $mode) {
-                        ForEach(SteeringMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented)
+                    LiveSegments("Steering", selection: $mode, options: SteeringMode.allCases) { $0.rawValue }
                     PracticePad(mode: mode, sensitivity: sensitivity)
                     Label(mode.instruction, systemImage: mode.icon)
                     if mode == .touch {

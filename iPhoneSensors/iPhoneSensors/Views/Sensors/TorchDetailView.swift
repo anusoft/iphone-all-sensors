@@ -45,7 +45,6 @@ struct TorchDetailView: View {
                             DataRow(label: locManager.t("detail.torch.torchlevelActual"), value: String(format: "%.2f", d.torchLevel), icon: "dial.medium")
                             DataRow(label: locManager.t("detail.torch.istorchactive"), value: SDKFormat.yesNo(d.isTorchActive), icon: "bolt.fill")
                             DataRow(label: locManager.t("detail.torch.istorchavailable"), value: SDKFormat.yesNo(d.isTorchAvailable), icon: "checkmark.circle")
-                            DataRow(label: locManager.t("detail.torch.maxAvailableLevel"), value: String(format: "%.2f", AVCaptureDevice.maxAvailableTorchLevel), icon: "arrow.up.to.line")
                             DataRow(label: locManager.t("detail.torch.autoModeSupported"), value: SDKFormat.yesNo(d.isTorchModeSupported(.auto)), icon: "a.circle")
                             if !d.isTorchAvailable {
                                 SensorLimitNote(text: "The torch is temporarily unavailable (usually because the device is too hot or the camera is in use by another app).", icon: "thermometer.high")

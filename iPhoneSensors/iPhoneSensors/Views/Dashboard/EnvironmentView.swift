@@ -7,9 +7,6 @@ struct EnvironmentView: View {
 
     var body: some View {
         let hasPressure = env.isAltimeterAvailable && env.pressure > 0
-        let category = env.audioSessionCategory.replacingOccurrences(of: "AVAudioSessionCategory", with: "")
-            .lowercased().replacingOccurrences(of: " ", with: "")
-        let categoryKey = "audiocategory." + category
         return NavigationStack {
             ScrollView {
                 AdaptivePanelGrid(maximumColumns: 2) {
@@ -57,7 +54,7 @@ struct EnvironmentView: View {
                             .font(.headline)
                             .foregroundStyle(colorScheme == .dark ? .white : .primary)
                         DataRow(label: locManager.t("label.outputVolume"), value: LocalizedDisplayValue.numberNoSpace("%.0f", Double(env.audioVolume) * 100, unitKey: "unit.percent", localization: locManager), icon: "speaker.wave.2")
-                        DataRow(label: locManager.t("label.category"), value: locManager.t(categoryKey) == categoryKey ? locManager.t("audiocategory.unknown") : locManager.t(categoryKey), icon: "speaker.wave.2")
+                        DataRow(label: locManager.t("label.category"), value: locManager.audioCategory(env.audioSessionCategory), icon: "speaker.wave.2")
                         DataRow(label: locManager.t("label.otherAudioPlaying"), value: env.isAudioSessionActive ? locManager.t("value.yes") : locManager.t("value.no"), icon: "speaker.wave.2")
                         ForEach(env.audioOutputDevices, id: \.self) { device in
                             DataRow(label: locManager.t("label.audioOutput"), value: device, icon: "speaker.wave.2")
@@ -78,5 +75,15 @@ struct EnvironmentView: View {
                 }
             }
         }
+    }
+}
+
+extension LocalizationManager {
+    /// The name of a raw audio session category such as "AVAudioSessionCategorySoloAmbient".
+    func audioCategory(_ rawValue: String) -> String {
+        let key = "audiocategory." + rawValue.replacingOccurrences(of: "AVAudioSessionCategory", with: "")
+            .lowercased().replacingOccurrences(of: " ", with: "")
+        let name = t(key)
+        return name == key ? t("audiocategory.unknown") : name
     }
 }

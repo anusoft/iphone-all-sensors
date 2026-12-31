@@ -85,9 +85,7 @@ struct ScaleOptions: View {
 
     var body: some View {
         Section("Scale") {
-            Picker("Scale", selection: $choice) {
-                ForEach(ScaleChoice.allCases) { Text($0.title).tag($0) }
-            }.pickerStyle(.segmented).accessibilityIdentifier("controller.scalePicker")
+            LiveSegments("Scale", selection: $choice, options: ScaleChoice.allCases, identifier: "controller.scalePicker") { $0.title }
             LabeledContent("Push 1 m/s²", value: String(format: "%.0f %@/s²", scale.push, unit))
             LabeledContent("Drag 1 cm · approx.", value: String(format: "%.2f %@", scale.touch * 0.01, unit))
             if scale.lag > 0.001 {

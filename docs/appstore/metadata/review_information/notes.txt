@@ -25,7 +25,7 @@ Other features
 • Siri Shortcuts: "Get Sensor Reading", "Start Sensor Recording", "Stop Sensor Recording", "Export Sensor Data" are wired as App Intents.
 
 Permissions
-The app requests Location, Motion, Camera, Microphone, Bluetooth, Local Network, and HealthKit (read). Changed in build 30 for Guideline 5.1.1(iv): on first launch each explanation page has a single Continue button that always opens the system request. "Not Now" is gone and nothing can skip or delay the request. If a permission is denied the app keeps working and that sensor shows "Unavailable" with a link to iOS Settings.
+The app requests Location, Motion, Camera, Microphone, Bluetooth, Local Network, and HealthKit (read). Changed in build 31 for Guideline 5.1.1(iv): on first launch each explanation page has a single Continue button that always opens the system request. "Not Now" is gone and nothing can skip or delay the request. If a permission is denied the app keeps working and that sensor shows "Unavailable" with a link to iOS Settings.
 
 Network
 Apple manages requested asset downloads, which can continue in the background. These packs contain graphics only. Network tools run on request. Public IP lookup uses Cloudflare trace and ipwho.is. The GPS place lookup uses Apple's reverse geocoding with automatic lookup off by default.

@@ -1,4 +1,5 @@
 import XCTest
+import CoreMotion
 import Foundation
 @testable import iPhoneSensors
 
@@ -8,6 +9,13 @@ import Foundation
 /// formatted, non-fabricated output rather than exact readings.
 @MainActor
 final class CoreSensorSmokeTests: XCTestCase {
+
+    /// An iPad mini says it can count steps, then answers with error 109.
+    func testOnlyNotAvailableMeansTheStepCounterIsMissing() {
+        XCTAssertTrue(MotionSensorManager.isNotAvailable(NSError(domain: CMErrorDomain, code: 109)))
+        XCTAssertFalse(MotionSensorManager.isNotAvailable(NSError(domain: CMErrorDomain, code: 111)), "not authorized")
+        XCTAssertFalse(MotionSensorManager.isNotAvailable(NSError(domain: NSCocoaErrorDomain, code: 109)))
+    }
 
     // MARK: - Live value accessor (backs GetSensorReadingIntent)
 

@@ -194,10 +194,7 @@ struct SolarFlight: View {
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
                         HUDIconButton(icon: "xmark", label: "Close flight") { dismiss() }
-                        Picker("Camera", selection: $pov) {
-                            ForEach([FlightPOV.chase, starship ? .starship : .helmet, .front], id: \.self) { Text($0.rawValue).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
+                        LiveSegments("Camera", selection: $pov, options: [.chase, starship ? .starship : .helmet, .front]) { $0.rawValue }
                         .frame(maxWidth: 285).frame(maxWidth: .infinity)
                         ScaleChip(scale: scale) { options = true }
                         HUDIconButton(icon: paused ? "play.fill" : "pause.fill", label: paused ? "Resume" : "Pause") {
@@ -290,19 +287,21 @@ private struct FlightTracking: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Menu {
-                ForEach(SolarBody.system) { planet in
-                    Button(planet.name) {
-                        target = planet
-                        aim += 1
-                        center += 1
+            Steady(key: target.name) {
+                Menu {
+                    ForEach(SolarBody.system) { planet in
+                        Button(planet.name) {
+                            target = planet
+                            aim += 1
+                            center += 1
+                        }
                     }
+                } label: {
+                    Label(target.name, systemImage: "scope")
+                        .font(.system(size: 14, weight: .bold))
                 }
-            } label: {
-                Label(target.name, systemImage: "scope")
-                    .font(.system(size: 14, weight: .bold))
+                .accessibilityIdentifier("solar.target")
             }
-            .accessibilityIdentifier("solar.target")
             Spacer(minLength: 0)
             Text(speed).font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                 .accessibilityIdentifier("solar.speed")

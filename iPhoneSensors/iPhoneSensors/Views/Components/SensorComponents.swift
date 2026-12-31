@@ -427,6 +427,94 @@ struct ReadingPair<Key: View, Reading: View>: View {
     }
 }
 
+/// Sensor screens redraw many times a second. A menu rebuilt that often while it is
+/// open dims its items and ignores taps, so this rebuilds one only when `key` changes.
+struct Steady<Key: Equatable, Content: View>: View {
+    let key: Key
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { Fixed(key: key, content: content).equatable() }
+
+    private struct Fixed: View, Equatable {
+        let key: Key
+        let content: () -> Content
+        static func == (a: Self, b: Self) -> Bool { a.key == b.key }
+        var body: some View { content() }
+    }
+}
+
+/// A segmented picker for the flight, ride and map screens, which move all the time. SwiftUI's
+/// own lost 3 of 8 taps in a flight on an iPad: the touch arrived, but the control had been put
+/// back on its old value before it reported the choice. Keeping the panel around it from
+/// redrawing did not help. This one changes the control only when the value was changed
+/// somewhere else.
+struct LiveSegments<Value: Hashable>: UIViewRepresentable {
+    let title: String
+    @Binding var selection: Value
+    let options: [Value]
+    var identifier: String?
+    let label: (Value) -> String
+
+    init(_ title: String, selection: Binding<Value>, options: [Value], identifier: String? = nil,
+         label: @escaping (Value) -> String) {
+        self.title = title
+        _selection = selection
+        self.options = options
+        self.identifier = identifier
+        self.label = label
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl()
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        let state = context.coordinator, titles = options.map(label)
+        state.selection = $selection
+        if state.options != options || state.titles != titles {
+            control.removeAllSegments()
+            for (i, name) in titles.enumerated() { control.insertSegment(withTitle: name, at: i, animated: false) }
+            (state.options, state.titles, state.shown) = (options, titles, nil)
+        }
+        if state.shown != selection {
+            control.selectedSegmentIndex = options.firstIndex(of: selection) ?? UISegmentedControl.noSegment
+            state.shown = selection
+        }
+        if control.isEnabled != context.environment.isEnabled { control.isEnabled = context.environment.isEnabled }
+        control.accessibilityLabel = title
+        control.accessibilityIdentifier = identifier
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
+        let ideal = uiView.intrinsicContentSize
+        guard let width = proposal.width, width.isFinite else { return ideal }
+        return CGSize(width: width, height: ideal.height)
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var selection: Binding<Value>
+        var options: [Value] = []
+        var titles: [String] = []
+        var shown: Value?
+
+        init(selection: Binding<Value>) { self.selection = selection }
+
+        @objc func changed(_ control: UISegmentedControl) {
+            guard options.indices.contains(control.selectedSegmentIndex) else { return }
+            let value = options[control.selectedSegmentIndex]
+            shown = value
+            selection.wrappedValue = value
+        }
+    }
+}
+
 struct DataRow: View {
     let label: String
     let value: String
@@ -984,21 +1072,24 @@ struct SensorChartView: View {
                     ForEach(chartData.dataPoints) { point in
                         LineMark(
                             x: .value("Time", point.timestamp),
-                            y: .value("X", point.x)
+                            y: .value("X", point.x),
+                            series: .value("Axis", "X")
                         )
                         .foregroundStyle(.red)
                         .interpolationMethod(.catmullRom)
 
                         LineMark(
                             x: .value("Time", point.timestamp),
-                            y: .value("Y", point.y)
+                            y: .value("Y", point.y),
+                            series: .value("Axis", "Y")
                         )
                         .foregroundStyle(.green)
                         .interpolationMethod(.catmullRom)
 
                         LineMark(
                             x: .value("Time", point.timestamp),
-                            y: .value("Z", point.z)
+                            y: .value("Z", point.z),
+                            series: .value("Axis", "Z")
                         )
                         .foregroundStyle(.blue)
                         .interpolationMethod(.catmullRom)
