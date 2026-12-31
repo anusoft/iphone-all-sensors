@@ -827,7 +827,7 @@ private struct GPSOrbit: View {
     }
 
     private var stateText: String {
-        if case .fix(let q) = loc.fixState { return q.rawValue.uppercased() }
+        if case .fix(let quality) = loc.fixState { return quality.title }
         if case .stale = loc.fixState { return "STALE" }
         return "—"
     }
@@ -2572,6 +2572,8 @@ private struct AccelShake: View {
                         .lineLimit(1).minimumScaleFactor(0.5)
                         .foregroundStyle(shaking ? SO.accelAccent : .white.opacity(0.4))
                         .shadow(color: shaking ? SO.accelAccent : .clear, radius: 28)
+                        // Thai puts two marks on top of a letter; at this size they rise into the title.
+                        .padding(.top, AppLanguage.current == .thai ? 24 : 0)
                     Spacer().frame(height: 12)
                     SOLabel(text: "PEAK |a| PER SECOND · last 24 s", size: 9).padding(.horizontal, 18)
                     peakBars

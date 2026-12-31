@@ -821,8 +821,9 @@ struct GeoAcquiringView: View {
                         .font(.system(size: 9.5, weight: .heavy).width(.condensed))
                         .tracking(ScreenText.spacing(0.8))
                         .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 8).padding(.vertical, 6)
                 .frame(maxWidth: .infinity)

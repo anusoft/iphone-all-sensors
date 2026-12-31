@@ -10,7 +10,8 @@ struct NavigationTarget: Codable, Identifiable, Equatable {
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
     var id: String { "\(latitude),\(longitude)" }
     var coordinates: String { String(format: "%.5f, %.5f", latitude, longitude) }
-    static let mecca = NavigationTarget(.init(latitude: 21.4225, longitude: 39.8262), name: "Mecca · Qibla")
+    /// Built in, so its name follows the app language; names people typed are shown as they are.
+    static var mecca: NavigationTarget { .init(.init(latitude: 21.4225, longitude: 39.8262), name: L("Mecca · Qibla")) }
 
     init(_ coordinate: CLLocationCoordinate2D, name: String) {
         latitude = coordinate.latitude

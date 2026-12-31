@@ -173,18 +173,20 @@ final class ScreenTextUITests: XCTestCase {
         for id in ids.dropFirst() {
             var target: CGRect?
             let margin: CGFloat = id == ids.last ? 20 : 48 // the last one can't come further in
-            for _ in 0..<24 {
+            for attempt in 0..<24 {
                 let buttons = sectionButtons()
-                guard let first = buttons.first, let frame = buttons.first(where: { $0.id == id })?.frame else { break }
+                guard let first = buttons.first, let (_, frame, bar) = buttons.first(where: { $0.id == id }) else { break }
                 if !row(first.frame) {
                     if camera { drag(from: 0.62, to: 0.9) } else { app.swipeDown() }
-                } else if screen.minX + margin < frame.midX, frame.midX < screen.maxX - margin {
+                } else if bar.minX + margin < frame.midX, frame.midX < bar.maxX - margin {
                     target = frame
                     break
                 } else {
-                    let line = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: frame.midY - screen.minY))
+                    let line = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: bar.midX - screen.minX, dy: frame.midY - screen.minY))
                     // Bring the button to the middle, holding at the end so that the row doesn't run past it.
-                    let step = min(max((screen.midX - frame.midX) / 2, -screen.width * 0.35), screen.width * 0.35)
+                    let way = min(max((bar.midX - frame.midX) / 2, -bar.width * 0.35), bar.width * 0.35)
+                    // A shorter one now and then, or the row can swing past the button for ever.
+                    let step = attempt % 3 == 2 ? way / 2 : way
                     line.withOffset(CGVector(dx: -step, dy: 0)).press(
                         forDuration: 0.02, thenDragTo: line.withOffset(CGVector(dx: step, dy: 0)),
                         withVelocity: .default, thenHoldForDuration: 0.1)
@@ -196,15 +198,17 @@ final class ScreenTextUITests: XCTestCase {
         }
     }
 
-    private func sectionButtons() -> [(id: String, frame: CGRect)] {
-        var found: [(id: String, frame: CGRect)] = []
-        func look(_ element: XCUIElementSnapshot) {
+    /// `bar` is the visible part of the row a button scrolls in; on an iPad that is only one column.
+    private func sectionButtons() -> [(id: String, frame: CGRect, bar: CGRect)] {
+        var found: [(id: String, frame: CGRect, bar: CGRect)] = []
+        func look(_ element: XCUIElementSnapshot, bar: CGRect) {
+            let bar = element.elementType == .scrollView ? element.frame.intersection(bar) : bar
             if element.identifier.hasPrefix("section."), !found.contains(where: { $0.id == element.identifier }) {
-                found.append((element.identifier, element.frame))
+                found.append((element.identifier, element.frame, bar))
             }
-            element.children.forEach(look)
+            element.children.forEach { look($0, bar: bar) }
         }
-        if let screen = try? app.snapshot() { look(screen) }
+        if let screen = try? app.snapshot() { look(screen, bar: screen.frame) }
         return found
     }
 

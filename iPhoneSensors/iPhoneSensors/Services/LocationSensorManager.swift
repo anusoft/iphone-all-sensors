@@ -366,6 +366,12 @@ enum GeoFixQuality: String {
         default: self = .poor
         }
     }
+
+    /// The word for it in capitals ("EXCELLENT"), in the app language.
+    var title: String {
+        let key = "geo.fix.quality." + rawValue
+        return Translations.get(key, language: .current)
+    }
 }
 
 enum GeoFixState: Equatable {
@@ -399,8 +405,7 @@ enum GeoFixState: Equatable {
             return Translations.get("geo.fix.hud.acquiring", language: .current)
         case .stale(let age): return String(format: Translations.get("geo.fix.hud.staleSeconds", language: .current), Int(age))
         case .fix(let q):
-            let qualityKey = "geo.fix.quality." + q.rawValue
-            return String(format: Translations.get("geo.fix.hud.fix", language: .current), Translations.get(qualityKey, language: .current))
+            return String(format: Translations.get("geo.fix.hud.fix", language: .current), q.title)
         }
     }
 

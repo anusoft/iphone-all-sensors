@@ -1382,6 +1382,38 @@ final class NavigationUITests: XCTestCase {
         }
     }
 
+    /// The menus with long names show two lines; picking an option in them must still change the choice.
+    /// Speech → Translate has one too, but the simulator has no speech models, so its list is empty there.
+    func testLongChoicesTakeANewOption() {
+        for (tool, row, title) in [("nfc", nil, "Command"), ("pipeline:speech-summary", nil, "Language"),
+                                   ("ai", "ai.tool.stt", "Locale"), ("ai", "ai.tool.ocr", "Language")] as [(String, String?, String)] {
+            launch(["--toolbox", tool, "-appLanguage", "en"])
+            if let row {
+                XCTAssertTrue(app.buttons[row].firstMatch.waitForExistence(timeout: 20), row)
+                app.buttons[row].firstMatch.tap()
+            } else if tool == "nfc" {
+                let sections = app.segmentedControls["sections"].firstMatch
+                XCTAssertTrue(sections.waitForExistence(timeout: 20))
+                sections.buttons.element(boundBy: 2).tap()
+            }
+            let choice = app.buttons[title].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 20), "\(tool): no \(title)")
+            for _ in 0..<6 where !choice.isHittable { app.swipeUp(velocity: .slow) }
+            let before = choice.value as? String
+            let options = app.collectionViews.buttons
+            choice.tap()
+            XCTAssertTrue(options.firstMatch.waitForExistence(timeout: 5), "\(tool): \(title) has no menu")
+            guard let other = options.allElementsBoundByIndex.first(where: { $0.isHittable && !$0.isSelected && $0.label != before }) else {
+                XCTFail("\(tool): \(title) offers nothing else"); continue
+            }
+            let picked = other.label
+            other.tap()
+            let changed = NSPredicate { _, _ in choice.exists && (choice.value as? String) == picked }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 6), .completed,
+                           "\(tool): \(title) shows \(choice.value ?? "nothing") after picking \(picked)")
+        }
+    }
+
     func testPipelineLayoutAfterRotation() {
         launch(["--toolbox", "pipelines", "-appLanguage", "de"])
         defer { XCUIDevice.shared.orientation = .portrait }

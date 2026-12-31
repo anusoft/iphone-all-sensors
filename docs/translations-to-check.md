@@ -35,5 +35,7 @@ The Toolbox, Show-Off, AR, LED Sign and sensor page texts were translated on 202
 These were there before and were not changed. They are in `LocalizationManager.swift`.
 
 - Hindi: Bearing असर ("effect"), Batt लड़ाई ("fight"), Temp अस्थायी ("temporary"), On पर ("on top of"), live जीना ("to live"), Torch मशाल ("burning torch"), Device युक्ति, Memory स्मृति.
+- Compass page: Bearing is a machine part in Arabic (المحمل), "carrying a load" in Bengali (ভারবহন). Heading is a headline in Hindi (शीर्षक), Bengali (শিরোনাম) and Urdu (سرخی).
 - Hindi, Bengali and Urdu: Free Bytes is "free of charge" (मुफ़्त, বিনামূল্যে, مفت).
+- German: "Level" for the battery charge is English (Ladestand would be clearer). Chinese: Level on the torch page is 电量 ("battery charge").
 - Bengali: live বাস ("bus"), Denied অস্বীকার করেছে ("has refused").

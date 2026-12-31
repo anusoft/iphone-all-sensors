@@ -337,8 +337,7 @@ struct ARReadout {
     /// The label without the "FIX ·" in front, which every language writes its own way.
     var fixQuality: String {
         guard case .fix(let quality) = fixState else { return fixLabel }
-        let key = "geo.fix.quality." + quality.rawValue
-        return Translations.get(key, language: .current)
+        return quality.title
     }
 
     var velMs: Double { speedValid ? speed : 0 }
