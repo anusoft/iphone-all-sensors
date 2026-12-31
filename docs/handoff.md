@@ -26,7 +26,9 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 - The place button on the GPS page stays on one line, or goes above the Auto switch where a language needs the width.
 - Without a proximity sensor (every iPad) the Proximity page says so and shows no near/far reading.
 
-**CI** builds and tests with Xcode 27.2 on GitHub's `xcode-27` runner, and also runs on `codex/**` branches. That image is new: a job can wait a long time or be cancelled with "not acquired by Runner" (actions/runner-images issues 15616 and 15609). Rerun it then. Lint, force unwraps and localization now fail the build.
+**No GitHub build.** The owner had the workflow removed on 2026-12-31. Build and test on this Mac only. Run the four checks by hand before a release: `for v in no_force_unwraps privacy_config widget_claims localization; do ruby Scripts/validate_$v.rb; done`. SwiftLint isn't installed here. It last passed on GitHub for `2386ec7`.
+
+**AI profiler memory peak.** The peak is now sampled by a high-priority timer. Before that, one run on GitHub's 3-core machine recorded a peak of zero while 40 MB was in use. The likely cause is that the background sampler never got a turn. This Mac could not reproduce it, and the fix has not run on that machine.
 
 **Still in English in every language** (listed in `DEFERRED_LOCALIZATION_PATHS` in `Scripts/validate_localization.rb`): about 230 texts on the newer 3D, ride, GPS activity, magnetic scan and AI pipeline screens. In Hindi, Bengali and Urdu, 392 of the 510 older texts are also English.
 
