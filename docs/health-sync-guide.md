@@ -19,7 +19,8 @@ the iPhone that is only the heading, and the button is "Partner apps".
 5. Back on the Apple Health page in Google Health, tap **Sync data**.
 6. Keep Google Health open for a while, with the iPhone unlocked.
 7. Return to the recap. It reads Health again by itself.
-8. Open Google Health every week or so, so that no days are missed.
+8. Open Google Health every week or so, so that no days are missed. This is a precaution, not something that was tested:
+   if it sends only about 30 days, a longer pause could leave a gap.
 
 **What Google keeps:** its consent page says that data synced from Apple Health is stored in Google Health's app and on
 its servers. The recap needs only the permission to write into Apple Health. Reading is for people who also want their
@@ -37,7 +38,7 @@ in either app, and connecting again did not change it.
 
 - Before the connection was made, Health held no Fitbit data at all. The Fitbit had been syncing with Google only.
 - After it was made, Google Health sent the newest days first. An early look found 3 days.
-- It then stopped at about 30 days. Every type ended 26 to 31 days back at 17:52, 18:10 and 19:05, and neither "Sync
+- It then stopped at about 30 days. Workouts ended 7 days back and every other type 26 to 31 days back at 17:52, 18:10 and 19:05, and neither "Sync
   data" nor five minutes on that page added a day.
 - Google Health itself holds more: 148 nights from the Fitbit in the 26 weeks counted, back to July. Apple Health has 24.
   So the older nights exist and were never written.
@@ -46,7 +47,7 @@ in either app, and connecting again did not change it.
   is most likely Apple's own iOS 27 question about reading, already answered with everything.
 - Connecting again did not help. On 2026-12-31 at 19:28 Apple Health was disconnected in Google Health and connected again,
   with Google's terms accepted and every type still allowed. Google offered no choice of how far back. Google Health then
-  stayed on screen, syncing, for about 25 of the next 34 minutes. Eight counts until 20:02 gave the same 24 nights and the same first
+  was on screen for about 25 of the next 34 minutes, in sessions of about 3.5 minutes with a restart and "Sync data" each time. Eight counts until 20:02 gave the same 24 nights and the same first
   day for every type. Whether older days follow over the next days is not known.
 - Disconnecting deleted nothing from Apple Health.
 - The recap kept what it had read when it was opened. It now reads Health again when the person comes back.
