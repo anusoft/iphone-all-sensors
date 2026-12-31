@@ -54,7 +54,7 @@ struct PermissionRequestView: View {
                 icon: "hand.raised.fill",
                 color: .blue,
                 description: locManager.t("consent.description"),
-                buttonTitle: locManager.t("consent.acceptAll")
+                buttonTitle: locManager.t("permission.continue")
             )
         case .welcome:
             return PermissionStep(

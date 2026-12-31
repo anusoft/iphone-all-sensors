@@ -107,4 +107,19 @@ final class SessionLifecycleTests: XCTestCase {
         let unfinished = try await mgr2.unfinishedSessions()
         XCTAssertTrue(unfinished.contains { $0.id == s.id })
     }
+
+    func testRecordingsStayOutOfBackups() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folders: [(LogStorageManager) throws -> URL] = [
+            { try $0.sessionDir(UUID()) }, { try $0.continuousSQLiteURL() }, { try $0.continuousDayDir(Date()) },
+        ]
+        for (index, make) in folders.enumerated() {
+            let folder = root.appendingPathComponent("\(index)")
+            _ = try make(LogStorageManager(rootURL: folder))
+            // A fresh URL, because the old one keeps its cached values.
+            let values = try URL(fileURLWithPath: folder.path).resourceValues(forKeys: [.isExcludedFromBackupKey])
+            XCTAssertEqual(values.isExcludedFromBackup, true, "folder \(index)")
+        }
+    }
 }

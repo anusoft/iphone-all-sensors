@@ -36,6 +36,9 @@ final class RecapModel {
             recapLog("Health access not asked yet")
             phase = .ask
         } else { await load() }
+        #if DEBUG
+        if CommandLine.arguments.contains("--recap-audit") { await health.audit() }
+        #endif
     }
 
     /// Shows Apple's Health sheet. Its answer is never revealed to the app, so
@@ -54,7 +57,8 @@ final class RecapModel {
     func reload() async {
         loaded = [:]
         years = []
-        await load()
+        // "Not Now" on Apple's sheet leaves the question open, so ask again.
+        if await health.needsRequest() { await askForAccess() } else { await load() }
     }
 
     func load() async {

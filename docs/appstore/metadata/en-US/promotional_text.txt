@@ -1,1 +1,1 @@
-Test your compass, track motion in full screen and export readings to CSV. Explore LiDAR depth on supported devices and translate photos or speech on iOS 26.
+Turn your year in Apple Health into a video, made on your device with nothing uploaded. Test your compass, track motion and export readings to CSV.

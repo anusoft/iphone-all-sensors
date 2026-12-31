@@ -71,4 +71,56 @@ final class RecapUITests: XCTestCase {
         if allow.waitForExistence(timeout: 4) { allow.tap() }
         XCTAssertTrue(any(app, "recap.saved").waitForExistence(timeout: 20), "not saved to Photos")
     }
+
+    /// What App Review does: a device whose Health is empty, from the Health tab to a
+    /// saved sample. Simulator only, because it opens the real recap.
+    @MainActor func testEmptyHealthLeadsToASample() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Would open a person's own Health data")
+        #endif
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-appLanguage", "en", "-hasCompletedPermissionFlow", "YES", "-hasSeenShowOffTutorial", "YES"]
+        app.launch()
+        app.buttons["Health"].firstMatch.tap()
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Yearly Recap'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 15), "no recap in the Health tab")
+        card.tap()
+        let ask = app.buttons["recap.continue"], sample = app.buttons["Watch a sample"]
+        if ask.waitForExistence(timeout: 10) {
+            keep(app, "recap-ask")
+            XCTAssertFalse(app.buttons["Not Now"].exists)
+            ask.tap()
+            let sheet = app.navigationBars["Health Access"]
+            XCTAssertTrue(sheet.waitForExistence(timeout: 20), "no Health request")
+            keep(app, "recap-request")
+            let decline = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
+            for _ in 0..<12 where !(decline.exists && decline.isHittable) { app.swipeUp(velocity: .fast) }
+            decline.tap()
+            for title in ["OK", "Not Now"] {
+                let button = app.buttons[title].firstMatch
+                if button.waitForExistence(timeout: 4) { button.tap() }
+            }
+        }
+        XCTAssertTrue(sample.waitForExistence(timeout: 20), "declining leads nowhere")
+        keep(app, "recap-empty")
+        sample.tap()
+        XCTAssertTrue(app.buttons["recap.style.pulse"].waitForExistence(timeout: 15), "no sample")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        Thread.sleep(forTimeInterval: 2)
+        keep(app, "recap-landscape")
+        make(app)
+        keep(app, "recap-made")
+        reach(app, "recap.save", up: false).tap()
+        let allow = springboard.alerts.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        XCTAssertTrue(any(app, "recap.saved").waitForExistence(timeout: 20), "not saved to Photos")
+    }
+
+    @MainActor private func keep(_ app: XCUIApplication, _ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["UITEST_SHOTS"] else { return }
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
+    }
 }

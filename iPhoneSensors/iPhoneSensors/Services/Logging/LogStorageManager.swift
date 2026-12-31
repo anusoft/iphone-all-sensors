@@ -18,11 +18,18 @@ final class LogStorageManager {
         }
     }
 
+    /// Recordings can hold Health values, which may not go to iCloud (App Review 5.1.3).
+    /// The mark covers everything inside the folder.
+    private func createFolder(_ url: URL) throws {
+        try fm.createDirectory(at: url, withIntermediateDirectories: true)
+        try rootURL.excludeFromBackup()
+    }
+
     func continuousDayDir(_ day: Date) throws -> URL {
         let url = rootURL
             .appendingPathComponent("continuous", isDirectory: true)
             .appendingPathComponent(dayFmt.string(from: day), isDirectory: true)
-        try fm.createDirectory(at: url, withIntermediateDirectories: true)
+        try createFolder(url)
         return url
     }
 
@@ -32,19 +39,19 @@ final class LogStorageManager {
 
     func continuousSQLiteURL() throws -> URL {
         let dir = rootURL.appendingPathComponent("continuous", isDirectory: true)
-        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try createFolder(dir)
         return dir.appendingPathComponent("continuous.sqlite")
     }
 
     func sessionsRoot() throws -> URL {
         let url = rootURL.appendingPathComponent("sessions", isDirectory: true)
-        try fm.createDirectory(at: url, withIntermediateDirectories: true)
+        try createFolder(url)
         return url
     }
 
     func sessionDir(_ id: UUID) throws -> URL {
         let url = try sessionsRoot().appendingPathComponent(id.uuidString, isDirectory: true)
-        try fm.createDirectory(at: url, withIntermediateDirectories: true)
+        try createFolder(url)
         return url
     }
 
@@ -60,6 +67,16 @@ final class LogStorageManager {
     private func filename(for id: SensorID) -> String {
         // "motion.accelerometer" -> "accelerometer"
         id.rawValue.split(separator: ".").last.map(String.init) ?? id.rawValue
+    }
+}
+
+extension URL {
+    /// Keeps the file or folder out of iCloud and computer backups.
+    func excludeFromBackup() throws {
+        var url = self
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
     }
 }
 

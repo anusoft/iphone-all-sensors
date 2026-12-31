@@ -33,9 +33,10 @@ SUÍTE DE SENSORES EM RA
 
 SAÚDE
 Com sua permissão, métricas do HealthKit somente leitura: frequência cardíaca, oxigênio no sangue, frequência respiratória, passos, energia, distância. Nada é gravado no app Saúde.
+O Resumo do ano transforma seu ano no app Saúde em um vídeo animado. Ele é criado no aparelho e nada é enviado.
 
 MEUS DADOS FICAM PRIVADOS?
-Sim. Leituras dos sensores, gravações e processamento de IA ficam no aparelho. Sem conta, analytics, anúncios ou rastreamento. O app só se conecta à internet quando você age: ao usar uma ferramenta de rede, consultar seu IP público ou identificar um lugar com o geocodificador da Apple.
+Sim. Leituras dos sensores, dados do app Saúde, resumos, gravações e processamento de IA ficam no aparelho. Sem conta, analytics, anúncios ou rastreamento. O app só se conecta à internet quando você age: ao usar uma ferramenta de rede, consultar seu IP público, abrir um mapa, identificar um lugar com o geocodificador da Apple ou baixar conteúdo opcional da Apple.
 
 PARA QUEM É O APP?
 Desenvolvedores testando código de movimento e localização, makers e estudantes, pilotos de drone e aeromodelismo, trilheiros e geocachers, quem acompanha o clima, profissionais de TI e redes, e qualquer pessoa conferindo os sensores de um iPhone usado ou consertado.

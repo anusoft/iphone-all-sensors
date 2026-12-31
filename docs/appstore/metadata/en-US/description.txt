@@ -33,9 +33,10 @@ AR SENSOR SUITE
 
 HEALTH
 With your permission, read-only HealthKit metrics: heart rate, blood oxygen, respiratory rate, steps, energy, distance. Nothing is written to Health.
+Yearly Recap turns your year in Apple Health into an animated video. It is made on your device and nothing is uploaded. It leaves only if you save or share it.
 
 IS IT PRIVATE?
-Yes. Sensor readings, recordings and AI processing stay on the device. There is no account, no analytics, no ads and no tracking. The app only goes online when you act: running a network tool, looking up your public IP, or naming a place with Apple's geocoder.
+Yes. Sensor readings, Health data, recaps, recordings and AI processing stay on the device. There is no account, no analytics, no ads and no tracking. The app only goes online when you act: running a network tool, looking up your public IP, opening a map, naming a place with Apple's geocoder, or downloading optional content from Apple.
 
 WHY IS A SENSOR UNAVAILABLE OR WAITING FOR DATA?
 Check the sensor page for hardware support and permission status. For example, GPS needs location access and a position fix. A missing reading does not mean zero. Some features require specific hardware, such as a LiDAR scanner for rear depth.

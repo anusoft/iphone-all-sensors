@@ -33,9 +33,10 @@ SUITE DI SENSORI IN AR
 
 SALUTE
 Con il tuo permesso, dati HealthKit in sola lettura: frequenza cardiaca, ossigeno nel sangue, frequenza respiratoria, passi, energia, distanza. Nulla viene scritto in Salute.
+Il Riepilogo dell’anno trasforma il tuo anno in Salute in un video animato. Viene creato sul dispositivo e non viene caricato nulla.
 
 I MIEI DATI RESTANO PRIVATI?
-Sì. Letture dei sensori, registrazioni ed elaborazione IA restano sul dispositivo. Niente account, analisi, pubblicità o tracciamento. L'app va online solo quando sei tu ad agire: eseguire uno strumento di rete, cercare il tuo IP pubblico o dare un nome a un luogo con il geocoder di Apple.
+Sì. Letture dei sensori, dati di Salute, riepiloghi, registrazioni ed elaborazione IA restano sul dispositivo. Niente account, analisi, pubblicità o tracciamento. L'app va online solo quando agisci tu: strumento di rete, IP pubblico, mappa, nome di un luogo con il geocoder di Apple o download facoltativi da Apple.
 
 A CHI È RIVOLTA?
 Sviluppatori che testano il codice di movimento e posizione, maker e studenti, piloti di droni e RC, escursionisti e geocacher, appassionati di meteo, amministratori IT e di rete, e chiunque controlli i sensori di un iPhone usato o riparato.

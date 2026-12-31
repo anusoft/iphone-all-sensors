@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy Policy — All Sensors</title>
-<meta name="description" content="All Sensors privacy policy: no data collection, no analytics, no servers. Every sensor reading stays on your device.">
+<meta name="description" content="All Sensors privacy policy: no data collection, no analytics, no servers. Sensor readings, Health data and recaps stay on your device.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,50 +19,61 @@
   </header>
 
   <h1>Privacy Policy</h1>
-  <p class="meta"><strong>Effective date:</strong> 2026-06-03 &nbsp;·&nbsp; <strong>Developer:</strong> 1Moby &nbsp;·&nbsp; <strong>Contact:</strong> <a href="mailto:contact@1moby.com">contact@1moby.com</a></p>
+  <p class="meta"><strong>Effective date:</strong> 2026-12-31 &nbsp;·&nbsp; <strong>Developer:</strong> 1Moby &nbsp;·&nbsp; <strong>Contact:</strong> <a href="mailto:contact@1moby.com">contact@1moby.com</a></p>
 
   <div class="panel">
-    <strong>TL;DR</strong> — All Sensors does not collect, transmit, or share any of your data. Every sensor reading is processed and stored on your device. We have no servers, no analytics, no advertising SDKs, no crash reporters. The only outbound network call is a connectivity test you initiate yourself.
+    <strong>In short</strong> — 1Moby does not collect your data. Sensor readings, Health data, yearly recaps and recordings are processed and stored on your device, and leave it only if you save or share them. We have no servers, accounts, analytics, ads or crash reporters. Some tools go online when you use them. They are listed under <a href="#network">Network usage</a>.
   </div>
 
   <h2>What the app does</h2>
   <p>All Sensors reads data from your iPhone or iPad's built-in sensors and APIs — accelerometer, gyroscope, magnetometer, GPS, barometer, motion activity classifier, pedometer, altimeter, battery monitor, thermal state monitor, processor info, memory monitor, disk usage, Wi-Fi/cellular path info, Bluetooth scanner, camera capability info, microphone audio levels, ambient light estimate, proximity sensor, screen brightness, and the torch — and shows them to you in real time on your device.</p>
   <p>Optionally, you can record a logging session: pick which sensors to capture, set a sample rate, tap record. Sessions are saved to your device's app-private storage (sandbox) and you can browse, view, share, or delete them at any time.</p>
 
+  <p><strong>Yearly Recap</strong> turns one year of your Apple Health data into an animated clip and, if you ask for it, a video. The figures, the animation and the video are all made on your device. The recap makes no network request.</p>
+  <p>The Toolbox adds a manual camera, network, Bluetooth and NFC tools, and AI features that use Apple's on-device models.</p>
+
   <h2>What we collect</h2>
   <p><strong>Nothing.</strong> The app does not have a backend service. We do not collect your name, email, phone number, location, sensor readings, health data, device identifiers, IP address, advertising identifier, or anything else. We do not have a database that stores your data on a remote server.</p>
 
   <h2>What stays on your device</h2>
   <ul>
-    <li><strong>Logger sessions</strong> — sensor recordings you intentionally start, stored as a SQLite database under your app's private <code>Documents/Logging/</code> folder. You can browse, share, export (CSV/JSON), or delete these from inside the app.</li>
-    <li><strong>App preferences</strong> — small UserDefaults entries: which sensors are enabled in the logger, your selected theme, language, whether you've completed the permission onboarding flow.</li>
-    <li><strong>HealthKit reads</strong> — when you view the Health tab, the app reads HealthKit values into RAM to render charts. If you intentionally start a Logger session with Health enabled, those metric values can be stored locally in that session export; they are never uploaded.</li>
+    <li><strong>Health data</strong> — read into memory to show the Health tab and to make a recap. The app keeps no copy, unless you turn on Health in the Logger and record it.</li>
+    <li><strong>Recap videos</strong> — kept as a protected temporary file and removed when you leave the recap. A video stays only if you save it to Photos or share it. Only your choices, such as style, font and language, are remembered.</li>
+    <li><strong>Logger recordings</strong> — stored in the app's private folder and left out of iCloud and computer backups. You can browse, export or delete them in the app.</li>
+    <li><strong>GPS trails, saved places, signal maps and LED sign drafts</strong> — stored in the app's private folder when you create them. Trails and sign drafts are left out of backups.</li>
+    <li><strong>Preferences</strong> — for example language, theme and which sensors the Logger uses.</li>
   </ul>
-  <p>When you delete the app, iOS deletes everything in its sandbox. There is no copy on a server because we have no server.</p>
+  <p>If you save or share a file, the app or service you choose handles it from there. For example, iCloud Photos may upload a video you save to Photos.</p>
+  <p>To erase recordings, exports, trails, saved places and drafts, open Settings in the app and choose Delete My Data. Deleting the app removes everything it stored. Videos and photos you saved to Photos stay there until you delete them.</p>
 
   <h2>Permissions we request, and why</h2>
   <table>
     <thead><tr><th>Permission</th><th>What it lets the app do</th><th>What we don't do with it</th></tr></thead>
     <tbody>
-      <tr><td><strong>Location (When In Use)</strong></td><td>Display your GPS coordinates, altitude, speed, course, and compass heading on the GPS, Compass, and Show-Off Mode screens.</td><td>We do not log location anywhere outside your device, share it, or send it to ad networks.</td></tr>
-      <tr><td><strong>Motion &amp; Fitness</strong></td><td>Read accelerometer, gyroscope, magnetometer, device-motion fusion, pedometer, and motion activity classifier.</td><td>We do not transmit motion data off device.</td></tr>
-      <tr><td><strong>Camera</strong></td><td>Enumerate available cameras and zoom levels for the Camera sensor view, and toggle the torch (flashlight).</td><td>We do not capture photos, video frames, or save anything from the camera.</td></tr>
-      <tr><td><strong>Microphone</strong></td><td>Read audio input device list and live audio levels (VU meter) for the Camera → Audio variant.</td><td>We do not record audio to disk or transmit it.</td></tr>
-      <tr><td><strong>Bluetooth</strong></td><td>Scan for nearby Bluetooth peripherals to display them in the Bluetooth sensor view.</td><td>We do not connect, pair, or transmit data.</td></tr>
-      <tr><td><strong>Local Network</strong></td><td>Read your Wi-Fi network type and a basic path snapshot to display in the Network sensor view.</td><td>We do not scan your network or send data over it.</td></tr>
-      <tr><td><strong>HealthKit (read)</strong></td><td>Read health metrics shown on the Health tab, including vitals, activity, body measurements, and profile values if you grant access.</td><td>We do not write to HealthKit. Health metrics are only stored locally if you intentionally record them in a Logger session.</td></tr>
-      <tr><td><strong>Face ID</strong> (capability info)</td><td>Display whether Face ID is available — does NOT authenticate.</td><td>We never store biometric templates; iOS handles all biometric data.</td></tr>
+      <tr><td><strong>Location (When In Use)</strong></td><td>Show your position, speed, altitude and heading, record a GPS trail when you start one, and read Wi-Fi details that iOS ties to location.</td><td>We do not receive your location. Apple receives coordinates only when you look up a place name or view a map.</td></tr>
+      <tr><td><strong>Motion &amp; Fitness</strong></td><td>Read the motion sensors, pedometer and activity type.</td><td>Motion data is not sent anywhere.</td></tr>
+      <tr><td><strong>Camera</strong></td><td>Show the camera's abilities, control the torch, run AR views, take photos and videos in Manual Camera, and read text or objects on your device.</td><td>Pictures are not uploaded. They are saved to Photos only when you capture them.</td></tr>
+      <tr><td><strong>Microphone</strong></td><td>Show sound levels, record sound for a video, and transcribe speech or recognize sounds on your device.</td><td>Audio is not uploaded.</td></tr>
+      <tr><td><strong>Speech Recognition</strong></td><td>Turn speech into text with Apple's on-device recognition.</td><td>Audio is not sent to a server.</td></tr>
+      <tr><td><strong>Photos (add only)</strong></td><td>Save photos and videos you take and recap videos you make.</td><td>The app does not get access to your library through this permission.</td></tr>
+      <tr><td><strong>Bluetooth</strong></td><td>Show nearby devices, and connect to one you choose to read its details.</td><td>We do not track you or store a history of nearby devices on a server.</td></tr>
+      <tr><td><strong>Local Network</strong></td><td>Find services and test devices on your own network when you run a network tool.</td><td>Results are not sent to us.</td></tr>
+      <tr><td><strong>Apple Health (read only)</strong></td><td>Show the measurements in the Health tab, and make your recap from the types you allow: activity, workouts, rings, movement, heart, breathing, sleep, body measurements such as weight, daylight, mindfulness, daily habits, sound levels, and food and drink. You can turn any part of the recap off.</td><td>We do not write to Health, upload Health data, or use it for ads or marketing.</td></tr>
+      <tr><td><strong>NFC</strong></td><td>Read or write a tag when you start a scan.</td><td>Tag contents are not sent anywhere.</td></tr>
+      <tr><td><strong>Face ID</strong></td><td>Show whether Face ID is available.</td><td>The app never receives face data. iOS handles it.</td></tr>
     </tbody>
   </table>
   <p>You can change every one of these at any time in iOS Settings → Privacy &amp; Security → [permission] → All Sensors.</p>
 
-  <h2>Network usage</h2>
-  <p>The app makes <strong>no</strong> outbound network requests as part of normal use. There are two exceptions, both initiated by you:</p>
+  <h2 id="network">Network usage</h2>
+  <p>Reading sensors, viewing Health data and making a recap send nothing over the internet. These features go online when you use them:</p>
   <ul>
-    <li><strong>Connectivity test ping.</strong> When you open the Network sensor's "Throughput" variant and tap "Run Test", the app sends a single HTTPS request to <code>https://1.1.1.1/</code> and reads the round-trip time. The response status code is shown to you and discarded.</li>
-    <li><strong>Outbound traffic from system frameworks.</strong> Apple's frameworks may perform their own background activity (e.g., HealthKit syncing across your devices). That's iOS, not the app, and you control it from iOS Settings.</li>
+    <li><strong>Network tools</strong> — ping, traceroute, DNS, port checks and similar tools contact the address you enter. Connectivity tests contact Cloudflare. Secure DNS comparisons send the name you type to Cloudflare, Google, Quad9 and AdGuard.</li>
+    <li><strong>Public IP lookup</strong> — contacts Cloudflare and ipwho.is, which see your IP address, as any website does.</li>
+    <li><strong>Maps and places</strong> — Apple provides map images, place searches and place names. Apple receives the area you view, your search text, or the coordinates you look up. Automatic place names are off unless you turn them on.</li>
+    <li><strong>Optional downloads</strong> — 3D artwork and language models come from Apple when you ask for them.</li>
   </ul>
-  <p>The app <strong>never</strong> phones home with telemetry or analytics, loads ads, or communicates with any server we operate (we do not operate any).</p>
+  <p>Those services handle requests under their own privacy policies. We receive nothing from them. The app has no telemetry, no analytics and no ads, and we run no server for it to contact.</p>
 
   <h2>Children</h2>
   <p>The app is not directed at children under 13. We do not knowingly collect any data — including from anyone under 13 — because we do not collect data at all.</p>
@@ -78,7 +89,7 @@
   <ul>
     <li><strong>View / export:</strong> Logger → Sessions, swipe a session → Export</li>
     <li><strong>Delete a single session:</strong> Logger → Sessions, swipe → Delete</li>
-    <li><strong>Delete all data:</strong> Delete the app from your device. iOS removes the sandbox.</li>
+    <li><strong>Delete all data:</strong> Settings → Delete My Data, or delete the app from your device.</li>
   </ul>
   <p>If you have a question, write to <a href="mailto:contact@1moby.com">contact@1moby.com</a> and we'll respond within 30 days.</p>
 
@@ -86,7 +97,7 @@
   <p>If we materially change how the app handles data — for example, by adding a backend service, an analytics SDK, or a sync feature — we will update this policy and bump the effective date at the top, <strong>before</strong> any such change ships. Material changes will be summarized in the version's "What's New" notes.</p>
 
   <h2>Jurisdiction &amp; legal basis</h2>
-  <p>This policy is written for users worldwide. To the extent GDPR (EU/UK), CCPA (California), LGPD (Brazil), PIPL (China), or similar laws apply: the legal basis for any local processing is your consent, given by installing and using the app, and the processing is necessary to provide the functionality you've requested. The lawful basis for the optional connectivity test is your express action of running it.</p>
+  <p>This policy is written for users worldwide. To the extent GDPR (EU/UK), CCPA (California), LGPD (Brazil), PIPL (China), or similar laws apply: the legal basis for any local processing is your consent, given by installing and using the app, and the processing is necessary to provide the functionality you've requested. The lawful basis for the optional online tools is your express action of using them.</p>
 
   <h2>Contact</h2>
   <p>1Moby<br>Email: <a href="mailto:contact@1moby.com">contact@1moby.com</a><br>Postal address available on request by email.</p>

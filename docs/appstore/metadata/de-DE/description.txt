@@ -33,9 +33,10 @@ AR-SENSOR-SUITE
 
 GESUNDHEIT
 Mit deiner Erlaubnis nur lesend aus HealthKit: Herzfrequenz, Blutsauerstoff, Atemfrequenz, Schritte, Energie, Distanz. In Health wird nichts geschrieben.
+Der Jahresrückblick macht aus deinem Jahr in Apple Health ein animiertes Video. Es entsteht auf deinem Gerät, nichts wird hochgeladen.
 
 SIND MEINE DATEN PRIVAT?
-Ja. Messwerte, Aufnahmen und KI-Verarbeitung bleiben auf dem Gerät. Kein Konto, keine Analyse, keine Werbung, kein Tracking. Die App geht nur online, wenn du etwas auslöst: ein Netzwerk-Tool ausführen, deine öffentliche IP abfragen oder einen Ort über Apples Geocoder benennen.
+Ja. Messwerte, Health-Daten, Rückblicke, Aufnahmen und KI-Verarbeitung bleiben auf dem Gerät. Kein Konto, keine Analyse, keine Werbung, kein Tracking. Online geht die App nur, wenn du etwas auslöst: Netzwerk-Tool, öffentliche IP, Karte, Ortsname über Apples Geocoder oder optionale Downloads von Apple.
 
 FÜR WEN IST DIE APP?
 Entwickler, die Bewegungs- und Standortcode testen, Maker und Studierende, Drohnen- und RC-Piloten, Wanderer und Geocacher, Wetterfans, IT- und Netzwerk-Admins und alle, die die Sensoren eines gebrauchten oder reparierten iPhones prüfen.

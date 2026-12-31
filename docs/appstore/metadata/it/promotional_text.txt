@@ -1,1 +1,1 @@
-Prova la bussola, osserva il movimento a schermo intero ed esporta i dati in CSV. Misura la profondità con LiDAR sui modelli compatibili e traduci foto con iOS 26.
+Trasforma il tuo anno in Salute in un video creato sul dispositivo, senza caricare nulla. Prova la bussola, segui il movimento ed esporta in CSV.

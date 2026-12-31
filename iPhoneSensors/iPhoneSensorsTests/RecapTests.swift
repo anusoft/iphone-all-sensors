@@ -1,4 +1,5 @@
 import AVFoundation
+import HealthKit
 import SwiftUI
 import XCTest
 @testable import iPhoneSensors
@@ -36,12 +37,119 @@ final class RecapTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(nights[date(2026, 3, 2)]), 8.5, accuracy: 0.001)
     }
 
+    /// A Fitbit and a phone, or two watches, on the same night.
+    func testSleepStagesComeFromOneDevice() throws {
+        let bed = try date(2026, 3, 1, 23)
+        func piece(_ stage: RecapSleep.Stage, _ source: String, _ from: Double, _ to: Double) -> RecapSleep {
+            RecapSleep(stage: stage, source: source, span: DateInterval(start: bed.addingTimeInterval(from * 3_600), end: bed.addingTimeInterval(to * 3_600)))
+        }
+        let nights = RecapMerge.nights([
+            piece(.core, "fitbit", 0, 3), piece(.deep, "fitbit", 3, 4.5), piece(.rem, "fitbit", 5, 7),
+            piece(.deep, "watch", 0, 2), piece(.core, "watch", 2, 4),
+            piece(.other, "phone", -0.5, 7), piece(.other, "phone", 15, 16)
+        ], calendar: calendar)
+        XCTAssertEqual(nights.count, 1)
+        let night = try XCTUnwrap(nights.first)
+        XCTAssertEqual(night.hours, 8.5, accuracy: 0.001)
+        XCTAssertEqual([night.deep, night.core, night.rem], [1.5, 3, 2])
+        XCTAssertEqual(night.start, bed.addingTimeInterval(-1_800))
+        XCTAssertEqual(night.end, bed.addingTimeInterval(7 * 3_600))
+    }
+
+    func testBedtimesAroundMidnightAverageToMidnight() throws {
+        var year = RecapYear(year: 2026)
+        for day in 2...11 {
+            let start = try date(2026, 3, day).addingTimeInterval(day.isMultiple(of: 2) ? -1_800 : 1_800)
+            year.nights.append(RecapNight(date: try date(2026, 3, day), hours: 7, start: start, end: start.addingTimeInterval(7 * 3_600)))
+        }
+        let nights = try XCTUnwrap(RecapStory(year, calendar: calendar).nights)
+        XCTAssertEqual(nights.bed, 0, accuracy: 1)
+        XCTAssertEqual(nights.wake, 7 * 3_600, accuracy: 1)
+        XCTAssertNil(nights.deep)
+    }
+
+    func testWeightShowsTheLatestAndTheChange() throws {
+        var year = RecapYear(year: 2026)
+        year.days = [RecapDay(date: try date(2026, 1, 3), weight: 74), RecapDay(date: try date(2026, 5, 3), weight: 75), RecapDay(date: try date(2026, 12, 3), weight: 70.5)]
+        let story = RecapStory(year, calendar: calendar)
+        XCTAssertEqual(story.weight?.latest, 70.5)
+        XCTAssertEqual(story.weight?.change, -3.5)
+        XCTAssertFalse(year.isEmpty)
+        let page = try XCTUnwrap(story.pages(RecapSettings(), metric: true).first { $0.scene == .weight })
+        XCTAssertEqual(page.value?.amount, 70.5)
+        var hidden = RecapSettings()
+        hidden.hidden = [.weight]
+        XCTAssertFalse(story.pages(hidden).contains { $0.scene == .weight })
+    }
+
     func testSameWorkoutFromTwoAppsCountsOnce() throws {
         let start = try date(2026, 5, 4, 7)
         let run = RecapWorkout(activity: 37, start: start, seconds: 3_600)
         let copy = RecapWorkout(activity: 37, start: start.addingTimeInterval(60), seconds: 3_300)
         let later = RecapWorkout(activity: 57, start: start.addingTimeInterval(3_500), seconds: 1_800)
         XCTAssertEqual(RecapMerge.workouts([copy, later, run]), [run, later])
+    }
+
+    func testAShortWorkoutInsideALongOneOfAnotherSportIsKept() throws {
+        let start = try date(2026, 7, 4, 8)
+        let hike = RecapWorkout(activity: 24, start: start, seconds: 6 * 3_600)
+        let swim = RecapWorkout(activity: 46, start: start.addingTimeInterval(7_200), seconds: 1_200)
+        XCTAssertEqual(RecapMerge.workouts([swim, hike]), [hike, swim])
+        // The same hour named differently by two apps is still one workout.
+        let other = RecapWorkout(activity: 3_000, start: start, seconds: 5 * 3_600)
+        XCTAssertEqual(RecapMerge.workouts([other, hike]), [hike])
+    }
+
+    func testACopyFillsWhatTheOtherAppLeftOut() throws {
+        let start = try date(2026, 5, 4, 7)
+        let bare = RecapWorkout(activity: 37, start: start, seconds: 3_600)
+        let full = RecapWorkout(activity: 37, start: start, seconds: 3_500, meters: 10_000, kilocalories: 600, averagePulse: 150, topPulse: 175)
+        let merged = try XCTUnwrap(RecapMerge.workouts([full, bare]).first)
+        XCTAssertEqual(merged.seconds, 3_600)
+        XCTAssertEqual(merged.meters, 10_000)
+        XCTAssertEqual(merged.topPulse, 175)
+    }
+
+    func testRecordsLeaveOutImpossiblePaces() throws {
+        var year = RecapYear(year: 2026)
+        year.workouts = [RecapWorkout(activity: 37, start: try date(2026, 2, 4, 6), seconds: 1_800, meters: 6_000, topPulse: 181),
+                         RecapWorkout(activity: 37, start: try date(2026, 2, 2, 6), seconds: 300, meters: 9_000),
+                         RecapWorkout(activity: 37, start: try date(2026, 2, 3, 6), seconds: 100, meters: 600),
+                         RecapWorkout(activity: 13, start: try date(2026, 2, 10, 18), seconds: 5_400, meters: 42_000)]
+        let story = RecapStory(year, calendar: calendar)
+        XCTAssertEqual(try XCTUnwrap(story.records.pace), 0.3, accuracy: 0.001)
+        XCTAssertEqual(story.records.ride, 42_000)
+        XCTAssertEqual(story.records.pulse, 181)
+        XCTAssertEqual(story.workoutsByHour[6], 3)
+        XCTAssertEqual(story.workoutDays, 4)
+        XCTAssertEqual(story.workoutWeeks, 2)
+    }
+
+    func testAWatchYearFillsEveryScene() {
+        let pages = sampleStory().pages(RecapSettings(), metric: true)
+        XCTAssertEqual(pages.map(\.scene), RecapScene.allCases)
+    }
+
+    func testAPhoneYearHasNoWatchScenes() {
+        let story = RecapStory(RecapYear.sample(2026, calendar: calendar).phoneOnly(), calendar: calendar)
+        let scenes = Set(story.pages(RecapSettings()).map(\.scene))
+        XCTAssertTrue(scenes.isDisjoint(with: [.effort, .heart, .fitness, .vitals, .daylight, .mindful, .weight, .body, .habits, .intake]), "\(scenes)")
+        XCTAssertTrue(scenes.isSuperset(of: [.steps, .week, .climb, .clock, .records, .badges, .moves]), "\(scenes)")
+        XCTAssertEqual(story.coverage.first { $0.key == "fitness" }?.count, 0)
+    }
+
+    func testAnUpdatePutsNewScenesInTheirPlace() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "recap-order-test"))
+        defer { defaults.removePersistentDomain(forName: "recap-order-test") }
+        var old = RecapSettings()
+        old.scenes = [.open, .distance, .steps, .sleep, .change, .end]
+        old.save(in: defaults)
+        let scenes = RecapSettings.saved(in: defaults).scenes
+        XCTAssertEqual(Set(scenes), Set(RecapScene.allCases))
+        XCTAssertEqual(scenes.count, RecapScene.allCases.count)
+        XCTAssertEqual(scenes.first, .open)
+        XCTAssertEqual(scenes.last, .end)
+        XCTAssertEqual(scenes.filter(old.scenes.contains), old.scenes)
     }
 
     func testStreakNeedsConsecutiveDays() throws {
@@ -126,10 +234,24 @@ final class RecapTests: XCTestCase {
             case .rows(let rows): XCTAssertTrue(rows.allSatisfy { $0.value == nil })
             case .rings(let rings): XCTAssertTrue(rings.allSatisfy { $0.value == nil })
             case .pairs(let pairs): XCTAssertTrue(pairs.allSatisfy { $0.change == nil })
+            case .tiles: XCTFail("\(page.scene) is only numbers")
             default: break
             }
         }
     }
+
+    #if os(iOS)
+    /// HealthKit throws an Objective-C exception, which cannot be caught, when a
+    /// kind of data is asked for the wrong statistic or unit.
+    func testEveryHealthTypeFitsItsStatisticAndUnit() {
+        XCTAssertEqual(Set(RecapHealth.metricTypes.map(\.metric)).union([.handwashing, .toothbrushing]), Set(RecapMetric.allCases))
+        for item in RecapHealth.metricTypes {
+            let type = HKQuantityType(item.id)
+            XCTAssertTrue(type.is(compatibleWith: item.unit), item.id.rawValue)
+            XCTAssertEqual(type.aggregationStyle == .cumulative, item.options == .cumulativeSum, item.id.rawValue)
+        }
+    }
+    #endif
 
     // MARK: Words and styles
 
@@ -143,6 +265,8 @@ final class RecapTests: XCTestCase {
             }
         }
         for scene in RecapScene.allCases { XCTAssertNotNil(RecapText.table[scene.rawValue], scene.rawValue) }
+        XCTAssertEqual(sampleStory().pages(RecapSettings()).first { $0.scene == .sleep }?.note, "Nights recorded: 365")
+        for item in sampleStory().coverage { XCTAssertNotNil(RecapText.table[item.key], item.key) }
         for sport in RecapSport.allCases { XCTAssertNotNil(RecapText.table["sport." + sport.rawValue], sport.rawValue) }
     }
 
@@ -166,7 +290,7 @@ final class RecapTests: XCTestCase {
     func testScenesOverlapAndTheClipIsShort() {
         for style in Self.styles {
             let timeline = film(style).timeline
-            XCTAssertTrue((25...75).contains(timeline.duration), "\(style.id): \(timeline.duration)")
+            XCTAssertTrue((25...90.01).contains(timeline.duration), "\(style.id): \(timeline.duration)")
             for index in timeline.starts.indices.dropFirst() {
                 XCTAssertEqual(timeline.starts[index - 1] + timeline.lengths[index - 1] - timeline.starts[index], timeline.overlap, accuracy: 0.001)
             }

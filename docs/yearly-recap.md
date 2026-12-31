@@ -34,12 +34,21 @@ saved as a video. Planned for 1.5: it asks for Health types that 1.4 does not.
   refused, so the empty page names both causes.
 - **`RecapFrame` depends only on its inputs and the time.** No state, no implicit animation, no material, map or shader.
   The preview and the video draw the same view.
-- **Figures count once.** Daily totals come from Health's own statistics, which merge iPhone and Watch. Overlapping sleep
-  and doubled workouts are merged in `RecapMerge`. A night belongs to the day it ends on.
+- **Figures count once.** Daily totals come from Health's own statistics, which merge all devices. Overlapping sleep
+  and doubled workouts are merged in `RecapMerge`. A night belongs to the day it ends on. Its stages come from the one
+  device that recorded most of them. A short workout of another sport inside a long one is kept.
 - **The year is Gregorian** (`RecapCalendar`). `Calendar.current` is Buddhist on many Thai devices.
 - **A year still under way** is compared with the same stretch of the year before.
 - **Values that do not start at zero** (sleep, heart rate) are always a line, never bars.
 - **Labels are nouns** ("Nights recorded: 210"), because many languages change the noun with the number.
+
+- **Every Health type fills a scene.** `RecapHealth.readTypes` lists them. App Review does not allow asking for a type the
+  app does not use, so add a type and its scene together, and update `docs/privacy.html`, the reviewer notes and
+  `NSHealthShareUsageDescription`. Cycle tracking, medication, symptoms and clinical records are left out on purpose.
+- **A clip lasts at most 90 seconds** (`RecapTimeline.longest`). With more scenes each one gets shorter.
+- **Every scene can be switched off or moved.** A scene added by an update goes to its usual place in a saved order.
+- **"Not Now" on Apple's sheet leaves the question open.** Reads then fail with "authorization not determined", which counts
+  as no data. The empty page offers the sample, and "Try again" asks again.
 
 ## Style file
 
@@ -82,6 +91,15 @@ recap says from which day Health shares data and how to change it. The rule is `
 **Not yet seen on a device with the 30-day choice.**
 
 An iPad has Health data only when iCloud Health sync is on for that iPad and the iPhone. Without it the empty page shows.
+
+## Which devices reach the recap
+
+The recap reads Apple Health and nothing else, so a watch counts only if its app saves to Health. Under the scene list
+the screen shows how many days of each kind were found. `--recap --recap-audit` (debug builds) prints, for each type,
+which apps wrote it and since when, and whether overlapping days were counted once. It prints counts, never values.
+
+Seen on 2026-12-31: the Fitbit app (Google Health) wrote only the last 3 days after its Apple Health sync was switched
+on. Older Fitbit history was not sent to Health.
 
 ## Checked on a real iPhone (2026-12-31)
 

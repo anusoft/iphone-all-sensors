@@ -1374,7 +1374,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iPhoneSensors/iPhoneSensors.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = D62Y8JVXB9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iPhoneSensors/Info.plist;
@@ -1388,7 +1388,7 @@
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "All Sensors saves photos you capture in the Camera Toolbox, and yearly recap videos you make, to your photo library.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "All Sensors uses the camera to show camera capabilities, control the torch, display the live AR sensor HUD, and for manual photo capture and on-device text recognition in the Toolbox.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "This app uses Face ID for biometric authentication testing.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, workouts, sleep and heart rate to show it in the Health tab and to make your yearly recap on this device.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, workouts, sleep, heart rate, weight and nutrition to show it in the Health tab and to make your yearly recap on this device.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "All Sensors requests HealthKit access to display your activity and wellness metrics in the Health tab; it does not write or modify Health data.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app uses the local network to display network connectivity information.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "This app uses your location to display GPS coordinates and compass heading.";
@@ -1403,7 +1403,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensors;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1421,7 +1421,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iPhoneSensors/iPhoneSensors.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = D62Y8JVXB9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iPhoneSensors/Info.plist;
@@ -1435,7 +1435,7 @@
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "All Sensors saves photos you capture in the Camera Toolbox, and yearly recap videos you make, to your photo library.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "All Sensors uses the camera to show camera capabilities, control the torch, display the live AR sensor HUD, and for manual photo capture and on-device text recognition in the Toolbox.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "This app uses Face ID for biometric authentication testing.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, workouts, sleep and heart rate to show it in the Health tab and to make your yearly recap on this device.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, workouts, sleep, heart rate, weight and nutrition to show it in the Health tab and to make your yearly recap on this device.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "All Sensors requests HealthKit access to display your activity and wellness metrics in the Health tab; it does not write or modify Health data.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app uses the local network to display network connectivity information.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "This app uses your location to display GPS coordinates and compass heading.";
@@ -1450,7 +1450,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensors;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1514,12 +1514,12 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = SceneDownloader/SceneDownloader.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = D62Y8JVXB9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SceneDownloader/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensors.scenes;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1535,12 +1535,12 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = SceneDownloader/SceneDownloader.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = D62Y8JVXB9;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SceneDownloader/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.1moby.allsensors.scenes;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

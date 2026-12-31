@@ -33,9 +33,10 @@ SUITE DE CAPTEURS EN RA
 
 SANTÉ
 Avec votre accord, données HealthKit en lecture seule : fréquence cardiaque, oxygène sanguin, fréquence respiratoire, pas, énergie, distance. Rien n'est écrit dans Santé.
+Le Bilan de l’année transforme votre année dans Santé en vidéo animée. Elle est créée sur votre appareil et rien n’est envoyé.
 
 MES DONNÉES RESTENT-ELLES PRIVÉES ?
-Oui. Mesures, enregistrements et traitement IA restent sur l'appareil. Ni compte, ni analytics, ni publicité, ni suivi. L'app ne se connecte à Internet que lorsque vous agissez : lancer un outil réseau, afficher votre IP publique ou nommer un lieu avec le géocodeur d'Apple.
+Oui. Mesures, données de Santé, bilans, enregistrements et traitement IA restent sur l'appareil. Ni compte, ni analytics, ni publicité, ni suivi. L'app ne se connecte que lorsque vous agissez : outil réseau, IP publique, carte, nom d'un lieu avec le géocodeur d'Apple ou téléchargement facultatif depuis Apple.
 
 C'EST POUR QUI ?
 Développeurs testant du code de mouvement et de localisation, makers et étudiants, pilotes de drones et RC, randonneurs et géocacheurs, fans de météo, admins IT et réseau, et quiconque vérifie les capteurs d'un iPhone d'occasion ou réparé.

@@ -1,1 +1,1 @@
-Prueba la brújula, observa el movimiento y exporta datos a CSV. Mide la profundidad con LiDAR en equipos compatibles y traduce fotos o voz en iOS 26.
+Convierte tu año en Salud en un video creado en tu dispositivo, sin subir nada. Prueba la brújula, sigue el movimiento y exporta lecturas a CSV.

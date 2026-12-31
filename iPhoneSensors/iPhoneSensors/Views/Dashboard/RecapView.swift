@@ -35,6 +35,7 @@ struct RecapView: View {
             case .failed(let reason):
                 RecapMessage(symbol: "exclamationmark.triangle", title: reason, text: nil) {
                     RecapMainButton(title: t("ui.retry"), symbol: "arrow.clockwise") { Task { await model.reload() } }
+                    Button(t("ui.sample")) { model.showSample() }
                 }
             }
         }
@@ -327,6 +328,14 @@ private struct RecapControls: View {
                     shown.move(fromOffsets: from, toOffset: to)
                     settings.scenes = shown + settings.scenes.filter { !available.contains($0) }
                 }
+            }
+
+            if !model.isSample {
+                Section {
+                    ForEach(story.coverage, id: \.key) { item in
+                        LabeledContent(t(item.key), value: item.isDays ? RecapText.t("ui.days", locManager.currentLanguage, ["n": item.count.formatted()]) : item.count.formatted())
+                    }
+                } header: { Text(t("ui.found")) } footer: { Text(t("ui.foundNote")) }
             }
         }
         .scrollContentBackground(.hidden)

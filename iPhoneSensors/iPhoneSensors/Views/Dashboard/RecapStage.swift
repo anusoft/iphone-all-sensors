@@ -92,6 +92,7 @@ private struct RecapPageView: View {
 
     private var isWide: Bool { size.width > size.height * 1.2 }
     private var isShort: Bool { size.height < size.width * 1.2 }
+    private var tileCount: Int { if case .tiles(let tiles) = page.art { tiles.count } else { 0 } }
     private var isCover: Bool { page.scene == .open || page.scene == .end }
     private var alignment: HorizontalAlignment { look.centered && !isWide ? .center : .leading }
 
@@ -108,7 +109,7 @@ private struct RecapPageView: View {
             } else {
                 VStack(alignment: alignment, spacing: isShort ? 36 : 70) {
                     words
-                    if page.art != .none { art.frame(maxWidth: .infinity, maxHeight: isShort ? .infinity : 860) }
+                    if page.art != .none { art.frame(maxWidth: .infinity, maxHeight: isShort ? .infinity : tileCount > 6 ? 1_280 : tileCount > 0 ? 1_060 : 860) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: look.centered ? .center : .leading)
                 .padding(.horizontal, 90)
@@ -125,8 +126,8 @@ private struct RecapPageView: View {
                        lines: isCover ? 2 : 3, centered: alignment == .center, look: look, local: local - 0.25)
             if let value = page.value {
                 RecapWords(text: value.text(RecapEase.out(RecapEase.progress(local, from: 0.45, over: 1.5)), locale),
-                           font: font.font(size: isShort ? 190 : 250, weight: look.weight).monospacedDigit(), color: paint.ink,
-                           lines: 1, centered: alignment == .center, look: look, local: local - 0.45, isNumber: true)
+                           font: numberFont(1), color: paint.ink, lines: 1, centered: alignment == .center, look: look, local: local - 0.45,
+                           number: .init(final: value.text(1, locale), fonts: stride(from: 1, through: 0.3, by: -0.05).map(numberFont)))
             }
             if let note = page.note {
                 RecapWords(text: note, font: font.font(size: isCover ? 64 : isShort ? 40 : 48, weight: min(look.weight, 600)), color: paint.muted,
@@ -135,6 +136,7 @@ private struct RecapPageView: View {
         }
     }
 
+    private func numberFont(_ scale: Double) -> Font { font.font(size: (isShort ? 190 : 250) * scale, weight: look.weight).monospacedDigit() }
     private var isBigTitle: Bool { isCover || page.value == nil }
     private var titleSize: CGFloat {
         if page.scene == .open { return isShort ? 320 : 380 }
@@ -153,6 +155,9 @@ private struct RecapPageView: View {
         case .rings(let rings): RecapRingArt(rings: rings, paint: paint, font: font, look: look, sideBySide: isShort && !isWide, local: shown)
         case .rows(let rows): RecapRowArt(rows: rows, paint: paint, font: font, look: look, compact: isShort, local: shown)
         case .pairs(let pairs): RecapPairArt(pairs: pairs, paint: paint, font: font, look: look, compact: isShort, local: shown)
+        case .dial(let values, let names): RecapDialArt(values: values, names: names, paint: paint, font: font, local: shown)
+        case .tiles(let tiles): RecapTileArt(tiles: tiles, columns: isShort && (!isWide || tiles.count > 6) ? 3 : 2, paint: paint, font: font, look: look, compact: isShort, local: shown)
+        case .mountain(let share): RecapMountainArt(share: share, paint: paint, local: shown)
         }
     }
 }
@@ -166,12 +171,29 @@ private struct RecapWords: View {
     let centered: Bool
     let look: RecapStyle
     let local: Double
-    var isNumber = false
+    var number: Number?
+
+    /// A figure that counts up. Its size comes from the final text, so it is never
+    /// cut off and does not change size while it counts.
+    struct Number { let final: String, fonts: [Font] }
+
+    @ViewBuilder private var label: some View {
+        if let number {
+            ViewThatFits(in: .horizontal) {
+                ForEach(number.fonts.indices, id: \.self) { index in
+                    Text(number.final).hidden().overlay(alignment: centered ? .center : .leading) { Text(text).fixedSize() }
+                        .font(number.fonts[index]).lineLimit(1).fixedSize()
+                }
+            }
+            .foregroundStyle(color.color)
+        } else {
+            Text(shownText).font(font).foregroundStyle(color.color)
+                .lineLimit(lines).minimumScaleFactor(0.25).multilineTextAlignment(centered ? .center : .leading)
+        }
+    }
 
     var body: some View {
         let x = RecapEase.progress(local, from: 0, over: 0.7), eased = RecapEase.out(x)
-        let label = Text(shownText).font(font).foregroundStyle(color.color)
-            .lineLimit(lines).minimumScaleFactor(0.25).multilineTextAlignment(centered ? .center : .leading)
         switch look.entrance {
         case .rise: label.offset(y: 90 * (1 - RecapEase.back(x))).opacity(min(1, x * 2.5))
         case .slam: label.scaleEffect(1 + 0.7 * (1 - eased), anchor: centered ? .center : .leading).opacity(x > 0 ? min(1, x * 5) : 0)
@@ -185,7 +207,7 @@ private struct RecapWords: View {
     /// Typing keeps the full text's layout: letters still to come are clear.
     private var shownText: AttributedString {
         var result = AttributedString(text)
-        guard look.entrance == .type, !isNumber else { return result }
+        guard look.entrance == .type else { return result }
         let count = Int(Double(text.count) * RecapEase.progress(local, from: 0, over: 0.9))
         guard count < text.count else { return result }
         let start = result.characters.index(result.startIndex, offsetBy: count)
@@ -455,7 +477,7 @@ private struct RecapRowArt: View {
     let local: Double
 
     var body: some View {
-        VStack(spacing: compact ? 26 : 54) {
+        VStack(spacing: compact ? 26 : rows.count > 4 ? 36 : 54) {
             ForEach(rows.indices, id: \.self) { index in
                 let grown = RecapEase.out(RecapEase.progress(local, from: Double(index) * 0.18, over: 0.9))
                 HStack(spacing: 34) {
@@ -489,7 +511,7 @@ private struct RecapPairArt: View {
     let local: Double
 
     var body: some View {
-        VStack(spacing: compact ? 30 : 64) {
+        VStack(spacing: compact ? 30 : pairs.count > 3 ? 44 : 64) {
             ForEach(pairs.indices, id: \.self) { index in
                 let pair = pairs[index], top = max(pair.now, pair.before, 0.001)
                 let grown = RecapEase.out(RecapEase.progress(local, from: Double(index) * 0.25, over: 1))
@@ -511,6 +533,126 @@ private struct RecapPairArt: View {
                 }
                 .opacity(min(1, grown * 2))
             }
+        }
+    }
+}
+
+/// Bars around a circle. Their length starts at zero, so twice as long means twice as much.
+private struct RecapDialArt: View {
+    let values: [Double?]
+    let names: [String]
+    let paint: RecapPaint
+    let font: RecapFont
+    let local: Double
+
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { context, size in
+            guard !values.isEmpty else { return }
+            let side = min(size.width, size.height), center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let inner = side * 0.13, reach = side * 0.27, step = 2 * Double.pi / Double(values.count)
+            let top = max(values.compactMap { $0 }.max() ?? 1, 0.001), best = values.indices.max { (values[$0] ?? -1) < (values[$1] ?? -1) }
+            func wedge(_ index: Int, _ length: Double) -> Path {
+                let middle = Double(index) * step - .pi / 2, half = step * 0.41
+                var path = Path()
+                path.addArc(center: center, radius: inner, startAngle: .radians(middle - half), endAngle: .radians(middle + half), clockwise: false)
+                path.addArc(center: center, radius: inner + length, startAngle: .radians(middle + half), endAngle: .radians(middle - half), clockwise: true)
+                path.closeSubpath()
+                return path
+            }
+            for index in values.indices {
+                context.fill(wedge(index, reach), with: .color(paint.ink.color.opacity(0.07)))
+                let grown = RecapEase.back(RecapEase.progress(local, from: Double(index) / Double(values.count) * 0.9, over: 0.6))
+                if let value = values[index], grown > 0 {
+                    context.fill(wedge(index, max(side * 0.008, reach * value / top * grown)), with: .color((index == best ? paint.second : paint.accent).color))
+                }
+                guard !names[index].isEmpty else { continue }
+                let angle = Double(index) * step - .pi / 2, away = inner + reach + side * 0.055
+                var faded = context
+                faded.opacity = RecapEase.progress(local, from: 0.1, over: 0.5)
+                faded.draw(Text(names[index]).font(font.font(size: side * 0.045, weight: 600)).foregroundStyle((index == best ? paint.ink : paint.muted).color),
+                           at: CGPoint(x: center.x + cos(angle) * away * 1.03, y: center.y + sin(angle) * away))
+            }
+        }
+    }
+}
+
+private struct RecapTileArt: View {
+    let tiles: [RecapArt.Tile]
+    let columns: Int
+    let paint: RecapPaint
+    let font: RecapFont
+    let look: RecapStyle
+    let compact: Bool
+    let local: Double
+
+    var body: some View {
+        let gap: CGFloat = compact ? 22 : 30
+        VStack(spacing: gap) {
+            ForEach(Array(stride(from: 0, to: tiles.count, by: columns)), id: \.self) { first in
+                HStack(spacing: gap) {
+                    ForEach(first..<min(first + columns, tiles.count), id: \.self) { index in tile(index) }
+                }
+            }
+        }
+        .frame(maxHeight: compact ? .infinity : CGFloat((tiles.count + columns - 1) / columns) * 345)
+    }
+
+    private func tile(_ index: Int) -> some View {
+        let shown = RecapEase.progress(local, from: Double(index) * 0.14, over: 0.55)
+        return VStack(alignment: .leading, spacing: compact ? 4 : 8) {
+            Image(systemName: tiles[index].symbol).font(.system(size: compact ? 40 : 50, weight: .bold)).foregroundStyle((index == 0 ? paint.second : paint.accent).color)
+            Spacer(minLength: 0)
+            Text(tiles[index].value).font(font.font(size: compact ? 66 : 82, weight: look.weight).monospacedDigit()).foregroundStyle(paint.ink.color)
+                .lineLimit(1).minimumScaleFactor(0.4)
+            Text(tiles[index].name).font(font.font(size: compact ? 30 : 36, weight: min(look.weight, 600))).foregroundStyle(paint.muted.color)
+                .lineLimit(2).minimumScaleFactor(0.6)
+        }
+        .padding(compact ? 24 : 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(paint.ink.color.opacity(0.08), in: .rect(cornerRadius: look.chart == .blocks || look.chart == .dots ? 0 : 36))
+        .scaleEffect(0.7 + 0.3 * RecapEase.back(shown))
+        .opacity(min(1, shown * 2.5))
+    }
+}
+
+private struct RecapMountainArt: View {
+    let share: Double
+    let paint: RecapPaint
+    let local: Double
+
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { context, size in
+            let height = min(size.height, size.width * 0.95), top = (size.height - height) / 2
+            func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: size.width * x, y: top + height * y) }
+            func shape(_ points: [(Double, Double)]) -> Path {
+                var path = Path()
+                path.addLines(points.map { at($0.0, $0.1) })
+                path.closeSubpath()
+                return path
+            }
+            let rise = RecapEase.out(RecapEase.progress(local, from: -0.3, over: 0.9))
+            var raised = context
+            raised.translateBy(x: 0, y: height * 0.25 * (1 - rise))
+            raised.opacity = rise
+            raised.fill(shape([(0, 1), (0.16, 0.58), (0.27, 0.70), (0.40, 0.46), (0.62, 0.74), (0.80, 0.44), (1, 0.72), (1, 1)]), with: .color(paint.accent.color.opacity(0.28)))
+            raised.fill(shape([(0.04, 1), (0.30, 0.55), (0.38, 0.50), (0.56, 0.12), (0.66, 0.30), (0.74, 0.40), (0.98, 1)]), with: .color(paint.accent.color.opacity(0.75)))
+            raised.fill(shape([(0.56, 0.12), (0.66, 0.30), (0.60, 0.27), (0.57, 0.33), (0.53, 0.27), (0.483, 0.283)]), with: .color(paint.ink.color.opacity(0.9)))
+
+            let steps: [(Double, Double)] = [(0.14, 0.97), (0.40, 0.86), (0.30, 0.74), (0.55, 0.64), (0.42, 0.53), (0.60, 0.42), (0.51, 0.30), (0.56, 0.12)]
+            let points = steps.map { at($0.0, $0.1) }
+            var route = Path()
+            route.addLines(points)
+            raised.stroke(route, with: .color(paint.background.color.opacity(0.55)), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round, dash: [4, 18]))
+            let done = share * RecapEase.inOut(RecapEase.progress(local, from: 0.3, over: 1.6))
+            guard done > 0 else { return }
+            let walked = route.trimmedPath(from: 0, to: done), tip = walked.currentPoint ?? points[0]
+            raised.stroke(walked, with: .color(paint.second.color), style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
+            let pole = height * 0.10
+            var flag = Path()
+            flag.addLines([CGPoint(x: tip.x, y: tip.y - pole), CGPoint(x: tip.x + pole * (0.72 + 0.06 * sin(local * 6)), y: tip.y - pole * 0.74), CGPoint(x: tip.x, y: tip.y - pole * 0.46)])
+            flag.closeSubpath()
+            raised.stroke(Path { $0.move(to: tip); $0.addLine(to: CGPoint(x: tip.x, y: tip.y - pole)) }, with: .color(paint.ink.color), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+            raised.fill(flag, with: .color(paint.second.color))
         }
     }
 }

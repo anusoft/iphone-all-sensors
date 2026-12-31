@@ -938,7 +938,7 @@ struct SettingsSheet: View {
                     }
                     .alert(locManager.t("privacy.deleteMyData"), isPresented: $showDeleteConfirm) {
                         Button(locManager.t("button.clearAll"), role: .destructive, action: confirmDeleteAllData)
-                        Button(locManager.t("permission.notNow"), role: .cancel) {}
+                        Button(RecapText.t("ui.cancel", locManager.currentLanguage), role: .cancel) {}
                     } message: {
                         Text(locManager.t("privacy.deleteMyDataConfirm"))
                     }
@@ -962,7 +962,7 @@ struct SettingsSheet: View {
                 }
 
                 Section(header: Text(locManager.t("settings.privacy"))) {
-                    Link(destination: URL(string: "https://1moby.com/privacy", encodingInvalidCharacters: false) ?? URL(fileURLWithPath: "/")) {
+                    Link(destination: URL(string: "https://anusoft.github.io/iphone-all-sensors/privacy.html", encodingInvalidCharacters: false) ?? URL(fileURLWithPath: "/")) {
                         HStack {
                             Image(systemName: "hand.raised.fill")
                                 .foregroundStyle(.blue)

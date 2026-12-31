@@ -33,9 +33,10 @@ SUITE DE SENSORES AR
 
 SALUD
 Con tu permiso, métricas de HealthKit de solo lectura: frecuencia cardiaca, oxígeno en sangre, frecuencia respiratoria, pasos, energía, distancia. No se escribe nada en Salud.
+El Resumen del año convierte tu año en Salud en un video animado. Se crea en tu dispositivo y no se sube nada.
 
 ¿ES PRIVADA?
-Sí. Lecturas, grabaciones y procesamiento de IA se quedan en el dispositivo. No hay cuenta, analíticas, anuncios ni rastreo. La app solo se conecta a internet cuando tú lo decides: al usar una herramienta de red, consultar tu IP pública o identificar un lugar con el geocodificador de Apple.
+Sí. Lecturas, datos de Salud, resúmenes, grabaciones y procesamiento de IA se quedan en el dispositivo. No hay cuenta, analíticas, anuncios ni rastreo. La app solo se conecta a internet cuando tú lo decides: al usar una herramienta de red, consultar tu IP pública, abrir un mapa, identificar un lugar con el geocodificador de Apple o descargar contenido opcional de Apple.
 
 ¿PARA QUIÉN ES?
 Desarrolladores probando código de movimiento y ubicación, makers y estudiantes, pilotos de drones y RC, excursionistas y geocachers, aficionados al clima, administradores de TI y de redes, y quien quiera revisar los sensores de un iPhone usado o reparado.

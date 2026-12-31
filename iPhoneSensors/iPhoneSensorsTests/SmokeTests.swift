@@ -1790,7 +1790,7 @@ final class SmokeTests: XCTestCase {
             "health.fetch.queryStarted", "health.fetch.loaded", "health.refreshData", "status.error",
             "health.status.accessRequested", "health.status.needsPermission",
             "consent.title", "consent.description",
-            "consent.acceptAll", "barometer.trackSession", "barometer.stopSession",
+            "barometer.trackSession", "barometer.stopSession",
             "barometer.baseline", "barometer.delta", "barometer.elevationChange",
             "level.title", "level.levelAchieved", "signalMap.title",
             "signalMap.startRecording", "signalMap.stopRecording", "signalMap.exportKML",

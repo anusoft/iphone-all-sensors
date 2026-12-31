@@ -1,1 +1,1 @@
-Teste den Kompass, verfolge Bewegungen im Vollbild und exportiere Messwerte als CSV. Miss Tiefe per LiDAR auf kompatiblen Geräten und übersetze Fotos mit iOS 26.
+Mach aus deinem Jahr in Apple Health ein Video, direkt auf dem Gerät und ohne Upload. Teste den Kompass, verfolge Bewegung und exportiere Messwerte als CSV.

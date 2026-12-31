@@ -1,1 +1,1 @@
-Teste a bússola, acompanhe o movimento em tela cheia e exporte dados em CSV. Meça a profundidade com LiDAR em modelos compatíveis e traduza fotos no iOS 26.
+Transforme seu ano no app Saúde em um vídeo criado no aparelho, sem enviar nada. Teste a bússola, acompanhe movimentos e exporte leituras em CSV.
