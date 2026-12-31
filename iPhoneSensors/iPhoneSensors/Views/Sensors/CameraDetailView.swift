@@ -61,7 +61,7 @@ struct CameraDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(locManager.t("section.audioSession"))
                         .font(.headline)
-                    DataRow(label: locManager.t("label.category"), value: locManager.t("audiocategory." + cam.audioSessionCategory.lowercased().replacingOccurrences(of: " ", with: "")), icon: "speaker.wave.2")
+                    DataRow(label: locManager.t("label.category"), value: locManager.audioCategory(cam.audioSessionCategory), icon: "speaker.wave.2")
                     DataRow(label: locManager.t("label.sampleRate"), value: LocalizedDisplayValue.number("%.0f", cam.audioSampleRate, unitKey: "unit.hz", localization: locManager), icon: "waveform")
                     DataRow(label: locManager.t("label.inputChannels"), value: "\(cam.audioInputChannels)", icon: "speaker.wave.2")
                 }
