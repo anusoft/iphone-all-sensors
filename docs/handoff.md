@@ -14,6 +14,8 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **No GitHub build.** The workflow is gone from `main` and from this branch. When merging `codex/adaptive-sensors`, leave its `.github/workflows/ci.yml` out.
 
+**Merged with `main` on 2027-01-01** (`09f17bb`, the translated Toolbox, Show-Off, AR, LED Sign and sensor pages). On the merged code: 250 unit tests, and 8 UI tests on the iPad Air simulator (every page, long menus, ride cockpits, Show-Off swipes, the whole recap). The merged code has not run on a real device yet.
+
 **Not checked:** the 30-day choice on a device, VoiceOver, and the store screenshots, which do not show the recap yet.
 
 ## Stability pass and App Review 1.4 (31), 2026-12-31
