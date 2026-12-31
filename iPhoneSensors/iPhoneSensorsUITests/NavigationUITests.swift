@@ -1142,6 +1142,7 @@ final class NavigationUITests: XCTestCase {
         let requests = ["Location Access", "Motion & Fitness", "Camera Access", "Microphone Access", "Bluetooth", "Health"]
         var asked: [String] = []
         var healthAnswered = true
+        var healthStillOpen = false
 
         for _ in 0..<9 {
             guard primary.waitForExistence(timeout: 10) else { break }
@@ -1178,9 +1179,13 @@ final class NavigationUITests: XCTestCase {
                 decline.tap()
                 let notice = app.alerts.buttons["OK"].firstMatch
                 if notice.waitForExistence(timeout: 5) { notice.tap() }
-                // iPadOS adds its own sheet when Health is not synced with iCloud.
+                // iPadOS adds its own sheet when Health is not synced with iCloud, once per
+                // device. "Not Now" there also leaves the Health request itself unanswered.
                 let sync = app.staticTexts["iCloud Health Data Sync is Off"]
-                if sync.waitForExistence(timeout: 5) { app.buttons["Not Now"].firstMatch.tap() }
+                if sync.waitForExistence(timeout: 5) {
+                    app.buttons["Not Now"].firstMatch.tap()
+                    healthStillOpen = true
+                }
                 XCTAssertTrue(primary.wait(for: \.label, toEqual: "Start Using App", timeout: 10))
                 continue
             }
@@ -1205,7 +1210,7 @@ final class NavigationUITests: XCTestCase {
             shot("first-run-main")
         }
 
-        // Everything has an answer now, so no page may explain a permission again.
+        // A page may only explain a permission again while iOS still has a request to show.
         guard healthAnswered else { return }
         app.launchArguments = ["-appLanguage", "en"] + forced
         app.launch()
@@ -1214,6 +1219,13 @@ final class NavigationUITests: XCTestCase {
         primary.tap()
         XCTAssertTrue(primary.wait(for: \.label, toEqual: "Get Started", timeout: 5))
         primary.tap()
+        if healthStillOpen {
+            XCTAssertTrue(app.staticTexts["Health"].waitForExistence(timeout: 5), "Health is still unanswered")
+            shot("first-run-again")
+            primary.tap()
+            XCTAssertTrue(app.navigationBars["Health Access"].waitForExistence(timeout: 20), "No Health request the second time")
+            return
+        }
         XCTAssertTrue(primary.wait(for: \.label, toEqual: "Start Using App", timeout: 5))
         shot("first-run-again")
     }
