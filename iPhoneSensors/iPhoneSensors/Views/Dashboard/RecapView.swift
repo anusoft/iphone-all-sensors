@@ -96,14 +96,23 @@ private struct RecapMainButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack {
-                if let symbol { Image(systemName: symbol) }
-                Text(title)
-            }
-            .font(.headline).frame(maxWidth: .infinity, minHeight: 32)
+        Button(action: action) { RecapMainLabel(title: title, symbol: symbol) }
+            .buttonStyle(.borderedProminent)
+    }
+}
+
+/// Not a `Label`: inside a list row its icon takes the tint and disappears on
+/// the filled button.
+private struct RecapMainLabel: View {
+    let title: String
+    let symbol: String?
+
+    var body: some View {
+        HStack {
+            if let symbol { Image(systemName: symbol) }
+            Text(title)
         }
-        .buttonStyle(.borderedProminent)
+        .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 32)
     }
 }
 
@@ -143,7 +152,13 @@ private struct RecapStudio: View {
                     RecapControls(settings: $settings, model: model, story: story, film: film, maker: maker, player: player)
                         .frame(width: sideBySide ? min(400, box.size.width * 0.46) : nil)
                 }
-                .onAppear { player.play(from: 0) }
+                .onAppear {
+                    player.play(from: 0)
+                    #if DEBUG
+                    // Checks the video on a real device without touching any real figures.
+                    if model.isSample, CommandLine.arguments.contains("--recap-make") { maker.make(film, name: "Recap-sample") }
+                    #endif
+                }
                 .onChange(of: settings) { _, new in
                     new.save()
                     maker.forget()
@@ -191,6 +206,7 @@ private struct RecapStageView: View {
                             .clipShape(.rect(cornerRadius: 18))
                             .frame(width: box.size.width, height: box.size.height)
                     }
+                    .aspectRatio(film.size.width / film.size.height, contentMode: .fit)
                     // Frames are always laid out left to right; the scenes set their own direction.
                     .environment(\.layoutDirection, .leftToRight)
                     .accessibilityElement(children: .ignore)
@@ -358,6 +374,7 @@ private final class RecapMaker {
         guard !isBusy else { return }
         saved = nil
         state = .working(0)
+        let began = Date.now
         task = Task {
             // The screen must stay on: iOS stops the work once the app is in the background.
             UIApplication.shared.isIdleTimerDisabled = true
@@ -366,11 +383,11 @@ private final class RecapMaker {
                 let url = try await RecapVideo.write(size: film.size, duration: film.timeline.duration, name: name, frame: { film.frame(at: $0) },
                                                      progress: { [weak self] in self?.state = .working($0) })
                 state = .done(url)
-                appLog("[Recap] Video made: \(film.pages.count) scenes, \(Int(film.timeline.duration)) s")
+                recapLog("Video made: \(film.pages.count) scenes, \(Int(film.timeline.duration)) s long, in \(Int(Date.now.timeIntervalSince(began))) s")
             } catch is CancellationError {
                 state = .idle
             } catch {
-                appLog("[Recap] Video failed: \(error)")
+                recapLog("Video failed: \(error)")
                 state = .failed
             }
         }
@@ -413,7 +430,7 @@ private struct RecapOutput: View {
             ProgressView(value: progress) { Text(t("ui.making")) }
             Button(t("ui.cancel"), role: .cancel) { maker.cancel() }
         case .done(let url):
-            ShareLink(item: url) { Label(t("ui.share"), systemImage: "square.and.arrow.up").font(.headline).frame(maxWidth: .infinity, minHeight: 32) }
+            ShareLink(item: url) { RecapMainLabel(title: t("ui.share"), symbol: "square.and.arrow.up") }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("recap.share")
             Button { Task { await maker.save(url) } } label: {

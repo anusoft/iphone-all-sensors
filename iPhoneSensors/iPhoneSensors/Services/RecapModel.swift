@@ -1,6 +1,15 @@
 import Foundation
 import Observation
 
+/// Counts and timings only, never a health value. Debug builds also print them,
+/// so a run on a device can be checked from the Mac.
+func recapLog(_ message: String) {
+    appLog("[Recap] " + message)
+    #if DEBUG
+    FileHandle.standardError.write(Data(("[Recap] " + message + "\n").utf8))
+    #endif
+}
+
 @MainActor @Observable
 final class RecapModel {
     enum Phase: Equatable { case checking, ask, loading, ready, empty, unavailable, failed(String) }
@@ -56,10 +65,11 @@ final class RecapModel {
             async let before = data(wanted - 1)
             let (this, last) = try await (now, before)
             guard current == request else { return }
-            appLog("[Recap] " + this.coverage)
-            appLog("[Recap] " + last.coverage)
+            recapLog(this.coverage)
+            recapLog(last.coverage)
             story = RecapStory(this, previous: last, calendar: health.calendar)
             phase = this.isEmpty ? .empty : .ready
+            recapLog("scenes with data: \(story?.availableScenes.count ?? 0)")
         } catch {
             guard current == request else { return }
             phase = .failed(error.localizedDescription)

@@ -70,4 +70,5 @@ Scripts/recap/render.sh --style pulse --lang en,th --shape portrait,square --out
 ```
 
 Add `--palette all`, `--font didot`, `--hide`, or `--video --seconds 8`. `RecapTests` covers the figures, words, contrast,
-timing, pictures and video. Launch arguments: `--recap` opens the screen, `--recap-sample` uses the sample year.
+timing, pictures and video. Launch arguments: `--recap` opens the screen, `--recap-sample` uses the sample year,
+and `--recap-make` also makes its video at once (debug builds).
