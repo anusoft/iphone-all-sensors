@@ -86,7 +86,7 @@ enum RecapArt: Equatable, Sendable {
     struct Ring: Equatable, Sendable { let name: String, share: Double, value: String? }
     case none
     /// One mark a day, 0...1, nil where nothing was recorded.
-    case year([Double?], highlight: Int?)
+    case year([Double?], highlight: Range<Int>)
     /// Twelve values and the name of each month. `floor` lifts the axis for
     /// values such as heart rate, where the change matters and not the zero.
     case months([Double?], names: [String], floor: Bool)
@@ -145,11 +145,11 @@ extension RecapStory {
             let style = Date.FormatStyle(locale: locale, calendar: gregorian).weekday(.wide).day().month(.wide)
             let calendar = RecapCalendar.make()
             return RecapPage(scene: scene, title: t("best"), value: shown(RecapValue(amount: bestDay.value)), note: bestDay.date.formatted(style),
-                             art: .year(shares, highlight: calendar.dateComponents([.day], from: start, to: bestDay.date).day))
+                             art: .year(shares, highlight: calendar.dateComponents([.day], from: start, to: bestDay.date).day.map { $0..<($0 + 1) } ?? 0..<0))
         case .streak:
             guard streakDays >= 3 else { return nil }
             return RecapPage(scene: scene, title: t("streak"), value: shown(RecapValue(amount: Double(streakDays))),
-                             note: t("goal", ["n": number(Self.streakGoal)]), art: .year(shares.map { value in value.map { $0 * peak >= Self.streakGoal ? 1 : 0.12 } }, highlight: nil))
+                             note: t("goal", ["n": number(Self.streakGoal)]), art: .year(shares.map { $0.map { $0 * 0.45 } }, highlight: streak))
         case .rings:
             guard ringDays >= 7, moveClosed + exerciseClosed + standClosed > 0 else { return nil }
             func ring(_ key: String, _ closed: Int) -> RecapArt.Ring {
@@ -185,7 +185,7 @@ extension RecapStory {
             }
             return all.isEmpty ? nil : RecapPage(scene: scene, title: t("change", ["year": yearText(year - 1)]), art: .pairs(all))
         case .end:
-            return RecapPage(scene: scene, title: t("end", ["year": yearText(year)]), note: t(isSample ? "sample" : "made"), art: .year(shares, highlight: nil))
+            return RecapPage(scene: scene, title: t("end", ["year": yearText(year)]), note: t(isSample ? "sample" : "made"), art: .year(shares, highlight: 0..<0))
         }
     }
 

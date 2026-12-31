@@ -137,7 +137,8 @@ struct RecapStory: Sendable, Equatable {
     let totalSteps: Double?
     let averageSteps: Double?
     let bestDay: Best?
-    let streakDays: Int
+    /// The longest run of days that reached the goal, as places in `stepsByDay`.
+    let streak: Range<Int>
     let meters: Double?
     let kilocalories: Double?
     let exerciseMinutes: Double?
@@ -157,6 +158,8 @@ struct RecapStory: Sendable, Equatable {
     let stepsChange: Change?
     let workoutsChange: Change?
     let sleepChange: Change?
+
+    var streakDays: Int { streak.count }
 
     init(_ data: RecapYear, previous: RecapYear? = nil, now: Date = Date(), calendar: Calendar) {
         let span = RecapCalendar.interval(of: data.year, calendar: calendar) ?? DateInterval(start: now, duration: 86_400)
@@ -191,12 +194,12 @@ struct RecapStory: Sendable, Equatable {
         averageSteps = mean(values(\.steps, in: days))
         bestDay = days.compactMap { day in day.steps.map { Best(date: day.date, value: $0) } }.max { $0.value < $1.value }
 
-        var longest = 0, running = 0
-        for steps in byDay {
-            running = (steps ?? 0) >= Self.streakGoal ? running + 1 : 0
-            longest = max(longest, running)
+        var longest = 0..<0, began = 0
+        for (index, steps) in byDay.enumerated() {
+            if (steps ?? 0) < Self.streakGoal { began = index + 1 }
+            if index + 1 - began > longest.count { longest = began..<(index + 1) }
         }
-        streakDays = longest
+        streak = longest
 
         meters = total(\.meters)
         kilocalories = total(\.kilocalories)

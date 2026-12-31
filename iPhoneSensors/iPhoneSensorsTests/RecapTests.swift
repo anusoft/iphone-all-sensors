@@ -51,6 +51,7 @@ final class RecapTests: XCTestCase {
         }
         let story = RecapStory(year, calendar: calendar)
         XCTAssertEqual(story.streakDays, 3)
+        XCTAssertEqual(story.streak, 3..<6)
         XCTAssertEqual(story.bestDay, .init(date: try date(2026, 1, 8), value: 20_000))
         XCTAssertEqual(story.totalSteps, 74_499)
         XCTAssertNil(story.stepsByDay[6])

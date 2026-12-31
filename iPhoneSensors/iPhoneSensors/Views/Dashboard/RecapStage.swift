@@ -287,7 +287,7 @@ private struct RecapBackdrop: View {
 
 private struct RecapYearArt: View {
     let days: [Double?]
-    let highlight: Int?
+    let highlight: Range<Int>
     let paint: RecapPaint
     let round: Bool
     let columns: Int
@@ -302,12 +302,14 @@ private struct RecapYearArt: View {
             for (index, share) in days.enumerated() {
                 let pop = RecapEase.back(RecapEase.progress(local, from: Double(index) / Double(days.count) * 1.1, over: 0.35))
                 guard pop > 0 else { continue }
-                let isBest = index == highlight
-                let pulse = isBest ? 1.35 + 0.25 * sin(local * 5) : 1
+                let isBest = highlight.contains(index)
+                // One day pulses; a run lights up day by day.
+                let lit = RecapEase.back(RecapEase.progress(local, from: 1.3 + Double(index - highlight.lowerBound) * 0.05, over: 0.4))
+                let pulse = !isBest ? 1 : highlight.count == 1 ? 1.35 + 0.25 * sin(local * 5) : 1 + 0.22 * lit
                 let side = cell * 0.76 * pop * pulse
                 let center = CGPoint(x: origin.x + (CGFloat(index % columns) + 0.5) * cell, y: origin.y + (CGFloat(index / columns) + 0.5) * cell)
                 let box = CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
-                let color = isBest ? paint.second.color : share.map { paint.accent.color.opacity(0.16 + 0.84 * $0) } ?? paint.ink.color.opacity(0.07)
+                let color = isBest && (lit > 0 || highlight.count == 1) ? paint.second.color : share.map { paint.accent.color.opacity(0.16 + 0.84 * $0) } ?? paint.ink.color.opacity(0.07)
                 context.fill(round ? Path(ellipseIn: box) : Path(roundedRect: box, cornerRadius: side * 0.16), with: .color(color))
             }
         }
