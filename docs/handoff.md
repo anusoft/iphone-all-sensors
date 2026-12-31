@@ -42,7 +42,11 @@ The older Show-Off screens keep their fixed labels in `LocalizationManager.swift
 
 **Names and texts that belong to someone are never translated.** `TBRow`, `TBPill`, `TBPanel` and the camera choice buttons look up what they show. For a Wi-Fi name, a device name, a text on a tag or an AI answer use `TBRow(…, translates: false)` or a plain `Text`. Otherwise a network called "Home" would appear translated.
 
+**What iOS writes by itself.** Use `ScreenText.bytes` for a size, because `ByteCountFormatter` writes "Zero KB" and "12 bytes" in the device language. Use the locale `ScreenText.dates` for day and month names. Use `TBChoice` instead of a menu picker when a choice can be long: a menu picker cuts off the second line ("английский (Соединенные Штаты Америки)").
+
 A list of texts must be a computed property. A `static let` keeps the language it was first read in. `Scripts/validate_localization.rb` fails when a text has no translation, a placeholder differs, or nothing uses a catalog entry any more. `ScreenTextUITests` photographs every page and lists its texts: set `TEST_RUNNER_UITEST_LANGS="de ar"` and `TEST_RUNNER_UITEST_SHOTS=<dir>`.
+
+Translations that a native speaker should check: [`translations-to-check.md`](translations-to-check.md).
 
 Still English on purpose: console output and logs (ping, dig, GATT, camera, NFC), Bluetooth packet decoding, vendor, protocol and API names, unit symbols, the example texts and instructions for the AI tools, compass letters, and the exact names of system states on the data rows.
 

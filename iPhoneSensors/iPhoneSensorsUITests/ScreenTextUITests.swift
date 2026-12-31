@@ -169,14 +169,16 @@ final class ScreenTextUITests: XCTestCase {
         func row(_ frame: CGRect) -> Bool {
             camera ? frame.midY > start - 4 : screen.minY + 100 < frame.midY && frame.midY < screen.maxY - 60
         }
-        for id in sectionButtons().map(\.id).dropFirst() {
+        let ids = sectionButtons().map(\.id)
+        for id in ids.dropFirst() {
             var target: CGRect?
+            let margin: CGFloat = id == ids.last ? 20 : 48 // the last one can't come further in
             for _ in 0..<24 {
                 let buttons = sectionButtons()
                 guard let first = buttons.first, let frame = buttons.first(where: { $0.id == id })?.frame else { break }
                 if !row(first.frame) {
                     if camera { drag(from: 0.62, to: 0.9) } else { app.swipeDown() }
-                } else if screen.minX + 48 < frame.midX, frame.midX < screen.maxX - 48 {
+                } else if screen.minX + margin < frame.midX, frame.midX < screen.maxX - margin {
                     target = frame
                     break
                 } else {
