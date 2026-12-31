@@ -442,7 +442,52 @@ private final class WSDelegate: NSObject, URLSessionWebSocketDelegate, URLSessio
     }
 }
 
+/// Reads from the moment the socket opens. URLSession delivers only the first
+/// pong unless a read is pending, so pings need this too.
+private final class WSInbox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var messages: [URLSessionWebSocketTask.Message] = []
+    private var ended = false
+
+    func read(_ task: URLSessionWebSocketTask) {
+        task.receive { [self] result in
+            lock.lock()
+            guard case .success(let message) = result else { ended = true; lock.unlock(); return }
+            messages.append(message)
+            lock.unlock()
+            read(task)
+        }
+    }
+
+    /// The next message, or nil when there is none right now.
+    func next() -> URLSessionWebSocketTask.Message? {
+        lock.lock(); defer { lock.unlock() }
+        return messages.isEmpty ? nil : messages.removeFirst()
+    }
+    var hasEnded: Bool { lock.lock(); defer { lock.unlock() }; return ended && messages.isEmpty }
+}
+
 enum WebSocketProbe {
+    /// The first answer, or nil after `seconds` or once the user stops the tool.
+    /// URLSession never gives up on a missing pong, and may answer one ping
+    /// twice when the connection drops.
+    private static func firstAnswer<T>(within seconds: Double, cancel: NetCancelFlag,
+                                       _ start: (@escaping @Sendable (T) -> Void) -> Void) async -> T? {
+        let deadline = netNow() + seconds
+        return await withCheckedContinuation { (cont: CheckedContinuation<T?, Never>) in
+            let once = NetOnce()
+            @Sendable func watch() {
+                if cancel.isCancelled || netNow() >= deadline {
+                    if once.claim() { cont.resume(returning: nil) }
+                } else if !once.isClaimed {
+                    NetQueues.nw.asyncAfter(deadline: .now() + min(0.2, max(0.01, deadline - netNow()))) { watch() }
+                }
+            }
+            start { if once.claim() { cont.resume(returning: $0) } }
+            watch()
+        }
+    }
+
     static func run(url: String, message: String, pings: Int, listen: Double, subprotocols: String,
                     cancel: NetCancelFlag, log: @escaping (String) -> Void) async {
         guard let u = URL(string: url), let scheme = u.scheme?.lowercased(), scheme == "ws" || scheme == "wss" else {
@@ -470,15 +515,15 @@ enum WebSocketProbe {
             }
             return
         }
+        let inbox = WSInbox()
+        inbox.read(task)
         var rtts: [Double] = []
         for i in stride(from: 1, through: pings, by: 1) {
             if cancel.isCancelled { break }
             let t = netNow()
-            // URLSession may answer one ping twice when the connection drops.
-            let once = NetOnce()
-            let ok: Bool = await withCheckedContinuation { cont in
-                task.sendPing { e in if once.claim() { cont.resume(returning: e == nil) } }
-            }
+            let ok = await firstAnswer(within: 5, cancel: cancel) { answer in
+                task.sendPing { answer($0 == nil) }
+            } ?? false
             if ok { let ms = (netNow() - t) * 1000; rtts.append(ms); log("ping \(i): pong in \(fmtMs(ms)) ms") }
             else { log("ping \(i): no pong"); break }
         }
@@ -494,16 +539,8 @@ enum WebSocketProbe {
         }
         let deadline = netNow() + listen
         var received = 0
-        while !cancel.isCancelled, netNow() < deadline, task.closeCode == .invalid {
-            let rem = deadline - netNow()
-            let m: URLSessionWebSocketTask.Message? = await withTaskGroup(of: URLSessionWebSocketTask.Message?.self) { g in
-                g.addTask { try? await task.receive() }
-                g.addTask { try? await Task.sleep(nanoseconds: UInt64(rem * 1e9)); return nil }
-                let first = await g.next() ?? nil
-                g.cancelAll()
-                return first
-            }
-            guard let m else { break }
+        while !cancel.isCancelled, netNow() < deadline, !inbox.hasEnded {
+            guard let m = inbox.next() else { try? await Task.sleep(for: .milliseconds(50)); continue }
             received += 1
             switch m {
             case .string(let s): log("← text (\(s.utf8.count) bytes): \(s.prefix(500))")

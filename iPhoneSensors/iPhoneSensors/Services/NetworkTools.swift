@@ -30,6 +30,7 @@ final class NetOnce: @unchecked Sendable {
     private var fired = false
     /// Returns true exactly once.
     func claim() -> Bool { lock.lock(); defer { lock.unlock() }; if fired { return false }; fired = true; return true }
+    var isClaimed: Bool { lock.lock(); defer { lock.unlock() }; return fired }
 }
 
 /// Thread-safe cancellation flag shared between the UI and a socket loop.

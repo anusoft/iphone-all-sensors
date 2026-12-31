@@ -21,25 +21,36 @@ final class ToolboxParserTests: XCTestCase {
         XCTAssertEqual(NetPortCheck.parsePorts("0-1, 9-3, 70000"), [1])
     }
 
-    /// The WebSocket tool offers 0 pings, which used to stop the app.
-    func testWebSocketProbeRunsWithoutPings() async throws {
-        let options = NWProtocolWebSocket.Options()
-        options.autoReplyPing = true
-        let parameters = NWParameters.tcp
-        parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
-        let server = try NWListener(using: parameters)
-        server.newConnectionHandler = { $0.start(queue: .main) }
-        let ready = expectation(description: "listening")
-        server.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
-        server.start(queue: .main)
-        defer { server.cancel() }
-        await fulfillment(of: [ready], timeout: 5)
-        let port = try XCTUnwrap(server.port?.rawValue)
-        for pings in [0, 2] {
-            let lines = LogLines()
-            await WebSocketProbe.run(url: "ws://127.0.0.1:\(port)", message: "", pings: pings, listen: 0,
-                                     subprotocols: "", cancel: NetCancelFlag(), log: { lines.add($0) })
-            XCTAssertEqual(lines.all.filter { $0.contains("pong in") }.count, pings, lines.all.joined(separator: "\n"))
+    /// The WebSocket tool offers 0 pings, which used to stop the app. A server
+    /// that stays silent, or never answers a ping, used to keep it running forever.
+    /// So did every second ping, because nothing was reading its answer.
+    func testWebSocketProbeAlwaysFinishes() async throws {
+        for (pings, listen, answers) in [(0, 0.0, true), (3, 0.0, true), (0, 1.0, true), (1, 0.0, false)] {
+            let options = NWProtocolWebSocket.Options()
+            options.autoReplyPing = answers
+            let parameters = NWParameters.tcp
+            parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
+            let server = try NWListener(using: parameters)
+            server.newConnectionHandler = { connection in
+                @Sendable func read() { connection.receiveMessage { _, _, _, error in if error == nil { read() } } }
+                connection.start(queue: .global())
+                read()
+            }
+            let ready = expectation(description: "listening")
+            server.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
+            server.start(queue: .global())
+            defer { server.cancel() }
+            await fulfillment(of: [ready], timeout: 5)
+            let port = try XCTUnwrap(server.port?.rawValue)
+            let lines = LogLines(), finished = expectation(description: "finished")
+            Task.detached {
+                await WebSocketProbe.run(url: "ws://127.0.0.1:\(port)", message: "", pings: pings, listen: listen,
+                                         subprotocols: "", cancel: NetCancelFlag(), log: { lines.add($0) })
+                finished.fulfill()
+            }
+            await fulfillment(of: [finished], timeout: 12)
+            XCTAssertEqual(lines.all.filter { $0.contains("pong in") }.count, answers ? pings : 0,
+                           lines.all.joined(separator: "\n"))
         }
     }
 
