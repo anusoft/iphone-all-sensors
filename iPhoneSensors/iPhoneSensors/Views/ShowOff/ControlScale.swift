@@ -6,7 +6,7 @@ enum ScaleChoice: Int, CaseIterable, Identifiable {
     case auto = 0, x1 = 1, x10 = 10, x100 = 100, x1000 = 1000
 
     var id: Int { rawValue }
-    var title: String { self == .auto ? "Auto" : ControlScale.label(Float(rawValue)) }
+    var title: String { self == .auto ? L("Auto") : ControlScale.label(Float(rawValue)) }
 }
 
 /// Converts raw sensor readings to SI and applies one multiplier, so the same
@@ -82,13 +82,13 @@ struct ControlScale: Equatable {
     static func label(newtons: Double) -> String {
         guard newtons.isFinite else { return "—" }
         if newtons >= 1e12 || (newtons > 0 && newtons < 1e-6) { return String(format: "%.1e N", newtons) }
-        for (size, unit) in [(1e9, "GN"), (1e6, "MN"), (1e3, "kN"), (1.0, "N"), (1e-3, "mN")] where newtons >= size {
+        for (size, unit) in [(1e9, L("GN")), (1e6, L("MN")), (1e3, "kN"), (1.0, "N"), (1e-3, "mN")] where newtons >= size {
             return String(format: "%.3g %@", newtons / size, unit)
         }
         return String(format: "%.3g µN", newtons * 1e6)
     }
 
-    var summary: String { "Push " + Self.label(push) + " · Drag " + Self.label(touch) }
+    var summary: String { L("Push \(Self.label(push)) · Drag \(Self.label(touch))") }
 }
 
 extension ControlScale {

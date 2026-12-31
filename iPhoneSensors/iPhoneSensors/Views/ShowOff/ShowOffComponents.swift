@@ -32,11 +32,19 @@ enum SO {
 }
 
 enum SOText {
+    /// The Show-Off table first, then Screens.xcstrings. The table's keys leave out case and
+    /// symbols ("EST" and "%@ est · %@" share one), so its English text must be this one.
     static func localized(_ text: String, language: AppLanguage) -> String {
+        guard language != .english else { return text }
         let key = Translations.showOffVariantKey(for: text)
         let localized = Translations.get(key, language: language)
-        return localized == key ? text : localized
+        let isThisText = Translations.get(key, language: .english).caseInsensitiveCompare(text) == .orderedSame
+        let isTranslated = localized.caseInsensitiveCompare(text) != .orderedSame
+        return isThisText && isTranslated ? localized : ScreenText.string(verbatim: text, language: language)
     }
+
+    /// A text that isn't written where it is shown, such as a state or a fixed note.
+    static func shown(_ text: String) -> String { localized(text, language: .current) }
 
     /// Upper-cased label. With `unit`, the last " · " part of the translated text is
     /// the unit; it is replaced by the symbol in use, which keeps its own case
@@ -133,7 +141,7 @@ struct SOLabel: View {
         let label = SOText.label(text, unit: unit, part: unitPart, language: locManager.currentLanguage)
         Text(replacing.map { label.replacingOccurrences(of: $0.source.uppercased(), with: $0.shown) } ?? label)
             .font(.system(size: max(size, compact ? 14 : 11.5), weight: .semibold).width(.condensed))
-            .tracking(size * 0.065)
+            .tracking(ScreenText.spacing(size * 0.065))
             .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(.white.opacity(max(0.68, opacity)))
             .soReactive(0.6)
@@ -169,7 +177,7 @@ struct SOFormattedLabel: View {
     var body: some View {
         Text(SOText.label(format, unit: unit, part: unitPart, language: locManager.currentLanguage, arguments: arguments))
             .font(.system(size: max(size, compact ? 14 : 11.5), weight: .semibold).width(.condensed))
-            .tracking(size * 0.065)
+            .tracking(ScreenText.spacing(size * 0.065))
             .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(.white.opacity(max(0.68, opacity)))
             .soReactive(0.6)
@@ -295,7 +303,7 @@ struct SOChrome<Top: View, Bottom: View>: View {
                 Text(sensorName.uppercased())
                     .lineLimit(1).minimumScaleFactor(0.75)
                     .font(.system(size: 11, weight: .semibold).width(.condensed))
-                    .tracking(2.2)
+                    .tracking(ScreenText.spacing(2.2))
                     .foregroundStyle(.white.opacity(0.85))
 
                 Spacer()
@@ -367,7 +375,7 @@ struct SOPills: View {
                 } label: {
                     Text(v.uppercased())
                         .font(.system(size: fontSize, weight: .heavy).width(.condensed))
-                        .tracking(tracking)
+                        .tracking(ScreenText.spacing(tracking))
                         .lineLimit(1)
                         .fixedSize()
                         .padding(.horizontal, hPad)
@@ -411,7 +419,7 @@ struct SOTickerBar: View {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 VStack(spacing: 4) {
                     SOLabel(text: item.label, size: 10, opacity: 0.8)
-                    Text(item.value)
+                    Text(SOText.shown(item.value))
                         .lineLimit(1).minimumScaleFactor(0.6)
                         .font(.system(size: compact ? 17 : 15, weight: .semibold, design: .rounded))
                         .monospacedDigit()

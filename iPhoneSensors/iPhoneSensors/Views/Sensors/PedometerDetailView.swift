@@ -42,7 +42,7 @@ struct PedometerDetailView: View {
                 }
                 .glassCard()
 
-                SDKSectionCard(title: "Today", subtitle: "CMPedometer.queryPedometerData(from: midnight, to: now)") {
+                SDKSectionCard(title: L("Today"), subtitle: "CMPedometer.queryPedometerData(from: midnight, to: now)") {
                     DataRow(label: locManager.t("label.steps"), value: motion.todaySteps.map { "\($0)" } ?? "--", icon: "figure.walk")
                     DataRow(label: locManager.t("label.distance"), value: SDKFormat.number(motion.todayDistance.map { $0 / 1000 }, "%.2f", unit: "km"), icon: "ruler")
                     DataRow(label: locManager.t("label.floorsAscended"), value: motion.todayFloorsAscended.map { "\($0)" } ?? "--", icon: "arrow.up.circle")
@@ -57,28 +57,28 @@ struct PedometerDetailView: View {
                     .disabled(!motion.isPedometerAvailable)
                 }
 
-                SDKSectionCard(title: "Pedometer Events", subtitle: "CMPedometer.startEventUpdates → CMPedometerEvent") {
-                    DataRow(label: locManager.t("detail.pedometer.lastEvent"), value: motion.lastPedometerEventType ?? "--", icon: motion.lastPedometerEventType == "pause" ? "pause.circle" : "play.circle")
+                SDKSectionCard(title: L("Pedometer Events"), subtitle: "CMPedometer.startEventUpdates → CMPedometerEvent") {
+                    DataRow(label: locManager.t("detail.pedometer.lastEvent"), value: LS(motion.lastPedometerEventType ?? "--"), icon: motion.lastPedometerEventType == "pause" ? "pause.circle" : "play.circle")
                     DataRow(label: locManager.t("detail.pedometer.eventTime"), value: SDKFormat.time(motion.lastPedometerEventDate), icon: "clock")
                     if !CMPedometer.isPedometerEventTrackingAvailable() {
-                        SensorLimitNote(text: "Pedometer pause/resume events are not available on this device.")
+                        SensorLimitNote(text: L("Pedometer pause/resume events are not available on this device."))
                     }
                 }
 
-                SDKSectionCard(title: "Capabilities", subtitle: "CMPedometer class availability") {
+                SDKSectionCard(title: L("Capabilities"), subtitle: "CMPedometer class availability") {
                     DataRow(label: locManager.t("detail.pedometer.stepCounting"), value: SDKFormat.yesNo(CMPedometer.isStepCountingAvailable()), icon: "figure.walk")
                     DataRow(label: locManager.t("label.distance"), value: SDKFormat.yesNo(CMPedometer.isDistanceAvailable()), icon: "ruler")
                     DataRow(label: locManager.t("detail.pedometer.floorCounting"), value: SDKFormat.yesNo(CMPedometer.isFloorCountingAvailable()), icon: "stairs")
                     DataRow(label: locManager.t("detail.pedometer.pace"), value: SDKFormat.yesNo(CMPedometer.isPaceAvailable()), icon: "timer")
                     DataRow(label: locManager.t("label.cadence"), value: SDKFormat.yesNo(CMPedometer.isCadenceAvailable()), icon: "metronome")
-                    DataRow(label: locManager.t("label.authorization"), value: MotionSensorManager.authorizationName(CMPedometer.authorizationStatus()), icon: "lock.shield")
+                    DataRow(label: locManager.t("label.authorization"), value: LS(MotionSensorManager.authorizationName(CMPedometer.authorizationStatus())), icon: "lock.shield")
                     if CMPedometer.authorizationStatus() == .denied {
-                        SensorLimitNote(text: "Motion & Fitness access is denied. Enable it in Settings › Privacy & Security › Motion & Fitness.")
+                        SensorLimitNote(text: L("Motion & Fitness access is denied. Enable it in Settings › Privacy & Security › Motion & Fitness."))
                     }
                     // Some iPads list step counting as supported, then refuse every request.
                     if CMPedometer.isStepCountingAvailable(), !motion.isPedometerAvailable,
                        (motion.lastErrors["CMPedometer.updates"] ?? motion.lastErrors["CMPedometer.query"]) != nil {
-                        SensorLimitNote(text: "This device lists step counting as supported but does not deliver step data, so the values on this page stay at zero.")
+                        SensorLimitNote(text: L("This device lists step counting as supported but does not deliver step data, so the values on this page stay at zero."))
                     }
                 }
             }

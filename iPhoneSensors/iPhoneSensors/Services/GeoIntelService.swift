@@ -36,13 +36,13 @@ struct GeoSource: Identifiable, Equatable {
 
         var label: String {
             switch self {
-            case .active: return "LIVE"
-            case .searching: return "SEARCHING"
-            case .available: return "AVAILABLE"
-            case .notUsed: return "NOT USED"
-            case .needsPermission: return "NEEDS PERMISSION"
-            case .unavailable: return "UNAVAILABLE"
-            case .notExposed: return "NOT EXPOSED"
+            case .active: return L("LIVE")
+            case .searching: return L("SEARCHING")
+            case .available: return L("AVAILABLE")
+            case .notUsed: return L("NOT USED")
+            case .needsPermission: return L("NEEDS PERMISSION")
+            case .unavailable: return L("UNAVAILABLE")
+            case .notExposed: return L("NOT EXPOSED")
             }
         }
 
@@ -83,7 +83,7 @@ struct GeoPlace: Equatable {
     var title: String {
         let city = cityWithContext ?? [locality, administrativeArea, country].compactMap { $0 }.joined(separator: ", ")
         if let name, !name.isEmpty, name != city { return city.isEmpty ? name : "\(name) · \(city)" }
-        return city.isEmpty ? (fullAddress ?? "Unknown place") : city
+        return city.isEmpty ? (fullAddress ?? L("Unknown place")) : city
     }
 }
 
@@ -107,24 +107,24 @@ struct GeoLiveDiagnostics: Equatable {
     /// Human readable active flags (empty = nothing wrong reported).
     var activeFlags: [String] {
         var out: [String] = []
-        if authorizationDeniedGlobally { out.append("Location Services off") }
-        else if authorizationDenied { out.append("Authorization denied") }
-        if authorizationRestricted { out.append("Restricted") }
-        if insufficientlyInUse { out.append("App not in use") }
-        if authorizationRequestInProgress { out.append("Permission prompt showing") }
-        if serviceSessionRequired { out.append("Service session required") }
-        if locationUnavailable { out.append("Location unavailable") }
-        if accuracyLimited { out.append("Approximate only") }
-        if stationary { out.append("Stationary — updates paused") }
+        if authorizationDeniedGlobally { out.append(L("Location Services off")) }
+        else if authorizationDenied { out.append(L("Authorization denied")) }
+        if authorizationRestricted { out.append(L("Restricted")) }
+        if insufficientlyInUse { out.append(L("App not in use")) }
+        if authorizationRequestInProgress { out.append(L("Permission prompt showing")) }
+        if serviceSessionRequired { out.append(L("Service session required")) }
+        if locationUnavailable { out.append(L("Location unavailable")) }
+        if accuracyLimited { out.append(L("Approximate only")) }
+        if stationary { out.append(L("Stationary — updates paused")) }
         return out
     }
 
     var summary: String {
-        guard running else { return "Idle" }
-        if updates == 0 { return "Waiting for first update" }
+        guard running else { return L("Idle") }
+        if updates == 0 { return L("Waiting for first update") }
         let flags = activeFlags
         if !flags.isEmpty { return flags.joined(separator: " · ") }
-        return hasLocation ? "Delivering locations" : "No location in update"
+        return hasLocation ? L("Delivering locations") : L("No location in update")
     }
 }
 
@@ -473,8 +473,8 @@ final class GeoIntelService: ObservableObject {
     }
 
     var regionHint: String {
-        guard let code = Locale.current.region?.identifier else { return "Unknown" }
-        let name = Locale.current.localizedString(forRegionCode: code) ?? code
+        guard let code = Locale.current.region?.identifier else { return L("Unknown") }
+        let name = ScreenText.names.localizedString(forRegionCode: code) ?? code
         return "\(name) (\(code))"
     }
 
@@ -492,10 +492,10 @@ final class GeoIntelService: ObservableObject {
 
     /// Heading calibration hint from `CLHeading.headingAccuracy`.
     nonisolated static func calibration(accuracy: Double) -> (label: String, hint: String, level: Int) {
-        if accuracy < 0 { return ("INVALID", "Heading invalid — wave the device in a figure-8 to calibrate.", 0) }
-        if accuracy <= 10 { return ("GOOD", "Compass calibrated (±\(Int(accuracy.rounded()))°).", 3) }
-        if accuracy <= 25 { return ("FAIR", "Usable — move away from metal or magnets for better accuracy.", 2) }
-        return ("POOR", "Interference — move away from metal and wave in a figure-8.", 1)
+        if accuracy < 0 { return ("INVALID", L("Heading invalid — wave the device in a figure-8 to calibrate."), 0) }
+        if accuracy <= 10 { return ("GOOD", L("Compass calibrated (±\(Int(accuracy.rounded()))°)."), 3) }
+        if accuracy <= 25 { return (L("FAIR", meaning: "accuracy"), L("Usable — move away from metal or magnets for better accuracy."), 2) }
+        return ("POOR", L("Interference — move away from metal and wave in a figure-8."), 1)
     }
 
     nonisolated static func cardinal(_ deg: Double) -> String {
@@ -530,8 +530,8 @@ final class GeoIntelService: ObservableObject {
         guard seconds.isFinite, seconds >= 0 else { return "—" }
         let s = Int(seconds)
         if s < 60 { return "\(s) s" }
-        if s < 3600 { return "\(s / 60) min \(s % 60) s" }
-        return "\(s / 3600) h \((s % 3600) / 60) min"
+        if s < 3600 { return L("\(s / 60) min \(s % 60) s") }
+        return L("\(s / 3600) h \((s % 3600) / 60) min")
     }
 
     // MARK: Sources
@@ -546,102 +546,102 @@ final class GeoIntelService: ObservableObject {
         let fixStatus: GeoSource.Status = !authorized ? noPerm : (loc.showsFix ? .active : .searching)
         var fixDetail = loc.fixState.detail
         if loc.showsFix {
-            var src = "GPS/GLONASS/Galileo/BeiDou + Wi-Fi + cell, fused by iOS"
-            if loc.isSimulatedBySoftware == true { src = "Simulated by software (Xcode / simulator)" }
-            else if loc.isProducedByAccessory == true { src = "External accessory (MFi GNSS receiver)" }
-            fixDetail = "\(src) · ±\(String(format: "%.0f", loc.horizontalAccuracy)) m"
+            var src = L("GPS/GLONASS/Galileo/BeiDou + Wi-Fi + cell, fused by iOS")
+            if loc.isSimulatedBySoftware == true { src = L("Simulated by software (Xcode / simulator)") }
+            else if loc.isProducedByAccessory == true { src = L("External accessory (MFi GNSS receiver)") }
+            fixDetail = "\(src) · " + ScreenText.value(String(format: "±%.0f m", loc.horizontalAccuracy))
         }
-        out.append(GeoSource(id: "fix", name: "Location fix", api: "CLLocationManager", icon: "location.fill",
+        out.append(GeoSource(id: "fix", name: L("Location fix"), api: "CLLocationManager", icon: "location.fill",
                              status: fixStatus, detail: fixDetail))
 
         // 2. Precise vs approximate
         let precise = loc.locationAccuracy == .fullAccuracy
-        out.append(GeoSource(id: "accuracy", name: "Precise location", api: "accuracyAuthorization",
+        out.append(GeoSource(id: "accuracy", name: L("Precise location"), api: "accuracyAuthorization",
                              icon: "scope",
                              status: !authorized ? noPerm : (precise ? .active : .available),
-                             detail: precise ? "Full accuracy granted"
-                                     : "Reduced accuracy — iOS returns an approximate (~km) position. Turn on Precise Location in Settings."))
+                             detail: precise ? L("Full accuracy granted")
+                                     : L("Reduced accuracy — iOS returns an approximate (~km) position. Turn on Precise Location in Settings.")))
 
         // 3. Live updates diagnostics
-        out.append(GeoSource(id: "live", name: "Live updates", api: "CLLocationUpdate.liveUpdates() · iOS 17",
+        out.append(GeoSource(id: "live", name: L("Live updates"), api: "CLLocationUpdate.liveUpdates() · iOS 17",
                              icon: "dot.radiowaves.left.and.right",
                              status: !authorized ? noPerm : (live.running ? (live.hasLocation ? .active : .searching) : .available),
                              detail: live.flagsSupported || !live.running ? live.summary
-                                     : "\(live.summary) (diagnostic flags need iOS 18)"))
+                                     : L("\(live.summary) (diagnostic flags need iOS 18)")))
 
         // 4. Service session
-        out.append(GeoSource(id: "session", name: "Service session", api: "CLServiceSession · iOS 18",
+        out.append(GeoSource(id: "session", name: L("Service session"), api: "CLServiceSession · iOS 18",
                              icon: "person.badge.key",
                              status: capabilities.serviceSession ? .available : .unavailable,
                              detail: capabilities.serviceSession
-                                     ? "Supported — not created explicitly; the When-In-Use permission already granted covers live updates"
-                                     : "Requires iOS 18"))
+                                     ? L("Supported — not created explicitly; the When-In-Use permission already granted covers live updates")
+                                     : L("Requires iOS 18")))
 
         // 5. Heading
-        out.append(GeoSource(id: "heading", name: "Compass heading", api: "CLHeading",
+        out.append(GeoSource(id: "heading", name: L("Compass heading"), api: "CLHeading",
                              icon: "safari",
                              status: !loc.headingAvailable ? .unavailable : (!authorized ? noPerm : (loc.headingValid ? .active : .searching)),
-                             detail: !loc.headingAvailable ? "No magnetometer heading on this device"
+                             detail: !loc.headingAvailable ? L("No magnetometer heading on this device")
                                      : (loc.headingValid ? Self.calibration(accuracy: loc.headingAccuracy).hint
-                                        : "Waiting for a calibrated heading sample")))
+                                        : L("Waiting for a calibrated heading sample"))))
 
         // 6. Floor
-        out.append(GeoSource(id: "floor", name: "Indoor floor", api: "CLFloor",
+        out.append(GeoSource(id: "floor", name: L("Indoor floor"), api: "CLFloor",
                              icon: "building.2",
                              status: loc.floor != nil ? .active : (authorized ? .available : noPerm),
-                             detail: loc.floor.map { "Floor level \($0)" }
-                                     ?? "Only reported inside venues Apple has indoor-mapped (airports, malls)"))
+                             detail: loc.floor.map { L("Floor level \($0)") }
+                                     ?? L("Only reported inside venues Apple has indoor-mapped (airports, malls)")))
 
         // 7. Reverse geocoding
         let geoAPI = capabilities.mapKitReverseGeocoding ? "MKReverseGeocodingRequest · iOS 26" : "CLGeocoder"
-        out.append(GeoSource(id: "geocode", name: "Place name", api: geoAPI,
+        out.append(GeoSource(id: "geocode", name: L("Place name"), api: geoAPI,
                              icon: "mappin.and.ellipse",
                              status: place != nil ? .active : (isGeocoding ? .searching : (loc.showsFix ? .available : .notUsed)),
-                             detail: place?.title ?? geocodeError ?? "Runs after the first fix (Apple Maps, rate limited)"))
+                             detail: place?.title ?? geocodeError ?? L("Runs after the first fix (Apple Maps, rate limited)")))
 
         // 8. Coarse hints
-        out.append(GeoSource(id: "tz", name: "Time zone & region", api: "TimeZone / Locale",
+        out.append(GeoSource(id: "tz", name: L("Time zone & region"), api: "TimeZone / Locale",
                              icon: "clock", status: .active,
-                             detail: "\(timeZoneHint) · \(regionHint) — device settings, not a position"))
+                             detail: L("\(timeZoneHint) · \(regionHint) — device settings, not a position")))
         let ipDetail: String = {
             if let g = ipResult?.geo {
-                return [g.city, g.region, g.country].compactMap { $0 }.joined(separator: ", ") + " — coarse, from public IP"
+                return L("\([g.city, g.region, g.country].compactMap { $0 }.joined(separator: ", ")) — coarse, from public IP")
             }
             if let e = ipResult?.errors.first { return e }
-            return "Tap “Locate via IP” — contacts ipwho.is + Cloudflare once, nothing stored"
+            return L("Tap “Locate via IP” — contacts ipwho.is + Cloudflare once, nothing stored")
         }()
-        out.append(GeoSource(id: "ip", name: "IP geolocation", api: "IPGeoService (network)",
+        out.append(GeoSource(id: "ip", name: L("IP geolocation"), api: "IPGeoService (network)",
                              icon: "network",
                              status: ipResult?.geo != nil ? .active : (isLocatingViaIP ? .searching : .notUsed),
                              detail: ipDetail))
 
         // 9. Monitoring capabilities (reported, not started)
-        out.append(GeoSource(id: "sigchange", name: "Significant changes", api: "startMonitoringSignificantLocationChanges",
+        out.append(GeoSource(id: "sigchange", name: L("Significant changes"), api: "startMonitoringSignificantLocationChanges",
                              icon: "arrow.triangle.swap",
                              status: capabilities.significantChangeAvailable ? .notUsed : .unavailable,
                              detail: capabilities.significantChangeAvailable
-                                     ? "Supported (cell-tower level, ~500 m) — not started to save battery"
-                                     : "Not supported on this device"))
-        out.append(GeoSource(id: "region", name: "Geofencing", api: "CLMonitor / isMonitoringAvailable(for:)",
+                                     ? L("Supported (cell-tower level, ~500 m) — not started to save battery")
+                                     : L("Not supported on this device")))
+        out.append(GeoSource(id: "region", name: L("Geofencing"), api: "CLMonitor / isMonitoringAvailable(for:)",
                              icon: "circle.dashed",
                              status: capabilities.regionMonitoringAvailable ? .notUsed : .unavailable,
-                             detail: capabilities.regionMonitoringAvailable ? "Circular-region monitoring supported — not used"
-                                     : "Region monitoring not supported"))
-        out.append(GeoSource(id: "beacon", name: "iBeacon ranging", api: "isRangingAvailable()",
+                             detail: capabilities.regionMonitoringAvailable ? L("Circular-region monitoring supported — not used")
+                                     : L("Region monitoring not supported")))
+        out.append(GeoSource(id: "beacon", name: L("iBeacon ranging"), api: "isRangingAvailable()",
                              icon: "sensor.tag.radiowaves.forward",
                              status: capabilities.rangingAvailable ? .notUsed : .unavailable,
-                             detail: capabilities.rangingAvailable ? "Supported — needs a known beacon UUID, not used"
-                                     : "Not supported on this device"))
-        out.append(GeoSource(id: "visits", name: "Visits", api: "startMonitoringVisits",
+                             detail: capabilities.rangingAvailable ? L("Supported — needs a known beacon UUID, not used")
+                                     : L("Not supported on this device")))
+        out.append(GeoSource(id: "visits", name: L("Visits"), api: "startMonitoringVisits",
                              icon: "house",
                              status: .notUsed,
-                             detail: "Supported — not started (visit monitoring persists across app relaunches)"))
+                             detail: L("Supported — not started (visit monitoring persists across app relaunches)")))
 
         // 10. Not exposed
-        out.append(GeoSource(id: "gnss", name: "GNSS satellites", api: "—",
+        out.append(GeoSource(id: "gnss", name: L("GNSS satellites"), api: "—",
                              icon: "antenna.radiowaves.left.and.right.slash",
                              status: .notExposed,
-                             detail: "iOS has no public API for satellite count, PRN, SNR, DOP or raw NMEA"))
+                             detail: L("iOS has no public API for satellite count, PRN, SNR, DOP or raw NMEA")))
         return out
     }
 }
@@ -743,7 +743,7 @@ struct GeoAcquiringView: View {
                             if compact { GeoPulseDot(color: isBlocked ? .yellow : accent) }
                             Text(headline(now: ctx.date))
                                 .font(.system(size: compact ? 15 : 20, weight: .heavy).width(.condensed))
-                                .tracking(2)
+                                .tracking(ScreenText.spacing(2))
                                 .foregroundStyle(isBlocked ? .yellow : .white)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
@@ -771,34 +771,34 @@ struct GeoAcquiringView: View {
 
     private func headline(now: Date) -> String {
         if headingMode {
-            if !loc.headingAvailable { return "NO COMPASS ON THIS DEVICE" }
+            if !loc.headingAvailable { return L("NO COMPASS ON THIS DEVICE") }
             if isBlocked { return loc.fixState.hudLabel(now: now) }
-            if loc.headingCount > 0 && loc.headingAccuracy < 0 { return "CALIBRATING COMPASS" }
-            return "WAITING FOR HEADING"
+            if loc.headingCount > 0 && loc.headingAccuracy < 0 { return L("CALIBRATING COMPASS") }
+            return L("WAITING FOR HEADING")
         }
         return loc.fixState.hudLabel(now: now)
     }
 
     private var reason: String {
         if headingMode {
-            if !loc.headingAvailable { return "This device has no magnetometer heading (CLLocationManager.headingAvailable() is false)." }
+            if !loc.headingAvailable { return L("This device has no magnetometer heading (CLLocationManager.headingAvailable() is false).") }
             if isBlocked { return loc.fixState.detail }
-            return "Heading comes from the magnetometer. Wave the device in a figure-8 and keep away from metal or magnets."
+            return L("Heading comes from the magnetometer. Wave the device in a figure-8 and keep away from metal or magnets.")
         }
         var r = loc.fixState.detail
         if let e = loc.lastErrorDescription, !r.contains(e) { r += " · \(e)" }
         let flags = intel.live.activeFlags
-        if !flags.isEmpty { r += " · iOS reports: \(flags.joined(separator: ", "))" }
+        if !flags.isEmpty { r += " · " + L("iOS reports: \(flags.joined(separator: ", "))") }
         return r
     }
 
     private var authText: String {
         switch loc.authorizationStatus {
-        case .authorizedWhenInUse: return "IN USE"
-        case .authorizedAlways: return "ALWAYS"
-        case .denied: return "DENIED"
-        case .restricted: return "RESTRICTED"
-        case .notDetermined: return "ASK"
+        case .authorizedWhenInUse: return L("IN USE")
+        case .authorizedAlways: return L("ALWAYS")
+        case .denied: return L("DENIED")
+        case .restricted: return L("RESTRICTED")
+        case .notDetermined: return L("ASK")
         @unknown default: return "?"
         }
     }
@@ -807,7 +807,7 @@ struct GeoAcquiringView: View {
         let items: [(String, String, Color)] = [
             ("SERVICES", loc.servicesEnabled ? "ON" : "OFF", loc.servicesEnabled ? .green : .red),
             ("AUTH", authText, loc.isAuthorized ? .green : .yellow),
-            ("PRECISE", loc.locationAccuracy == .fullAccuracy ? "FULL" : "REDUCED",
+            ("PRECISE", loc.locationAccuracy == .fullAccuracy ? L("FULL", meaning: "accuracy") : "REDUCED",
              loc.locationAccuracy == .fullAccuracy ? .green : .orange),
             ("COMPASS", !loc.headingAvailable ? "NONE" : (loc.headingValid ? "LIVE" : "WAIT"),
              !loc.headingAvailable ? .red : (loc.headingValid ? .green : .orange)),
@@ -817,12 +817,13 @@ struct GeoAcquiringView: View {
             ForEach(items, id: \.0) { item in
                 HStack(spacing: 5) {
                     Circle().fill(item.2).frame(width: 5, height: 5)
-                    Text("\(item.0) · \(item.1)")
+                    Text("\(LS(item.0)) · \(LS(item.1))")
                         .font(.system(size: 9.5, weight: .heavy).width(.condensed))
-                        .tracking(0.8)
+                        .tracking(ScreenText.spacing(0.8))
                         .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 8).padding(.vertical, 6)
                 .frame(maxWidth: .infinity)
@@ -835,12 +836,12 @@ struct GeoAcquiringView: View {
 
     @ViewBuilder private var hints: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("COARSE HINTS · NOT A FIX")
+            Text(L("COARSE HINTS · NOT A FIX"))
                 .font(.system(size: 9, weight: .heavy).width(.condensed))
-                .tracking(1.4)
+                .tracking(ScreenText.spacing(1.4))
                 .foregroundStyle(.white.opacity(0.45))
             hintRow("clock", intel.timeZoneHint)
-            if !compact { hintRow("globe", "Region setting: \(intel.regionHint)") }
+            if !compact { hintRow("globe", L("Region setting: \(intel.regionHint)")) }
             if let g = intel.ipResult?.geo {
                 let place = [g.city, g.region, g.countryCode ?? g.country].compactMap { $0 }.joined(separator: ", ")
                 let coord = (g.latitude != nil && g.longitude != nil)
@@ -851,7 +852,7 @@ struct GeoAcquiringView: View {
             }
             if loc.showsFix == false, let last = loc.lastLocation {
                 hintRow("clock.arrow.circlepath",
-                        String(format: "Last fix %.5f, %.5f · %@ ago", last.coordinate.latitude, last.coordinate.longitude,
+                        LF("Last fix %.5f, %.5f · %@ ago", last.coordinate.latitude, last.coordinate.longitude,
                                GeoIntelService.elapsed(Date().timeIntervalSince(last.timestamp))))
             }
         }
@@ -878,14 +879,14 @@ struct GeoAcquiringView: View {
             case .notDetermined:
                 soButton(Translations.get("permission.continue", language: .current), icon: "location", filled: true) { loc.requestAuthorization() }
             case .denied, .restricted, .servicesOff:
-                soButton("Open Settings", icon: "gear", filled: true) { GeoActions.openSettings() }
+                soButton(L("Open Settings"), icon: "gear", filled: true) { GeoActions.openSettings() }
             default:
                 if loc.isAuthorized && loc.locationAccuracy == .reducedAccuracy {
-                    soButton("Precise: Settings", icon: "scope", filled: false) { GeoActions.openSettings() }
+                    soButton(L("Precise: Settings"), icon: "scope", filled: false) { GeoActions.openSettings() }
                 }
             }
             if !headingMode {
-                soButton(intel.isLocatingViaIP ? "Locating…" : "Locate via IP",
+                soButton(intel.isLocatingViaIP ? L("Locating…") : L("Locate via IP"),
                          icon: intel.isLocatingViaIP ? "hourglass" : "network", filled: false) {
                     intel.locateViaIP()
                 }
@@ -904,7 +905,7 @@ struct GeoAcquiringView: View {
                 Text(title.uppercased()).lineLimit(1).minimumScaleFactor(0.7)
             }
             .font(.system(size: 11, weight: .heavy).width(.condensed))
-            .tracking(1)
+            .tracking(ScreenText.spacing(1))
             .foregroundStyle(filled ? .black : .white)
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
@@ -1006,22 +1007,22 @@ struct GeoStatusCard: View {
             .accessibilityElement(children: .combine)
 
             VStack(spacing: 0) {
-                DataRow(label: "Location Services", value: loc.servicesEnabled ? "On" : "Off", icon: "location.circle")
-                DataRow(label: "Authorization", value: authText, icon: "lock.shield")
-                DataRow(label: "Accuracy", value: loc.locationAccuracy == .fullAccuracy ? "Precise" : "Approximate", icon: "scope")
-                DataRow(label: "Compass hardware", value: loc.headingAvailable ? "Available" : "Not available", icon: "safari")
+                DataRow(label: L("Location Services"), value: loc.servicesEnabled ? L("On") : L("Off"), icon: "location.circle")
+                DataRow(label: L("Authorization"), value: authText, icon: "lock.shield")
+                DataRow(label: L("Accuracy"), value: loc.locationAccuracy == .fullAccuracy ? L("Precise") : L("Approximate"), icon: "scope")
+                DataRow(label: L("Compass hardware"), value: loc.headingAvailable ? L("Available") : L("Not available"), icon: "safari")
                 if intel.live.running {
-                    DataRow(label: "Live updates (iOS)", value: intel.live.summary, icon: "dot.radiowaves.left.and.right")
+                    DataRow(label: L("Live updates (iOS)"), value: intel.live.summary, icon: "dot.radiowaves.left.and.right")
                 }
-                DataRow(label: "Time zone", value: intel.timeZoneHint, icon: "clock")
-                DataRow(label: "Region setting", value: intel.regionHint, icon: "globe")
+                DataRow(label: L("Time zone"), value: intel.timeZoneHint, icon: "clock")
+                DataRow(label: L("Region setting"), value: intel.regionHint, icon: "globe")
                 if let g = intel.ipResult?.geo {
-                    DataRow(label: "IP location (coarse)",
+                    DataRow(label: L("IP location (coarse)"),
                             value: [g.city, g.countryCode ?? g.country].compactMap { $0 }.joined(separator: ", "),
                             icon: "network")
                 }
                 if let last = loc.lastLocation, !loc.showsFix {
-                    DataRow(label: "Last fix",
+                    DataRow(label: L("Last fix"),
                             value: String(format: "%.5f, %.5f", last.coordinate.latitude, last.coordinate.longitude),
                             icon: "clock.arrow.circlepath")
                 }
@@ -1036,7 +1037,7 @@ struct GeoStatusCard: View {
                     .buttonStyle(.borderedProminent)
                 case .denied, .restricted, .servicesOff:
                     Button { GeoActions.openSettings() } label: {
-                        Label("Open Settings", systemImage: "gear").frame(maxWidth: .infinity, minHeight: 32)
+                        Label(L("Open Settings"), systemImage: "gear").frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.borderedProminent)
                 default:
@@ -1044,7 +1045,7 @@ struct GeoStatusCard: View {
                 }
                 if !headingMode {
                     Button { intel.locateViaIP() } label: {
-                        Label(intel.isLocatingViaIP ? "Locating…" : "Locate via IP", systemImage: "network")
+                        Label(intel.isLocatingViaIP ? L("Locating…") : L("Locate via IP"), systemImage: "network")
                             .frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.bordered)
@@ -1052,7 +1053,7 @@ struct GeoStatusCard: View {
                 }
             }
             if !headingMode {
-                GeoLimitNote(text: "“Locate via IP” is optional and only runs when you tap it: it asks ipwho.is and Cloudflare for your public IP’s approximate city. It is a coarse hint, not a GPS fix.",
+                GeoLimitNote(text: L("“Locate via IP” is optional and only runs when you tap it: it asks ipwho.is and Cloudflare for your public IP’s approximate city. It is a coarse hint, not a GPS fix."),
                              icon: "hand.raised")
             }
         }
@@ -1061,14 +1062,14 @@ struct GeoStatusCard: View {
 
     private func title(now: Date) -> String {
         if headingMode {
-            if !loc.headingAvailable { return "No compass on this device" }
+            if !loc.headingAvailable { return L("No compass on this device") }
             if isBlocked { return loc.fixState.hudLabel(now: now).capitalized }
-            return loc.headingCount > 0 ? "Calibrating compass…" : "Waiting for heading…"
+            return loc.headingCount > 0 ? L("Calibrating compass…") : L("Waiting for heading…")
         }
         switch loc.fixState {
         case .searching(let since, _):
-            if let since { return "Acquiring location · \(GeoIntelService.elapsed(now.timeIntervalSince(since)))" }
-            return "Acquiring location…"
+            if let since { return L("Acquiring location · \(GeoIntelService.elapsed(now.timeIntervalSince(since)))") }
+            return L("Acquiring location…")
         default:
             return loc.fixState.hudLabel(now: now).capitalized
         }
@@ -1076,22 +1077,22 @@ struct GeoStatusCard: View {
 
     private var subtitle: String {
         if headingMode && !isBlocked {
-            return "Heading comes from the magnetometer — wave the device in a figure-8 and keep away from metal."
+            return L("Heading comes from the magnetometer — wave the device in a figure-8 and keep away from metal.")
         }
         var s = loc.fixState.detail
         let flags = intel.live.activeFlags
-        if !flags.isEmpty { s += " iOS reports: \(flags.joined(separator: ", "))." }
+        if !flags.isEmpty { s += " " + L("iOS reports: \(flags.joined(separator: ", "))") + "." }
         return s
     }
 
     private var authText: String {
         switch loc.authorizationStatus {
-        case .authorizedWhenInUse: return "While Using"
-        case .authorizedAlways: return "Always"
-        case .denied: return "Denied"
-        case .restricted: return "Restricted"
-        case .notDetermined: return "Not asked yet"
-        @unknown default: return "Unknown"
+        case .authorizedWhenInUse: return L("While Using")
+        case .authorizedAlways: return L("Always")
+        case .denied: return L("Denied")
+        case .restricted: return L("Restricted")
+        case .notDetermined: return L("Not asked yet")
+        @unknown default: return L("Unknown")
         }
     }
 }
@@ -1130,7 +1131,7 @@ struct GeoSourceRow: View {
                     Spacer(minLength: 6)
                     Text(source.status.label)
                         .font(.system(size: 9, weight: .heavy).width(.condensed))
-                        .tracking(0.8)
+                        .tracking(ScreenText.spacing(0.8))
                         .foregroundStyle(source.status.color)
                         .padding(.horizontal, 6).padding(.vertical, 3)
                         .background(source.status.color.opacity(0.14), in: Capsule())

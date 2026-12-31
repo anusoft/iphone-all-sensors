@@ -111,6 +111,7 @@
 		B10F61 /* RecapStyles in Resources */ = {isa = PBXBuildFile; fileRef = B20F61 /* RecapStyles */; };
 		A10119 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20119 /* PrivacyInfo.xcprivacy */; };
 		A10045 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20047 /* Localizable.xcstrings */; };
+		A10901 /* Screens.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20901 /* Screens.xcstrings */; };
 		A10046 /* PermissionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20048 /* PermissionGate.swift */; };
 		A10047 /* PermissionRequestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20049 /* PermissionRequestView.swift */; };
 		A10048 /* LocalizationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20050 /* LocalizationManager.swift */; };
@@ -161,6 +162,7 @@
 		A10102 /* NetworkTools2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20102 /* NetworkTools2Tests.swift */; };
 		A10099 /* SoundTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20099 /* SoundTimelineTests.swift */; };
 		A10097 /* AIModelCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20097 /* AIModelCatalogTests.swift */; };
+		A10902 /* ScreenTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20902 /* ScreenTextTests.swift */; };
 		A10094 /* AIProfilerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20094 /* AIProfilerTests.swift */; };
 		C83340220CE29A48FE20E8CE /* LogStoragePathsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 719B516DBF49963C98554453 /* LogStoragePathsTests.swift */; };
 		CA1E96100A7910FBE22282D7 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = C792843E1C0D187A3CFB8747 /* GRDB */; };
@@ -176,6 +178,7 @@
 		A10072 /* ARDisplays.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20072 /* ARDisplays.swift */; };
 		A10073 /* IPGeoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20073 /* IPGeoService.swift */; };
 		A10074 /* GeoIntelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20074 /* GeoIntelService.swift */; };
+		A10900 /* ScreenText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20900 /* ScreenText.swift */; };
 		A10075 /* NetworkTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20075 /* NetworkTools.swift */; };
 		A10100 /* NetworkTools2.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20100 /* NetworkTools2.swift */; };
 		A10076 /* NetworkToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20076 /* NetworkToolboxView.swift */; };
@@ -209,6 +212,7 @@
 		A10090 /* NavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20090 /* NavigationUITests.swift */; };
 		A10146 /* RecapUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20146 /* RecapUITests.swift */; };
 		A10109 /* ScreenshotPrimeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20109 /* ScreenshotPrimeUITests.swift */; };
+		A10903 /* ScreenTextUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20903 /* ScreenTextUITests.swift */; };
 		BA1001 /* SceneDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA2001 /* SceneDownloader.swift */; };
 		BA1002 /* SceneDownloader.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BA2002 /* SceneDownloader.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -270,6 +274,7 @@
 		A20102 /* NetworkTools2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools2Tests.swift; sourceTree = "<group>"; };
 		A20099 /* SoundTimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundTimelineTests.swift; sourceTree = "<group>"; };
 		A20097 /* AIModelCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModelCatalogTests.swift; sourceTree = "<group>"; };
+		A20902 /* ScreenTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTextTests.swift; sourceTree = "<group>"; };
 		A20094 /* AIProfilerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProfilerTests.swift; sourceTree = "<group>"; };
 		66433F054CC0C3994CB0BBB7 /* LoggingCoordinatorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoggingCoordinatorTests.swift; sourceTree = "<group>"; };
 		68AE59DD0CC363B0DA9B9980 /* LoggingCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoggingCoordinator.swift; sourceTree = "<group>"; };
@@ -354,6 +359,7 @@
 		A20045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20046 /* iPhoneSensors.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iPhoneSensors.entitlements; sourceTree = "<group>"; };
 		A20047 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A20901 /* Screens.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Screens.xcstrings; sourceTree = "<group>"; };
 		A20048 /* PermissionGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionGate.swift; sourceTree = "<group>"; };
 		A20049 /* PermissionRequestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionRequestView.swift; sourceTree = "<group>"; };
 		A20050 /* LocalizationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationManager.swift; sourceTree = "<group>"; };
@@ -415,6 +421,7 @@
 		A20072 /* ARDisplays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARDisplays.swift; sourceTree = "<group>"; };
 		A20073 /* IPGeoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPGeoService.swift; sourceTree = "<group>"; };
 		A20074 /* GeoIntelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoIntelService.swift; sourceTree = "<group>"; };
+		A20900 /* ScreenText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenText.swift; sourceTree = "<group>"; };
 		A20075 /* NetworkTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools.swift; sourceTree = "<group>"; };
 		A20100 /* NetworkTools2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools2.swift; sourceTree = "<group>"; };
 		A20076 /* NetworkToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkToolboxView.swift; sourceTree = "<group>"; };
@@ -449,6 +456,7 @@
 		A20090 /* NavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationUITests.swift; sourceTree = "<group>"; };
 		A20146 /* RecapUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapUITests.swift; sourceTree = "<group>"; };
 		A20109 /* ScreenshotPrimeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPrimeUITests.swift; sourceTree = "<group>"; };
+		A20903 /* ScreenTextUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTextUITests.swift; sourceTree = "<group>"; };
 		A30090 /* iPhoneSensorsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iPhoneSensorsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BA2001 /* SceneDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDownloader.swift; sourceTree = "<group>"; };
 		BA2002 /* SceneDownloader.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; path = SceneDownloader.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -513,6 +521,7 @@
 				A20102 /* NetworkTools2Tests.swift */,
 				A20099 /* SoundTimelineTests.swift */,
 				A20097 /* AIModelCatalogTests.swift */,
+				A20902 /* ScreenTextTests.swift */,
 				A20094 /* AIProfilerTests.swift */,
 				4B810314120053E09BBA210D /* HealthSensorManagerTests.swift */,
 				71F8A2FB8054F8FD6B7B6FD7 /* SensorIDTests.swift */,
@@ -691,6 +700,7 @@
 			children = (
 				A20073 /* IPGeoService.swift */,
 				A20074 /* GeoIntelService.swift */,
+				A20900 /* ScreenText.swift */,
 				A20075 /* NetworkTools.swift */,
 				A20100 /* NetworkTools2.swift */,
 				A20077 /* BluetoothToolbox.swift */,
@@ -743,6 +753,7 @@
 			isa = PBXGroup;
 			children = (
 				A20047 /* Localizable.xcstrings */,
+				A20901 /* Screens.xcstrings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -859,6 +870,7 @@
 				A20090 /* NavigationUITests.swift */,
 				A20146 /* RecapUITests.swift */,
 				A20109 /* ScreenshotPrimeUITests.swift */,
+				A20903 /* ScreenTextUITests.swift */,
 			);
 			path = iPhoneSensorsUITests;
 			sourceTree = "<group>";
@@ -1000,6 +1012,7 @@
 				B10F61 /* RecapStyles in Resources */,
 				A10119 /* PrivacyInfo.xcprivacy in Resources */,
 				A10045 /* Localizable.xcstrings in Resources */,
+				A10901 /* Screens.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1100,6 +1113,7 @@
 				A10072 /* ARDisplays.swift in Sources */,
 				A10073 /* IPGeoService.swift in Sources */,
 				A10074 /* GeoIntelService.swift in Sources */,
+				A10900 /* ScreenText.swift in Sources */,
 				A10075 /* NetworkTools.swift in Sources */,
 				A10100 /* NetworkTools2.swift in Sources */,
 				A10076 /* NetworkToolboxView.swift in Sources */,
@@ -1184,6 +1198,7 @@
 				A10102 /* NetworkTools2Tests.swift in Sources */,
 				A10099 /* SoundTimelineTests.swift in Sources */,
 				A10097 /* AIModelCatalogTests.swift in Sources */,
+				A10902 /* ScreenTextTests.swift in Sources */,
 				A10094 /* AIProfilerTests.swift in Sources */,
 				42B8250E1D098D3ABBA7F879 /* HealthSensorManagerTests.swift in Sources */,
 				FED114EB00C8FE3AF1C9C1B2 /* SensorIDTests.swift in Sources */,
@@ -1211,6 +1226,7 @@
 				A10090 /* NavigationUITests.swift in Sources */,
 				A10146 /* RecapUITests.swift in Sources */,
 				A10109 /* ScreenshotPrimeUITests.swift in Sources */,
+				A10903 /* ScreenTextUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1308,7 +1324,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -1365,7 +1381,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};

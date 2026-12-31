@@ -523,23 +523,23 @@ struct BTDevice: Identifiable {
     var displayName: String {
         if let n = localName, !n.isEmpty { return n }
         if let n = name, !n.isEmpty { return n }
-        return "Unnamed"
+        return L("Unnamed")
     }
     var isNamed: Bool { (localName?.isEmpty == false) || (name?.isEmpty == false) }
     var averageRSSI: Double { rssiCount > 0 ? rssiSum / Double(rssiCount) : Double(rssi) }
 
     /// Reference power at 1 m and where it came from.
     var reference: (power: Int, source: String) {
-        if let b = manufacturerInfo?.iBeacon { return (b.measuredPower, "iBeacon measured power") }
-        if let tx = txPower { return (tx - 41, "TX power \(tx) dBm − 41 dB (1 m free-space loss)") }
-        return (-59, "assumed −59 dBm @1 m (no TX power advertised)")
+        if let b = manufacturerInfo?.iBeacon { return (b.measuredPower, L("iBeacon measured power")) }
+        if let tx = txPower { return (tx - 41, L("TX power \(tx) dBm − 41 dB (1 m free-space loss)")) }
+        return (-59, L("assumed −59 dBm @1 m (no TX power advertised)"))
     }
     var distance: Double { BTDecode.distance(rssi: Int(smoothed.rounded()), powerAt1m: reference.power) }
 
     var kindSummary: String {
         if let m = manufacturerInfo { return m.summary }
-        if let s = services.first { return BTDecode.serviceName(s) ?? "Service \(s)" }
-        return "No manufacturer data"
+        if let s = services.first { return BTDecode.serviceName(s) ?? L("Service \(s)") }
+        return L("No manufacturer data")
     }
 
     mutating func apply(_ a: BTAdvert) {
@@ -779,7 +779,7 @@ final class BluetoothToolbox: NSObject, ObservableObject {
         for s in Self.systemServiceProbe {
             for p in central.retrieveConnectedPeripherals(withServices: [CBUUID(string: s)]) {
                 peripherals[p.identifier] = p
-                var entry = found[p.identifier] ?? (p.name ?? "Unnamed", [])
+                var entry = found[p.identifier] ?? (p.name ?? L("Unnamed"), [])
                 entry.1.append(BTDecode.serviceName(s) ?? s)
                 found[p.identifier] = entry
             }
@@ -848,7 +848,7 @@ final class BluetoothToolbox: NSObject, ObservableObject {
         peripherals[id] = p
         connected = p
         gattTarget = id
-        gattTargetName = devices[id]?.displayName ?? p.name ?? "Unnamed"
+        gattTargetName = devices[id]?.displayName ?? p.name ?? L("Unnamed")
         gattState = .connecting
         p.delegate = self
         log("Connecting to \(gattTargetName)…")
@@ -920,7 +920,7 @@ final class BluetoothToolbox: NSObject, ObservableObject {
 
     func openL2CAP(psm: UInt16) {
         guard let p = connected, gattState == .connected else { return }
-        l2capStatus = "Opening PSM \(psm)…"
+        l2capStatus = L("Opening PSM \(psm)…")
         p.openL2CAPChannel(CBL2CAPPSM(psm))
     }
 
@@ -1237,10 +1237,10 @@ extension BluetoothToolbox: CBPeripheralDelegate {
             guard let self else { return }
             if let channel, let psm {
                 self.l2capChannel = channel
-                self.l2capStatus = "Open on PSM \(psm) — streams available"
+                self.l2capStatus = L("Open on PSM \(psm) — streams available")
                 self.log("L2CAP channel open (PSM \(psm))")
             } else {
-                self.l2capStatus = "Failed: \(msg ?? "unknown error")"
+                self.l2capStatus = L("Failed: \(msg ?? L("unknown error"))")
                 self.log("✕ L2CAP: \(msg ?? "unknown error")")
             }
         }
@@ -1253,9 +1253,9 @@ extension BluetoothToolbox: CBPeripheralDelegate {
         let now = Date()
         onMain { [weak self] in
             guard let self else { return }
-            if let msg { self.csStatus = "Procedure error: \(msg)"; return }
+            if let msg { self.csStatus = L("Procedure error: \(msg)"); return }
             guard let meters, meters.isFinite else { return }
-            self.csStatus = String(format: "Measuring — %.2f m", meters)
+            self.csStatus = LF("Measuring — %.2f m", meters)
             self.csSamples.append(BTDistanceSample(t: now, meters: meters))
             if self.csSamples.count > 240 { self.csSamples.removeFirst() }
         }
@@ -1267,7 +1267,7 @@ extension BluetoothToolbox: CBPeripheralDelegate {
         onMain { [weak self] in
             guard let self else { return }
             self.csActive = false
-            self.csStatus = msg.map { "Session ended: \($0)" } ?? "Session complete"
+            self.csStatus = msg.map { L("Session ended: \($0)") } ?? "Session complete"
             self.log(self.csStatus ?? "")
         }
     }

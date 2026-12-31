@@ -76,7 +76,7 @@ struct SDKInspectorView: View {
             .navigationTitle(Translations.get("sdkInspector.sdkJson", language: .current))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(TB.bg, for: .navigationBar)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Filter keys")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: L("Filter keys"))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(Translations.get("logger.settings.done", language: .current)) { dismiss() }
@@ -87,7 +87,7 @@ struct SDKInspectorView: View {
                     } label: {
                         Image(systemName: paused ? "play.fill" : "pause.fill")
                     }
-                    .accessibilityLabel(paused ? "Resume live updates" : "Pause live updates")
+                    .accessibilityLabel(paused ? L("Resume live updates") : L("Pause live updates"))
 
                     Menu {
                         Button { Clipboard.copy(jsonText, what: "raw JSON") } label: {
@@ -136,7 +136,7 @@ struct SDKInspectorView: View {
 
     private var header: some View {
         TBPanel(title: snapshot?.framework ?? "SDK", icon: "curlybraces", accent: accent,
-                trailing: paused ? "PAUSED" : "LIVE · 2 Hz") {
+                trailing: paused ? L("PAUSED") : L("LIVE · 2 Hz")) {
             Text(snapshot?.api ?? "…")
                 .font(TB.mono(15, .bold))
                 .foregroundStyle(.white)
@@ -152,7 +152,7 @@ struct SDKInspectorView: View {
             }
             BadgeRows(spacing: 8) {
                 TBPill(text: paused ? "Paused" : "Live", color: paused ? .orange : .green)
-                TBPill(text: "Sensor \(sensorID)", color: accent)
+                TBPill(text: L("Sensor \(sensorID)"), color: accent)
                 Text(lastUpdated, format: .dateTime.hour().minute().second())
                     .font(TB.mono(11))
                     .foregroundStyle(TB.dim)
@@ -161,9 +161,9 @@ struct SDKInspectorView: View {
     }
 
     private var jsonPanel: some View {
-        TBPanel(title: query.isEmpty ? "Payload" : "Payload · filtered “\(query)”",
+        TBPanel(title: query.isEmpty ? "Payload" : L("Payload · filtered “\(query)”"),
                 icon: "doc.plaintext", accent: accent,
-                trailing: "\(jsonText.count) chars") {
+                trailing: L("\(jsonText.count) chars")) {
             Text(jsonText.isEmpty ? "{}" : jsonText)
                 .font(.system(.footnote, design: .monospaced))
                 .foregroundStyle(accent.opacity(0.95))
@@ -270,12 +270,12 @@ struct SDKSectionCard<Content: View>: View {
 enum SDKFormat {
     static func bytes(_ v: UInt64?) -> String {
         guard let v else { return "--" }
-        return ByteCountFormatter.string(fromByteCount: Int64(clamping: v), countStyle: .memory)
+        return ScreenText.bytes(Int64(clamping: v), style: .memory)
     }
 
     static func fileBytes(_ v: Int64?) -> String {
         guard let v else { return "--" }
-        return ByteCountFormatter.string(fromByteCount: v, countStyle: .file)
+        return ScreenText.bytes(v, style: .file)
     }
 
     static func number(_ v: Double?, _ format: String, unit: String = "") -> String {
@@ -284,7 +284,7 @@ enum SDKFormat {
         return unit.isEmpty ? s : "\(s) \(unit)"
     }
 
-    static func yesNo(_ b: Bool) -> String { b ? "Yes" : "No" }
+    static func yesNo(_ b: Bool) -> String { b ? L("Yes") : L("No") }
 
     static func time(_ d: Date?) -> String {
         guard let d else { return "--" }

@@ -23,7 +23,7 @@ struct FilesBrowserView: View {
                     VStack(alignment: .leading) {
                         Text(item.url.lastPathComponent)
                             .font(.system(.body, design: .monospaced))
-                        Text(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))
+                        Text(ScreenText.bytes(item.size, style: .file))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }

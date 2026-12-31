@@ -136,7 +136,7 @@ private struct SOSysReadout: View {
     var body: some View {
         ZStack {
             if let value {
-                Text(value)
+                Text(SOText.shown(value))
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(accent)
@@ -222,7 +222,7 @@ private struct SOSysTicker: View {
     private func cell(_ item: Item, tappable: Bool) -> some View {
         VStack(spacing: 4) {
             SOLabel(text: item.label, size: 8.5)
-            Text(item.value)
+            Text(SOText.shown(item.value))
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
                 .foregroundStyle(item.accent ? accent : .white)
@@ -311,8 +311,8 @@ private struct BatLiquid: View {
                     .contentShape(Rectangle())
                     .soTappable { showChange.toggle() }
                     .soModeFeedback(showChange ? "Session change" : "Battery level")
-                    .accessibilityLabel("Battery")
-                    .accessibilityHint("Switches between level and session change")
+                    .accessibilityLabel(L("Battery"))
+                    .accessibilityHint(L("Switches between level and session change"))
                 Spacer().frame(height: 16)
                 if let level {
                     (Text(showChange
@@ -328,7 +328,7 @@ private struct BatLiquid: View {
                         SOFormattedLabel(format: "CHANGE SINCE %@",
                                          value: first.map { SOLiveFormat.timeHM.string(from: $0.t) } ?? "—", size: 9)
                     } else {
-                        SOLabel(text: sys.soBatteryStateText + (sys.isLowPowerModeEnabled ? " · LOW POWER" : ""), size: 9)
+                        SOLabel(text: SOText.shown(sys.soBatteryStateText) + (sys.isLowPowerModeEnabled ? " · " + L("LOW POWER") : ""), size: 9)
                     }
                     SOSysHint(showChange ? "Tap the battery · level" : "Tap the battery · session change")
                         .padding(.top, 6)
@@ -414,8 +414,8 @@ private struct BatRuntime: View {
                     }
                 }
                 .lineLimit(1).minimumScaleFactor(0.5)
-                Text(hours != nil ? "REMAINING · ESTIMATE" : runtimeStatus(level: level))
-                    .font(.system(size: 12, weight: .heavy)).tracking(2)
+                Text(SOText.shown(hours != nil ? "REMAINING · ESTIMATE" : runtimeStatus(level: level)))
+                    .font(.system(size: 12, weight: .heavy)).tracking(ScreenText.spacing(2))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white.opacity(0.4))
                     .padding(.top, 4).padding(.horizontal, 24)
@@ -432,8 +432,8 @@ private struct BatRuntime: View {
                     .padding(.horizontal, 24).padding(.top, 6)
                 Spacer(minLength: 12)
                 SOTickerBar(accent: SO.battAccent, items: [
-                    .init(label: "LEVEL", value: sys.soBatteryPercent),
-                    .init(label: "RATE",  value: SOLiveFormat.opt(rate, "%+.1f%%/h"), accent: true),
+                    .init(label: L("LEVEL", meaning: "battery"), value: sys.soBatteryPercent),
+                    .init(label: L("RATE", meaning: "battery change"), value: SOLiveFormat.opt(rate, "%+.1f%%/h"), accent: true),
                     .init(label: "STATE", value: sys.soBatteryStateText),
                 ])
                 .padding(.horizontal, 18)
@@ -481,19 +481,19 @@ private struct BatCharging: View {
                 .frame(width: 300, height: 300)
                 .contentShape(Circle())
                 .soTappable { showLevel.toggle() }
-                .accessibilityLabel("Power flow")
-                .accessibilityHint("Switches the centre between the bolt and the battery level")
+                .accessibilityLabel(L("Power flow"))
+                .accessibilityHint(L("Switches the centre between the bolt and the battery level"))
                 SOSysHint(showLevel ? "Tap the circuit · bolt" : "Tap the circuit · level")
                 Spacer().frame(height: 10)
-                Text(charging ? "⚡ CHARGING" : sys.soBatteryStateText)
-                    .font(.system(size: 22, weight: .heavy)).tracking(2)
+                Text(SOText.shown(charging ? "⚡ CHARGING" : sys.soBatteryStateText))
+                    .font(.system(size: 22, weight: .heavy)).tracking(ScreenText.spacing(2))
                     .foregroundStyle(charging || sys.batteryState == .full ? SO.battAccent : .white.opacity(0.6))
                     .shadow(color: charging ? SO.battAccent : .clear, radius: 12)
                 SOLiveCaption("iOS doesn't expose charger wattage or charge current. Time to full is estimated from the % gained this session.")
                     .padding(.horizontal, 24).padding(.top, 6)
                 Spacer(minLength: 12)
                 SOTickerBar(accent: SO.battAccent, items: [
-                    .init(label: "LEVEL",   value: sys.soBatteryPercent),
+                    .init(label: L("LEVEL", meaning: "battery"), value: sys.soBatteryPercent),
                     .init(label: "TO FULL", value: toFull),
                     .init(label: "INPUT",   value: "—", accent: true),
                 ])
@@ -594,14 +594,14 @@ private struct ThermThermometer: View {
                 thermometer(level: level).frame(width: 100, height: 340)
                     .contentShape(Rectangle())
                     .soTappable { withAnimation(.easeOut(duration: 0.2)) { showBands.toggle() } }
-                    .accessibilityLabel("Thermometer")
-                    .accessibilityHint("Shows or hides the thermal band names")
+                    .accessibilityLabel(L("Thermometer"))
+                    .accessibilityHint(L("Shows or hides the thermal band names"))
                     .overlay(alignment: .topLeading) {
                         if showBands { bandLabels.offset(x: 136).transition(.opacity) }
                     }
                 Spacer().frame(height: 14)
-                Text(soThermalText(sys.thermalState))
-                    .font(.system(size: 36, weight: .heavy)).tracking(3)
+                Text(SOText.shown(soThermalText(sys.thermalState)))
+                    .font(.system(size: 36, weight: .heavy)).tracking(ScreenText.spacing(3))
                     .foregroundStyle(SO.thermAccent)
                     .shadow(color: SO.thermAccent, radius: 12)
                 SOTextLabel("ILLUSTRATIVE · iOS does not expose absolute °C")
@@ -628,8 +628,8 @@ private struct ThermThermometer: View {
         let bands: [ProcessInfo.ThermalState] = [.critical, .serious, .fair, .nominal]
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(bands, id: \.rawValue) { b in
-                Text(soThermalText(b))
-                    .font(.system(size: 9, weight: .heavy)).tracking(1)
+                Text(SOText.shown(soThermalText(b)))
+                    .font(.system(size: 9, weight: .heavy)).tracking(ScreenText.spacing(1))
                     .foregroundStyle(b == sys.thermalState ? SO.thermAccent : .white.opacity(0.4))
                     .frame(height: 65)
             }
@@ -702,15 +702,15 @@ private struct ThermRadiator: View {
                 radiator(base: base).frame(width: 300, height: 300)
                     .contentShape(Rectangle())
                     .soTappable { paused.toggle() }
-                    .accessibilityLabel("Heat radiator animation")
-                    .accessibilityHint("Pauses or resumes the animation")
+                    .accessibilityLabel(L("Heat radiator animation"))
+                    .accessibilityHint(L("Pauses or resumes the animation"))
                 SOSysHint(paused ? "Paused · tap the grid to resume" : "Tap the grid to pause")
                     .padding(.top, 6)
                 Spacer().frame(height: 10)
-                Text(st == .nominal ? "STABLE" : st == .fair ? "WARM" : st == .serious ? "HOT" : "OVER")
-                    .font(.system(size: 14, weight: .heavy)).tracking(2)
+                Text(SOText.shown(st == .nominal ? "STABLE" : st == .fair ? "WARM" : st == .serious ? "HOT" : "OVER"))
+                    .font(.system(size: 14, weight: .heavy)).tracking(ScreenText.spacing(2))
                     .foregroundStyle(SO.thermAccent)
-                SOLiveCaption("Ambient animation — glow intensity follows ProcessInfo.thermalState (\(soThermalText(st))), not a heat map.")
+                SOLiveCaption(L("Ambient animation — glow intensity follows ProcessInfo.thermalState (\(SOText.shown(soThermalText(st)))), not a heat map."))
                     .padding(.horizontal, 24).padding(.top, 6)
                 if let since = sys.thermalHistory.last?.date {
                     SOFormattedLabel(format: "Observed in this state since %@",
@@ -752,8 +752,8 @@ private struct ThermCooling: View {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Thermal State · transitions this session")
                 Spacer().frame(height: 14)
-                Text(soThermalText(sys.thermalState))
-                    .font(.system(size: 60, weight: .heavy)).tracking(3)
+                Text(SOText.shown(soThermalText(sys.thermalState)))
+                    .font(.system(size: 60, weight: .heavy)).tracking(ScreenText.spacing(3))
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .foregroundStyle(SO.thermAccent)
                 Spacer().frame(height: 14)
@@ -769,7 +769,7 @@ private struct ThermCooling: View {
                 }
                 .frame(height: 182).padding(.horizontal, 18)
                 HStack {
-                    SOLabel(text: history.first.map { "since \(SOLiveFormat.timeHM.string(from: $0.date))" } ?? "", size: 8)
+                    SOLabel(text: history.first.map { L("since \(SOLiveFormat.timeHM.string(from: $0.date))") } ?? "", size: 8)
                     Spacer()
                     SOLabel(text: "now", size: 8)
                 }
@@ -795,12 +795,12 @@ private struct ThermCooling: View {
         let clock = soSysClock.string(from: t)
         // The axis is padded to 60 s; anything right of "now" hasn't happened yet.
         guard t <= now.addingTimeInterval(0.5), let tr = h.last(where: { $0.date <= t }) else { return "\(clock) · —" }
-        return "\(clock) · \(tr.state.uppercased())"
+        return "\(clock) · \(SOText.shown(tr.state.uppercased()))"
     }
     private func trend(_ h: [SystemSensorManager.ThermalTransition]) -> String {
-        guard h.count >= 2 else { return "STEADY" }
+        guard h.count >= 2 else { return L("STEADY", meaning: "trend") }
         let a = soThermalRank(h[h.count - 2].state), b = soThermalRank(h[h.count - 1].state)
-        return b > a ? "↗ WARMING" : b < a ? "↘ COOLING" : "STEADY"
+        return b > a ? "↗ WARMING" : b < a ? "↘ COOLING" : L("STEADY", meaning: "trend")
     }
     private func stepTrace(_ h: [SystemSensorManager.ThermalTransition], now: Date) -> some View {
         Canvas { ctx, size in
@@ -880,7 +880,7 @@ private struct DiskWheel: View {
                     .soTappable { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { focus = (focus + 1) % 3 } }
                     .soModeFeedback(["USED", "PURGEABLE", "FREE"][focus])
                     .soUnitReading(.data, value: Double(focusBytes), digits: 3)
-                    .accessibilityHint("Switches between used, purgeable and free")
+                    .accessibilityHint(L("Switches between used, purgeable and free"))
                 Spacer().frame(height: 14)
                 Text(soBytes(focusBytes) + " / " + soBytes(d.total))
                     .font(.system(size: 16, weight: .semibold, design: .monospaced))
@@ -931,12 +931,12 @@ private struct DiskWheel: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Storage \(Int((s1 * 100).rounded())) percent used")
+        .accessibilityLabel(L("Storage \(Int((s1 * 100).rounded())) percent used"))
     }
     private func legendDot(_ s: String, color: Color, index: Int) -> some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(s).font(.system(size: 9, weight: .heavy))
+            Text(SOText.shown(s)).font(.system(size: 9, weight: .heavy))
                 .foregroundStyle(.white.opacity(focus == index ? 1 : 0.6))
         }
         .padding(.horizontal, 8)
@@ -971,8 +971,8 @@ private struct DiskTicker: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.4)
                         .soReadout()
-                    Text(unitName)
-                        .font(.system(size: 10, weight: .heavy)).tracking(2)
+                    Text(SOText.shown(unitName))
+                        .font(.system(size: 10, weight: .heavy)).tracking(ScreenText.spacing(2))
                         .foregroundStyle(.white.opacity(0.5))
                         .soReadout(0.6)
                 }
@@ -1005,7 +1005,7 @@ private struct DiskTicker: View {
                 Spacer().frame(height: 14)
                 SOLabel(text: "REFRESHED EVERY 2 s", size: 9)
                 if d.purgeable > 0 {
-                    SOLiveCaption("+ \(soBytes(d.purgeable)) purgeable that iOS can free when needed")
+                    SOLiveCaption(L("+ \(soBytes(d.purgeable)) purgeable that iOS can free when needed"))
                         .padding(.top, 6)
                 }
                 Spacer(minLength: 12)
@@ -1091,7 +1091,7 @@ private struct DiskBlueprint: View {
                               style: .init(lineWidth: on ? 2 : 1.5, dash: dashed ? [4, 3] : []))
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name).font(.system(size: 11, weight: .heavy)).foregroundStyle(SO.diskAccent)
+                    Text(SOText.shown(name)).font(.system(size: 11, weight: .heavy)).foregroundStyle(SO.diskAccent)
                     Text(size).font(.system(size: 14, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
                 }
                 Spacer()
@@ -1149,8 +1149,8 @@ private struct MemBars: View {
                 .contentShape(Rectangle())
                 .soTappable { metric = (metric + 1) % Self.metricNames.count }
                 .soModeFeedback(Self.metricNames[metric])
-                .accessibilityLabel("Memory gauge")
-                .accessibilityHint("Changes the metric")
+                .accessibilityLabel(L("Memory gauge"))
+                .accessibilityHint(L("Changes the metric"))
                 SOSysHint("Tap the gauge to change metric").padding(.top, 6)
                 Spacer().frame(height: 10)
                 SOLabel(text: Self.metricNames[metric], size: 10, opacity: 0.8)
@@ -1167,7 +1167,7 @@ private struct MemBars: View {
                         SOFormattedText("%@ OF %@", SOLiveFormat.opt(level.map { $0 * 100 }, "%.1f%%"), totalText)
                     }
                 }
-                .font(.system(size: 11, weight: .heavy)).tracking(2)
+                .font(.system(size: 11, weight: .heavy)).tracking(ScreenText.spacing(2))
                 .foregroundStyle(.white.opacity(0.4))
                 .padding(.top, 4)
                 SOLiveCaption(vm == nil ? "Mach VM statistics unavailable." :
@@ -1247,7 +1247,7 @@ private struct MemMap: View {
                 }
                 .padding(.horizontal, 18)
                 .soModeFeedback(selected ?? "TOTAL")
-                SOLiveCaption("Cells are proportional to real page counts; each ≈ \(soMem(total / 1024)). Other = not reported by Mach.")
+                SOLiveCaption(L("Cells are proportional to real page counts; each ≈ \(soMem(total / 1024)). Other = not reported by Mach."))
                     .padding(.horizontal, 24).padding(.top, 8)
                 Spacer(minLength: 12)
             }
@@ -1283,7 +1283,7 @@ private struct MemMap: View {
         HStack(alignment: .center, spacing: 5) {
             Rectangle().fill(c).frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 1) {
-                Text(name).font(.system(size: 9, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
+                Text(SOText.shown(name)).font(.system(size: 9, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
                 Text(size).font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.85))
                     .soReadout()
@@ -1309,8 +1309,8 @@ private struct MemPressure: View {
                 Spacer().frame(height: 12)
                 SOLabel(text: "Memory Pressure · ECG")
                 Spacer().frame(height: 14)
-                Text(pressure.level.rawValue)
-                    .font(.system(size: 36, weight: .heavy)).tracking(3)
+                Text(SOText.shown(pressure.level.rawValue))
+                    .font(.system(size: 36, weight: .heavy)).tracking(ScreenText.spacing(3))
                     .foregroundStyle(pressure.level == .normal ? SO.memAccent : (pressure.level == .warning ? .orange : .red))
                 SOLiveCaption("Level = latest iOS memory-pressure event (DispatchSource). Trace = system memory used, sampled every 2 s.")
                     .padding(.horizontal, 24).padding(.top, 4)
@@ -1376,7 +1376,7 @@ private struct CpuCoreGrid: View {
         let picked: String? = pinned.flatMap { i in
             guard i < loads.count else { return nil }
             let peak = i < peaks.count ? String(format: "%.0f%%", peaks[i] * 100) : "—"
-            return "C\(i) · NOW " + String(format: "%.1f%%", loads[i] * 100) + " · PEAK \(peak)"
+            return L("C\(i) · NOW \(String(format: "%.1f%%", loads[i] * 100)) · PEAK \(peak)")
         }
         SOVariant(sensor: "CPU", accent: SO.cpuAccent) {
             SOStack(spacing: 0) {
@@ -1390,7 +1390,7 @@ private struct CpuCoreGrid: View {
                 Spacer().frame(height: 8)
                 if let lv = SOCPUTopology.levels {
                     SOFormattedText("%d PERFORMANCE · %d EFFICIENCY", lv.perf, lv.eff)
-                        .font(.system(size: 11, weight: .heavy)).tracking(2)
+                        .font(.system(size: 11, weight: .heavy)).tracking(ScreenText.spacing(2))
                         .foregroundStyle(.white.opacity(0.5))
                 }
                 SOLiveCaption(loads.isEmpty ? "Measuring — per-core load needs two samples (2 s apart)." :
@@ -1532,15 +1532,15 @@ private struct CpuThreadDance: View {
                     .soTappable {
                         held = held == nil ? Held(threads: sys.threadCount, cpu: sys.appCPUUsage) : nil
                     }
-                    .accessibilityLabel("Thread orbit")
-                    .accessibilityHint("Holds or releases the reading")
+                    .accessibilityLabel(L("Thread orbit"))
+                    .accessibilityHint(L("Holds or releases the reading"))
                 SOSysHint(held == nil ? "Tap the orbit to hold the reading" : "Held · tap the orbit to release")
                     .padding(.top, 4)
                 Spacer().frame(height: 10)
-                Text(n > 0 ? (held == nil ? "\(n) APP THREADS" : "HELD · \(n) APP THREADS") : "—")
-                    .font(.system(size: 14, weight: .heavy)).tracking(3)
+                Text(n > 0 ? (held == nil ? L("\(n) APP THREADS") : L("HELD · \(n) APP THREADS")) : "—")
+                    .font(.system(size: 14, weight: .heavy)).tracking(ScreenText.spacing(3))
                     .foregroundStyle(held == nil ? SO.cpuAccent : .white)
-                SOLiveCaption("One dot per thread in this app (task_threads, max 48 drawn); orbit speed follows the app's CPU use (\(SOLiveFormat.opt(cpuReading, "%.0f%%"))).")
+                SOLiveCaption(L("One dot per thread in this app (task_threads, max 48 drawn); orbit speed follows the app's CPU use (\(SOLiveFormat.opt(cpuReading, "%.0f%%")))."))
                     .padding(.horizontal, 24).padding(.top, 6)
                 Spacer(minLength: 12)
             }

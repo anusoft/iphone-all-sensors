@@ -582,6 +582,42 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["toolbox.row.network"].waitForExistence(timeout: 5))
     }
 
+    /// A tool left open in the Toolbox tab must not stay in the old language.
+    func testToolboxFollowsALanguageChange() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the tab bar isn't exposed on iPad")
+        launch()
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 15))
+        func choose(_ language: String) {
+            bar.buttons.element(boundBy: 0).tap()
+            let gear = app.navigationBars.buttons.matching(NSPredicate(format: "identifier == 'gear' OR label == 'gear' OR label == 'Settings'")).firstMatch
+            XCTAssertTrue(gear.waitForExistence(timeout: 5))
+            gear.tap()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", language)).firstMatch
+            for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp() }
+            row.tap()
+            app.swipeDown(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        }
+        bar.buttons.element(boundBy: 1).tap()
+        let row = app.buttons["toolbox.row.network"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let english = row.label
+        row.tap()
+        _ = row.waitForNonExistence(timeout: 5)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        choose("Deutsch")
+        bar.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(row.label, english)
+        shot("toolbox_after_language_change")
+        choose("English")
+        bar.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(row.label, english)
+    }
+
     /// `UITEST_LANGS="de ar"` runs it in other languages; `UITEST_LOOKUP=1` also asks Apple for the place.
     func testPlaceButtonFitsAndProximityNeedsItsSensor() throws {
         let env = ProcessInfo.processInfo.environment
@@ -1346,10 +1382,42 @@ final class NavigationUITests: XCTestCase {
         }
     }
 
+    /// The menus with long names show two lines; picking an option in them must still change the choice.
+    /// Speech → Translate has one too, but SpeechTranscriber supports no language on the simulator, so its list is empty there.
+    func testLongChoicesTakeANewOption() {
+        for (tool, row, title) in [("nfc", nil, "Command"), ("pipeline:speech-summary", nil, "Language"),
+                                   ("ai", "ai.tool.stt", "Locale"), ("ai", "ai.tool.ocr", "Language")] as [(String, String?, String)] {
+            launch(["--toolbox", tool, "-appLanguage", "en"])
+            if let row {
+                XCTAssertTrue(app.buttons[row].firstMatch.waitForExistence(timeout: 20), row)
+                app.buttons[row].firstMatch.tap()
+            } else if tool == "nfc" {
+                let sections = app.segmentedControls["sections"].firstMatch
+                XCTAssertTrue(sections.waitForExistence(timeout: 20))
+                sections.buttons.element(boundBy: 2).tap()
+            }
+            let choice = app.buttons[title].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 20), "\(tool): no \(title)")
+            for _ in 0..<6 where !choice.isHittable { app.swipeUp(velocity: .slow) }
+            let before = choice.value as? String
+            let options = app.collectionViews.buttons
+            choice.tap()
+            XCTAssertTrue(options.firstMatch.waitForExistence(timeout: 5), "\(tool): \(title) has no menu")
+            guard let other = options.allElementsBoundByIndex.first(where: { $0.isHittable && !$0.isSelected && $0.label != before }) else {
+                XCTFail("\(tool): \(title) offers nothing else"); continue
+            }
+            let picked = other.label
+            other.tap()
+            let changed = NSPredicate { _, _ in choice.exists && (choice.value as? String) == picked }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 6), .completed,
+                           "\(tool): \(title) shows \(choice.value ?? "nothing") after picking \(picked)")
+        }
+    }
+
     func testPipelineLayoutAfterRotation() {
         launch(["--toolbox", "pipelines", "-appLanguage", "de"])
         defer { XCUIDevice.shared.orientation = .portrait }
-        let title = app.navigationBars["AI Pipelines"]
+        let title = app.navigationBars["AI-Pipelines"]
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation

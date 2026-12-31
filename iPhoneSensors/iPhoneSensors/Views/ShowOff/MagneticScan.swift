@@ -165,7 +165,7 @@ struct MagneticCloseScan: View {
 
     private var meter: some View {
         VStack(spacing: 12) {
-            Text("Close Scan").font(.title2.bold())
+            Text(L("Close Scan")).font(.title2.bold())
             if motion.isMagnetometerAvailable && motion.isDeviceMotionAvailable && !DemoSensorFeed.isEnabled {
                 let details = meterDetails
                 MagneticTelemetry(motion: motion, offset: offset)
@@ -177,9 +177,9 @@ struct MagneticCloseScan: View {
                     Text(details.status).font(.subheadline.weight(.medium))
                     if let peak = details.peak { Text(peak).font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.72)) }
                 }
-                Text("Zero away from the object. Keep the same angle and sweep slowly within a few centimeters.")
+                Text(L("Zero away from the object. Keep the same angle and sweep slowly within a few centimeters."))
                     .font(.footnote)
-                Button(reading == .idle ? "Zero away" : "Re-zero") {
+                Button(reading == .idle ? L("Zero away") : L("Re-zero")) {
                     stopPlayback()
                     lastRaw = ProcessInfo.processInfo.systemUptime
                     detector.zero()
@@ -190,9 +190,9 @@ struct MagneticCloseScan: View {
                 .soControl()
                 .accessibilityIdentifier("magnetic.close.zero")
             } else {
-                Text("A live magnetometer and device motion are required.").font(.subheadline)
+                Text(L("A live magnetometer and device motion are required.")).font(.subheadline)
             }
-            Text("Works with objects that measurably change the magnetic field, such as magnets and some steel objects.")
+            Text(L("Works with objects that measurably change the magnetic field, such as magnets and some steel objects."))
                 .font(.footnote).foregroundStyle(.white.opacity(0.72))
         }
         .multilineTextAlignment(.center)
@@ -204,14 +204,14 @@ struct MagneticCloseScan: View {
 
     private var meterDetails: (value: String, status: String, peak: String?, signal: Bool) {
         switch reading {
-        case .idle: ("—", "Set a background reading", nil, false)
-        case .zeroing: ("—", "Hold still to set the baseline", nil, false)
-        case .waiting: ("—", "Waiting for a stable reading", nil, false)
-        case .changedAngle: ("—", "Return to the angle used to zero", nil, false)
-        case .rezero: ("—", "Motion tracking paused · Re-zero to scan", nil, false)
+        case .idle: ("—", L("Set a background reading"), nil, false)
+        case .zeroing: ("—", L("Hold still to set the baseline"), nil, false)
+        case .waiting: ("—", L("Waiting for a stable reading"), nil, false)
+        case .changedAngle: ("—", L("Return to the angle used to zero"), nil, false)
+        case .rezero: ("—", L("Motion tracking paused · Re-zero to scan"), nil, false)
         case .reading(let delta, let peak, let threshold):
-            ("Δ " + SOU.text(Double(delta), .field, delta: true), delta >= threshold ? "Field change" : "Near baseline",
-             "Peak " + SOU.text(Double(peak), .field, delta: true) + " · Threshold " + SOU.text(Double(threshold), .field, delta: true),
+            ("Δ " + SOU.text(Double(delta), .field, delta: true), delta >= threshold ? L("Field change") : L("Near baseline"),
+             L("Peak \(SOU.text(Double(peak), .field, delta: true)) · Threshold \(SOU.text(Double(threshold), .field, delta: true))"),
              delta >= threshold)
         }
     }
@@ -329,17 +329,17 @@ struct MagneticTelemetry: View {
                     Text(rawLevel(fresh: fresh)).fontWeight(.bold).foregroundStyle(.mint)
                     Spacer()
                     if fresh, let gap = timing.interval, gap > 0 {
-                        Text(String(format: "%.1f Hz · %.0f ms apart", 1 / gap, gap * 1000))
+                        Text(LF("%.1f Hz · %.0f ms apart", 1 / gap, gap * 1000))
                     } else {
-                        Text(fresh ? "Measuring rate…" : "Waiting for magnetometer")
+                        Text(fresh ? L("Measuring rate…") : L("Waiting for magnetometer"))
                     }
                 }
                 HStack {
-                    Text("Delay " + milliseconds(timing.delay))
+                    Text(L("Delay \(milliseconds(timing.delay))"))
                     Spacer()
-                    Text("Age " + milliseconds(age))
+                    Text(L("Age \(milliseconds(age))"))
                     Spacer()
-                    Text("Sync " + milliseconds(fresh ? offset : nil))
+                    Text(L("Sync \(milliseconds(fresh ? offset : nil))"))
                 }
             }
             .font(.caption.monospacedDigit()).foregroundStyle(fresh ? Color.white : .orange)
@@ -348,9 +348,9 @@ struct MagneticTelemetry: View {
     }
 
     private func rawLevel(fresh: Bool) -> String {
-        guard fresh, let b = motion.magneticHistory.samples.last?.value.magneticField else { return "Raw —" }
+        guard fresh, let b = motion.magneticHistory.samples.last?.value.magneticField else { return L("Raw —") }
         let level = simd_length(SIMD3(b.x, b.y, b.z))
-        return level.isFinite && level > 0 ? "Raw " + SOU.text(Double(level), .field) : "Raw —"
+        return level.isFinite && level > 0 ? L("Raw \(SOU.text(Double(level), .field))") : L("Raw —")
     }
 
     private func milliseconds(_ seconds: Double?) -> String {

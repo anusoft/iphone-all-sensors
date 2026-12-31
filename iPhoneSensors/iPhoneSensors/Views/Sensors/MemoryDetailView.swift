@@ -12,7 +12,7 @@ struct MemoryDetailView: View {
                     Image(systemName: "memorychip")
                         .font(.system(size: 50))
                         .foregroundStyle(.indigo)
-                    Text(ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory))
+                    Text(ScreenText.bytes(Int64(sys.physicalMemory), style: .memory))
                         .font(.system(size: 36, weight: .bold, design: .rounded))
                     Text(locManager.t("section.totalPhysicalMemory"))
                         .font(.headline)
@@ -23,12 +23,12 @@ struct MemoryDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(locManager.t("section.info"))
                         .font(.headline)
-                    DataRow(label: locManager.t("label.physicalMemory"), value: ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory), icon: "memorychip")
+                    DataRow(label: locManager.t("label.physicalMemory"), value: ScreenText.bytes(Int64(sys.physicalMemory), style: .memory), icon: "memorychip")
                     DataRow(label: locManager.t("detail.memory.rawBytes"), value: "\(sys.physicalMemory)", icon: "number")
                 }
                 .glassCard()
 
-                SDKSectionCard(title: "This App", subtitle: "os_proc_available_memory() · task_vm_info.phys_footprint") {
+                SDKSectionCard(title: L("This App"), subtitle: "os_proc_available_memory() · task_vm_info.phys_footprint") {
                     DataRow(label: locManager.t("detail.memory.footprint"), value: SDKFormat.bytes(sys.appMemoryFootprint), icon: "app.badge")
                     DataRow(label: locManager.t("detail.memory.stillAvailableToApp"), value: SDKFormat.bytes(sys.appAvailableMemory), icon: "arrow.up.bin")
                     if let fp = sys.appMemoryFootprint, sys.appAvailableMemory > 0 {
@@ -41,11 +41,11 @@ struct MemoryDetailView: View {
                         .tint(.indigo)
                     }
                     if sys.appAvailableMemory == 0 {
-                        SensorLimitNote(text: "os_proc_available_memory() returns 0 when the process has no memory limit (for example in the simulator); on device it reports the real headroom.", icon: "info.circle")
+                        SensorLimitNote(text: L("os_proc_available_memory() returns 0 when the process has no memory limit (for example in the simulator); on device it reports the real headroom."), icon: "info.circle")
                     }
                 }
 
-                SDKSectionCard(title: "System VM", subtitle: "host_statistics64(HOST_VM_INFO64)") {
+                SDKSectionCard(title: L("System VM"), subtitle: "host_statistics64(HOST_VM_INFO64)") {
                     if let vm = sys.vmStatistics {
                         memoryBar(vm)
                         DataRow(label: locManager.t("detail.memory.free"), value: SDKFormat.bytes(vm.free), icon: "circle")
@@ -56,9 +56,9 @@ struct MemoryDetailView: View {
                         DataRow(label: locManager.t("detail.memory.purgeable"), value: SDKFormat.bytes(vm.purgeable), icon: "trash")
                         DataRow(label: locManager.t("detail.memory.pageSize"), value: SDKFormat.bytes(UInt64(vm.pageSize)), icon: "square.grid.3x3")
                     } else {
-                        SensorLimitNote(text: "VM statistics are unavailable right now.")
+                        SensorLimitNote(text: L("VM statistics are unavailable right now."))
                     }
-                    SensorLimitNote(text: "Values come from Mach VM page counts; they are not a per-app breakdown. Other apps' memory use is not visible.", icon: "info.circle")
+                    SensorLimitNote(text: L("Values come from Mach VM page counts; they are not a per-app breakdown. Other apps' memory use is not visible."), icon: "info.circle")
                 }
             }
             .responsivePage()

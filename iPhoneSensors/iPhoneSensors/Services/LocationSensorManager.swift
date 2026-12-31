@@ -308,15 +308,15 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
     nonisolated static func describe(errorCode: Int?, fallback: String) -> String {
         switch errorCode {
         case CLError.Code.locationUnknown.rawValue?:
-            return "Location unknown yet — still acquiring (no GPS/Wi-Fi/cell fix)"
+            return L("Location unknown yet — still acquiring (no GPS/Wi-Fi/cell fix)")
         case CLError.Code.denied.rawValue?:
-            return "Location access denied"
+            return L("Location access denied")
         case CLError.Code.network.rawValue?:
-            return "Network unavailable for assisted positioning"
+            return L("Network unavailable for assisted positioning")
         case CLError.Code.headingFailure.rawValue?:
-            return "Heading unavailable — magnetic interference"
+            return L("Heading unavailable — magnetic interference")
         case CLError.Code.promptDeclined.rawValue?:
-            return "Precise location prompt declined"
+            return L("Precise location prompt declined")
         default:
             return fallback
         }
@@ -366,6 +366,12 @@ enum GeoFixQuality: String {
         default: self = .poor
         }
     }
+
+    /// The word for it in capitals ("EXCELLENT"), in the app language.
+    var title: String {
+        let key = "geo.fix.quality." + rawValue
+        return Translations.get(key, language: .current)
+    }
 }
 
 enum GeoFixState: Equatable {
@@ -399,8 +405,7 @@ enum GeoFixState: Equatable {
             return Translations.get("geo.fix.hud.acquiring", language: .current)
         case .stale(let age): return String(format: Translations.get("geo.fix.hud.staleSeconds", language: .current), Int(age))
         case .fix(let q):
-            let qualityKey = "geo.fix.quality." + q.rawValue
-            return String(format: Translations.get("geo.fix.hud.fix", language: .current), Translations.get(qualityKey, language: .current))
+            return String(format: Translations.get("geo.fix.hud.fix", language: .current), q.title)
         }
     }
 

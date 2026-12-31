@@ -207,9 +207,9 @@ struct DeviceMotionSDKCards: View {
     }
 
     var body: some View {
-        SDKSectionCard(title: "Reference Frame", subtitle: "CMMotionManager.startDeviceMotionUpdates(using:)") {
+        SDKSectionCard(title: L("Reference Frame"), subtitle: "CMMotionManager.startDeviceMotionUpdates(using:)") {
             if frames.isEmpty {
-                SensorLimitNote(text: "Device motion is not available on this device (or simulator), so no attitude reference frames are reported.")
+                SensorLimitNote(text: L("Device motion is not available on this device (or simulator), so no attitude reference frames are reported."))
             } else {
                 Steady(key: [motion.referenceFrame.rawValue] + frames.map(\.rawValue)) {
                     Picker(locManager.t("detail.deviceMotion.referenceFrame"), selection: Binding(
@@ -224,7 +224,7 @@ struct DeviceMotionSDKCards: View {
                 }
                 .frame(minHeight: 44)
                 if motion.referenceFrame == .xTrueNorthZVertical {
-                    SensorLimitNote(text: "xTrueNorthZVertical also needs Location Services permission to correct for magnetic declination.", icon: "location")
+                    SensorLimitNote(text: L("xTrueNorthZVertical also needs Location Services permission to correct for magnetic declination."), icon: "location")
                 }
                 if let err = motion.referenceFrameError {
                     SensorLimitNote(text: err, icon: "exclamationmark.triangle")
@@ -239,16 +239,16 @@ struct DeviceMotionSDKCards: View {
             DataRow(label: locManager.t("detail.deviceMotion.headingAccuracy"),
                     value: SDKFormat.number(motion.deviceMotionHeadingAccuracy.flatMap { $0 >= 0 ? $0 : nil }, "±%.1f°"),
                     icon: "scope")
-            DataRow(label: locManager.t("detail.deviceMotion.sensorLocation"), value: motion.deviceMotionSensorLocation, icon: "iphone")
+            DataRow(label: locManager.t("detail.deviceMotion.sensorLocation"), value: motion.deviceMotionSensorLocation == "default" ? L("default", meaning: "sensor position") : motion.deviceMotionSensorLocation, icon: "iphone")
             DataRow(label: locManager.t("detail.deviceMotion.magCalibration"),
-                    value: motion.calMagAccuracy.replacingOccurrences(of: "magaccuracy.", with: ""),
+                    value: LS(motion.calMagAccuracy.replacingOccurrences(of: "magaccuracy.", with: "")),
                     icon: "checkmark.shield")
             if motion.deviceMotionHeadingAccuracy == nil {
-                SensorLimitNote(text: "CMDeviceMotion.headingAccuracy is reported on iOS 27 and later.", icon: "info.circle")
+                SensorLimitNote(text: L("CMDeviceMotion.headingAccuracy is reported on iOS 27 and later."), icon: "info.circle")
             }
         }
 
-        SDKSectionCard(title: "Rotation Matrix", subtitle: "CMAttitude.rotationMatrix") {
+        SDKSectionCard(title: L("Rotation Matrix"), subtitle: "CMAttitude.rotationMatrix") {
             Grid(horizontalSpacing: 12, verticalSpacing: 6) {
                 ForEach(0..<3, id: \.self) { r in
                     GridRow {
@@ -279,20 +279,20 @@ struct HeadphoneMotionCard: View {
     @ObservedObject var service: HeadphoneMotionService
 
     var body: some View {
-        SDKSectionCard(title: "AirPods Head Tracking", subtitle: "CMHeadphoneMotionManager") {
+        SDKSectionCard(title: L("AirPods Head Tracking"), subtitle: "CMHeadphoneMotionManager") {
             if !service.isDeviceMotionAvailable {
-                SensorLimitNote(text: "CMHeadphoneMotionManager.isDeviceMotionAvailable is false here. Head tracking needs headphones that support it, used with a real device.", icon: "airpods")
+                SensorLimitNote(text: L("CMHeadphoneMotionManager.isDeviceMotionAvailable is false here. Head tracking needs headphones that support it, used with a real device."), icon: "airpods")
             } else {
                 BadgeRows(spacing: 8) {
-                    StatusBadge(text: service.isConnected ? "Connected" : "Not connected",
+                    StatusBadge(text: service.isConnected ? L("Connected") : L("Not connected"),
                                 color: service.isConnected ? .green : .gray)
-                    StatusBadge(text: MotionSensorManager.authorizationName(service.authorizationStatus),
+                    StatusBadge(text: LS(MotionSensorManager.authorizationName(service.authorizationStatus)),
                                 color: service.authorizationStatus == .authorized ? .green : .orange)
                 }
                 Button {
                     if service.isRunning { service.stop() } else { service.start() }
                 } label: {
-                    Label(service.isRunning ? "Stop head tracking" : "Start head tracking",
+                    Label(service.isRunning ? L("Stop head tracking") : L("Start head tracking"),
                           systemImage: service.isRunning ? "stop.fill" : "airpods")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -304,16 +304,16 @@ struct HeadphoneMotionCard: View {
                     DataRow(label: locManager.t("detail.deviceMotion.sensorLocation"), value: service.sensorLocation, icon: "airpod.right")
                     DataRow(label: locManager.t("detail.deviceMotion.samples"), value: "\(service.updateCount)", icon: "number")
                     if service.activityAvailable || service.activityStatus != "--" {
-                        DataRow(label: locManager.t("detail.deviceMotion.headphoneActivity"), value: service.activitySummary, icon: "figure.walk")
-                        DataRow(label: locManager.t("detail.deviceMotion.activityStatus"), value: service.activityStatus, icon: "dot.radiowaves.left.and.right")
+                        DataRow(label: locManager.t("detail.deviceMotion.headphoneActivity"), value: service.activitySummary.components(separatedBy: " · ").map { $0.components(separatedBy: ", ").map(LS).joined(separator: ", ") }.joined(separator: " · "), icon: "figure.walk")
+                        DataRow(label: locManager.t("detail.deviceMotion.activityStatus"), value: LS(service.activityStatus), icon: "dot.radiowaves.left.and.right")
                     }
                     if service.updateCount == 0 {
-                        SensorLimitNote(text: "Waiting for data. Head-tracking data only flows while supported headphones are worn and connected.", icon: "ear")
+                        SensorLimitNote(text: L("Waiting for data. Head-tracking data only flows while supported headphones are worn and connected."), icon: "ear")
                     }
                 }
             }
             if let err = service.lastError {
-                SensorLimitNote(text: err, icon: "exclamationmark.triangle")
+                SensorLimitNote(text: LS(err), icon: "exclamationmark.triangle")
             }
         }
     }

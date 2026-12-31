@@ -36,7 +36,7 @@ struct SessionsListView: View {
                             }
                             .font(.caption)
                         }
-                        Text("\(item.entryCount) \(localization.t("dataviewer.entries")) · \(ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file))")
+                        Text("\(item.entryCount) \(localization.t("dataviewer.entries")) · \(ScreenText.bytes(item.bytes, style: .file))")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }

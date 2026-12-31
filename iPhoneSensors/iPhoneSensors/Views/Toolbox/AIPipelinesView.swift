@@ -14,29 +14,29 @@ struct AIPipelineCase: Identifiable {
     let blurb: String
     let need: Need
 
-    static let all: [AIPipelineCase] = [
-        .init(id: "asr-translate", title: "Speech → Translate", chain: [("Speech", "mic"), ("Translate", "translate")],
-              blurb: "Live captions in another language, sentence by sentence.", need: .translation),
-        .init(id: "interpreter", title: "Live interpreter", chain: [("Speech", "mic"), ("Translate", "translate"), ("Speak", "speaker.wave.2")],
-              blurb: "Hear every sentence spoken back in the other language.", need: .translation),
-        .init(id: "ocr-translate", title: "Photo text → Translate", chain: [("OCR", "text.viewfinder"), ("Translate", "translate"), ("Overlay", "rectangle.on.rectangle")],
-              blurb: "Signs, menus and documents translated in place on the photo.", need: .translation),
-        .init(id: "text-translate-speak", title: "Text → Translate → Speech", chain: [("Detect", "character.book.closed"), ("Translate", "translate"), ("Speak", "speaker.wave.2")],
-              blurb: "Type or paste, hear it in another language. Optional back-translation quality check.", need: .translation),
-        .init(id: "ocr-speak", title: "Read aloud", chain: [("OCR", "text.viewfinder"), ("Speak", "speaker.wave.2")],
-              blurb: "Reads the text in a photo out loud with the best installed voice.", need: .none),
-        .init(id: "speech-summary", title: "Speech → Summary", chain: [("Speech", "mic"), ("Summarize", "sparkles"), ("Speak", "speaker.wave.2")],
-              blurb: "Record or load a recording; get a summary and action items from Apple Intelligence.", need: .llm),
-        .init(id: "doc-ask", title: "Document → Ask", chain: [("OCR", "text.viewfinder"), ("Apple Intelligence", "sparkles")],
-              blurb: "Summarize a photographed document, pull out key facts, or ask a question about it.", need: .llm),
-        .init(id: "photo-describe", title: "Photo → Describe → Speech", chain: [("Vision", "eye"), ("OCR", "text.viewfinder"), ("Describe", "sparkles"), ("Speak", "speaker.wave.2")],
-              blurb: "Describes a photo out loud — what's in it and any text. Works without Apple Intelligence too.", need: .none),
-    ]
+    static var all: [AIPipelineCase] { [
+        .init(id: "asr-translate", title: L("Speech → Translate"), chain: [(L("Speech"), "mic"), (L("Translate"), "translate")],
+              blurb: L("Live captions in another language, sentence by sentence."), need: .translation),
+        .init(id: "interpreter", title: L("Live interpreter"), chain: [(L("Speech"), "mic"), (L("Translate"), "translate"), (L("Speak"), "speaker.wave.2")],
+              blurb: L("Hear every sentence spoken back in the other language."), need: .translation),
+        .init(id: "ocr-translate", title: L("Photo text → Translate"), chain: [(L("OCR"), "text.viewfinder"), (L("Translate"), "translate"), (L("Overlay"), "rectangle.on.rectangle")],
+              blurb: L("Signs, menus and documents translated in place on the photo."), need: .translation),
+        .init(id: "text-translate-speak", title: L("Text → Translate → Speech"), chain: [(L("Detect"), "character.book.closed"), (L("Translate"), "translate"), (L("Speak"), "speaker.wave.2")],
+              blurb: L("Type or paste, hear it in another language. Optional back-translation quality check."), need: .translation),
+        .init(id: "ocr-speak", title: L("Read aloud"), chain: [(L("OCR"), "text.viewfinder"), (L("Speak"), "speaker.wave.2")],
+              blurb: L("Reads the text in a photo out loud with the best installed voice."), need: .none),
+        .init(id: "speech-summary", title: L("Speech → Summary"), chain: [(L("Speech"), "mic"), (L("Summarize"), "sparkles"), (L("Speak"), "speaker.wave.2")],
+              blurb: L("Record or load a recording; get a summary and action items from Apple Intelligence."), need: .llm),
+        .init(id: "doc-ask", title: L("Document → Ask"), chain: [(L("OCR"), "text.viewfinder"), (L("Apple Intelligence"), "sparkles")],
+              blurb: L("Summarize a photographed document, pull out key facts, or ask a question about it."), need: .llm),
+        .init(id: "photo-describe", title: L("Photo → Describe → Speech"), chain: [(L("Vision"), "eye"), (L("OCR"), "text.viewfinder"), (L("Describe"), "sparkles"), (L("Speak"), "speaker.wave.2")],
+              blurb: L("Describes a photo out loud — what's in it and any text. Works without Apple Intelligence too."), need: .none),
+    ] }
 
     var unavailableReason: String? {
         switch need {
         case .none: return nil
-        case .translation: return PipelineTranslator.available ? nil : "Needs iOS 26."
+        case .translation: return PipelineTranslator.available ? nil : L("Needs iOS 26.")
         case .llm: return PipelineLLM.isAvailable ? nil : PipelineLLM.unavailableReason
         }
     }
@@ -54,7 +54,7 @@ struct AIPipelineCase: Identifiable {
             default: PhotoDescribeView()
             }
         } else {
-            TBPage(title: title) { TBLimitNote(text: "AI pipelines need iOS 26; this device runs iOS \(UIDevice.current.systemVersion).") }
+            TBPage(title: title) { TBLimitNote(text: L("AI pipelines need iOS 26; this device runs iOS \(UIDevice.current.systemVersion).")) }
         }
     }
 }
@@ -64,15 +64,15 @@ struct AIPipelinesHubView: View {
     private var blocked: [AIPipelineCase] { AIPipelineCase.all.filter { $0.unavailableReason != nil } }
 
     var body: some View {
-        TBPage(title: "AI Pipelines", api: "Speech · Vision · NaturalLanguage · Translation · AVSpeechSynthesizer · FoundationModels", showsCopy: false, sectioned: true) {
-            TBLimitNote(text: "Each pipeline chains Apple on-device models. Every stage shows how long it took; every stage has a timeout so nothing hangs. Nothing leaves the device.",
+        TBPage(title: L("AI Pipelines"), api: "Speech · Vision · NaturalLanguage · Translation · AVSpeechSynthesizer · FoundationModels", showsCopy: false, sectioned: true) {
+            TBLimitNote(text: L("Each pipeline chains Apple on-device models. Every stage shows how long it took; every stage has a timeout so nothing hangs. Nothing leaves the device."),
                         icon: "lock.iphone")
             AdaptiveCardGrid(minWidth: 270) {
                 ForEach(usable) { c in card(c) }
             }
             if !blocked.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("NOT AVAILABLE ON THIS DEVICE").font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
+                    Text(L("NOT AVAILABLE ON THIS DEVICE")).font(.caption.weight(.heavy)).foregroundStyle(TB.dim)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
                 .accessibilityAddTraits(.isHeader)
@@ -145,22 +145,22 @@ struct PipelineStageStrip: View {
                 ForEach(run.stages) { s in
                     HStack(spacing: 8) {
                         Image(systemName: s.icon).frame(width: 18).foregroundStyle(TB.ai)
-                        Text(s.name).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                        Text(LS(s.name)).font(.footnote.weight(.semibold)).foregroundStyle(.white)
                         Spacer(minLength: 6)
                         switch s.state {
                         case .running: ProgressView().controlSize(.small)
                         case .done: Text(s.ms.map { AIFormat.duration($0 / 1000) } ?? "").font(TB.mono(11)).foregroundStyle(.green)
-                        case .failed: Text("failed").font(TB.mono(11)).foregroundStyle(.orange)
-                        case .skipped(let why): Text(why).font(.caption2).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
+                        case .failed: Text(L("failed")).font(TB.mono(11)).foregroundStyle(.orange)
+                        case .skipped(let why): Text(LS(why)).font(.caption2).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     if let d = s.detail { Text(d).font(.caption2).foregroundStyle(TB.dim).padding(.leading, 26) }
-                    if case .failed(let m) = s.state { Text(m).font(.caption2).foregroundStyle(.orange).padding(.leading, 26) }
+                    if case .failed(let m) = s.state { Text(LS(m)).font(.caption2).foregroundStyle(.orange).padding(.leading, 26) }
                 }
                 if !run.isRunning, run.stages.count > 1 {
                     Divider()
                     HStack {
-                        Text("Total").font(.footnote.weight(.bold)).foregroundStyle(.white)
+                        Text(L("Total")).font(.footnote.weight(.bold)).foregroundStyle(.white)
                         Spacer()
                         Text(AIFormat.duration(run.totalMs / 1000)).font(TB.mono(12, .bold)).foregroundStyle(TB.ai)
                     }
@@ -182,7 +182,7 @@ struct PipelineLanguageMenu: View {
 
     var body: some View {
         Picker(title, selection: $selection) {
-            if includeAuto { Text("Detect automatically").tag("") }
+            if includeAuto { Text(L("Detect automatically")).tag("") }
             ForEach(langs, id: \.minimalIdentifier) { l in Text(PipelineLang.name(l)).tag(l.minimalIdentifier) }
         }
         .pickerStyle(.menu).tint(TB.ai)
@@ -211,7 +211,7 @@ struct PipelineErrorPanel: View {
             VStack(alignment: .leading, spacing: 8) {
                 AIErrorNote(text: e)
                 if run.packMissing != nil, let from, let to {
-                    TBButton(title: "Download translation pack", icon: "arrow.down.circle", accent: TB.ai) {
+                    TBButton(title: L("Download translation pack"), icon: "arrow.down.circle", accent: TB.ai) {
                         config = nil
                         config = .init(source: from, target: to)
                     }
@@ -246,35 +246,35 @@ struct OCRPipelineView: View {
     private var target: Locale.Language? { targetID.isEmpty ? nil : Locale.Language(identifier: targetID) }
 
     var body: some View {
-        TBPage(title: readAloudOnly ? "Read aloud" : "Photo text → Translate",
+        TBPage(title: readAloudOnly ? L("Read aloud") : L("Photo text → Translate"),
                api: "Vision.RecognizeTextRequest · NLLanguageRecognizer · TranslationSession · AVSpeechSynthesizer") {
-            TBPanel(title: "Image", icon: "photo", accent: TB.ai) {
+            TBPanel(title: L("Image"), icon: "photo", accent: TB.ai) {
                 AIImageInput(image: $image)
                 if let image {
                     AIOverlayImage(image: image, overlays: overlays)
                     if !readAloudOnly, perLine {
-                        Toggle("Show translation on the photo", isOn: $overlay).tint(TB.ai).font(.footnote)
+                        Toggle(L("Show translation on the photo"), isOn: $overlay).tint(TB.ai).font(.footnote)
                     }
                 }
             }
-            TBPanel(title: "Options", icon: "slider.horizontal.3", accent: TB.ai) {
+            TBPanel(title: L("Options"), icon: "slider.horizontal.3", accent: TB.ai) {
                 if !readAloudOnly {
-                    PipelineLanguageMenu(title: "Translate to", selection: $targetID)
-                    Picker("Mode", selection: $perLine) {
-                        Text("Line by line (overlay)").tag(true)
-                        Text("Whole text (better grammar)").tag(false)
+                    PipelineLanguageMenu(title: L("Translate to"), selection: $targetID)
+                    Picker(L("Mode"), selection: $perLine) {
+                        Text(L("Line by line (overlay)")).tag(true)
+                        Text(L("Whole text (better grammar)")).tag(false)
                     }
                     .toolboxSegments(minWidth: 424)
-                    Stepper("Timeout per request: \(Int(timeout)) s", value: $timeout, in: 2...30).font(.footnote)
+                    Stepper(L("Timeout per request: \(Int(timeout)) s"), value: $timeout, in: 2...30).font(.footnote)
                 }
-                Toggle(readAloudOnly ? "Speak automatically" : "Speak the translation when done", isOn: $autoSpeak).tint(TB.ai).font(.footnote)
-                TBButton(title: "Run", icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
+                Toggle(readAloudOnly ? L("Speak automatically") : L("Speak the translation when done"), isOn: $autoSpeak).tint(TB.ai).font(.footnote)
+                TBButton(title: L("Run", meaning: "start"), icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
                     .disabled(image == nil || run.isRunning)
             }
-            TBPanel(title: "Stages", icon: "list.number", accent: TB.ai) {
+            TBPanel(title: L("Stages"), icon: "list.number", accent: TB.ai) {
                 PipelineStageStrip(run: run)
                 PipelineErrorPanel(run: run, from: detected, to: target) { Task { await go() } }
-                if run.stages.isEmpty { Text("Pick a photo — the pipeline runs automatically.").font(.footnote).foregroundStyle(TB.dim) }
+                if run.stages.isEmpty { Text(L("Pick a photo — the pipeline runs automatically.")).font(.footnote).foregroundStyle(TB.dim) }
             }
             if !lines.isEmpty { resultPanel }
         }
@@ -289,8 +289,8 @@ struct OCRPipelineView: View {
     }
 
     private var resultPanel: some View {
-        TBPanel(title: readAloudOnly ? "Text" : "Original → translation", icon: "text.bubble", accent: TB.ai,
-                trailing: detected.map { "detected \(PipelineLang.name($0))" }) {
+        TBPanel(title: readAloudOnly ? L("Text") : L("Original → translation"), icon: "text.bubble", accent: TB.ai,
+                trailing: detected.map { L("detected \(PipelineLang.name($0))") }) {
             if readAloudOnly || !perLine {
                 Text(fullText).font(.footnote).foregroundStyle(.white.opacity(0.85)).textSelection(.enabled)
                 if !fullTranslation.isEmpty {
@@ -306,18 +306,18 @@ struct OCRPipelineView: View {
                 }
             }
             AdaptiveCardGrid(minWidth: 136, spacing: 10) {
-                TBButton(title: speaker.isSpeaking ? "Stop" : "Speak original", icon: "speaker.wave.2", accent: Color.white.opacity(0.7)) {
+                TBButton(title: speaker.isSpeaking ? L("Stop") : L("Speak original"), icon: "speaker.wave.2", accent: Color.white.opacity(0.7)) {
                     if speaker.isSpeaking { speaker.stop() } else { Task { await speakOriginal() } }
                 }
                 if !readAloudOnly, !translationText.isEmpty {
-                    TBButton(title: "Speak translation", icon: "speaker.wave.3", accent: TB.ai) {
+                    TBButton(title: L("Speak translation"), icon: "speaker.wave.3", accent: TB.ai) {
                         Task { await speakTranslation() }
                     }
                     .disabled(speaker.isSpeaking)
                 }
             }
             Button { UIPasteboard.general.string = readAloudOnly ? fullText : "\(fullText)\n\n\(translationText)" } label: {
-                Label("Copy", systemImage: "doc.on.doc").font(.footnote.weight(.bold)).frame(minHeight: 44)
+                Label(L("Copy"), systemImage: "doc.on.doc").font(.footnote.weight(.bold)).frame(minHeight: 44)
             }.tint(TB.ai)
         }
     }
@@ -331,13 +331,13 @@ struct OCRPipelineView: View {
         speaker.stop()
         lines = []; translated = [:]; fullText = ""; fullTranslation = ""; detected = nil
         await run.run {
-            let found = try await run.step("Recognize text", icon: "text.viewfinder", detail: { "\($0.count) lines" }) {
+            let found = try await run.step(L("Recognize text"), icon: "text.viewfinder", detail: { L("\($0.count) lines") }) {
                 try await OCREngine.recognize(cg, accurate: true, correction: true, autoDetect: true, languages: [])
             }
-            guard !found.isEmpty else { throw PipelineError.emptyInput("text in this photo") }
+            guard !found.isEmpty else { throw PipelineError.emptyInput(L("text in this photo")) }
             lines = PipelineOCR.readingOrder(found)
             fullText = PipelineOCR.paragraphs(found).joined(separator: "\n\n")
-            let lang = try await run.step("Detect language", icon: "character.book.closed", detail: { $0.map(PipelineLang.name) }) {
+            let lang = try await run.step(L("Detect language"), icon: "character.book.closed", detail: { $0.map(PipelineLang.name) }) {
                 PipelineLang.detect(fullText)
             }
             detected = lang
@@ -345,11 +345,11 @@ struct OCRPipelineView: View {
                 if autoSpeak { try await speakStage(fullText, language: lang?.minimalIdentifier ?? "en") }
                 return
             }
-            guard let target else { throw PipelineError.unavailable("Choose a target language.") }
-            guard let from = lang else { throw PipelineError.unavailable("Couldn't detect the language of the text.") }
+            guard let target else { throw PipelineError.unavailable(L("Choose a target language.")) }
+            guard let from = lang else { throw PipelineError.unavailable(L("Couldn't detect the language of the text.")) }
             try await PipelineTranslator.shared.ensureReady(from: from, to: target)
             if perLine {
-                try await run.step("Translate \(lines.count) lines", icon: "translate", detail: { (n: Int) in "\(n) of \(lines.count) translated" }) {
+                try await run.step(L("Translate \(lines.count) lines"), icon: "translate", detail: { (n: Int) in L("\(n) of \(lines.count) translated") }) {
                     var ok = 0
                     for l in lines {
                         if let t = try? await PipelineTranslator.shared.translate(l.text, from: from, to: target, timeout: timeout) {
@@ -360,7 +360,7 @@ struct OCRPipelineView: View {
                     return ok
                 }
             } else {
-                fullTranslation = try await run.step("Translate text", icon: "translate") {
+                fullTranslation = try await run.step(L("Translate text"), icon: "translate") {
                     var parts: [String] = []
                     for p in PipelineOCR.paragraphs(found) {
                         parts.append(try await PipelineTranslator.shared.translate(p, from: from, to: target, timeout: timeout))
@@ -373,8 +373,8 @@ struct OCRPipelineView: View {
     }
 
     private func speakStage(_ text: String, language: String) async throws {
-        try await run.step("Speak", icon: "speaker.wave.2", detail: { (r: PipelineSpeaker.Result) in
-            "\(r.voice) · first audio \(r.firstAudioMs.map { AIFormat.duration($0 / 1000) } ?? "—")"
+        try await run.step(L("Speak"), icon: "speaker.wave.2", detail: { (r: PipelineSpeaker.Result) in
+            L("\(r.voice) · first audio \(r.firstAudioMs.map { AIFormat.duration($0 / 1000) } ?? "—")")
         }) { await speaker.speak(text, language: language) }
     }
 
@@ -402,39 +402,39 @@ struct TextTranslateSpeakView: View {
     private var target: Locale.Language? { targetID.isEmpty ? nil : Locale.Language(identifier: targetID) }
 
     var body: some View {
-        TBPage(title: "Text → Translate → Speech", api: "NLLanguageRecognizer · TranslationSession · AVSpeechSynthesizer") {
-            TBPanel(title: "Text", icon: "text.quote", accent: TB.ai) {
+        TBPage(title: L("Text → Translate → Speech"), api: "NLLanguageRecognizer · TranslationSession · AVSpeechSynthesizer") {
+            TBPanel(title: L("Text"), icon: "text.quote", accent: TB.ai) {
                 AITextEditor(text: $text)
-                PipelineLanguageMenu(title: "From", selection: $sourceID, includeAuto: true)
-                PipelineLanguageMenu(title: "To", selection: $targetID)
-                Toggle("Speak the translation", isOn: $speak).tint(TB.ai).font(.footnote)
-                Toggle("Back-translate to check quality", isOn: $roundTrip).tint(TB.ai).font(.footnote)
-                if speak { AILabeledSlider(label: "Speech rate", value: $speaker.rate, range: 0.3...0.65) }
-                Stepper("Timeout: \(Int(timeout)) s", value: $timeout, in: 2...30).font(.footnote)
-                TBButton(title: "Translate", icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
+                PipelineLanguageMenu(title: L("From"), selection: $sourceID, includeAuto: true)
+                PipelineLanguageMenu(title: L("To"), selection: $targetID)
+                Toggle(L("Speak the translation"), isOn: $speak).tint(TB.ai).font(.footnote)
+                Toggle(L("Back-translate to check quality"), isOn: $roundTrip).tint(TB.ai).font(.footnote)
+                if speak { AILabeledSlider(label: L("Speech rate"), value: $speaker.rate, range: 0.3...0.65) }
+                Stepper(L("Timeout: \(Int(timeout)) s"), value: $timeout, in: 2...30).font(.footnote)
+                TBButton(title: L("Translate"), icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
                     .disabled(run.isRunning || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            TBPanel(title: "Stages", icon: "list.number", accent: TB.ai) {
+            TBPanel(title: L("Stages"), icon: "list.number", accent: TB.ai) {
                 PipelineStageStrip(run: run)
                 PipelineErrorPanel(run: run, from: detected, to: target) { Task { await go() } }
-                if run.stages.isEmpty { Text("Tap Translate.").font(.footnote).foregroundStyle(TB.dim) }
+                if run.stages.isEmpty { Text(L("Tap Translate.")).font(.footnote).foregroundStyle(TB.dim) }
             }
             if !output.isEmpty {
-                TBPanel(title: "Result", icon: "text.bubble", accent: TB.ai) {
+                TBPanel(title: L("Result"), icon: "text.bubble", accent: TB.ai) {
                     Text(output).font(.system(size: 18, weight: .semibold)).foregroundStyle(TB.ai).textSelection(.enabled)
                     if !backTranslation.isEmpty {
-                        TBRow(label: "Back-translation", value: backTranslation)
+                        TBRow(label: L("Back-translation"), value: backTranslation, translates: false)
                         if let w = roundTripWER {
-                            TBRow(label: "Round-trip drift", value: String(format: "%.0f%% words changed — %@", w * 100, PipelineScore.grade(w)),
+                            TBRow(label: L("Round-trip drift"), value: LF("%.0f%% words changed — %@", w * 100, PipelineScore.grade(w)),
                                   accent: w <= 0.25 ? .green : .yellow)
                         }
                     }
                     AdaptiveCardGrid(minWidth: 136, spacing: 10) {
-                        TBButton(title: speaker.isSpeaking ? "Stop" : "Speak again", icon: "speaker.wave.2", accent: TB.ai) {
+                        TBButton(title: speaker.isSpeaking ? L("Stop") : L("Speak again"), icon: "speaker.wave.2", accent: TB.ai) {
                             if speaker.isSpeaking { speaker.stop() } else if let target { Task { await speaker.speak(output, language: target.minimalIdentifier) } }
                         }
                         Button { UIPasteboard.general.string = output } label: {
-                            Label("Copy", systemImage: "doc.on.doc").font(.footnote.weight(.bold)).frame(minHeight: 44)
+                            Label(L("Copy"), systemImage: "doc.on.doc").font(.footnote.weight(.bold)).frame(minHeight: 44)
                         }.tint(TB.ai)
                     }
                 }
@@ -450,34 +450,34 @@ struct TextTranslateSpeakView: View {
         await run.run {
             let from: Locale.Language
             if sourceID.isEmpty {
-                guard let d = try await run.step("Detect language", icon: "character.book.closed", detail: { $0.map(PipelineLang.name) }, {
+                guard let d = try await run.step(L("Detect language"), icon: "character.book.closed", detail: { $0.map(PipelineLang.name) }, {
                     PipelineLang.detect(input)
-                }) else { throw PipelineError.unavailable("Couldn't detect the language — pick it in From.") }
+                }) else { throw PipelineError.unavailable(L("Couldn't detect the language — pick it in From.")) }
                 from = d
             } else {
                 from = Locale.Language(identifier: sourceID)
-                run.skip("Detect language", icon: "character.book.closed", reason: PipelineLang.name(from))
+                run.skip(L("Detect language"), icon: "character.book.closed", reason: PipelineLang.name(from))
             }
             detected = from
-            guard let target else { throw PipelineError.unavailable("Choose a target language.") }
+            guard let target else { throw PipelineError.unavailable(L("Choose a target language.")) }
             try await PipelineTranslator.shared.ensureReady(from: from, to: target)
-            output = try await run.step("Translate", icon: "translate", detail: { "\($0.count) characters" }) {
+            output = try await run.step(L("Translate"), icon: "translate", detail: { L("\($0.count) characters") }) {
                 try await PipelineTranslator.shared.translate(input, from: from, to: target, timeout: timeout)
             }
             if roundTrip {
                 do {
                     try await PipelineTranslator.shared.ensureReady(from: target, to: from)
-                    backTranslation = try await run.step("Back-translate", icon: "arrow.uturn.backward") {
+                    backTranslation = try await run.step(L("Back-translate"), icon: "arrow.uturn.backward") {
                         try await PipelineTranslator.shared.translate(output, from: target, to: from, timeout: timeout)
                     }
                     roundTripWER = PipelineScore.wer(reference: input, hypothesis: backTranslation)
                 } catch {
-                    run.skip("Back-translate", icon: "arrow.uturn.backward", reason: error.localizedDescription)
+                    run.skip(L("Back-translate"), icon: "arrow.uturn.backward", reason: error.localizedDescription)
                 }
             }
             if speak {
-                try await run.step("Speak", icon: "speaker.wave.2", detail: { (r: PipelineSpeaker.Result) in
-                    "\(r.voice) · first audio \(r.firstAudioMs.map { AIFormat.duration($0 / 1000) } ?? "—")"
+                try await run.step(L("Speak"), icon: "speaker.wave.2", detail: { (r: PipelineSpeaker.Result) in
+                    L("\(r.voice) · first audio \(r.firstAudioMs.map { AIFormat.duration($0 / 1000) } ?? "—")")
                 }) { await speaker.speak(output, language: target.minimalIdentifier) }
             }
         }
@@ -512,42 +512,40 @@ struct SpeechSummaryView: View {
     @State private var fileBusy = false
 
     var body: some View {
-        TBPage(title: "Speech → Summary", api: "SpeechAnalyzer · FoundationModels.LanguageModelSession · AVSpeechSynthesizer") {
+        TBPage(title: L("Speech → Summary"), api: "SpeechAnalyzer · FoundationModels.LanguageModelSession · AVSpeechSynthesizer") {
             if !PipelineLLM.isAvailable { TBLimitNote(text: PipelineLLM.unavailableReason) }
-            TBPanel(title: "1 · Get a transcript", icon: "mic", accent: TB.ai, trailing: stt.isRunning ? "LISTENING" : nil) {
-                Picker("Language", selection: $stt.localeID) {
-                    ForEach(stt.locales, id: \.identifier) { l in
-                        Text(SpeechToTextEngine.name(l) + (stt.installedLocaleIDs.contains(l.identifier) ? "  ✓" : "")).tag(l.identifier)
-                    }
+            TBPanel(title: L("1 · Get a transcript"), icon: "mic", accent: TB.ai, trailing: stt.isRunning ? L("LISTENING") : nil) {
+                TBChoice(title: L("Language"), shown: stt.localeName(stt.localeID), selection: $stt.localeID, accent: TB.ai) {
+                    ForEach(stt.locales, id: \.identifier) { Text(stt.localeName($0.identifier)).tag($0.identifier) }
                 }
-                .pickerStyle(.menu).tint(TB.ai).disabled(stt.isRunning)
+                .disabled(stt.isRunning)
                 AILevelMeter(level: stt.level)
                 AdaptiveCardGrid(minWidth: 136, spacing: 10) {
-                    TBButton(title: stt.isRunning ? "Stop" : "Record", icon: stt.isRunning ? "stop.fill" : "mic.fill",
+                    TBButton(title: stt.isRunning ? L("Stop") : L("Record"), icon: stt.isRunning ? "stop.fill" : "mic.fill",
                              accent: stt.isRunning ? .red : TB.ai, busy: stt.isBusy) {
                         Task { await stt.toggle(); if !stt.isRunning { transcript = stt.transcript } }
                     }
-                    TBButton(title: "Audio file…", icon: "folder", accent: Color.white.opacity(0.7), busy: fileBusy) { importing = true }
+                    TBButton(title: L("Audio file…"), icon: "folder", accent: Color.white.opacity(0.7), busy: fileBusy) { importing = true }
                         .disabled(stt.isRunning)
                 }
                 if !stt.assetInstalled, stt.backend != .legacy {
-                    TBButton(title: "Download speech model", icon: "arrow.down.circle", accent: TB.ai, busy: stt.downloadProgress != nil) {
+                    TBButton(title: L("Download speech model"), icon: "arrow.down.circle", accent: TB.ai, busy: stt.downloadProgress != nil) {
                         Task { await stt.downloadModel() }
                     }
                 }
                 AIErrorNote(text: stt.errorText)
                 AITextEditor(text: Binding(get: { stt.isRunning ? stt.transcript : transcript }, set: { transcript = $0 }), minHeight: 90)
-                Text("You can also type or paste a transcript.").font(.caption2).foregroundStyle(TB.dim)
+                Text(L("You can also type or paste a transcript.")).font(.caption2).foregroundStyle(TB.dim)
             }
-            TBPanel(title: "2 · Apple Intelligence", icon: "sparkles", accent: TB.ai) {
-                Picker("Task", selection: $task) { ForEach(SummaryKind.allCases) { Text($0.rawValue).tag($0) } }.toolboxSegments(minWidth: 348)
-                Picker("Answer in", selection: $answerLang) {
-                    Text("Same as the transcript").tag("")
+            TBPanel(title: L("2 · Apple Intelligence"), icon: "sparkles", accent: TB.ai) {
+                Picker(L("Task"), selection: $task) { ForEach(SummaryKind.allCases) { Text(LS($0.rawValue)).tag($0) } }.toolboxSegments(minWidth: 348)
+                Picker(L("Answer in"), selection: $answerLang) {
+                    Text(L("Same as the transcript")).tag("")
                     ForEach(PipelineLLM.supportedLanguages(), id: \.minimalIdentifier) { l in Text(PipelineLang.name(l)).tag(l.minimalIdentifier) }
                 }
                 .pickerStyle(.menu).tint(TB.ai)
-                Toggle("Read the result aloud", isOn: $speak).tint(TB.ai).font(.footnote)
-                TBButton(title: "Run", icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
+                Toggle(L("Read the result aloud"), isOn: $speak).tint(TB.ai).font(.footnote)
+                TBButton(title: L("Run", meaning: "start"), icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
                     .disabled(run.isRunning || stt.isRunning || transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !PipelineLLM.isAvailable)
                 PipelineStageStrip(run: run)
                 AIErrorNote(text: run.errorText)
@@ -555,8 +553,8 @@ struct SpeechSummaryView: View {
                     Text(result).font(.system(size: 15)).foregroundStyle(.white).textSelection(.enabled)
                         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
-                    ShareLink(item: "\(result)\n\n— Transcript —\n\(transcript)") {
-                        Label("Share", systemImage: "square.and.arrow.up").font(.footnote.weight(.bold)).frame(minHeight: 44)
+                    ShareLink(item: L("\(result)\n\n— Transcript —\n\(transcript)")) {
+                        Label(L("Share"), systemImage: "square.and.arrow.up").font(.footnote.weight(.bold)).frame(minHeight: 44)
                     }.tint(TB.ai)
                 }
             }
@@ -579,7 +577,7 @@ struct SpeechSummaryView: View {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         await run.run {
-            let texts = try await run.step("Transcribe file", icon: "waveform", detail: { "\($0.count) segments" }) {
+            let texts = try await run.step(L("Transcribe file"), icon: "waveform", detail: { L("\($0.count) segments") }) {
                 try await SpeechTranslateEngine.transcribe(fileURL: url, localeID: stt.localeID)
             }
             transcript = texts.joined(separator: " ")
@@ -592,14 +590,14 @@ struct SpeechSummaryView: View {
         let (input, clipped) = PipelineLLM.clip(transcript)
         let lang = answerLang.isEmpty ? nil : Locale.Language(identifier: answerLang)
         await run.run {
-            if clipped { run.skip("Trim input", icon: "scissors", reason: "first \(PipelineLLM.maxInputChars) characters") }
-            result = try await run.step(task.rawValue, icon: "sparkles", detail: { "\($0.count) characters" }) {
+            if clipped { run.skip(L("Trim input"), icon: "scissors", reason: L("first \(PipelineLLM.maxInputChars) characters")) }
+            result = try await run.step(task.rawValue, icon: "sparkles", detail: { L("\($0.count) characters") }) {
                 try await PipelineLLM.respond(instructions: "You turn speech transcripts into useful notes. \(task.instruction)" + PipelineLLM.answerLanguageClause(lang),
-                                              prompt: "Transcript:\n\(input)")
+                                              prompt: L("Transcript:\n\(input)"))
             }
             if speak {
                 let l = lang?.minimalIdentifier ?? PipelineLang.detect(result)?.minimalIdentifier ?? "en"
-                try await run.step("Speak", icon: "speaker.wave.2") { await speaker.speak(result.replacingOccurrences(of: "•", with: ""), language: l) }
+                try await run.step(L("Speak"), icon: "speaker.wave.2") { await speaker.speak(result.replacingOccurrences(of: "•", with: ""), language: l) }
             }
         }
     }
@@ -624,27 +622,27 @@ struct DocumentAskView: View {
     @State private var answer = ""
 
     var body: some View {
-        TBPage(title: "Document → Ask", api: "Vision.RecognizeTextRequest · FoundationModels.LanguageModelSession") {
+        TBPage(title: L("Document → Ask"), api: "Vision.RecognizeTextRequest · FoundationModels.LanguageModelSession") {
             if !PipelineLLM.isAvailable { TBLimitNote(text: PipelineLLM.unavailableReason) }
-            TBPanel(title: "Document", icon: "doc.text.viewfinder", accent: TB.ai) {
+            TBPanel(title: L("Document"), icon: "doc.text.viewfinder", accent: TB.ai) {
                 AIImageInput(image: $image)
                 if let image { AIOverlayImage(image: image) }
                 if !docText.isEmpty {
-                    DisclosureGroup("Recognized text (\(docText.count) characters)") {
+                    DisclosureGroup(L("Recognized text (\(docText.count) characters)")) {
                         Text(docText).font(.caption).foregroundStyle(.white.opacity(0.8)).textSelection(.enabled)
                     }
                     .tint(TB.ai).font(.footnote)
                 }
             }
-            TBPanel(title: "Ask Apple Intelligence", icon: "sparkles", accent: TB.ai) {
-                Picker("Mode", selection: $mode) { ForEach(Mode.allCases) { Text($0.rawValue).tag($0) } }.toolboxSegments(minWidth: 264)
-                if mode == .ask { TBField(placeholder: "Your question", text: $question, keyboard: .default) }
-                Picker("Answer in", selection: $answerLang) {
-                    Text("Same as the document").tag("")
+            TBPanel(title: L("Ask Apple Intelligence"), icon: "sparkles", accent: TB.ai) {
+                Picker(L("Mode"), selection: $mode) { ForEach(Mode.allCases) { Text(LS($0.rawValue)).tag($0) } }.toolboxSegments(minWidth: 264)
+                if mode == .ask { TBField(placeholder: L("Your question"), text: $question, keyboard: .default) }
+                Picker(L("Answer in"), selection: $answerLang) {
+                    Text(L("Same as the document")).tag("")
                     ForEach(PipelineLLM.supportedLanguages(), id: \.minimalIdentifier) { l in Text(PipelineLang.name(l)).tag(l.minimalIdentifier) }
                 }
                 .pickerStyle(.menu).tint(TB.ai)
-                TBButton(title: "Run", icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
+                TBButton(title: L("Run", meaning: "start"), icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
                     .disabled(image == nil || run.isRunning || !PipelineLLM.isAvailable)
                 PipelineStageStrip(run: run)
                 AIErrorNote(text: run.errorText)
@@ -653,17 +651,17 @@ struct DocumentAskView: View {
                         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
                     AdaptiveCardGrid(minWidth: 136, spacing: 10) {
-                        TBButton(title: speaker.isSpeaking ? "Stop" : "Read aloud", icon: "speaker.wave.2", accent: Color.white.opacity(0.7)) {
+                        TBButton(title: speaker.isSpeaking ? L("Stop") : L("Read aloud"), icon: "speaker.wave.2", accent: Color.white.opacity(0.7)) {
                             if speaker.isSpeaking { speaker.stop() }
                             else { Task { await speaker.speak(answer, language: answerLang.isEmpty ? (PipelineLang.detect(answer)?.minimalIdentifier ?? "en") : answerLang) } }
                         }
                         Button { UIPasteboard.general.string = answer } label: {
-                            Label("Copy", systemImage: "doc.on.doc").font(.footnote.weight(.bold)).frame(minHeight: 44)
+                            Label(L("Copy"), systemImage: "doc.on.doc").font(.footnote.weight(.bold)).frame(minHeight: 44)
                         }.tint(TB.ai)
                     }
                 }
             }
-            TBLimitNote(text: "The on-device model can be wrong — check amounts, dates and names against the document.", icon: "exclamationmark.bubble")
+            TBLimitNote(text: L("The on-device model can be wrong — check amounts, dates and names against the document."), icon: "exclamationmark.bubble")
         }
         .onChange(of: image) { _, _ in docText = ""; answer = "" }
         .onDisappear { speaker.stop() }
@@ -675,16 +673,16 @@ struct DocumentAskView: View {
         let lang = answerLang.isEmpty ? nil : Locale.Language(identifier: answerLang)
         await run.run {
             if docText.isEmpty {
-                let lines = try await run.step("Recognize text", icon: "text.viewfinder", detail: { "\($0.count) lines" }) {
+                let lines = try await run.step(L("Recognize text"), icon: "text.viewfinder", detail: { L("\($0.count) lines") }) {
                     try await OCREngine.recognize(cg, accurate: true, correction: true, autoDetect: true, languages: [])
                 }
-                guard !lines.isEmpty else { throw PipelineError.emptyInput("text in this photo") }
+                guard !lines.isEmpty else { throw PipelineError.emptyInput(L("text in this photo")) }
                 docText = PipelineOCR.paragraphs(lines).joined(separator: "\n\n")
             } else {
-                run.skip("Recognize text", icon: "text.viewfinder", reason: "reused")
+                run.skip(L("Recognize text"), icon: "text.viewfinder", reason: L("reused"))
             }
             let (input, clipped) = PipelineLLM.clip(docText)
-            if clipped { run.skip("Trim input", icon: "scissors", reason: "first \(PipelineLLM.maxInputChars) characters") }
+            if clipped { run.skip(L("Trim input"), icon: "scissors", reason: L("first \(PipelineLLM.maxInputChars) characters")) }
             let instr: String
             switch mode {
             case .summarize: instr = "Summarize this document in 3–5 bullet points. Only use information in the document."
@@ -692,7 +690,7 @@ struct DocumentAskView: View {
             case .ask: instr = "Answer the user's question using only the document. If the answer isn't in the document, say you can't find it."
             }
             let prompt = mode == .ask ? "Document:\n\(input)\n\nQuestion: \(question)" : "Document:\n\(input)"
-            answer = try await run.step(mode.rawValue, icon: "sparkles", detail: { "\($0.count) characters" }) {
+            answer = try await run.step(mode.rawValue, icon: "sparkles", detail: { L("\($0.count) characters") }) {
                 try await PipelineLLM.respond(instructions: "You read OCR text from photographed documents. OCR may contain small errors. " + instr + PipelineLLM.answerLanguageClause(lang),
                                               prompt: prompt)
             }
@@ -713,34 +711,34 @@ struct PhotoDescribeView: View {
     @State private var answerLang = ""
 
     var body: some View {
-        TBPage(title: "Photo → Describe → Speech", api: "Vision.VNClassifyImageRequest · RecognizeTextRequest · FoundationModels · AVSpeechSynthesizer") {
-            TBPanel(title: "Photo", icon: "photo", accent: TB.ai) {
+        TBPage(title: L("Photo → Describe → Speech"), api: "Vision.VNClassifyImageRequest · RecognizeTextRequest · FoundationModels · AVSpeechSynthesizer") {
+            TBPanel(title: L("Photo"), icon: "photo", accent: TB.ai) {
                 AIImageInput(image: $image)
                 if let image { AIOverlayImage(image: image) }
             }
-            TBPanel(title: "Options", icon: "slider.horizontal.3", accent: TB.ai) {
-                Toggle("Write a natural description with Apple Intelligence", isOn: $useLLM).tint(TB.ai).font(.footnote)
+            TBPanel(title: L("Options"), icon: "slider.horizontal.3", accent: TB.ai) {
+                Toggle(L("Write a natural description with Apple Intelligence"), isOn: $useLLM).tint(TB.ai).font(.footnote)
                     .disabled(!PipelineLLM.isAvailable)
                 if !PipelineLLM.isAvailable {
-                    Text("Apple Intelligence isn't available here — a plain description is built from the Vision labels instead.")
+                    Text(L("Apple Intelligence isn't available here — a plain description is built from the Vision labels instead."))
                         .font(.caption2).foregroundStyle(TB.dim)
                 } else {
-                    Picker("Language", selection: $answerLang) {
-                        Text("Device language").tag("")
+                    Picker(L("Language"), selection: $answerLang) {
+                        Text(L("Device language")).tag("")
                         ForEach(PipelineLLM.supportedLanguages(), id: \.minimalIdentifier) { l in Text(PipelineLang.name(l)).tag(l.minimalIdentifier) }
                     }
                     .pickerStyle(.menu).tint(TB.ai).disabled(!useLLM)
                 }
-                Toggle("Speak the description", isOn: $speak).tint(TB.ai).font(.footnote)
-                TBButton(title: "Describe", icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
+                Toggle(L("Speak the description"), isOn: $speak).tint(TB.ai).font(.footnote)
+                TBButton(title: L("Describe"), icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
                     .disabled(image == nil || run.isRunning)
             }
-            TBPanel(title: "Stages", icon: "list.number", accent: TB.ai) {
+            TBPanel(title: L("Stages"), icon: "list.number", accent: TB.ai) {
                 PipelineStageStrip(run: run)
                 AIErrorNote(text: run.errorText)
                 if !description.isEmpty {
                     Text(description).font(.system(size: 16)).foregroundStyle(.white).textSelection(.enabled)
-                    TBButton(title: speaker.isSpeaking ? "Stop" : "Speak again", icon: "speaker.wave.2", accent: TB.ai) {
+                    TBButton(title: speaker.isSpeaking ? L("Stop") : L("Speak again"), icon: "speaker.wave.2", accent: TB.ai) {
                         if speaker.isSpeaking { speaker.stop() } else { Task { await speaker.speak(description, language: speakLanguage) } }
                     }
                 }
@@ -759,28 +757,28 @@ struct PhotoDescribeView: View {
         speaker.stop()
         description = ""
         await run.run {
-            let labels = try await run.step("Classify scene", icon: "eye", detail: { $0.prefix(4).joined(separator: ", ") }) {
+            let labels = try await run.step(L("Classify scene"), icon: "eye", detail: { $0.prefix(4).joined(separator: ", ") }) {
                 let r = await VisionLab.run(.classify, image: image)
                 if let e = r.error { throw PipelineError.unavailable(e) }
                 return r.lines.prefix(6).map { $0.components(separatedBy: "  ").first ?? $0 }
             }
-            let lines = try await run.step("Read text", icon: "text.viewfinder", detail: { "\($0.count) lines" }) {
+            let lines = try await run.step(L("Read text"), icon: "text.viewfinder", detail: { L("\($0.count) lines") }) {
                 try await OCREngine.recognize(cg, accurate: false, correction: true, autoDetect: true, languages: [])
             }
             let text = PipelineOCR.readingOrder(lines).map(\.text).joined(separator: " ")
             if useLLM, PipelineLLM.isAvailable {
                 let lang = answerLang.isEmpty ? Locale.current.language : Locale.Language(identifier: answerLang)
-                description = try await run.step("Describe", icon: "sparkles") {
+                description = try await run.step(L("Describe"), icon: "sparkles") {
                     try await PipelineLLM.respond(
                         instructions: "You describe photos for someone who can't see them, in 2–3 short sentences. Use only the given labels and text; say what is likely, not certain." + PipelineLLM.answerLanguageClause(lang),
                         prompt: "Scene labels (most confident first): \(labels.joined(separator: ", "))\nText visible in the photo: \(text.isEmpty ? "none" : String(text.prefix(800)))")
                 }
             } else {
                 description = PhotoDescribeView.template(labels: labels, text: text)
-                run.skip("Describe", icon: "sparkles", reason: "template (no Apple Intelligence)")
+                run.skip(L("Describe"), icon: "sparkles", reason: L("template (no Apple Intelligence)"))
             }
             if speak {
-                try await run.step("Speak", icon: "speaker.wave.2") { await speaker.speak(description, language: speakLanguage) }
+                try await run.step(L("Speak"), icon: "speaker.wave.2") { await speaker.speak(description, language: speakLanguage) }
             }
         }
     }

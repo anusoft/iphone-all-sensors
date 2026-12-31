@@ -66,13 +66,13 @@ struct TBPanel<Content: View>: View {
                             .foregroundStyle(accent)
                     }
                     ReadingPair {
-                        Text(title.uppercased())
+                        Text(LS(title).uppercased())
                             .font(.caption.weight(.heavy))
-                            .tracking(0.8)
+                            .tracking(ScreenText.spacing(0.8))
                             .foregroundStyle(.white.opacity(0.85))
                     } reading: {
                         if let trailing {
-                            Text(trailing)
+                            Text(LS(trailing))
                                 .font(TB.mono(11))
                                 .foregroundStyle(TB.dim)
                         }
@@ -119,20 +119,24 @@ struct TBRow: View {
     let label: String
     let value: String
     var accent: Color? = nil
+    /// False for a name or text that belongs to someone (a Wi-Fi name, a text on a tag): it is shown as it is.
+    var translates = true
+
+    private var shown: String { translates ? LS(value) : value }
 
     var body: some View {
         ReadingPair {
-            Text(label)
+            Text(LS(label))
                 .font(.footnote)
                 .foregroundStyle(TB.dim)
         } reading: {
-            Text(value)
+            Text(shown)
                 .font(TB.mono(13, .semibold))
                 .foregroundStyle(accent ?? .white)
                 .textSelection(.enabled)
         }
         .accessibilityElement(children: .combine)
-        .copyable(label: label, value: value)
+        .copyable(label: LS(label), value: shown)
     }
 }
 
@@ -142,9 +146,9 @@ struct TBPill: View {
     var color: Color = TB.network
 
     var body: some View {
-        Text(text.uppercased())
+        Text(LS(text).uppercased())
             .font(.system(size: 10, weight: .heavy).width(.condensed))
-            .tracking(1)
+            .tracking(ScreenText.spacing(1))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 8)
@@ -166,7 +170,7 @@ struct TBLimitNote: View {
             Image(systemName: icon)
                 .font(.footnote)
                 .foregroundStyle(.yellow.opacity(0.85))
-            Text(text)
+            Text(LS(text))
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
@@ -205,7 +209,7 @@ struct TBConsole: View {
                 }
             }
             .preference(key: CopySectionsKey.self,
-                        value: lines.isEmpty ? [] : [CopySection(title: "Console", items: lines.map { CopyItem(label: "line", value: $0) })])
+                        value: lines.isEmpty ? [] : [CopySection(title: L("Console"), items: lines.map { CopyItem(label: "line", value: $0) })])
             .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(accent.opacity(0.25), lineWidth: 0.6))
             .onChange(of: lines.count) { _, n in
@@ -233,7 +237,7 @@ struct TBButton: View {
                 } else if let icon {
                     Image(systemName: icon)
                 }
-                Text(title)
+                Text(LS(title))
                     .allowsTightening(true)
                     .minimumScaleFactor(0.8)
                     .multilineTextAlignment(.center)
@@ -282,6 +286,32 @@ struct TBField: View {
             .padding(.vertical, 10)
             .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(TB.stroke, lineWidth: 0.6))
+    }
+}
+
+/// A menu whose current choice may need two lines, such as "английский (Соединенные Штаты Америки)".
+/// A plain menu picker cuts the second line off.
+struct TBChoice<Value: Hashable, Options: View>: View {
+    let title: String
+    let shown: String
+    @Binding var selection: Value
+    let accent: Color
+    @ViewBuilder let options: Options
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: $selection) { options }
+        } label: {
+            HStack(spacing: 6) {
+                Text(shown).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium))
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+        }
+        .tint(accent)
+        .accessibilityLabel(title)
+        .accessibilityValue(shown)
     }
 }
 

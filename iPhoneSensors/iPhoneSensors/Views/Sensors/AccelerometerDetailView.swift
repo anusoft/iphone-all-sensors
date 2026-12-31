@@ -18,7 +18,7 @@ struct AccelerometerDetailView: View {
                 ThreeAxisView(x: motion.accX, y: motion.accY, z: motion.accZ, title: locManager.t("sensor.accelerometer"), unit: locManager.t("unit.g"), color: .blue)
 
                 if !motion.isAccelerometerAvailable {
-                    SensorLimitNote(text: "CMMotionManager.isAccelerometerAvailable is false (simulator or unsupported hardware), so all axes read 0.")
+                    SensorLimitNote(text: L("CMMotionManager.isAccelerometerAvailable is false (simulator or unsupported hardware), so all axes read 0."))
                 }
 
                 SensorChartView(chartData: chartData, title: locManager.t("sensor.accelerometer"), unit: locManager.t("unit.g"))
@@ -270,7 +270,7 @@ struct RecordingRow: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             
-            Text(recording.startTime, style: .date)
+            Text(recording.startTime, style: .date).environment(\.locale, ScreenText.dates)
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }

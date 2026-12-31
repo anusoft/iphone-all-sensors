@@ -27,7 +27,7 @@ struct ThermalDetailView: View {
                 }
                 .glassCard()
 
-                SDKSectionCard(title: "State Changes", subtitle: "ProcessInfo.thermalStateDidChangeNotification") {
+                SDKSectionCard(title: L("State Changes"), subtitle: "ProcessInfo.thermalStateDidChangeNotification") {
                     if sys.thermalHistory.isEmpty {
                         Text(locManager.t("detail.thermal.noTransitionsObservedYet"))
                             .font(.caption)
@@ -39,7 +39,7 @@ struct ThermalDetailView: View {
                                     .font(.caption.monospaced())
                                     .foregroundStyle(.secondary)
                                 Spacer()
-                                Text(t.state)
+                                Text(LS(t.state))
                                     .font(.subheadline.weight(.semibold))
                             }
                             .accessibilityElement(children: .combine)
@@ -47,7 +47,7 @@ struct ThermalDetailView: View {
                     }
                 }
 
-                SensorLimitNote(text: "iOS exposes only the coarse thermal state (nominal / fair / serious / critical). Actual component temperatures in °C are not available to apps.")
+                SensorLimitNote(text: L("iOS exposes only the coarse thermal state (nominal / fair / serious / critical). Actual component temperatures in °C are not available to apps."))
             }
             .responsivePage()
         }

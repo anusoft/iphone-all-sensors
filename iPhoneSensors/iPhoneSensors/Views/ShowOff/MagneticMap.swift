@@ -71,9 +71,9 @@ struct MagneticMap: View {
     var body: some View {
         SOVariant(sensor: "MAG", accent: SO.magAccent) {
             VStack(spacing: 6) {
-                Picker("Magnetic view", selection: $mode) {
-                    Text("3D Trail").tag(Mode.trail)
-                    Text("Close Scan").tag(Mode.close)
+                Picker(L("Magnetic view"), selection: $mode) {
+                    Text(L("3D Trail")).tag(Mode.trail)
+                    Text(L("Close Scan")).tag(Mode.close)
                 }
                 .pickerStyle(.segmented)
                 .soControl()
@@ -108,7 +108,7 @@ struct MagneticMap: View {
                 readout = .waiting
                 active = true
             } else {
-                issue = "Allow camera access in Settings to map readings."
+                issue = L("Allow camera access in Settings to map readings.")
             }
         }
     }
@@ -116,7 +116,7 @@ struct MagneticMap: View {
     private var activeTrail: some View {
         VStack(spacing: 4) {
             HStack {
-                Text(lidar ? "LiDAR · Cal." : "AR · Cal.")
+                Text(lidar ? L("LiDAR · Cal.") : L("AR · Cal."))
                 Spacer()
                 Text(readout.reading).monospacedDigit()
             }.font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.6)
@@ -125,7 +125,7 @@ struct MagneticMap: View {
                            failure: { error in active = false; issue = error })
                 .clipShape(RoundedRectangle(cornerRadius: 18))
                 .overlay(alignment: .bottom) {
-                    Text("Blue −\(SOU.value(10, .field, digits: 0))  ·  Mint 0  ·  Red +\(SOU.text(10, .field, digits: 0))")
+                    Text(L("Blue −\(SOU.value(10, .field, digits: 0))  ·  Mint 0  ·  Red +\(SOU.text(10, .field, digits: 0))"))
                         .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.65)
                         .padding(7).background(.black.opacity(0.75), in: Capsule()).padding(6)
                         .allowsHitTesting(false)
@@ -136,11 +136,11 @@ struct MagneticMap: View {
                 Text(detail).font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
             }
             HStack {
-                Button("Re-zero") {
+                Button(L("Re-zero")) {
                     readout = .waiting
                     reset += 1
                 }
-                Button("Stop") { active = false }
+                Button(L("Stop")) { active = false }
             }.buttonStyle(.bordered).tint(.mint).frame(minHeight: 44).soControl()
         }
     }
@@ -148,17 +148,17 @@ struct MagneticMap: View {
     private var introduction: some View {
         VStack(spacing: 12) {
             Image(systemName: "cube.transparent").font(.largeTitle).foregroundStyle(.mint)
-            Text("Magnetic field map").font(.title2.bold())
+            Text(L("Magnetic field map")).font(.title2.bold())
             if !motion.isMagnetometerAvailable || !motion.isDeviceMotionAvailable || DemoSensorFeed.isEnabled {
-                Text("A live magnetometer and device motion are required.")
+                Text(L("A live magnetometer and device motion are required."))
             } else if !ARWorldTrackingConfiguration.isSupported {
-                Text("AR world tracking is unavailable. Use Close Scan for nearby objects.")
+                Text(L("AR world tracking is unavailable. Use Close Scan for nearby objects."))
             } else {
-                Text("Start away from the object and hold still to zero. Sweep slowly, then step back to see where the phone took readings.")
-                Text("Move slowly between magnetic readings. Delay measures delivery time, age measures time since capture, and sync shows the timing mismatch.").font(.footnote)
-                Text("Use Close Scan for small objects.").font(.footnote)
+                Text(L("Start away from the object and hold still to zero. Sweep slowly, then step back to see where the phone took readings."))
+                Text(L("Move slowly between magnetic readings. Delay measures delivery time, age measures time since capture, and sync shows the timing mismatch.")).font(.footnote)
+                Text(L("Use Close Scan for small objects.")).font(.footnote)
                 if let issue { Text(issue).foregroundStyle(.orange) }
-                Button("Start mapping") { stopPlayback(); issue = nil; asking = true }
+                Button(L("Start mapping")) { stopPlayback(); issue = nil; asking = true }
                     .buttonStyle(.borderedProminent).tint(SO.magAccent).disabled(asking)
             }
         }
@@ -175,7 +175,7 @@ private struct MapReadout: Equatable {
     var offset: Double?
     var detail: String?
     var warning = false
-    static let waiting = Self(status: "Move slowly to start tracking")
+    static var waiting: Self { Self(status: L("Move slowly to start tracking")) }
 }
 
 private struct MagneticCamera: UIViewRepresentable {
@@ -247,7 +247,7 @@ private struct MagneticCamera: UIViewRepresentable {
                 previous = nil
                 lastMeasured = ProcessInfo.processInfo.systemUptime
                 view.markers.show([])
-                publish(MapReadout(status: "Tracking paused · Move in good light"))
+                publish(MapReadout(status: L("Tracking paused · Move in good light")))
                 return
             }
             let p = frame.camera.transform.columns.3
@@ -258,7 +258,7 @@ private struct MagneticCamera: UIViewRepresentable {
             guard timing.fresh(at: now) else {
                 trail.pauseBaseline()
                 previous = nil
-                publish(MapReadout(status: "Magnetic reading delayed · Hold still", warning: true))
+                publish(MapReadout(status: L("Magnetic reading delayed · Hold still"), warning: true))
                 return
             }
 
@@ -273,7 +273,7 @@ private struct MagneticCamera: UIViewRepresentable {
                       let camera = positions.nearest(to: raw.time, tolerance: 0.065) else {
                     trail.pauseBaseline()
                     previous = nil
-                    publish(MapReadout(status: "Waiting for matching samples · Move slowly", warning: true))
+                    publish(MapReadout(status: L("Waiting for matching samples · Move slowly"), warning: true))
                     continue
                 }
                 sample(pose.value, time: raw.time, camera: camera, timing: timing)
@@ -286,7 +286,7 @@ private struct MagneticCamera: UIViewRepresentable {
             let level = simd_length(SIMD3(field.x, field.y, field.z))
             guard data.magneticField.accuracy != .uncalibrated, level.isFinite, level > 0 else {
                 trail.pauseBaseline()
-                publish(MapReadout(status: "Waiting for compass calibration"))
+                publish(MapReadout(status: L("Waiting for compass calibration")))
                 return
             }
             let offset = max(abs(time - camera.time), abs(time - data.timestamp))
@@ -313,10 +313,10 @@ private struct MagneticCamera: UIViewRepresentable {
             let speedText = speed.map { String(format: "%.0f cm/s", $0 * 100) } ?? "—"
             let baseText = SOU.text(trail.baseline.map { Double($0) }, .field)
             let delta = trail.baseline.map { "  Δ" + SOU.value(Double(level - $0), .field, signed: true, delta: true) } ?? ""
-            let guidance = trail.baseline == nil ? "Hold still away from the object to zero" : "Move slowly · Step back to see the trail"
+            let guidance = trail.baseline == nil ? L("Hold still away from the object to zero") : L("Move slowly · Step back to see the trail")
             publish(MapReadout(reading: SOU.text(Double(level), .field) + delta,
-                               status: movingFast ? "Slow down · Fast samples skipped" : guidance,
-                               offset: offset, detail: "Base \(baseText)  ·  \(speedText)  ·  \(points.count) points",
+                               status: movingFast ? L("Slow down · Fast samples skipped") : guidance,
+                               offset: offset, detail: L("Base \(baseText)  ·  \(speedText)  ·  \(points.count) points"),
                                warning: movingFast))
         }
 
@@ -335,7 +335,7 @@ private struct MagneticCamera: UIViewRepresentable {
         nonisolated func sessionWasInterrupted(_ session: ARSession) {
             Task { @MainActor [weak self] in
                 guard let self, view != nil else { return }
-                parent.failure("Tracking was interrupted. Start a new map.")
+                parent.failure(L("Tracking was interrupted. Start a new map."))
             }
         }
     }

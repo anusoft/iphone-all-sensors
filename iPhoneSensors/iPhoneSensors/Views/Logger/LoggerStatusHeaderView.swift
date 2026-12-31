@@ -47,7 +47,7 @@ struct LoggerStatusHeaderView: View {
     }
 
     private func storageDescription() -> String {
-        let used = ByteCountFormatter.string(fromByteCount: loggingService.storage.totalBytes(), countStyle: .file)
+        let used = ScreenText.bytes(loggingService.storage.totalBytes(), style: .file)
         let capMB = max(UserDefaults.standard.integer(forKey: "logger.storageCapMB"), 1024)
         return "\(used) / \(LocalizedDisplayValue.number("%.0f", Double(capMB), unitKey: "unit.mb", localization: localization))"
     }

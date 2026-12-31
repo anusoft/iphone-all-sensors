@@ -68,7 +68,7 @@ struct SystemInfoView: View {
                         } label: {
                             SystemReadingLabel(
                                 title: locManager.t("label.memoryDetails"), icon: "memorychip", color: .indigo,
-                                reading: ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory)
+                                reading: ScreenText.bytes(Int64(sys.physicalMemory), style: .memory)
                             )
                         }
 
@@ -77,7 +77,7 @@ struct SystemInfoView: View {
                         } label: {
                             SystemReadingLabel(
                                 title: locManager.t("label.storageDetails"), icon: "internaldrive", color: .teal,
-                                reading: "\(ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .file)) \(locManager.t("unit.free"))"
+                                reading: "\(ScreenText.bytes(sys.freeDiskSpace, style: .file)) \(locManager.t("unit.free"))"
                             )
                         }
 
@@ -272,7 +272,7 @@ struct DiagnosticView: View {
         }) {
             HStack {
                 Image(systemName: diagnosticManager.isRunning ? "stop.fill" : "play.fill")
-                Text(diagnosticManager.isRunning ? "Running Tests..." : "Run All Tests")
+                Text(diagnosticManager.isRunning ? L("Running Tests...") : L("Run All Tests"))
             }
             .font(.headline)
             .foregroundStyle(.white)

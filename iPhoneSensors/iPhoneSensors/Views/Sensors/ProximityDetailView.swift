@@ -39,14 +39,14 @@ struct ProximityDetailView: View {
                         .font(.headline)
                     DataRow(label: locManager.t("label.proximityState"), value: reading, icon: "sensor.tag.radiowaves.forward")
                     DataRow(label: locManager.t("label.monitoring"), value: env.isProximityMonitoringEnabled ? locManager.t("value.enabled") : locManager.t("value.disabled"), icon: "checkmark.circle")
-                    DataRow(label: locManager.t("dataviewer.session.device"), value: SystemSensorManager.idiomName(UIDevice.current.userInterfaceIdiom), icon: "iphone")
+                    DataRow(label: locManager.t("dataviewer.session.device"), value: UIDevice.current.model, icon: "iphone")
                 }
                 .glassCard()
 
                 if !hasSensor {
                     SensorLimitNote(text: locManager.t("detail.proximity.noSensorNote"))
                 } else {
-                    SensorLimitNote(text: "Cover the top of the screen (near the earpiece) to trigger it. iOS turns the display off while an object is near; only a near/far flag is exposed, not a distance.", icon: "info.circle")
+                    SensorLimitNote(text: L("Cover the top of the screen (near the earpiece) to trigger it. iOS turns the display off while an object is near; only a near/far flag is exposed, not a distance."), icon: "info.circle")
                 }
             }
             .responsivePage()

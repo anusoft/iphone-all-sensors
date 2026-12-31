@@ -23,7 +23,7 @@ import Translation
 enum AITimeout {
     struct TimedOut: LocalizedError {
         let seconds: Double
-        var errorDescription: String? { "Timed out after \(String(format: "%.0f", seconds)) s" }
+        var errorDescription: String? { L("Timed out after \(String(format: "%.0f", seconds)) s") }
     }
 
     /// Returns `op`'s result, or throws `TimedOut` after `seconds` even if `op` ignores cancellation.
@@ -79,7 +79,10 @@ enum PipelineScore {
         return isUnspaced ? text.filter { $0 != " " }.map { String($0) } : spaced
     }
 
-    static func grade(_ wer: Double) -> String { wer <= 0.10 ? "excellent" : (wer <= 0.25 ? "good" : (wer <= 0.5 ? "fair" : "poor")) }
+    static func grade(_ wer: Double) -> String {
+        wer <= 0.10 ? L("excellent", meaning: "accuracy") : wer <= 0.25 ? L("good", meaning: "accuracy")
+            : wer <= 0.5 ? L("fair", meaning: "accuracy") : L("poor", meaning: "accuracy")
+    }
 
     /// Short test sentences per language so the self-test works for the language you pick.
     static func sample(for languageCode: String) -> String {
@@ -186,6 +189,10 @@ final class SpeechTranslateEngine: ObservableObject {
     private var counter = 0
 
     var stats: PipelineStats { PipelineStats.compute(segments) }
+    func sourceName(_ id: String) -> String {
+        SpeechToTextEngine.name(Locale(identifier: id)) + (installedSpeech.contains(id) ? "  ✓" : "")
+    }
+
     var sourceLanguage: Locale.Language { Locale(identifier: sourceID).language }
     var targetLanguage: Locale.Language? { targetID.isEmpty ? nil : Locale.Language(identifier: targetID) }
 
@@ -199,8 +206,7 @@ final class SpeechTranslateEngine: ObservableObject {
             sourceLocales = await SpeechTranscriber.supportedLocales.sorted { SpeechToTextEngine.name($0) < SpeechToTextEngine.name($1) }
             installedSpeech = Set(await SpeechTranscriber.installedLocales.map(\.identifier))
             if !sourceLocales.contains(where: { $0.identifier == sourceID }) {
-                sourceID = sourceLocales.first(where: { $0.language.languageCode == Locale.current.language.languageCode })?.identifier
-                    ?? sourceLocales.first?.identifier ?? sourceID
+                sourceID = SpeechToTextEngine.preferred(in: sourceLocales)?.identifier ?? sourceID
             }
         }
         #if canImport(Translation)
@@ -217,7 +223,7 @@ final class SpeechTranslateEngine: ObservableObject {
     }
 
     static func langName(_ l: Locale.Language) -> String {
-        Locale.current.localizedString(forIdentifier: l.minimalIdentifier) ?? l.minimalIdentifier
+        ScreenText.names.localizedString(forIdentifier: l.minimalIdentifier) ?? l.minimalIdentifier
     }
 
     func refreshReadiness() async {
@@ -409,14 +415,14 @@ final class SpeechTranslateEngine: ObservableObject {
             texts.forEach { enqueue($0) }
             await waitForQueue()
         } catch {
-            errorText = "Transcription failed: \(error.localizedDescription)"
+            errorText = L("Transcription failed: \(error.localizedDescription)")
         }
     }
 
     @available(iOS 26, *)
     nonisolated static func transcribe(fileURL: URL, localeID: String) async throws -> [String] {
         guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: localeID)) else {
-            throw AIError.unsupported("Locale \(localeID) isn't supported by SpeechTranscriber.")
+            throw AIError.unsupported(L("Locale \(localeID) isn't supported by SpeechTranscriber."))
         }
         let transcriber = SpeechTranscriber(locale: locale, preset: .transcription)
         let file = try AVAudioFile(forReading: fileURL)
@@ -504,7 +510,7 @@ final class SpeechTranslateEngine: ObservableObject {
                         // Empty buffer = end of utterance.
                         if once.claim() {
                             withExtendedLifetime(synth) {}
-                            if file == nil { cont.resume(throwing: AIError.unsupported("No synthesized audio (is a voice installed for \(localeID)?).")) }
+                            if file == nil { cont.resume(throwing: AIError.unsupported(L("No synthesized audio (is a voice installed for \(localeID)?)."))) }
                             else { cont.resume(returning: (url, Double(frames) / rate)) }
                         }
                         return
@@ -528,7 +534,7 @@ final class SpeechTranslateEngine: ObservableObject {
         case .ready: return "Ready"
         case .unknown: return "Checking…"
         case .needsSpeechModel: return "The on-device speech model for this language isn't installed — tap “Download speech model”."
-        case .needsTranslationPack(let s): return "\(s). Tap “Download translation pack”."
+        case .needsTranslationPack(let s): return L("\(LS(s)). Tap “Download translation pack”.")
         case .unsupportedPair: return "This language pair isn't supported by on-device translation."
         case .osTooOld: return "Needs iOS 26 (SpeechAnalyzer + view-less TranslationSession)."
         }

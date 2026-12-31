@@ -85,7 +85,7 @@ enum AIModelCatalog {
     }
 
     private static func langName(_ id: String) -> String {
-        Locale.current.localizedString(forIdentifier: id) ?? id
+        ScreenText.names.localizedString(forIdentifier: id) ?? id
     }
 
     private static func speechItems() async -> [AIModelItem] {
@@ -118,13 +118,13 @@ enum AIModelCatalog {
         var out: [AIModelItem] = AIVoiceCatalog.groupByLanguage(voices, preferred: []).map { g in
             let hq = g.voices.filter { $0.qualityRank > 0 }.count
             return AIModelItem(id: "tts.\(g.languageCode)", kind: .voice, title: g.displayName,
-                               detail: "\(g.voices.count) voices" + (hq > 0 ? " · \(hq) enhanced/premium" : " · standard only"),
+                               detail: L("\(g.voices.count) voices") + (hq > 0 ? L(" · \(hq) enhanced/premium") : L(" · standard only")),
                                state: .ready, languageCode: g.languageCode)
         }
         let personal = voices.filter(\.isPersonal)
         for v in personal {
             out.append(.init(id: "tts.personal.\(v.id)", kind: .voice, title: v.name,
-                             detail: "Personal Voice · \(AIVoiceCatalog.languageName(v.language))",
+                             detail: L("Personal Voice · \(AIVoiceCatalog.languageName(v.language))"),
                              state: .custom, languageCode: AIVoiceCatalog.baseLanguage(v.language)))
         }
         return out
@@ -143,7 +143,7 @@ enum AIModelCatalog {
             switch st {
             case .installed:
                 out.append(.init(id: "tr.\(l.minimalIdentifier)", kind: .translation, title: name,
-                                 detail: "English ⇄ \(name) pack installed", state: .ready, languageCode: l.languageCode?.identifier))
+                                 detail: L("English ⇄ \(name) pack installed"), state: .ready, languageCode: l.languageCode?.identifier))
             case .supported:
                 out.append(.init(id: "tr.\(l.minimalIdentifier)", kind: .translation, title: name,
                                  detail: "Downloads when you translate (system prompt)", state: .needsDownload,
@@ -225,7 +225,7 @@ enum AIVoiceCatalog {
     }
 
     static func languageName(_ bcp47: String) -> String {
-        Locale.current.localizedString(forIdentifier: bcp47.replacingOccurrences(of: "_", with: "-")) ?? bcp47
+        ScreenText.names.localizedString(forIdentifier: bcp47.replacingOccurrences(of: "_", with: "-")) ?? bcp47
     }
 
     /// Groups voices by base language. `preferred` base codes (user's languages) sort first, then A→Z by name.
@@ -238,7 +238,7 @@ enum AIVoiceCatalog {
                 if a.language != b.language { return a.language < b.language }
                 return a.name < b.name
             }
-            let name = Locale.current.localizedString(forLanguageCode: code) ?? code
+            let name = ScreenText.names.localizedString(forLanguageCode: code) ?? code
             return AIVoiceLanguageGroup(languageCode: code, displayName: name.capitalized, voices: sorted,
                                         regions: Array(Set(vs.map(\.language))).sorted())
         }

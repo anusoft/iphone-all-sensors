@@ -112,13 +112,13 @@ private struct BluetoothLiveSummaryCard: View {
     @EnvironmentObject var locManager: LocalizationManager
     @EnvironmentObject var conn: ConnectivitySensorManager
 
-    private var authorizationText: String { CBManager.authorization.btText }
+    private var authorizationText: String { LS(CBManager.authorization.btText) }
 
     private var channelSoundingText: String {
         if #available(iOS 27.0, *) {
-            return CBCentralManager.supports(.channelSounding) ? "Supported" : "Not supported"
+            return CBCentralManager.supports(.channelSounding) ? L("Supported") : L("Not supported")
         }
-        return "Requires iOS 27"
+        return L("Requires iOS 27")
     }
 
     var body: some View {
@@ -129,14 +129,14 @@ private struct BluetoothLiveSummaryCard: View {
                 Text(locManager.t("detail.bluetooth.liveSummary")).font(.headline)
                 Spacer()
                 if conn.isScanning {
-                    StatusBadge(text: "Scanning", color: .blue)
+                    StatusBadge(text: L("Scanning"), color: .blue)
                 }
             }
-            DataRow(label: locManager.t("detail.bluetooth.radio"), value: conn.bluetoothState.btText, icon: "dot.radiowaves.left.and.right")
+            DataRow(label: locManager.t("detail.bluetooth.radio"), value: LS(conn.bluetoothState.btText), icon: "dot.radiowaves.left.and.right")
             DataRow(label: locManager.t("detail.bluetooth.appAuthorization"), value: authorizationText, icon: "hand.raised")
             DataRow(label: locManager.t("detail.bluetooth.devicesFoundNamedTotal"), value: "\(named) / \(peripherals.count)", icon: "list.number")
             DataRow(label: locManager.t("detail.bluetooth.extendedScanConnect"),
-                    value: CBCentralManager.supports(.extendedScanAndConnect) ? "Supported" : "Not supported",
+                    value: CBCentralManager.supports(.extendedScanAndConnect) ? L("Supported") : L("Not supported"),
                     icon: "antenna.radiowaves.left.and.right.circle")
             DataRow(label: locManager.t("detail.bluetooth.channelSounding"), value: channelSoundingText, icon: "ruler")
             DataRow(label: locManager.t("detail.bluetooth.peripheralIbeaconMode"), value: conn.bluetoothState == .unsupported ? locManager.t("detail.value.unavailable") : locManager.t("detail.bluetooth.availableInToolbox"),

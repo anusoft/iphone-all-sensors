@@ -322,9 +322,9 @@ struct NetProxyInfo: Equatable {
     var raw: [String: String] = [:]
 
     var summary: String {
-        if httpEnabled, let h = httpHost { return "HTTP proxy \(h):\(httpPort.map(String.init) ?? "?")" }
+        if httpEnabled, let h = httpHost { return L("HTTP proxy \(h):\(httpPort.map(String.init) ?? "?")") }
         if pacEnabled { return "PAC \(pacURL ?? "(auto)")" }
-        if autoDiscovery { return "WPAD auto-discovery" }
+        if autoDiscovery { return L("WPAD auto-discovery") }
         return "None"
     }
 
@@ -361,22 +361,23 @@ struct VPNAssessment: Equatable {
         var score = 0
         if !routable.isEmpty {
             score += 2
-            a.evidence.append("Tunnel interface with routable address: " +
-                              routable.map { "\($0.name) (\($0.addresses.filter { !$0.isLinkLocal }.map(\.address).joined(separator: ", ")))" }.joined(separator: "; "))
+            let list = routable.map { "\($0.name) (\($0.addresses.filter { !$0.isLinkLocal }.map(\.address).joined(separator: ", ")))" }
+                .joined(separator: "; ")
+            a.evidence.append(L("Tunnel interface with routable address: \(list)"))
         } else if !tunnels.isEmpty {
-            a.evidence.append("\(tunnels.count) tunnel interface(s) up with link-local only (\(tunnels.map(\.name).joined(separator: ", "))) — typical for idle system services, not a VPN on its own.")
+            a.evidence.append(L("\(tunnels.count) tunnel interface(s) up with link-local only (\(tunnels.map(\.name).joined(separator: ", "))) — typical for idle system services, not a VPN on its own."))
         }
         let scopedTunnels = proxy.scopedInterfaces.filter { k in ["utun", "ipsec", "ppp", "tap", "tun"].contains { k.hasPrefix($0) } }
         if !scopedTunnels.isEmpty {
             score += 2
-            a.evidence.append("Scoped proxy table lists tunnel key(s): \(scopedTunnels.joined(separator: ", "))")
+            a.evidence.append(L("Scoped proxy table lists tunnel key(s): \(scopedTunnels.joined(separator: ", "))"))
         }
         if pathUsesOther {
             score += 1
-            a.evidence.append("System path uses an 'other' (virtual) interface type.")
+            a.evidence.append(L("System path uses an 'other' (virtual) interface type."))
         }
         a.verdict = score >= 2 ? .likely : .unlikely
-        if a.evidence.isEmpty { a.evidence.append("No tunnel indicators found.") }
+        if a.evidence.isEmpty { a.evidence.append(L("No tunnel indicators found.")) }
         return a
     }
 }
@@ -1384,7 +1385,7 @@ final class BonjourBrowserModel: ObservableObject {
         errors = []
         byType = [:]
         services = []
-        status = "Browsing \(Self.declaredTypes.count) service types…"
+        status = L("Browsing \(Self.declaredTypes.count) service types…")
         for type in Self.declaredTypes {
             let params = NWParameters()
             params.includePeerToPeer = false
@@ -1412,7 +1413,7 @@ final class BonjourBrowserModel: ObservableObject {
     func stop() {
         browsers.forEach { $0.cancel() }
         browsers = []
-        if isBrowsing { status = "Stopped — \(services.count) service(s)" }
+        if isBrowsing { status = L("Stopped — \(services.count) service(s)") }
         isBrowsing = false
     }
 
@@ -1425,7 +1426,7 @@ final class BonjourBrowserModel: ObservableObject {
                 status = "Local Network access denied — enable it in Settings › Privacy & Security › Local Network."
             }
         case .ready:
-            if errors.isEmpty { status = "Browsing \(browsers.count) service types…" }
+            if errors.isEmpty { status = L("Browsing \(browsers.count) service types…") }
         default: break
         }
     }
@@ -1453,7 +1454,7 @@ final class BonjourBrowserModel: ObservableObject {
                 if case let .hostPort(host, port)? = conn.currentPath?.remoteEndpoint {
                     finish("\(host):\(port)")
                 } else { finish("connected (address hidden)") }
-            case .failed(let e): finish("failed: \(e.debugDescription)")
+            case .failed(let e): finish(L("failed: \(e.debugDescription)"))
             default: break
             }
         }

@@ -494,7 +494,7 @@ enum DepthExporter {
             files.append(url)
         }
         guard let png = DepthEncode.png16Millimeters(grid) else {
-            throw NSError(domain: "DepthExport", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not encode the 16-bit depth PNG"])
+            throw NSError(domain: "DepthExport", code: 1, userInfo: [NSLocalizedDescriptionKey: L("Could not encode the 16-bit depth PNG")])
         }
         try write(png, "depth16_mm.png")
         try write(DepthEncode.float32Meters(grid), "depth_f32_m.bin")
@@ -512,7 +512,7 @@ enum DepthExporter {
         try write(Data(TBJSON.string(json).utf8), "depth.json")
         prune(root: root, keeping: 8)
         let s = grid.stats
-        let summary = String(format: "%d×%d · %@ · %.2f–%.2f m · %.0f%% valid · %d files", grid.width, grid.height, grid.source,
+        let summary = LF("%d×%d · %@ · %.2f–%.2f m · %.0f%% valid · %d files", grid.width, grid.height, LS(grid.source),
                              s.minM, s.maxM, s.validFraction * 100, files.count)
         return DepthExportResult(folder: folder, files: files, summary: summary)
     }

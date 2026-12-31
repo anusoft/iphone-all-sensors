@@ -9,12 +9,12 @@ enum MotionExhibit: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .phone: UIDevice.current.model
-        case .livingRoom: "Living Room"
-        case .cat: "Cat"
-        case .rabbit: "Rabbit"
-        case .chair: "Armchair"
-        case .lamp: "Table Lamp"
-        case .mug: "Mug"
+        case .livingRoom: L("Living Room")
+        case .cat: L("Cat")
+        case .rabbit: L("Rabbit")
+        case .chair: L("Armchair")
+        case .lamp: L("Table Lamp")
+        case .mug: L("Mug")
         }
     }
 
@@ -52,19 +52,19 @@ struct MotionLibrary: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Explore") { SolarFlightButton(); row(.livingRoom) }
-                Section("Animals") { row(.cat); row(.rabbit) }
-                Section("Household") { row(.chair); row(.lamp); row(.mug) }
-                Section("Models") {
+                Section(L("Explore")) { SolarFlightButton(); row(.livingRoom) }
+                Section(L("Animals")) { row(.cat); row(.rabbit) }
+                Section(L("Household")) { row(.chair); row(.lamp); row(.mug) }
+                Section(L("Models")) {
                     row(.phone)
-                    Button(action: importFile) { Label("Import USDZ or OBJ", systemImage: "folder") }
+                    Button(action: importFile) { Label(L("Import USDZ or OBJ"), systemImage: "folder") }
                 }
             }
-            .navigationTitle("3D Library")
+            .navigationTitle(L("3D Library"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(L("Done")) { dismiss() }
                 }
             }
         }

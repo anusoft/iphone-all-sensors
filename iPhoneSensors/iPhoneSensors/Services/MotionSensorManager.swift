@@ -412,7 +412,7 @@ class MotionSensorManager: ObservableObject {
                 // permission) can fail; don't leave device motion frozen app-wide.
                 if self.referenceFrame != Self.defaultReferenceFrame {
                     let failed = Self.referenceFrameName(self.referenceFrame)
-                    self.referenceFrameError = "\(failed) failed: \(error.localizedDescription). Reverted to \(Self.referenceFrameName(Self.defaultReferenceFrame))."
+                    self.referenceFrameError = L("\(failed) failed: \(error.localizedDescription). Reverted to \(Self.referenceFrameName(Self.defaultReferenceFrame)).")
                     DispatchQueue.main.async { [weak self] in self?.resetReferenceFrame() }
                 }
                 return
@@ -699,7 +699,7 @@ class MotionSensorManager: ObservableObject {
     func setReferenceFrame(_ frame: CMAttitudeReferenceFrame) {
         guard frame != referenceFrame else { return }
         guard CMMotionManager.availableAttitudeReferenceFrames().contains(frame) else {
-            referenceFrameError = "\(Self.referenceFrameName(frame)) is not available on this device."
+            referenceFrameError = L("\(Self.referenceFrameName(frame)) is not available on this device.")
             return
         }
         referenceFrame = frame

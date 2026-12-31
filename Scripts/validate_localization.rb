@@ -11,11 +11,12 @@ SENSOR_ID_PATH = File.join(ROOT, "iPhoneSensors", "iPhoneSensors", "Models", "Lo
 APP_SOURCE_ROOT = File.join(ROOT, "iPhoneSensors", "iPhoneSensors")
 SHOW_OFF_SOURCE_ROOT = File.join(APP_SOURCE_ROOT, "Views", "ShowOff")
 
-# Screens whose hard-coded UI literals / unit embeds are knowingly still English.
-# Only the "hard-coded translatable text" and "embeds display units" checks skip
-# these paths; key coverage for anything they look up is still enforced.
-# Shrink this list as each screen gets localized.
-DEFERRED_LOCALIZATION_PATHS = [
+SCREENS_CATALOG_PATH = File.join(APP_SOURCE_ROOT, "Resources", "Screens.xcstrings")
+
+# Unit symbols (km/h, dBm, µT, MB…) are the same in every language on these screens, so they
+# stay inside the text. Only the "embeds display units" check skips the files: their words are
+# checked like everywhere else, and what goes through `L`, `LF` and `LS` against Screens.xcstrings.
+UNIT_SYMBOLS_IN_TEXT_PATHS = [
   "Views/Toolbox/AIToolboxView.swift",
   "Views/Toolbox/BluetoothToolboxView.swift",
   "Views/Toolbox/CameraToolboxView.swift",
@@ -42,12 +43,11 @@ DEFERRED_LOCALIZATION_PATHS = [
   "Views/ShowOff/RideController.swift",
   "Views/ShowOff/SceneAssets.swift",
   "Views/ShowOff/SolarFlight.swift",
-  # Unit symbols (GiB, MB…), which stay the same in every language.
   "Views/ShowOff/SOUnits.swift"
 ].map { |relative| File.join(APP_SOURCE_ROOT, relative) }.freeze
 
-def deferred_localization_path?(path)
-  DEFERRED_LOCALIZATION_PATHS.include?(path)
+def unit_symbols_in_text?(path)
+  UNIT_SYMBOLS_IN_TEXT_PATHS.include?(path)
 end
 
 SOURCE_USED_DYNAMIC_KEYS = %w[
@@ -143,7 +143,12 @@ APP_UI_LITERAL_ALLOWLIST = [
   /^BPM$/,
   /^HRV$/,
   /^SpO₂$/,
-  /^kPa$/
+  /^kPa$/,
+  # Symbols and HTTP methods on the Toolbox and Show-Off screens.
+  /^[0-9. ]*(?:dBm|ms|m|s|g|B)$/,
+  /^V\/S$/,
+  /^a×4$/,
+  /^(?:GET|HEAD)$/
 ].freeze
 
 source = File.read(LOCALIZATION_PATH, encoding: "UTF-8")
@@ -177,6 +182,8 @@ def main_tables(source)
   abort "Could not parse the main table: #{missing.join(', ')}" unless missing.empty?
   tables
 end
+
+SCREENS = JSON.parse(File.read(SCREENS_CATALOG_PATH, encoding: "UTF-8")).fetch("strings")
 
 MAIN_TABLES = main_tables(source)
 EXTRAS_TABLES = struct_tables(source, "ExtrasTable")
@@ -228,63 +235,11 @@ SHOW_OFF_LITERAL_ALLOWLIST = [
   /^-?\d+ h$/,
 ].freeze
 
+# Labels that read like English in the Show-Off table are translated in Screens.xcstrings.
 SHOW_OFF_SOURCE_EQUAL_VALUE_ALLOWLIST = [
-  /^Auto$/, # the same word in Spanish, French, German, Portuguese and Italian
-  /^%d /,
-  /^Heading %d°$/,
-  /GPS/,
-  /CPU/,
-  /RSSI/,
-  /ISO/,
-  /Hz/,
-  /kPa/,
-  /km\/h/,
-  /rad\/s/,
-  /μT/,
-  /Δ/,
-  /ECG/,
-  /VU/,
-  /3D/,
-  /AR$/,
-  /^30 min trace$/,
-  /30 s/,
-  /60 s/,
-  /5 Hz/,
-  /32×32/,
-  /8×8/,
-  /X-AXIS/,
-  /COORDINATES/,
-  /ALTITUDE/,
-  /ASCENT/,
-  /PRESSURE/,
-  /DECLINATION/,
-  /TRACE/,
-  /FLICKER/,
-  /DISCHARGE/,
-  /SPEED/,
-  /HORIZONTAL/,
-  /QIBLA/,
-  /SOS/,
-  /MORSE/,
-  /EST/,
-  /FRONT-CAM/,
-  /^G-Force · Lateral$/,
-  /^NEAR \/ FAR · scoreboard$/,
-  /^FIX ·/,
-  /^MAP OPTIONS$/,
-  /^NORMAL$/,
-  /^RESET$/,
-  /^METERS/,
-  /^FLOOR$/,
-  /^FLIGHTS/,
-  /^RISING$/,
-  /^BROADCASTING$/,
-  /^REVOLUTIONS$/,
-  /^CALIBRATED$/,
-  /^4 EFFICIENCY/,
-  /^8 THREADS$/,
-  /^HH:MM:SS$/,
-  /^AB:CD:/
+  /^RMS Δ$/,
+  /^\|B\| μT$/,
+  /^FIX · ISO 8601$/
 ].freeze
 
 def show_off_literal_allowed?(literal)
@@ -302,6 +257,13 @@ end
 
 def table_entries(body)
   (body || "").scan(/^\s*"([^"]+)"\s*:\s*"((?:\\.|[^"])*)"/).to_h
+end
+
+def swift_unescaped(literal)
+  literal.gsub(/\\(?:u\{(\h+)\}|(.))/) do
+    code = Regexp.last_match(1)
+    code ? [code.hex].pack("U") : { "n" => "\n", "t" => "\t", "r" => "\r" }.fetch(Regexp.last_match(2), Regexp.last_match(2))
+  end
 end
 
 def text_outside_swift_interpolation(literal)
@@ -371,6 +333,40 @@ def unlocalized_show_off_text_literals
   literals
 end
 
+# The older Show-Off screens hand plain English to `SOText`, which looks in the Show-Off
+# table first and then in Screens.xcstrings. Everything in these files that has words must be
+# in one of them, except what is never shown (formats, identifiers) or is the same everywhere.
+SHOW_OFF_NOT_TRANSLATED = [
+  /^(?:HH:mm|HH:mm:ss|EEEEE|EEEdMMM|mapPage|hourglass|location|track|hi|N\/A)$/, # not shown
+  /^(?:gpsmap|com\.allsensors|magaccuracy|activity|network|compass|lens|detail|label|value|unit)\./,
+  /^(?:walk|run|cycl|bicycle|station)$/, # compared with the activity state
+  /^(?:IPv4|IPv6|DNS|DD|DMS|UUID|SSID|SR|CH|MAJ|GPS|LAT|LON|TrueDepth|G[xyz]|RMS Δ)$/,
+  /^(?:H:MM:SS|M:SS|FIX · ISO 8601)$/,
+  /^OK · /
+].freeze
+
+def show_off_untranslated_literals(translated)
+  literals = Set.new
+  Dir.glob(File.join(SHOW_OFF_SOURCE_ROOT, "ShowOffVariants_*.swift")).sort.each do |path|
+    File.foreach(path, encoding: "UTF-8").with_index(1) do |line, number|
+      next if line.match?(%r{^\s*//})
+
+      line.sub(%r{\s//\s.*}, "").scan(/(.*?)#{SWIFT_LITERAL}/) do |before, literal|
+        next if before.match?(/(?<![A-Za-z])LF?\($|(?:systemName|systemImage|icon|sensor|identifier|meaning): ?$|String\(format: ?$|\bt\($/)
+        next if literal.match?(/\A[a-z0-9]+(?:\.[a-z0-9]+)+\z/) || SHOW_OFF_NOT_TRANSLATED.any? { |pattern| literal.match?(pattern) }
+
+        words = text_outside_swift_interpolation(literal).gsub(/%[-+#0]*\d*(?:\.\d+)?l*[a-zA-Z@]/, "")
+        next unless words.match?(/[A-Za-z]{2}/)
+        next if words.scan(/[A-Za-z]{2,}/).all? { |word| %w[dBm Hz ms Wi Fi].include?(word) }
+        next if translated.call(swift_unescaped(literal))
+
+        literals << "#{File.basename(path)}:#{number}: #{literal}"
+      end
+    end
+  end
+  literals
+end
+
 def app_ui_literal_translatable?(literal)
   visible_literal = text_outside_swift_interpolation(literal)
   visible_literal.match?(/[A-Za-z]/) && !app_ui_literal_allowed?(literal)
@@ -382,7 +378,6 @@ def unlocalized_app_ui_text_literals
   roots.each do |root|
     Dir.glob(File.join(root, "**", "*.swift")).sort.each do |path|
       next if path.include?(File.join("Views", "ShowOff", "ShowOffVariants_"))
-      next if deferred_localization_path?(path)
 
       text = File.read(path, encoding: "UTF-8")
       patterns = [
@@ -448,7 +443,7 @@ def unlocalized_display_unit_values
     Dir.glob(File.join(root, "**", "*.swift")).sort.each do |path|
       next if path.include?(File.join("Views", "ShowOff", "ShowOffVariants_"))
       next if path.include?(File.join("Views", "Screenshots"))
-      next if deferred_localization_path?(path)
+      next if unit_symbols_in_text?(path)
 
       relative_path = path.sub(ROOT + "/", "")
       File.readlines(path, encoding: "UTF-8").each_with_index do |line, index|
@@ -482,7 +477,7 @@ end
 
 def show_off_variant_source_equal_values(language)
   show_off_variant_entries(language)
-    .select { |source_text, value| source_text == value && !show_off_source_equal_value_allowed?(source_text) }
+    .select { |source_text, value| source_text == value && !SCREENS.key?(swift_unescaped(source_text)) && !show_off_source_equal_value_allowed?(source_text) }
     .map(&:first)
 end
 
@@ -619,6 +614,97 @@ LANGUAGES.each do |language|
   failed = true
   warn "#{language} has source-equal placeholder localizations:"
   warn source_equal_placeholders.map { |key| "  #{key}=#{values[key]}" }.join("\n")
+end
+
+# Screens.xcstrings: the texts that go through `L`, `LF` and `LS` (Services/ScreenText.swift).
+SCREENS_PLACEHOLDER = /%(?:(\d+)\$)?([-+0#]*\d*(?:\.\d+)?l*[a-zA-Z@]|%)/
+SWIFT_LITERAL = /"((?:\\\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\\[^(]|[^"\\\n])*)"/
+
+def screens_placeholders(text)
+  position = 0
+  text.scan(SCREENS_PLACEHOLDER).map do |number, type|
+    next "%" if type == "%"
+
+    position += 1
+    "#{number || position}#{type}"
+  end.sort
+end
+
+# `L("\(count) devices")` is stored as "%lld devices". The type isn't visible in the source,
+# so both are compared with a mark in place of each value.
+def screens_shape(text)
+  text.gsub("%%", "\u0001").gsub(SCREENS_PLACEHOLDER, "\u0000").gsub("%", "\u0001")
+end
+
+# The source and, on lines of their own, the code inside every `\(…)`, which can hold more texts.
+def with_interpolated_code(text)
+  inner = text.scan(SWIFT_LITERAL).flatten.flat_map { |literal| literal.scan(/\\\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/) }.flatten
+  inner = inner.select { |code| code.include?('"') }
+  inner.empty? ? text : "#{text}\n#{with_interpolated_code(inner.join("\n"))}"
+end
+
+def screens_shape_of_literal(literal)
+  shape = literal.gsub("%", "\u0001").gsub(/\\\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/, "\u0000")
+  swift_unescaped(shape)
+end
+
+screens = SCREENS
+screens_problems = []
+screens.each do |key, entry|
+  (APP_LANGUAGE_CODES - ["en"]).each do |code|
+    value = entry.dig("localizations", code, "stringUnit", "value")
+    if value.nil? || value.strip.empty?
+      screens_problems << "#{code} is missing #{key.inspect}"
+      next
+    end
+    screens_problems << "#{code} has other placeholders: #{key.inspect} -> #{value.inspect}" if screens_placeholders(key) != screens_placeholders(value)
+    if key.start_with?(" ") != value.start_with?(" ") || key.end_with?(" ") != value.end_with?(" ")
+      screens_problems << "#{code} loses the space at an end: #{key.inspect} -> #{value.inspect}"
+    end
+    if !%w[zh ja ko].include?(code) && value.match?(/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/)
+      screens_problems << "#{code} is in another script: #{key.inspect} -> #{value.inspect}"
+    end
+  end
+end
+
+screens_shapes = screens.keys.to_set { |key| screens_shape(key) }
+literals_in_source = Set.new
+Dir.glob(File.join(APP_SOURCE_ROOT, "**", "*.swift")).sort.each do |path|
+  next if path.end_with?("ScreenText.swift")
+
+  text = with_interpolated_code(File.read(path, encoding: "UTF-8").gsub(%r{^\s*//.*$}, ""))
+  name = File.basename(path)
+  text.scan(/(?<![A-Za-z])(?:L|words)\(\s*#{SWIFT_LITERAL}(?:, meaning: "([^"]+)")?/) do |literal, meaning|
+    shape = screens_shape_of_literal(literal)
+    shape += " [#{meaning}]" if meaning
+    literals_in_source << shape
+    screens_problems << "#{name}: L(#{literal.inspect}) isn't in Screens.xcstrings" unless screens_shapes.include?(shape)
+  end
+  text.scan(/(?<![A-Za-z])LF\(\s*#{SWIFT_LITERAL}/) do |(literal)|
+    literals_in_source << screens_shape(swift_unescaped(literal))
+    screens_problems << "#{name}: LF(#{literal.inspect}) isn't in Screens.xcstrings" unless screens.key?(swift_unescaped(literal))
+  end
+  text.scan(SWIFT_LITERAL) { |(literal)| literals_in_source << screens_shape(swift_unescaped(literal)) }
+end
+# A renamed enum value or note would show up in English again without this.
+screens.each_key do |key|
+  screens_problems << "Screens.xcstrings: nothing uses #{key.inspect}" unless literals_in_source.include?(screens_shape(key))
+end
+
+show_off_texts = LANGUAGES.map { |language| show_off_variant_entries(language).to_set { |text, _| swift_unescaped(text).downcase } }
+untranslated_show_off = show_off_untranslated_literals(lambda do |text|
+  screens.key?(text) || show_off_texts.all? { |texts| texts.include?(text.downcase) }
+end)
+unless untranslated_show_off.empty?
+  failed = true
+  warn "Show-Off screens show text without a translation:"
+  warn untranslated_show_off.to_a.map { |literal| "  #{literal}" }.join("\n")
+end
+
+unless screens_problems.empty?
+  failed = true
+  warn "Screens.xcstrings doesn't match the app (#{screens_problems.size}):"
+  warn screens_problems.first(80).map { |problem| "  #{problem}" }.join("\n")
 end
 
 CJK = /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/

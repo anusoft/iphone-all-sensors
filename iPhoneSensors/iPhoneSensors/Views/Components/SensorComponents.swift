@@ -41,15 +41,15 @@ private enum AdaptiveLayoutMetrics {
 @MainActor
 enum LocalizedDisplayValue {
     static func number(_ format: String, _ value: Double, unitKey: String, localization: LocalizationManager) -> String {
-        "\(String(format: format, value)) \(localization.t(unitKey))"
+        "\(ScreenText.value(String(format: format, value))) \(localization.t(unitKey))"
     }
 
     static func numberNoSpace(_ format: String, _ value: Double, unitKey: String, localization: LocalizationManager) -> String {
-        "\(String(format: format, value))\(localization.t(unitKey))"
+        ScreenText.value("\(String(format: format, value))\(localization.t(unitKey))")
     }
 
     static func ratio(_ format: String, _ first: Double, _ second: Double, unitKey: String, localization: LocalizationManager) -> String {
-        "\(String(format: format, first, second)) \(localization.t(unitKey))"
+        "\(ScreenText.value(String(format: format, first, second))) \(localization.t(unitKey))"
     }
 }
 

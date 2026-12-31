@@ -50,7 +50,7 @@ fileprivate extension LocationSensorManager {
     var soVAcc: String { verticalValid ? SOU.text(verticalAccuracy, .length, delta: true) : "—" }
     var soFloor: String { floor.map(String.init) ?? "—" }
     var soSourceShort: String {
-        if isSimulatedBySoftware == true { return "SIM" }
+        if isSimulatedBySoftware == true { return L("SIM", meaning: "simulated") }
         if isProducedByAccessory == true { return "ACCESSORY" }
         return "DEVICE"
     }
@@ -89,7 +89,7 @@ private struct SOMotionChip: View {
                 if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)) }
                 SOTextLabel(title)
                     .font(.system(size: 11, weight: .heavy).width(.condensed))
-                    .tracking(1.2)
+                    .tracking(ScreenText.spacing(1.2))
                     .lineLimit(1)
             }
             .foregroundStyle(.white)
@@ -100,7 +100,7 @@ private struct SOMotionChip: View {
             .contentShape(Capsule())
         }
         .buttonStyle(SOPressStyle())
-        .accessibilityLabel(title)
+        .accessibilityLabel(SOText.shown(title))
     }
 }
 
@@ -249,7 +249,7 @@ private struct GPSMapButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(SOPressStyle(scale: 0.88))
-        .accessibilityLabel(label)
+        .accessibilityLabel(SOText.shown(label))
     }
 }
 
@@ -336,7 +336,7 @@ private struct GPSHeadingTape: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            SOLabel(text: heading.map { "Heading \(Int($0.rounded()))° \(reference)" } ?? "Heading —", size: 9)
+            SOLabel(text: heading.map { L("Heading \(Int($0.rounded()))° \(SOText.shown(reference))") } ?? L("Heading —"), size: 9)
             Canvas { ctx, size in
                 guard let heading else { return }
                 let span = 120.0
@@ -352,7 +352,7 @@ private struct GPSHeadingTape: View {
                     ctx.stroke(p, with: .color(.white.opacity(major ? 0.6 : 0.25)), lineWidth: 1)
                     if major {
                         let label: String = [0: "N", 90: "E", 180: "S", 270: "W"][norm] ?? String(format: "%03d", norm)
-                        ctx.draw(Text(label)
+                        ctx.draw(Text(SOText.shown(label))
                                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                                     .foregroundColor(label.count == 1 ? accent : .white.opacity(0.7)),
                                  at: .init(x: x, y: 6))
@@ -366,7 +366,7 @@ private struct GPSHeadingTape: View {
             .clipShape(RoundedRectangle(cornerRadius: 4))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(heading.map { "Heading \(Int($0.rounded())) degrees" } ?? "Heading unavailable")
+        .accessibilityLabel(heading.map { L("Heading \(Int($0.rounded())) degrees") } ?? L("Heading unavailable"))
     }
 }
 
@@ -378,7 +378,7 @@ private struct GPSHud: View {
                 SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     HStack {
-                        SOLabel(text: "FLR · \(loc.soFloor)", size: 9)
+                        SOLabel(text: L("FLR · \(loc.soFloor)"), size: 9)
                         Spacer()
                         GPSFixBadge(loc: loc)
                     }
@@ -392,7 +392,7 @@ private struct GPSHud: View {
                             .lineLimit(1)
                             .padding(.top, 8)
                         SOMono(text: loc.speedValid && loc.speedAccuracy >= 0
-                               ? SOU.accuracy(loc.speedAccuracy, .speed) : "SPEED ACCURACY —",
+                               ? SOU.accuracy(loc.speedAccuracy, .speed) : SOText.shown("SPEED ACCURACY —"),
                                size: 11, color: .white.opacity(0.5))
                         SOLabel(text: soUnitsHint, size: 8, opacity: 0.4)
                             .padding(.top, 8)
@@ -488,7 +488,7 @@ private struct GPSMinMax: View {
             } label: {
                 SOTextLabel("RESET")
                     .font(.system(size: 11, weight: .semibold).width(.condensed))
-                    .tracking(1.5)
+                    .tracking(ScreenText.spacing(1.5))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)
@@ -497,7 +497,7 @@ private struct GPSMinMax: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(SOPressStyle())
-            .accessibilityLabel("Reset session statistics")
+            .accessibilityLabel(L("Reset session statistics"))
             .frame(maxWidth: .infinity)
             .padding(.bottom, 12)
         }
@@ -536,7 +536,8 @@ private struct GPSMinMax: View {
             }
             SOFormattedLabel(format: "last %d", value: values.count, size: 8).padding(.top, 4)
         }
-        .frame(width: 56, alignment: .trailing)
+        .frame(minWidth: 56, alignment: .trailing)
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityHidden(true)
     }
 
@@ -687,7 +688,7 @@ private struct GPSCoords: View {
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
                         .soTappable(haptic: false) { copyCoordinates() }
-                        .accessibilityHint("Copies the coordinates")
+                        .accessibilityHint(L("Copies the coordinates"))
                         HStack(spacing: 4) {
                             format("DD",  active: !useDMS) { useDMS = false }
                             format("DMS", active: useDMS) { useDMS = true }
@@ -696,7 +697,7 @@ private struct GPSCoords: View {
                         .background(Capsule().fill(.black.opacity(0.4)))
                         .padding(.top, 14)
                         .soModeFeedback(useDMS ? "DMS" : "DD")
-                        SOMono(text: SOU.accuracy(loc.horizontalAccuracy, .length) + " · " + loc.soSourceShort,
+                        SOMono(text: SOU.accuracy(loc.horizontalAccuracy, .length) + " · " + SOText.shown(loc.soSourceShort),
                                size: 12, color: .white.opacity(0.72))
                             .soUnitReading(.length, value: loc.horizontalAccuracy, delta: true)
                             .padding(.top, 14)
@@ -760,7 +761,7 @@ private struct GPSCoords: View {
         .minimumScaleFactor(0.4)
     }
     private func dmsLine(_ s: String) -> some View {
-        Text(s)
+        Text(SOText.shown(s))
             .font(.system(size: 40, weight: .semibold, design: .monospaced))
             .monospacedDigit()
             .foregroundStyle(.white)
@@ -781,7 +782,7 @@ private struct GPSCoords: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(SOPressStyle())
-        .accessibilityLabel(t == "DD" ? "Decimal degrees" : "Degrees minutes seconds")
+        .accessibilityLabel(t == "DD" ? L("Decimal degrees") : L("Degrees minutes seconds"))
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
@@ -826,7 +827,7 @@ private struct GPSOrbit: View {
     }
 
     private var stateText: String {
-        if case .fix(let q) = loc.fixState { return q.rawValue.uppercased() }
+        if case .fix(let quality) = loc.fixState { return quality.title }
         if case .stale = loc.fixState { return "STALE" }
         return "—"
     }
@@ -858,7 +859,7 @@ private struct GPSOrbit: View {
                         .strokeBorder(SO.gpsAccent.opacity(0.3), style: .init(lineWidth: 1, dash: [3, 4]))
                         .frame(width: CGFloat(d), height: CGFloat(d))
                         .rotationEffect(.degrees(t * 6))
-                    Text(label)
+                    Text(SOText.shown(label))
                         .font(.system(size: 8, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.45))
                         .offset(y: -CGFloat(d) / 2 - 6)
@@ -883,7 +884,7 @@ private struct GPSOrbit: View {
             .frame(width: 320, height: 320)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Accuracy " + SOU.text(loc.horizontalAccuracy, .length, digits: 0))
+        .accessibilityLabel(L("Accuracy \(SOU.text(loc.horizontalAccuracy, .length, digits: 0))"))
     }
 }
 
@@ -1222,12 +1223,12 @@ private struct GPSTrack: View {
         let (label, color): (String, Color) = {
             let text = SOU.text(acc, .length, delta: true)
             if acc < 10 { return ("OK · \(text)", .green) }
-            if acc < 30 { return ("FAIR · \(text)", .yellow) }
-            return ("POOR · \(text)", .red)
+            if acc < 30 { return (L("FAIR · \(text)"), .yellow) }
+            return (L("POOR · \(text)"), .red)
         }()
         return HStack(spacing: 4) {
             Circle().fill(color).frame(width: 6, height: 6)
-            Text(label)
+            Text(SOText.shown(label))
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color)
         }
@@ -1344,7 +1345,7 @@ private struct GPSMap: View {
                 if lookAroundUnavailable {
                     SOTextLabel("LOOK AROUND UNAVAILABLE HERE")
                         .font(.system(size: 11, weight: .heavy).width(.condensed))
-                        .tracking(1)
+                        .tracking(ScreenText.spacing(1))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 10)
                         .background(Capsule().fill(.black.opacity(0.8)))
@@ -1400,7 +1401,7 @@ private struct GPSMap: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(SOPressStyle())
-                .accessibilityLabel("Close map options")
+                .accessibilityLabel(L("Close map options"))
             }
             .frame(height: 28)
 
@@ -1437,16 +1438,16 @@ private struct GPSMap: View {
     private func segRow<T: SOSegOption>(_ title: String, selection: Binding<T>, options: [T]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             SOLabel(text: title, size: 8)
-            LiveSegments(title, selection: selection, options: options) { $0.label }
+            LiveSegments(SOText.shown(title), selection: selection, options: options) { SOText.shown($0.label) }
             .onChange(of: selection.wrappedValue) { _, _ in SOHaptics.tick() }
         }
     }
 
     private func toggleRow(_ title: String, _ value: Binding<Bool>) -> some View {
         Toggle(isOn: value) {
-            Text(title)
+            Text(SOText.shown(title))
                 .font(.system(size: 12, weight: .semibold).width(.condensed))
-                .tracking(1)
+                .tracking(ScreenText.spacing(1))
                 .foregroundStyle(.white)
         }
         .tint(SO.gpsAccent)
@@ -1870,7 +1871,7 @@ private struct SOLookAroundSheet: View {
                     .contentShape(Circle())
             }
             .buttonStyle(SOPressStyle())
-            .accessibilityLabel("Close Look Around")
+            .accessibilityLabel(L("Close Look Around"))
             .padding(.top, 16)
             .padding(.trailing, 16)
         }
@@ -1939,7 +1940,7 @@ private struct HeadingAccuracyPill: View {
         let color: Color = cal.level >= 3 ? .green : (cal.level == 2 ? .yellow : .orange)
         return HStack(spacing: 6) {
             Circle().fill(color).frame(width: 5, height: 5)
-            Text(accuracy >= 0 ? "ACC ±\(Int(accuracy.rounded()))° · \(cal.label)" : "ACC · \(cal.label)")
+            Text(accuracy >= 0 ? L("ACC ±\(Int(accuracy.rounded()))° · \(SOText.shown(cal.label))") : L("ACC · \(SOText.shown(cal.label))"))
                 .font(.system(size: 10, weight: .semibold))
                 .lineLimit(1)
         }
@@ -1971,7 +1972,7 @@ private struct HeadingRose: View {
                                 .foregroundStyle(.white)
                             Text(GeoIntelService.cardinal(deg))
                                 .font(.system(size: 22, weight: .heavy).width(.condensed))
-                                .tracking(8)
+                                .tracking(ScreenText.spacing(8))
                                 .foregroundStyle(SO.headingAccent)
                         }
                         .accessibilityElement(children: .combine)
@@ -1982,7 +1983,7 @@ private struct HeadingRose: View {
                         SOHaptics.tick()
                         useTrue = !showTrue
                     }
-                    .accessibilityHint("Switches between true and magnetic north")
+                    .accessibilityHint(L("Switches between true and magnetic north"))
                     SOLabel(text: loc.trueHeadingValid ? "TAP DIAL · TRUE / MAGNETIC" : "MAGNETIC NORTH", size: 8, opacity: 0.4)
                         .padding(.top, 4)
                     Spacer(minLength: 12)
@@ -2013,9 +2014,10 @@ private struct HeadingRose: View {
             if !active { SOHaptics.tick() }
             action()
         } label: {
-            Text(s)
+            Text(SOText.shown(s))
                 .font(.system(size: 10, weight: .heavy))
-                .tracking(1)
+                .tracking(ScreenText.spacing(1))
+                .fixedSize()
                 .padding(.horizontal, 14)
                 .frame(minWidth: 44, minHeight: 44)
                 .background(active ? Capsule().fill(SO.headingAccent) : Capsule().fill(Color.clear))
@@ -2024,7 +2026,7 @@ private struct HeadingRose: View {
         }
         .buttonStyle(SOPressStyle())
         .disabled(!enabled)
-        .accessibilityLabel(s == "TRUE" ? "True north" : "Magnetic north")
+        .accessibilityLabel(s == "TRUE" ? L("True north") : L("Magnetic north"))
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
@@ -2054,15 +2056,15 @@ private struct HeadingRadar: View {
                             SOHaptics.thud()
                             pinned = pinned == nil ? loc.bestHeading : nil
                         }
-                        .accessibilityLabel(pinned == nil ? "Pin the current bearing" : "Clear the pinned bearing")
+                        .accessibilityLabel(pinned == nil ? L("Pin the current bearing") : L("Clear the pinned bearing"))
                     SOLabel(text: pinned == nil ? "TAP SCOPE TO PIN A BEARING" : "PINNED · TAP TO CLEAR", size: 8, opacity: 0.5)
                     Spacer(minLength: 12)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pinText)
-                            Text("BRG: \(Int(loc.bestHeading.rounded()) % 360)° \(loc.trueHeadingValid ? "TRUE" : "MAG")")
-                            Text(loc.headingAccuracy >= 0 ? "ACC: ±\(Int(loc.headingAccuracy.rounded()))°" : "ACC: —")
-                            Text(loc.courseValid ? "COG: \(Int(loc.course.rounded()))°" : "COG: — (not moving)")
+                            Text(L("BRG: \(Int(loc.bestHeading.rounded()) % 360)° \(loc.trueHeadingValid ? L("TRUE") : L("MAG"))"))
+                            Text(loc.headingAccuracy >= 0 ? L("ACC: ±\(Int(loc.headingAccuracy.rounded()))°") : L("ACC: —"))
+                            Text(loc.courseValid ? L("COG: \(Int(loc.course.rounded()))°") : L("COG: — (not moving)"))
                         }
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(scope.opacity(0.85))
@@ -2075,9 +2077,9 @@ private struct HeadingRadar: View {
     }
     /// Signed turn (−180…180°) from the current heading to the pinned bearing.
     private var pinText: String {
-        guard let pinned else { return "PIN: —" }
+        guard let pinned else { return L("PIN: —") }
         let delta = (pinned - loc.bestHeading + 540).truncatingRemainder(dividingBy: 360) - 180
-        return String(format: "PIN: %d° · TURN %+.0f°", Int(pinned.rounded()) % 360, delta)
+        return LF("PIN: %d° · TURN %+.0f°", Int(pinned.rounded()) % 360, delta)
     }
     /// Scope rotates with the device: N marker always points at real north;
     /// the hollow marker is course over ground when moving.
@@ -2155,7 +2157,7 @@ private struct HeadingDual: View {
                             ? Hold(magnetic: loc.magneticHeading, trueNorth: loc.trueHeading, trueValid: loc.trueHeadingValid)
                             : nil
                     }
-                    .accessibilityHint(hold == nil ? "Holds the current readings" : "Releases the held readings")
+                    .accessibilityHint(hold == nil ? L("Holds the current readings") : L("Releases the held readings"))
                     SOLabel(text: hold == nil ? "TAP DIALS TO HOLD" : "HOLD · TAP TO RELEASE", size: 8,
                             opacity: hold == nil ? 0.4 : 0.9)
                         .padding(.top, 8)
@@ -2207,7 +2209,7 @@ private struct HeadingDual: View {
                 .foregroundStyle(color)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(deg.map { "\(label) \(Int($0.rounded())) degrees" } ?? "\(label) unavailable")
+        .accessibilityLabel(deg.map { L("\(SOText.shown(label)) \(Int($0.rounded())) degrees") } ?? L("\(SOText.shown(label)) unavailable"))
     }
     /// Marker offset proportional to declination over a ±30° scale.
     private func declinationBar(_ decl: Double?) -> some View {
@@ -2226,7 +2228,7 @@ private struct HeadingDual: View {
                 }
                 VStack {
                     Spacer()
-                    Text(decl.map { String(format: "%+.1f° %@", $0, $0 >= 0 ? "E" : "W") } ?? "— (needs location fix)")
+                    Text(decl.map { String(format: "%+.1f° %@", $0, $0 >= 0 ? "E" : "W") } ?? L("— (needs location fix)"))
                         .font(.system(size: 9, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.6))
                         .padding(.bottom, 4)
@@ -2241,7 +2243,7 @@ private struct HeadingDual: View {
         }
         .frame(height: 60)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(decl.map { String(format: "Declination %.1f degrees", $0) } ?? "Declination unavailable")
+        .accessibilityLabel(decl.map { LF("Declination %.1f degrees", $0) } ?? L("Declination unavailable"))
     }
 }
 
@@ -2323,7 +2325,7 @@ private struct AccelGForce: View {
                             SOHaptics.thud()
                             session = AccelSession()
                         }
-                        .accessibilityLabel("Reset session peak")
+                        .accessibilityLabel(L("Reset session peak"))
                     Spacer().frame(height: 10)
                     // A tap anywhere moves every readout to the next unit system.
                     VStack(spacing: 0) {
@@ -2344,7 +2346,7 @@ private struct AccelGForce: View {
                     SOLabel(text: "TAP DIAL TO RESET PEAK · TAP VALUE FOR UNITS", size: 8, opacity: 0.4)
                     Spacer(minLength: 10)
                     SOTickerBar(accent: SO.accelAccent, items: [
-                        .init(label: "MAG", value: SOU.text(mag, .acceleration, digits: 2)),
+                        .init(label: L("MAG", meaning: "magnitude"), value: SOU.text(mag, .acceleration, digits: 2)),
                         .init(label: "MAX", value: SOU.text(session.mag.max, .acceleration, digits: 2), accent: true),
                         .init(label: "RMS Δ", value: SOU.text(session.dyn.rms, .acceleration, digits: 2, delta: true)),
                     ])
@@ -2406,7 +2408,7 @@ private struct AccelLevel: View {
                             SOHaptics.thud()
                             zero = zero == nil ? Zero(x: motion.accX, y: motion.accY) : nil
                         }
-                        .accessibilityLabel(zero == nil ? "Zero the level here" : "Clear the level zero")
+                        .accessibilityLabel(zero == nil ? L("Zero the level here") : L("Clear the level zero"))
                     SOLabel(text: zero == nil ? "TAP VIAL TO ZERO" : "ZEROED · TAP TO CLEAR", size: 8,
                             opacity: zero == nil ? 0.4 : 0.9)
                         .padding(.top, 8)
@@ -2502,14 +2504,14 @@ private struct AccelScope: View {
                         SOHaptics.thud()
                         paused.toggle()
                     }
-                    .accessibilityLabel(paused ? "Resume traces" : "Pause traces")
+                    .accessibilityLabel(paused ? L("Resume traces") : L("Pause traces"))
                     SOLabel(text: paused ? "PAUSED · TAP TO RESUME" : "TAP TRACES TO PAUSE", size: 8,
                             opacity: paused ? 0.9 : 0.4)
                         .padding(.bottom, 4)
-                    SOLiveCaption("Last \(session.x.capacity) real samples per axis (g).")
+                    SOLiveCaption(L("Last \(session.x.capacity) real samples per axis (g)."))
                     Spacer(minLength: 12)
                     SOTickerBar(accent: SO.accelAccent, items: [
-                        .init(label: "RATE", value: SOLiveFormat.opt(session.rateHz, "%.0f Hz")),
+                        .init(label: L("RATE", meaning: "samples per second"), value: SOLiveFormat.opt(session.rateHz, "%.0f Hz")),
                         .init(label: "SAMPLES", value: "\(session.mag.count)"),
                         .init(label: "PEAK |a|", value: SOU.text(session.mag.max, .acceleration, digits: 2), accent: true),
                     ])
@@ -2564,22 +2566,24 @@ private struct AccelShake: View {
                 SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
                     SOLabel(text: "Shake Detector")
-                    Text(shaking ? "SHAKE" : "STILL")
+                    Text(SOText.shown(shaking ? "SHAKE" : "STILL"))
                         .font(.system(size: 96, weight: .heavy).width(.condensed))
-                        .tracking(4)
+                        .tracking(ScreenText.spacing(4))
                         .lineLimit(1).minimumScaleFactor(0.5)
                         .foregroundStyle(shaking ? SO.accelAccent : .white.opacity(0.4))
                         .shadow(color: shaking ? SO.accelAccent : .clear, radius: 28)
+                        // Thai puts two marks on top of a letter; at this size they rise into the title.
+                        .padding(.top, AppLanguage.current == .thai ? 24 : 0)
                     Spacer().frame(height: 12)
                     SOLabel(text: "PEAK |a| PER SECOND · last 24 s", size: 9).padding(.horizontal, 18)
                     peakBars
                         .frame(height: 80, alignment: .bottom)
                         .padding(.horizontal, 18).padding(.top, 8)
-                    SOLiveCaption("A shake event = |a| crossing \(SOU.text(threshold, .acceleration, digits: 1)), counted since this screen opened.")
+                    SOLiveCaption(L("A shake event = |a| crossing \(SOU.text(threshold, .acceleration, digits: 1)), counted since this screen opened."))
                         .padding(.horizontal, 24).padding(.top, 8)
                     Spacer(minLength: 10)
                     HStack(spacing: 10) {
-                        SOMotionChip(title: "THRESHOLD " + SOU.text(threshold, .acceleration, digits: 1), icon: "slider.horizontal.3",
+                        SOMotionChip(title: L("THRESHOLD \(SOU.text(threshold, .acceleration, digits: 1))"), icon: "slider.horizontal.3",
                                      accent: SO.accelAccent, haptic: SOHaptics.tick) {
                             let all = Self.thresholds
                             let i = all.firstIndex(of: threshold) ?? 0
@@ -2681,7 +2685,7 @@ private struct GyroCockpit: View {
                             SOHaptics.thud()
                             zero = zero == nil ? Zero(pitch: motion.pitch, roll: motion.roll, yaw: motion.yaw) : nil
                         }
-                        .accessibilityLabel(zero == nil ? "Zero the attitude here" : "Clear the attitude zero")
+                        .accessibilityLabel(zero == nil ? L("Zero the attitude here") : L("Clear the attitude zero"))
                     SOLabel(text: zero == nil ? "TAP HORIZON TO ZERO" : "ZEROED · TAP TO CLEAR", size: 8,
                             opacity: zero == nil ? 0.4 : 0.9)
                         .padding(.top, 8)
@@ -2821,7 +2825,7 @@ private struct GyroSpin: View {
                             SOHaptics.thud()
                             peak.reset()
                         }
-                        .accessibilityHint("Resets the session peak")
+                        .accessibilityHint(L("Resets the session peak"))
                     SOLabel(text: "TAP GAUGE FOR UNITS · TAP PEAK TO RESET", size: 8, opacity: 0.4)
                     Spacer().frame(height: 12)
                     axisStrip
@@ -2890,7 +2894,7 @@ private struct GyroIntegrator: View {
                         .lineLimit(1).minimumScaleFactor(0.5)
                     SOTextLabel("REVOLUTIONS")
                         .font(.system(size: 12, weight: .heavy))
-                        .tracking(3)
+                        .tracking(ScreenText.spacing(3))
                         .foregroundStyle(.white.opacity(0.4))
                     Spacer().frame(height: 18)
                     ringStack.frame(width: 240, height: 240)

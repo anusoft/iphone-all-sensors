@@ -15,7 +15,7 @@ struct GyroscopeDetailView: View {
                 ThreeAxisView(x: motion.gyroX, y: motion.gyroY, z: motion.gyroZ, title: locManager.t("sensor.gyroscope"), unit: locManager.t("unit.rads"), color: .indigo)
 
                 if !motion.isGyroscopeAvailable {
-                    SensorLimitNote(text: "CMMotionManager.isGyroAvailable is false (simulator or unsupported hardware), so all axes read 0.")
+                    SensorLimitNote(text: L("CMMotionManager.isGyroAvailable is false (simulator or unsupported hardware), so all axes read 0."))
                 }
 
                 SensorChartView(chartData: chartData, title: locManager.t("sensor.gyroscope"), unit: locManager.t("unit.rads"))

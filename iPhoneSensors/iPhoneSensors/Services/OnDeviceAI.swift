@@ -50,7 +50,7 @@ enum AIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noMicrophone: return "No audio input is available (the simulator has no microphone)."
-        case .permissionDenied(let what): return "\(what) permission was denied. Enable it in Settings."
+        case .permissionDenied(let what): return L("\(LS(what)) permission was denied. Enable it in Settings.")
         case .unsupported(let why): return why
         case .failed(let why): return why
         }
@@ -362,20 +362,31 @@ final class SpeechToTextEngine: ObservableObject {
         }
         locales = list.sorted { Self.name($0) < Self.name($1) }
         installedLocaleIDs = installed
-        if !locales.contains(where: { $0.identifier == localeID }) {
-            let current = Locale.current
-            if let match = locales.first(where: { $0.identifier == current.identifier })
-                ?? locales.first(where: { $0.language.languageCode == current.language.languageCode }) {
-                localeID = match.identifier
-            } else if let first = locales.first {
-                localeID = first.identifier
-            }
+        if !locales.contains(where: { $0.identifier == localeID }), let locale = Self.preferred(in: locales) {
+            localeID = locale.identifier
         }
         await refreshAssetStatus()
     }
 
+    /// The device's locale, else its language as spoken in the language's main region.
+    /// The lists are sorted by name, which depends on the app language, so the first entry would be random.
+    static func preferred(in locales: [Locale], for current: Locale = .current) -> Locale? {
+        let sameLanguage = locales.filter { $0.language.languageCode == current.language.languageCode }
+        let mainRegion = current.language.languageCode.flatMap {
+            Locale.Language(identifier: Locale.Language(identifier: $0.identifier).maximalIdentifier).region
+        }
+        return locales.first { $0.identifier == current.identifier }
+            ?? sameLanguage.first { $0.region == mainRegion }
+            ?? sameLanguage.first ?? locales.first
+    }
+
+    /// The language with its region, and a tick when its model is on the device.
+    func localeName(_ id: String) -> String {
+        Self.name(Locale(identifier: id)) + (installedLocaleIDs.contains(id) ? "  ✓" : "")
+    }
+
     static func name(_ locale: Locale) -> String {
-        Locale.current.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
+        ScreenText.names.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
     }
 
     func refreshAssetStatus() async {
@@ -427,7 +438,7 @@ final class SpeechToTextEngine: ObservableObject {
         guard #available(iOS 26, *), backend != .legacy else { return }
         errorText = nil
         guard let module = await makeModule(locale: Locale(identifier: localeID)) else {
-            errorText = "This locale isn't supported by \(backend.rawValue)."
+            errorText = L("This locale isn't supported by \(backend.rawValue).")
             return
         }
         do {
@@ -440,7 +451,7 @@ final class SpeechToTextEngine: ObservableObject {
                 try await request.downloadAndInstall()
             }
         } catch {
-            errorText = "Model download failed: \(error.localizedDescription)"
+            errorText = L("Model download failed: \(error.localizedDescription)")
         }
         progressObservation = nil
         downloadProgress = nil
@@ -526,10 +537,10 @@ final class SpeechToTextEngine: ObservableObject {
         if AIPermissions.speech == .notDetermined { _ = await AIPermissions.requestSpeech() }
         guard AIPermissions.speech == .granted else { throw AIError.permissionDenied("Speech recognition") }
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeID)) else {
-            throw AIError.unsupported("No recognizer for \(localeID).")
+            throw AIError.unsupported(L("No recognizer for \(localeID)."))
         }
         guard recognizer.supportsOnDeviceRecognition else {
-            throw AIError.unsupported("On-device recognition isn't available for \(Self.name(Locale(identifier: localeID))). Server recognition is disabled in this toolbox, so nothing is sent off the device.")
+            throw AIError.unsupported(L("On-device recognition isn't available for \(Self.name(Locale(identifier: localeID))). Server recognition is disabled in this toolbox, so nothing is sent off the device."))
         }
         guard recognizer.isAvailable else { throw AIError.unsupported("The recognizer is temporarily unavailable.") }
 
@@ -582,11 +593,11 @@ final class SpeechToTextEngine: ObservableObject {
         if AIPermissions.speech == .notDetermined { _ = await AIPermissions.requestSpeech() }
         let locale = Locale(identifier: localeID)
         guard let module = await makeModule(locale: locale) else {
-            throw AIError.unsupported("\(Self.name(locale)) isn't supported by \(backend.rawValue).")
+            throw AIError.unsupported(L("\(Self.name(locale)) isn't supported by \(backend.rawValue)."))
         }
         let status = await AssetInventory.status(forModules: [module])
         guard status == .installed else {
-            throw AIError.unsupported("The on-device model for \(Self.name(locale)) isn't installed. Tap “Download model” first.")
+            throw AIError.unsupported(L("The on-device model for \(Self.name(locale)) isn't installed. Tap “Download model” first."))
         }
         let session = try await AnalyzerSession.make(module: module, engine: self)
         analyzerSession = session
@@ -945,19 +956,19 @@ enum OCREngine {
         var out: [String] = []
         for (i, d) in docs.enumerated() {
             let c = d.document
-            out.append("── Document \(i + 1) · confidence \(String(format: "%.2f", d.confidence))")
-            if let title = c.title?.transcript, !title.isEmpty { out.append("Title: \(title)") }
-            out.append("Paragraphs: \(c.paragraphs.count) · tables: \(c.tables.count) · lists: \(c.lists.count) · barcodes: \(c.barcodes.count)")
+            out.append(L("── Document \(i + 1) · confidence \(String(format: "%.2f", d.confidence))"))
+            if let title = c.title?.transcript, !title.isEmpty { out.append(L("Title: \(title)")) }
+            out.append(L("Paragraphs: \(c.paragraphs.count) · tables: \(c.tables.count) · lists: \(c.lists.count) · barcodes: \(c.barcodes.count)"))
             let detected = c.text.detectedData.count
-            if detected > 0 { out.append("Detected data items (dates, links, phones…): \(detected)") }
+            if detected > 0 { out.append(L("Detected data items (dates, links, phones…): \(detected)")) }
             for (ti, t) in c.tables.enumerated() {
-                out.append("Table \(ti + 1): \(t.rows.count) rows × \(t.columns.count) columns")
+                out.append(L("Table \(ti + 1): \(t.rows.count) rows × \(t.columns.count) columns"))
                 for row in t.rows.prefix(12) {
                     out.append("  | " + row.map { $0.content.text.transcript.replacingOccurrences(of: "\n", with: " ") }.joined(separator: " | ") + " |")
                 }
             }
             for (li, l) in c.lists.enumerated() {
-                out.append("List \(li + 1): \(l.items.count) items")
+                out.append(L("List \(li + 1): \(l.items.count) items"))
                 for item in l.items.prefix(12) { out.append("  \(item.markerString) \(item.itemString)") }
             }
             for p in c.paragraphs.prefix(8) {
@@ -1087,8 +1098,8 @@ enum VisionLab {
                 if #available(iOS 18, *) {
                     let o = try await CalculateImageAestheticsScoresRequest().perform(on: cg)
                     result.lines = [
-                        "Overall score: \(String(format: "%+.3f", o.overallScore))  (−1 … +1)",
-                        "Utility image (screenshot, receipt, document…): \(o.isUtility ? "yes" : "no")",
+                        L("Overall score: \(String(format: "%+.3f", o.overallScore))  (−1 … +1)"),
+                        L("Utility image (screenshot, receipt, document…): \(o.isUtility ? L("yes") : L("no"))"),
                     ]
                 } else {
                     throw AIError.unsupported("Requires iOS 18.")
@@ -1097,7 +1108,7 @@ enum VisionLab {
                 if #available(iOS 26, *) {
                     let o = try await DetectLensSmudgeRequest().perform(on: cg)
                     result.lines = [
-                        "Smudge confidence: \(String(format: "%.3f", o.confidence))",
+                        L("Smudge confidence: \(String(format: "%.3f", o.confidence))"),
                         o.confidence > 0.5 ? "Likely smudged lens — wipe the camera." : "Lens looks clean.",
                     ]
                 } else {
@@ -1135,18 +1146,18 @@ enum VisionLab {
             try handler.perform([lm, q])
             let faces = lm.results ?? []
             let qualities = q.results ?? []
-            r.lines.append("Faces: \(faces.count)")
+            r.lines.append(L("Faces: \(faces.count)"))
             for (i, f) in faces.enumerated() {
                 let bb = f.boundingBox
-                r.overlays.append(AIOverlay(shape: .rect(bb), label: "Face \(i + 1)", color: .pink))
+                r.overlays.append(AIOverlay(shape: .rect(bb), label: L("Face \(i + 1)"), color: .pink))
                 if let pts = f.landmarks?.allPoints?.normalizedPoints {
                     let mapped = pts.map { CGPoint(x: bb.minX + $0.x * bb.width, y: bb.minY + $0.y * bb.height) }
                     r.overlays.append(AIOverlay(shape: .points(mapped), color: .yellow))
                 }
-                var desc = "Face \(i + 1): roll \(deg(f.roll)) · yaw \(deg(f.yaw)) · pitch \(deg(f.pitch))"
+                var desc = L("Face \(i + 1): roll \(deg(f.roll)) · yaw \(deg(f.yaw)) · pitch \(deg(f.pitch))")
                 if let match = qualities.min(by: { dist($0.boundingBox, bb) < dist($1.boundingBox, bb) }),
                    let quality = match.faceCaptureQuality {
-                    desc += " · capture quality \(String(format: "%.2f", quality))"
+                    desc += L(" · capture quality \(String(format: "%.2f", quality))")
                 }
                 r.lines.append(desc)
             }
@@ -1155,30 +1166,30 @@ enum VisionLab {
             let req = VNDetectHumanBodyPoseRequest()
             try handler.perform([req])
             let bodies = req.results ?? []
-            r.lines.append("People: \(bodies.count)")
+            r.lines.append(L("People: \(bodies.count)"))
             for (i, b) in bodies.enumerated() {
                 let pts = (try? b.recognizedPoints(.all)) ?? [:]
                 let good = pts.filter { $0.value.confidence > 0.3 }
                 r.overlays.append(AIOverlay(shape: .points(good.values.map(\.location)), color: .green))
                 r.overlays.append(AIOverlay(shape: .segments(bones(good, bodyBones)), color: .green))
-                r.lines.append("Person \(i + 1): \(good.count)/\(pts.count) joints · confidence \(pct(b.confidence))")
+                r.lines.append(L("Person \(i + 1): \(good.count)/\(pts.count) joints · confidence \(pct(b.confidence))"))
             }
 
         case .bodyPose3D:
             let req = VNDetectHumanBodyPose3DRequest()
             try handler.perform([req])
             let bodies = req.results ?? []
-            r.lines.append("People (3D): \(bodies.count)")
+            r.lines.append(L("People (3D): \(bodies.count)"))
             for (i, b) in bodies.enumerated() {
                 let height = String(format: "%.2f m", b.bodyHeight)
                 let estimation = b.heightEstimation == .measured ? "measured (depth)" : "reference (1.8 m assumed)"
-                r.lines.append("Person \(i + 1): height \(height) · \(estimation) · \(b.availableJointNames.count) joints")
+                r.lines.append(L("Person \(i + 1): height \(height) · \(LS(estimation)) · \(b.availableJointNames.count) joints"))
                 var pts: [CGPoint] = []
                 for j in b.availableJointNames {
                     if let p = try? b.pointInImage(j) { pts.append(p.location) }
                     if let p3 = try? b.recognizedPoint(j), j == .centerHead {
                         let t = p3.position.columns.3
-                        r.lines.append("  head @ x \(String(format: "%.2f", t.x)) y \(String(format: "%.2f", t.y)) z \(String(format: "%.2f", t.z)) m (root-relative)")
+                        r.lines.append(L("  head @ x \(String(format: "%.2f", t.x)) y \(String(format: "%.2f", t.y)) z \(String(format: "%.2f", t.z)) m (root-relative)"))
                     }
                 }
                 r.overlays.append(AIOverlay(shape: .points(pts), color: .mint))
@@ -1189,24 +1200,24 @@ enum VisionLab {
             req.maximumHandCount = 4
             try handler.perform([req])
             let hands = req.results ?? []
-            r.lines.append("Hands: \(hands.count)")
+            r.lines.append(L("Hands: \(hands.count)"))
             for (i, h) in hands.enumerated() {
                 let pts = ((try? h.recognizedPoints(.all)) ?? [:]).filter { $0.value.confidence > 0.3 }
                 r.overlays.append(AIOverlay(shape: .points(pts.values.map(\.location)), color: .orange))
                 let side: String
                 switch h.chirality {
-                case .left: side = "left"
-                case .right: side = "right"
-                default: side = "unknown"
+                case .left: side = L("left", meaning: "hand")
+                case .right: side = L("right", meaning: "hand")
+                default: side = L("unknown")
                 }
-                r.lines.append("Hand \(i + 1): \(side) · \(pts.count) joints")
+                r.lines.append(L("Hand \(i + 1): \(side) · \(pts.count) joints"))
             }
 
         case .animals:
             let req = VNRecognizeAnimalsRequest()
             try handler.perform([req])
             let animals = req.results ?? []
-            r.lines.append("Animals: \(animals.count)")
+            r.lines.append(L("Animals: \(animals.count)"))
             for a in animals {
                 let label = a.labels.first.map { "\($0.identifier) \(pct($0.confidence))" } ?? "animal"
                 r.overlays.append(AIOverlay(shape: .rect(a.boundingBox), label: label, color: .orange))
@@ -1218,10 +1229,10 @@ enum VisionLab {
             if let all = try? req.supportedSymbologies() { req.symbologies = all }
             try handler.perform([req])
             let codes = req.results ?? []
-            r.lines.append("Codes: \(codes.count) · searching \(req.symbologies.count) symbologies")
+            r.lines.append(L("Codes: \(codes.count) · searching \(req.symbologies.count) symbologies"))
             for c in codes {
                 let sym = c.symbology.rawValue.replacingOccurrences(of: "VNBarcodeSymbology", with: "")
-                let payload = c.payloadStringValue ?? "<binary \(c.payloadData?.count ?? 0) bytes>"
+                let payload = c.payloadStringValue ?? L("<binary \(c.payloadData?.count ?? 0) bytes>")
                 r.overlays.append(AIOverlay(shape: .rect(c.boundingBox), label: sym, color: .cyan))
                 r.lines.append("\(sym): \(payload)")
             }
@@ -1235,13 +1246,13 @@ enum VisionLab {
                 for o in a.salientObjects ?? [] {
                     r.overlays.append(AIOverlay(shape: .rect(o.boundingBox), label: "attention", color: .pink))
                 }
-                r.lines.append("Attention regions: \(a.salientObjects?.count ?? 0)")
+                r.lines.append(L("Attention regions: \(a.salientObjects?.count ?? 0)"))
             }
             if let o = objectness.results?.first {
                 for s in o.salientObjects ?? [] {
                     r.overlays.append(AIOverlay(shape: .rect(s.boundingBox), label: "object", color: .cyan))
                 }
-                r.lines.append("Objectness regions: \(o.salientObjects?.count ?? 0)")
+                r.lines.append(L("Objectness regions: \(o.salientObjects?.count ?? 0)"))
             }
 
         case .horizon:
@@ -1249,7 +1260,7 @@ enum VisionLab {
             try handler.perform([req])
             if let h = req.results?.first {
                 let angle = h.angle
-                r.lines.append("Horizon angle: \(String(format: "%.2f°", angle * 180 / .pi))")
+                r.lines.append(L("Horizon angle: \(String(format: "%.2f°", angle * 180 / .pi))"))
                 let dx = cos(angle) * 0.5, dy = sin(angle) * 0.5
                 r.overlays.append(AIOverlay(shape: .segments([(CGPoint(x: 0.5 - dx, y: 0.5 - dy), CGPoint(x: 0.5 + dx, y: 0.5 + dy))]),
                                             label: "horizon", color: .yellow))
@@ -1262,8 +1273,8 @@ enum VisionLab {
             try handler.perform([req])
             if let d = req.results?.first {
                 r.overlays.append(AIOverlay(shape: .polygon([d.topLeft, d.topRight, d.bottomRight, d.bottomLeft]),
-                                            label: "document \(pct(d.confidence))", color: .cyan))
-                r.lines.append("Document quad found · confidence \(pct(d.confidence))")
+                                            label: L("document \(pct(d.confidence))"), color: .cyan))
+                r.lines.append(L("Document quad found · confidence \(pct(d.confidence))"))
             } else {
                 r.lines.append("No document found.")
             }
@@ -1274,7 +1285,7 @@ enum VisionLab {
             try handler.perform([req])
             if let m = req.results?.first {
                 r.mask = AIImage.uiImage(from: m.pixelBuffer, tint: CIColor(red: 0.3, green: 1, blue: 0.6, alpha: 0.7))
-                r.lines.append("Person mask \(CVPixelBufferGetWidth(m.pixelBuffer))×\(CVPixelBufferGetHeight(m.pixelBuffer))")
+                r.lines.append(L("Person mask \(CVPixelBufferGetWidth(m.pixelBuffer))×\(CVPixelBufferGetHeight(m.pixelBuffer))"))
             } else {
                 r.lines.append("No person found.")
             }
@@ -1285,7 +1296,7 @@ enum VisionLab {
             if let m = req.results?.first {
                 let buffer = try m.generateMaskedImage(ofInstances: m.allInstances, from: handler, croppedToInstancesExtent: false)
                 r.mask = AIImage.uiImage(from: buffer)
-                r.lines.append("Foreground instances: \(m.allInstances.count) — subject lifted (background removed)")
+                r.lines.append(L("Foreground instances: \(m.allInstances.count) — subject lifted (background removed)"))
             } else {
                 r.lines.append("No foreground subject found.")
             }
@@ -1339,7 +1350,7 @@ enum NLLab {
     }
 
     static func name(for lang: NLLanguage) -> String {
-        let n = Locale.current.localizedString(forLanguageCode: lang.rawValue) ?? lang.rawValue
+        let n = ScreenText.names.localizedString(forLanguageCode: lang.rawValue) ?? lang.rawValue
         return "\(n) (\(lang.rawValue))"
     }
 
@@ -1429,7 +1440,7 @@ enum NLLab {
                 switch result {
                 case .available: c.resume(returning: "Assets available")
                 case .notAvailable: c.resume(returning: "Assets not available on this device")
-                case .error: c.resume(returning: "Download error: \(error?.localizedDescription ?? "unknown")")
+                case .error: c.resume(returning: L("Download error: \(error?.localizedDescription ?? L("unknown"))"))
                 @unknown default: c.resume(returning: "Unknown result")
                 }
             }
@@ -1635,13 +1646,13 @@ final class SoundClassifierEngine: ObservableObject {
             baseTime = 0   // file time is absolute
             isAnalyzingFile = true
             fileProgress = 0
-            let ok = await AIProfiler.shared.measure(tool: "sound", task: "Analyze file (\(AIFormat.duration(fileDuration)) audio)") {
+            let ok = await AIProfiler.shared.measure(tool: "sound", task: L("Analyze file (\(AIFormat.duration(fileDuration)) audio)")) {
                 await core.run()
             }
             if !ok, fileCore != nil, errorText == nil { errorText = "Analysis was cancelled or failed." }
             if ok { fileProgress = 1 }
         } catch {
-            errorText = "Can't read this audio file: \(error.localizedDescription)"
+            errorText = L("Can't read this audio file: \(error.localizedDescription)")
         }
         isAnalyzingFile = false
         fileCore = nil
@@ -1712,26 +1723,26 @@ enum AICapabilities {
                              detail: ok ? "On-device model; assets via AssetInventory" : "SpeechTranscriber isn't supported on this device."))
         } else {
             out.append(.init(engine: "Speech-to-text (SpeechAnalyzer)", api: "SpeechTranscriber", state: .unavailable,
-                             detail: "Requires iOS 26 (running \(os))."))
+                             detail: L("Requires iOS 26 (running \(os)).")))
         }
         let legacy = SFSpeechRecognizer()
         let legacyOnDevice = legacy?.supportsOnDeviceRecognition ?? false
         out.append(.init(engine: "Speech-to-text (classic)", api: "SFSpeechRecognizer on-device",
                          state: legacyOnDevice ? (AIPermissions.speech == .denied ? .limited : .available) : .unavailable,
-                         detail: legacyOnDevice ? "Speech permission: \(AIPermissions.speech.rawValue)" : "No on-device model for \(Locale.current.identifier)."))
+                         detail: legacyOnDevice ? L("Speech permission: \(LS(AIPermissions.speech.rawValue))") : L("No on-device model for \(Locale.current.identifier).")))
 
         // Microphone
         let micHW = AIPermissions.hasMicrophoneHardware
         out.append(.init(engine: "Microphone", api: "AVAudioEngine input",
                          state: !micHW ? .unavailable : (AIPermissions.microphone == .granted ? .available : .limited),
-                         detail: micHW ? "Permission: \(AIPermissions.microphone.rawValue)" : "No audio input route\(isSim ? " (simulator)" : "")."))
+                         detail: micHW ? L("Permission: \(LS(AIPermissions.microphone.rawValue))") : L("No audio input route\(isSim ? L(" (simulator)") : "").")))
 
         // TTS
         if let voices = await TextToSpeechEngine.installedVoices() {
             let enhanced = voices.filter { $0.quality != "Default" }.count
             let personal = voices.filter(\.isPersonal).count
             out.append(.init(engine: "Text-to-speech", api: "AVSpeechSynthesizer", state: voices.isEmpty ? .unavailable : .available,
-                             detail: "\(voices.count) voices · \(enhanced) enhanced/premium · \(personal) personal"))
+                             detail: L("\(voices.count) voices · \(enhanced) enhanced/premium · \(personal) personal")))
         } else {
             out.append(.init(engine: "Text-to-speech", api: "AVSpeechSynthesizer", state: .limited,
                              detail: "Voice lookup timed out. Refresh in Models & Voices."))
@@ -1739,7 +1750,7 @@ enum AICapabilities {
 
         // OCR
         out.append(.init(engine: "OCR", api: OCREngine.engineName, state: .available,
-                         detail: "\(OCREngine.supportedLanguages(accurate: true).count) languages (accurate)"))
+                         detail: L("\(OCREngine.supportedLanguages(accurate: true).count) languages (accurate)")))
         out.append(.init(engine: "Document reading", api: "RecognizeDocumentsRequest",
                          state: OCREngine.documentsAvailable ? .available : .unavailable,
                          detail: OCREngine.documentsAvailable ? "Tables, lists, paragraphs" : "Requires iOS 26."))
@@ -1747,8 +1758,8 @@ enum AICapabilities {
         let scannerReady = DataScannerViewController.isAvailable
         out.append(.init(engine: "Live Text scanner", api: "DataScannerViewController",
                          state: scannerOK ? (scannerReady ? .available : .limited) : .unavailable,
-                         detail: !scannerOK ? "Needs A12+ device with a camera\(isSim ? " (simulator unsupported)" : "")."
-                                 : (scannerReady ? "Ready" : "Camera permission needed (\(AIPermissions.camera.rawValue)).")))
+                         detail: !scannerOK ? L("Needs A12+ device with a camera\(isSim ? L(" (simulator unsupported)") : "").")
+                                 : (scannerReady ? "Ready" : L("Camera permission needed (\(LS(AIPermissions.camera.rawValue)))."))))
         out.append(.init(engine: "Live Text on images", api: "ImageAnalyzer · ImageAnalysisInteraction",
                          state: ImageAnalyzer.isSupported ? .available : .unavailable,
                          detail: ImageAnalyzer.isSupported ? "Select text, data detectors, subject lift" : "Not supported on this device."))
@@ -1756,12 +1767,12 @@ enum AICapabilities {
         // Vision
         let visionAvail = VisionTask.allCases.filter(\.isAvailableOnThisOS).count
         out.append(.init(engine: "Vision lab", api: "VN* + Swift Vision", state: .available,
-                         detail: "\(visionAvail)/\(VisionTask.allCases.count) analyses available on iOS \(os)"))
+                         detail: L("\(visionAvail)/\(VisionTask.allCases.count) analyses available on iOS \(os)")))
 
         // NL
         let ce = NLContextualEmbedding(language: .english)
         out.append(.init(engine: "Natural Language", api: "NLTagger · NLEmbedding · NLContextualEmbedding", state: .available,
-                         detail: "Contextual embedding assets: \(ce?.hasAvailableAssets == true ? "installed" : "not downloaded")"))
+                         detail: L("Contextual embedding assets: \(ce?.hasAvailableAssets == true ? L("installed") : L("not downloaded"))")))
 
         // Translation
         #if canImport(Translation)
@@ -1769,7 +1780,7 @@ enum AICapabilities {
             let langs = await LanguageAvailability().supportedLanguages
             out.append(.init(engine: "Translation", api: "TranslationSession (.translationTask)",
                              state: langs.isEmpty ? .limited : .available,
-                             detail: "\(langs.count) languages; packs download on demand\(isSim ? " · often unavailable in the simulator" : "")"))
+                             detail: L("\(langs.count) languages; packs download on demand\(isSim ? L(" · often unavailable in the simulator") : "")")))
         } else if #available(iOS 17.4, *) {
             out.append(.init(engine: "Translation", api: ".translationPresentation", state: .limited,
                              detail: "System sheet only; programmatic sessions need iOS 18."))
@@ -1788,7 +1799,7 @@ enum AICapabilities {
         let soundOK = (try? SNClassifySoundRequest(classifierIdentifier: .version1)) != nil
         out.append(.init(engine: "Sound classification", api: "SNClassifySoundRequest(.version1)",
                          state: soundOK ? (micHW ? .available : .limited) : .unavailable,
-                         detail: soundOK ? "Built-in classifier\(micHW ? "" : "; needs a microphone")" : "Classifier unavailable."))
+                         detail: soundOK ? L("Built-in classifier\(micHW ? "" : L("; needs a microphone"))") : "Classifier unavailable."))
         return out
     }
 
@@ -1809,7 +1820,7 @@ enum AICapabilities {
             do {
                 let creator = try await ImageCreator()
                 return .init(engine: "Image generation", api: "ImagePlayground · ImageCreator", state: .available,
-                             detail: "\(creator.availableStyles.count) styles (not exercised here)")
+                             detail: L("\(creator.availableStyles.count) styles (not exercised here)"))
             } catch {
                 return .init(engine: "Image generation", api: "ImagePlayground · ImageCreator", state: .unavailable,
                              detail: error.localizedDescription)
@@ -1839,7 +1850,7 @@ enum LLMAvailability {
             case .modelNotReady:
                 return (.limited, "Model not ready — it is still downloading or preparing. Try again later (keep the device on Wi-Fi and charging).")
             @unknown default:
-                return (.unavailable, "Unavailable (\(String(describing: reason))).")
+                return (.unavailable, L("Unavailable (\(String(describing: reason)))."))
             }
         @unknown default:
             return (.unavailable, "Unknown availability state.")
