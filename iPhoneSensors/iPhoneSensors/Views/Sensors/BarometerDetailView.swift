@@ -36,7 +36,7 @@ struct BarometerDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(locManager.t("section.altitude"))
                         .font(.headline)
-                    DataRow(label: locManager.t("label.relativeAltitude"), value: LocalizedDisplayValue.number("%.2f", motion.relativeAltitude, unitKey: "unit.meters", localization: locManager), icon: "altimeter")
+                    DataRow(label: locManager.t("label.relativeAltitude"), value: LocalizedDisplayValue.number("%.2f", motion.relativeAltitude, unitKey: "unit.meters", localization: locManager), icon: "mountain.2")
                     DataRow(label: locManager.t("label.feet"), value: LocalizedDisplayValue.number("%.1f", motion.relativeAltitude * 3.28084, unitKey: "unit.feet", localization: locManager), icon: "ruler")
                 }
                 .glassCard()
@@ -66,8 +66,8 @@ struct BarometerDetailView: View {
                     if motion.isBarometerTracking {
                         DataRow(label: locManager.t("barometer.baseline"), value: LocalizedDisplayValue.number("%.2f", motion.barometerBaseline, unitKey: "unit.kpa", localization: locManager), icon: "barometer")
                         DataRow(label: locManager.t("barometer.delta"), value: LocalizedDisplayValue.number("%.3f", motion.pressure - motion.barometerBaseline, unitKey: "unit.kpa", localization: locManager), icon: "arrow.up.arrow.down")
-                        DataRow(label: locManager.t("barometer.elevationChange"), value: LocalizedDisplayValue.number("%.1f", motion.barometerElevationChange, unitKey: "unit.meters", localization: locManager), icon: "altimeter")
-                        DataRow(label: locManager.t("label.status"), value: locManager.t("barometer.trend.\(motion.barometerTrend)"), icon: "arrow.trending.up")
+                        DataRow(label: locManager.t("barometer.elevationChange"), value: LocalizedDisplayValue.number("%.1f", motion.barometerElevationChange, unitKey: "unit.meters", localization: locManager), icon: "mountain.2")
+                        DataRow(label: locManager.t("label.status"), value: locManager.t("barometer.trend.\(motion.barometerTrend)"), icon: "chart.line.uptrend.xyaxis")
                         if !motion.barometerWeatherPrediction.isEmpty {
                             DataRow(label: locManager.t("label.weather"), value: locManager.t(motion.barometerWeatherPrediction), icon: "cloud")
                         }

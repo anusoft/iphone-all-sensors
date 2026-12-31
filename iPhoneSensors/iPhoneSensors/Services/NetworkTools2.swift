@@ -471,10 +471,14 @@ enum WebSocketProbe {
             return
         }
         var rtts: [Double] = []
-        for i in 1...max(pings, 0) where pings > 0 {
+        for i in stride(from: 1, through: pings, by: 1) {
             if cancel.isCancelled { break }
             let t = netNow()
-            let ok: Bool = await withCheckedContinuation { cont in task.sendPing { e in cont.resume(returning: e == nil) } }
+            // URLSession may answer one ping twice when the connection drops.
+            let once = NetOnce()
+            let ok: Bool = await withCheckedContinuation { cont in
+                task.sendPing { e in if once.claim() { cont.resume(returning: e == nil) } }
+            }
             if ok { let ms = (netNow() - t) * 1000; rtts.append(ms); log("ping \(i): pong in \(fmtMs(ms)) ms") }
             else { log("ping \(i): no pong"); break }
         }

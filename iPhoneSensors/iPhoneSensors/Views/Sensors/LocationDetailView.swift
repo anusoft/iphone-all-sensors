@@ -126,7 +126,7 @@ struct LocationDetailView: View {
             DataRow(label: locManager.t("label.longitude"),
                     value: loc.showsFix ? String(format: "%.6f°  %@", loc.longitude, GeoIntelService.dms(loc.longitude, isLatitude: false)) : "—",
                     icon: "location")
-            DataRow(label: "\(locManager.t("label.altitude")) (MSL)", value: meters(loc.altitude, valid: loc.verticalValid), icon: "altimeter")
+            DataRow(label: "\(locManager.t("label.altitude")) (MSL)", value: meters(loc.altitude, valid: loc.verticalValid), icon: "mountain.2")
             DataRow(label: locManager.t("detail.location.ellipsoidalAltitudeWgs84"), value: meters(loc.ellipsoidalAltitude, valid: loc.verticalValid), icon: "globe")
             DataRow(label: locManager.t("label.speed"),
                     value: loc.speedValid

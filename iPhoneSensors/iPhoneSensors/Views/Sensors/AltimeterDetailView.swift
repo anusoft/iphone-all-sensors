@@ -17,7 +17,7 @@ struct AltimeterDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(locManager.t("section.barometricData"))
                         .font(.headline)
-                    DataRow(label: locManager.t("label.relativeAltitude"), value: LocalizedDisplayValue.number("%.2f", motion.relativeAltitude, unitKey: "unit.meters", localization: locManager), icon: "altimeter")
+                    DataRow(label: locManager.t("label.relativeAltitude"), value: LocalizedDisplayValue.number("%.2f", motion.relativeAltitude, unitKey: "unit.meters", localization: locManager), icon: "mountain.2")
                     DataRow(label: locManager.t("label.pressure"), value: LocalizedDisplayValue.number("%.2f", motion.pressure, unitKey: "unit.kpa", localization: locManager), icon: "barometer")
                     Divider()
                     Text(locManager.t("section.conversions"))

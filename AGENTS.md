@@ -7,7 +7,7 @@ navigation and Show-Off rules, Toolbox / AR / depth architecture, and the App St
 ## Quick facts
 - App: All Sensors · bundle id `com.1moby.allsensors` · team `D62Y8JVXB9` · ASC app id `6776145177`
 - Project: `iPhoneSensors/iPhoneSensors.xcodeproj`, scheme `iPhoneSensors`, iOS 17.0+, iPhone and iPad
-- Live on the App Store: **1.2 (9)** (as of 2026-12-11)
+- Live on the App Store: **1.3 (21)** (as of 2026-12-31). See [`docs/handoff.md`](docs/handoff.md) for what is in review
 - Git: single-developer repo — commit and push finished work without asking
 - This Mac: run one simulator at a time and shut it down afterwards; simulators booted by other projects are not yours
 

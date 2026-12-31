@@ -25,6 +25,13 @@ final class NavigationUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
+        #if !targetEnvironment(simulator)
+        // A device cannot write to the Mac. Export these with `xcresulttool export attachments`.
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+        #endif
         guard let dir = ProcessInfo.processInfo.environment["UITEST_SHOTS"] else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         let png = XCUIScreen.main.screenshot().pngRepresentation
@@ -967,7 +974,7 @@ final class NavigationUITests: XCTestCase {
         let primary = app.buttons["permission.primary"]
         XCTAssertTrue(primary.waitForExistence(timeout: 15))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let requests = ["Location Access", "Motion & Fitness", "Camera Access", "Microphone Access", "Bluetooth Access", "Health"]
+        let requests = ["Location Access", "Motion & Fitness", "Camera Access", "Microphone Access", "Bluetooth", "Health"]
         var asked: [String] = []
         var healthAnswered = true
 

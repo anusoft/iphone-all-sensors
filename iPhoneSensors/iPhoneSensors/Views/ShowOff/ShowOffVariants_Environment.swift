@@ -403,7 +403,7 @@ private struct MagStrength: View {
     var body: some View {
         let f = motion.soField
         SOVariant(sensor: "MAG", accent: SO.magAccent) {
-            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "magnet",
+            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "sensor.tag.radiowaves.forward",
                        title: "No magnetometer", detail: soNoMagDetail, accent: SO.magAccent) {
                 SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
@@ -459,7 +459,7 @@ private struct MagFieldAR: View {
             LinearGradient(colors: [Color(red: 0.05, green: 0.02, blue: 0.10),
                                     Color(red: 0.02, green: 0.0, blue: 0.05)],
                            startPoint: .top, endPoint: .bottom))) {
-            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "magnet",
+            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "sensor.tag.radiowaves.forward",
                        title: "No magnetometer", detail: soNoMagDetail, accent: SO.magAccent) {
                 SOStack(spacing: 0) {
                     Spacer().frame(height: 12)
@@ -519,7 +519,7 @@ private struct MagVector: View {
     var body: some View {
         let f = motion.soField
         SOVariant(sensor: "MAG", accent: SO.magAccent) {
-            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "magnet",
+            SOLiveGate(available: motion.isMagnetometerAvailable, icon: "sensor.tag.radiowaves.forward",
                        title: "No magnetometer", detail: soNoMagDetail, accent: SO.magAccent) {
                 SOStack(spacing: 0) {
                     Spacer().frame(height: 12)

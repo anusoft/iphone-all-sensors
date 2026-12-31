@@ -252,6 +252,8 @@ struct SensorCard: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.tertiary)
         }
+        // A link tints its label. Readings need the normal text colours.
+        .foregroundStyle(Color.primary)
         .frame(minHeight: 68)
         .padding(.vertical, 12)
         .padding(.horizontal, 14)
@@ -288,7 +290,7 @@ struct SensorCard: View {
             } else if value.isEmpty || value == "0" || value == "0.00" {
                 Text(locManager.t("status.waiting"))
                     .font(.footnote)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             } else {
                 Text(value)
                     .font(.footnote.weight(.medium))
@@ -298,7 +300,7 @@ struct SensorCard: View {
                 if !unit.isEmpty {
                     Text(unit)
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

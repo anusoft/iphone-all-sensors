@@ -1,5 +1,6 @@
 import XCTest
 import CoreLocation
+import Network
 import UIKit
 import ImageIO
 import UniformTypeIdentifiers
@@ -9,6 +10,45 @@ import UniformTypeIdentifiers
 /// Everything here runs without hardware (simulator-safe).
 @MainActor
 final class ToolboxParserTests: XCTestCase {
+
+    // MARK: Port list
+
+    /// "65500-65535" used to stop the app: the end of the range wrapped around.
+    func testPortListReachesTheLastPort() {
+        XCTAssertEqual(NetPortCheck.parsePorts("65500-65535"), Array(65500...65535))
+        XCTAssertEqual(NetPortCheck.parsePorts("80, 443 8000-8002"), [80, 443, 8000, 8001, 8002])
+        XCTAssertEqual(NetPortCheck.parsePorts("1-65535").count, 64)
+        XCTAssertEqual(NetPortCheck.parsePorts("0-1, 9-3, 70000"), [1])
+    }
+
+    /// The WebSocket tool offers 0 pings, which used to stop the app.
+    func testWebSocketProbeRunsWithoutPings() async throws {
+        let options = NWProtocolWebSocket.Options()
+        options.autoReplyPing = true
+        let parameters = NWParameters.tcp
+        parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
+        let server = try NWListener(using: parameters)
+        server.newConnectionHandler = { $0.start(queue: .main) }
+        let ready = expectation(description: "listening")
+        server.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
+        server.start(queue: .main)
+        defer { server.cancel() }
+        await fulfillment(of: [ready], timeout: 5)
+        let port = try XCTUnwrap(server.port?.rawValue)
+        for pings in [0, 2] {
+            let lines = LogLines()
+            await WebSocketProbe.run(url: "ws://127.0.0.1:\(port)", message: "", pings: pings, listen: 0,
+                                     subprotocols: "", cancel: NetCancelFlag(), log: { lines.add($0) })
+            XCTAssertEqual(lines.all.filter { $0.contains("pong in") }.count, pings, lines.all.joined(separator: "\n"))
+        }
+    }
+
+    private final class LogLines: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lines: [String] = []
+        func add(_ line: String) { lock.lock(); lines.append(line); lock.unlock() }
+        var all: [String] { lock.lock(); defer { lock.unlock() }; return lines }
+    }
 
     // MARK: Cloudflare trace
 

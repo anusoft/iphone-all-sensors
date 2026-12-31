@@ -34,9 +34,9 @@ struct GyroscopeDetailView: View {
                     DataRow(label: locManager.t("label.ypitch"), value: LocalizedDisplayValue.number("%.4f", motion.gyroY, unitKey: "unit.rads", localization: locManager), icon: "arrow.up.and.down")
                     DataRow(label: locManager.t("label.zyaw"), value: LocalizedDisplayValue.number("%.4f", motion.gyroZ, unitKey: "unit.rads", localization: locManager), icon: "arrow.clockwise")
                     Divider()
-                    DataRow(label: locManager.t("label.degreesPerSecondX"), value: LocalizedDisplayValue.numberNoSpace("%.2f", motion.gyroX * 180 / .pi, unitKey: "unit.degreesPerSecond", localization: locManager), icon: "degreesign")
-                    DataRow(label: locManager.t("label.degreesPerSecondY"), value: LocalizedDisplayValue.numberNoSpace("%.2f", motion.gyroY * 180 / .pi, unitKey: "unit.degreesPerSecond", localization: locManager), icon: "degreesign")
-                    DataRow(label: locManager.t("label.degreesPerSecondZ"), value: LocalizedDisplayValue.numberNoSpace("%.2f", motion.gyroZ * 180 / .pi, unitKey: "unit.degreesPerSecond", localization: locManager), icon: "degreesign")
+                    DataRow(label: locManager.t("label.degreesPerSecondX"), value: LocalizedDisplayValue.numberNoSpace("%.2f", motion.gyroX * 180 / .pi, unitKey: "unit.degreesPerSecond", localization: locManager), icon: "angle")
+                    DataRow(label: locManager.t("label.degreesPerSecondY"), value: LocalizedDisplayValue.numberNoSpace("%.2f", motion.gyroY * 180 / .pi, unitKey: "unit.degreesPerSecond", localization: locManager), icon: "angle")
+                    DataRow(label: locManager.t("label.degreesPerSecondZ"), value: LocalizedDisplayValue.numberNoSpace("%.2f", motion.gyroZ * 180 / .pi, unitKey: "unit.degreesPerSecond", localization: locManager), icon: "angle")
                 }
                 .glassCard()
 

@@ -86,7 +86,7 @@ struct MotionDashboardCards: View {
                 } label: {
                     SensorCard(
                         title: locManager.t("sensor.altimeter"),
-                        icon: "altimeter",
+                        icon: "mountain.2",
                         value: motion.relativeAltitude != 0 ? String(format: "%.1f", motion.relativeAltitude) : "",
                         unit: locManager.t("unit.meters"),
                         color: .cyan,

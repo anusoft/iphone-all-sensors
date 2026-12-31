@@ -172,6 +172,20 @@ Do not submit until `status` shows the editable version has the new build attach
 
 ## 7. Submit for review
 
+### After a rejection, when other items were accepted
+
+Do not run `asc.py submit`. It cancels the `UNRESOLVED_ISSUES` submission and with it the accepted
+Apple-hosted packs. Fix the version inside the same submission:
+
+1. Attach the new build to the same app version and update the reviewer notes.
+2. `PATCH /v1/reviewSubmissionItems/<app version item>` with `resolved: true`.
+3. `PATCH /v1/reviewSubmissions/<submission>` with `submitted: true`.
+4. Read back all items, the attached build, the submission state and `AFTER_APPROVAL`.
+
+The reason for a rejection is not in the API. Read it in App Store Connect → App Review.
+
+### First submission of a version
+
 Try the helper first:
 
 ```bash

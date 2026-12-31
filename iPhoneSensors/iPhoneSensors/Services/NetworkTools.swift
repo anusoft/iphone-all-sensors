@@ -1239,7 +1239,8 @@ enum NetPortCheck {
         for part in s.split(whereSeparator: { $0 == "," || $0 == " " }) {
             let bits = part.split(separator: "-")
             if bits.count == 2, let a = UInt16(bits[0]), let b = UInt16(bits[1]), a <= b {
-                for p in a...min(b, a &+ 63) where p > 0 { out.append(p) }
+                // In Int, because a + 63 does not fit in UInt16 near port 65535.
+                for p in Int(a)...min(Int(b), Int(a) + 63) where p > 0 { out.append(UInt16(p)) }
             } else if let p = UInt16(part), p > 0 {
                 out.append(p)
             }

@@ -129,6 +129,8 @@ struct SystemReadingLabel: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
+        // A link tints its label. Readings need the normal text colours.
+        .foregroundStyle(Color.primary)
         .multilineTextAlignment(.leading)
         .frame(minHeight: 36)
         .dashboardRow()
