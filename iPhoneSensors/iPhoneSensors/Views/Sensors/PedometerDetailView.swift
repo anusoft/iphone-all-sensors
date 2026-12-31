@@ -75,6 +75,11 @@ struct PedometerDetailView: View {
                     if CMPedometer.authorizationStatus() == .denied {
                         SensorLimitNote(text: "Motion & Fitness access is denied. Enable it in Settings › Privacy & Security › Motion & Fitness.")
                     }
+                    // Some iPads list step counting as supported, then refuse every request.
+                    if CMPedometer.isStepCountingAvailable(), !motion.isPedometerAvailable,
+                       (motion.lastErrors["CMPedometer.updates"] ?? motion.lastErrors["CMPedometer.query"]) != nil {
+                        SensorLimitNote(text: "This device lists step counting as supported but does not deliver step data, so the values on this page stay at zero.")
+                    }
                 }
             }
             .responsivePage()

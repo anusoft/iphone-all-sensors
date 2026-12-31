@@ -77,7 +77,7 @@ struct SystemInfoView: View {
                         } label: {
                             SystemReadingLabel(
                                 title: locManager.t("label.storageDetails"), icon: "internaldrive", color: .teal,
-                                reading: "\(ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .memory)) \(locManager.t("unit.free"))"
+                                reading: "\(ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .file)) \(locManager.t("unit.free"))"
                             )
                         }
 

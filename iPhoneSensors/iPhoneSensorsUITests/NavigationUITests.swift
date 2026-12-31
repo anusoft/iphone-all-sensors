@@ -1316,7 +1316,13 @@ final class NavigationUITests: XCTestCase {
         let notice = app.descendants(matching: .any)["showoff.units"].firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 3))
         let conversion = notice.value as? String ?? ""
+        #if targetEnvironment(simulator)
         XCTAssertTrue(conversion.contains("km/h") && conversion.contains("mph"), conversion)
+        #else
+        // A device that isn't moving has no speed, so another live reading is the example.
+        let sides = conversion.components(separatedBy: " → ")
+        XCTAssertTrue(sides.count == 2 && sides[0] != sides[1], conversion)
+        #endif
         shot("walk-conversion")
         XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "The comparison should clear by itself")
         XCUIDevice.shared.orientation = .landscapeRight

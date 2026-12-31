@@ -61,7 +61,7 @@ struct SystemDashboardCards: View {
                     SensorCard(
                         title: locManager.t("sensor.storage"),
                         icon: "internaldrive",
-                        value: ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .memory),
+                        value: ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .file),
                         unit: locManager.t("unit.free"),
                         color: .teal,
                         isAvailable: true
