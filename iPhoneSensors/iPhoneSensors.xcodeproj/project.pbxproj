@@ -59,6 +59,13 @@
 		A10008 /* SystemSensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20008 /* SystemSensorManager.swift */; };
 		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10009 /* HealthSensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20009 /* HealthSensorManager.swift */; };
+		A10143 /* RecapVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20143 /* RecapVideo.swift */; };
+		A10142 /* RecapPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20142 /* RecapPages.swift */; };
+		A10141 /* RecapStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20141 /* RecapStyle.swift */; };
+		A10140 /* RecapText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20140 /* RecapText.swift */; };
+		A10138 /* RecapModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20138 /* RecapModel.swift */; };
+		A10137 /* RecapHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20137 /* RecapHealth.swift */; };
+		A10136 /* RecapData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20136 /* RecapData.swift */; };
 		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
 		A10010 /* ConnectivitySensorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20010 /* ConnectivitySensorManager.swift */; };
 		A10110 /* DemoSensorFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20110 /* DemoSensorFeed.swift */; };
@@ -96,8 +103,11 @@
 		A10041 /* SystemInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20041 /* SystemInfoView.swift */; };
 		A10042 /* EnvironmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20042 /* EnvironmentView.swift */; };
 		A10043 /* HealthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20043 /* HealthView.swift */; };
+		A10144 /* RecapStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20144 /* RecapStage.swift */; };
+		A10139 /* RecapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20139 /* RecapView.swift */; };
 		A10044 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20044 /* Assets.xcassets */; };
 		B10F41 /* SceneStarter in Resources */ = {isa = PBXBuildFile; fileRef = B20F41 /* SceneStarter */; };
+		B10F61 /* RecapStyles in Resources */ = {isa = PBXBuildFile; fileRef = B20F61 /* RecapStyles */; };
 		A10119 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20119 /* PrivacyInfo.xcprivacy */; };
 		A10045 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20047 /* Localizable.xcstrings */; };
 		A10046 /* PermissionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20048 /* PermissionGate.swift */; };
@@ -144,6 +154,7 @@
 		C110A2CF7429622408EE7723 /* LoggerStatusHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D22590BF3C5489EE11E629 /* LoggerStatusHeaderView.swift */; };
 		C1A3AD6FF9DD9F8E82618779 /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 657018A9A78479B1694B4F1E /* SmokeTests.swift */; };
 		A10089 /* ToolboxParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20089 /* ToolboxParserTests.swift */; };
+		A10145 /* RecapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20145 /* RecapTests.swift */; };
 		A10108 /* AIPipelinesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20108 /* AIPipelinesTests.swift */; };
 		A10105 /* SpeechTranslatePipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20105 /* SpeechTranslatePipelineTests.swift */; };
 		A10102 /* NetworkTools2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20102 /* NetworkTools2Tests.swift */; };
@@ -251,6 +262,7 @@
 		5B90DA5947AD3DC86360DF6A /* LoggingConfiguration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoggingConfiguration.swift; sourceTree = "<group>"; };
 		657018A9A78479B1694B4F1E /* SmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmokeTests.swift; sourceTree = "<group>"; };
 		A20089 /* ToolboxParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxParserTests.swift; sourceTree = "<group>"; };
+		A20145 /* RecapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapTests.swift; sourceTree = "<group>"; };
 		A20108 /* AIPipelinesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIPipelinesTests.swift; sourceTree = "<group>"; };
 		A20105 /* SpeechTranslatePipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranslatePipelineTests.swift; sourceTree = "<group>"; };
 		A20102 /* NetworkTools2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools2Tests.swift; sourceTree = "<group>"; };
@@ -286,6 +298,13 @@
 		A20008 /* SystemSensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemSensorManager.swift; sourceTree = "<group>"; };
 		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20009 /* HealthSensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthSensorManager.swift; sourceTree = "<group>"; };
+		A20143 /* RecapVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapVideo.swift; sourceTree = "<group>"; };
+		A20142 /* RecapPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapPages.swift; sourceTree = "<group>"; };
+		A20141 /* RecapStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapStyle.swift; sourceTree = "<group>"; };
+		A20140 /* RecapText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapText.swift; sourceTree = "<group>"; };
+		A20138 /* RecapModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapModel.swift; sourceTree = "<group>"; };
+		A20137 /* RecapHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapHealth.swift; sourceTree = "<group>"; };
+		A20136 /* RecapData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapData.swift; sourceTree = "<group>"; };
 		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
 		A20010 /* ConnectivitySensorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectivitySensorManager.swift; sourceTree = "<group>"; };
 		A20110 /* DemoSensorFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSensorFeed.swift; sourceTree = "<group>"; };
@@ -323,8 +342,11 @@
 		A20041 /* SystemInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemInfoView.swift; sourceTree = "<group>"; };
 		A20042 /* EnvironmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentView.swift; sourceTree = "<group>"; };
 		A20043 /* HealthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthView.swift; sourceTree = "<group>"; };
+		A20144 /* RecapStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapStage.swift; sourceTree = "<group>"; };
+		A20139 /* RecapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapView.swift; sourceTree = "<group>"; };
 		A20044 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B20F41 /* SceneStarter */ = {isa = PBXFileReference; lastKnownFileType = folder; path = SceneStarter; sourceTree = "<group>"; };
+		B20F61 /* RecapStyles */ = {isa = PBXFileReference; lastKnownFileType = folder; path = RecapStyles; sourceTree = "<group>"; };
 		A20119 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 		A20045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20046 /* iPhoneSensors.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iPhoneSensors.entitlements; sourceTree = "<group>"; };
@@ -481,6 +503,7 @@
 			children = (
 				657018A9A78479B1694B4F1E /* SmokeTests.swift */,
 				A20089 /* ToolboxParserTests.swift */,
+				A20145 /* RecapTests.swift */,
 				A20108 /* AIPipelinesTests.swift */,
 				A20105 /* SpeechTranslatePipelineTests.swift */,
 				A20102 /* NetworkTools2Tests.swift */,
@@ -566,6 +589,7 @@
 				A60010 /* Resources */,
 				A20044 /* Assets.xcassets */,
 				B20F41 /* SceneStarter */,
+				B20F61 /* RecapStyles */,
 				A20119 /* PrivacyInfo.xcprivacy */,
 				A20045 /* Info.plist */,
 				A20046 /* iPhoneSensors.entitlements */,
@@ -610,6 +634,8 @@
 				A20041 /* SystemInfoView.swift */,
 				A20042 /* EnvironmentView.swift */,
 				A20043 /* HealthView.swift */,
+				A20144 /* RecapStage.swift */,
+				A20139 /* RecapView.swift */,
 			);
 			path = Dashboard;
 			sourceTree = "<group>";
@@ -680,6 +706,13 @@
 				A20007 /* EnvironmentSensorManager.swift */,
 				A20008 /* SystemSensorManager.swift */,
 				A20009 /* HealthSensorManager.swift */,
+				A20143 /* RecapVideo.swift */,
+				A20142 /* RecapPages.swift */,
+				A20141 /* RecapStyle.swift */,
+				A20140 /* RecapText.swift */,
+				A20138 /* RecapModel.swift */,
+				A20137 /* RecapHealth.swift */,
+				A20136 /* RecapData.swift */,
 				A20010 /* ConnectivitySensorManager.swift */,
 				A20011 /* CameraSensorManager.swift */,
 				A20050 /* LocalizationManager.swift */,
@@ -958,6 +991,7 @@
 			files = (
 				A10044 /* Assets.xcassets in Resources */,
 				B10F41 /* SceneStarter in Resources */,
+				B10F61 /* RecapStyles in Resources */,
 				A10119 /* PrivacyInfo.xcprivacy in Resources */,
 				A10045 /* Localizable.xcstrings in Resources */,
 			);
@@ -980,6 +1014,13 @@
 				A10007 /* EnvironmentSensorManager.swift in Sources */,
 				A10008 /* SystemSensorManager.swift in Sources */,
 				A10009 /* HealthSensorManager.swift in Sources */,
+				A10143 /* RecapVideo.swift in Sources */,
+				A10142 /* RecapPages.swift in Sources */,
+				A10141 /* RecapStyle.swift in Sources */,
+				A10140 /* RecapText.swift in Sources */,
+				A10138 /* RecapModel.swift in Sources */,
+				A10137 /* RecapHealth.swift in Sources */,
+				A10136 /* RecapData.swift in Sources */,
 				A10010 /* ConnectivitySensorManager.swift in Sources */,
 				A10011 /* CameraSensorManager.swift in Sources */,
 				A10012 /* DashboardView.swift in Sources */,
@@ -1014,6 +1055,8 @@
 				A10041 /* SystemInfoView.swift in Sources */,
 				A10042 /* EnvironmentView.swift in Sources */,
 				A10043 /* HealthView.swift in Sources */,
+				A10144 /* RecapStage.swift in Sources */,
+				A10139 /* RecapView.swift in Sources */,
 				A10046 /* PermissionGate.swift in Sources */,
 				A10047 /* PermissionRequestView.swift in Sources */,
 				A10048 /* LocalizationManager.swift in Sources */,
@@ -1128,6 +1171,7 @@
 			files = (
 				C1A3AD6FF9DD9F8E82618779 /* SmokeTests.swift in Sources */,
 				A10089 /* ToolboxParserTests.swift in Sources */,
+				A10145 /* RecapTests.swift in Sources */,
 				A10108 /* AIPipelinesTests.swift in Sources */,
 				A10105 /* SpeechTranslatePipelineTests.swift in Sources */,
 				A10102 /* NetworkTools2Tests.swift in Sources */,
@@ -1337,10 +1381,10 @@
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app uses Bluetooth to discover and display nearby devices.";
 				INFOPLIST_KEY_NFCReaderUsageDescription = "All Sensors uses NFC to read and write NFC tags you scan in the NFC Toolbox.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "All Sensors uses on-device speech recognition to transcribe audio in the AI Toolbox. Audio never leaves your device.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "All Sensors saves photos you capture in the Camera Toolbox to your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "All Sensors saves photos you capture in the Camera Toolbox, and yearly recap videos you make, to your photo library.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "All Sensors uses the camera to show camera capabilities, control the torch, display the live AR sensor HUD, and for manual photo capture and on-device text recognition in the Toolbox.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "This app uses Face ID for biometric authentication testing.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, heart rate, and activity to display in the Health tab.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, workouts, sleep and heart rate to show it in the Health tab and to make your yearly recap on this device.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "All Sensors requests HealthKit access to display your activity and wellness metrics in the Health tab; it does not write or modify Health data.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app uses the local network to display network connectivity information.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "This app uses your location to display GPS coordinates and compass heading.";
@@ -1384,10 +1428,10 @@
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app uses Bluetooth to discover and display nearby devices.";
 				INFOPLIST_KEY_NFCReaderUsageDescription = "All Sensors uses NFC to read and write NFC tags you scan in the NFC Toolbox.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "All Sensors uses on-device speech recognition to transcribe audio in the AI Toolbox. Audio never leaves your device.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "All Sensors saves photos you capture in the Camera Toolbox to your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "All Sensors saves photos you capture in the Camera Toolbox, and yearly recap videos you make, to your photo library.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "All Sensors uses the camera to show camera capabilities, control the torch, display the live AR sensor HUD, and for manual photo capture and on-device text recognition in the Toolbox.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "This app uses Face ID for biometric authentication testing.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, heart rate, and activity to display in the Health tab.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "We read health data such as steps, workouts, sleep and heart rate to show it in the Health tab and to make your yearly recap on this device.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "All Sensors requests HealthKit access to display your activity and wellness metrics in the Health tab; it does not write or modify Health data.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app uses the local network to display network connectivity information.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "This app uses your location to display GPS coordinates and compass heading.";

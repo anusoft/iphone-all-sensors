@@ -1,0 +1,63 @@
+{
+  "id": "pulse",
+  "name": "Pulse",
+  "font": "rounded",
+  "weight": 900,
+  "uppercase": false,
+  "centered": true,
+  "backdrop": "rings",
+  "entrance": "rise",
+  "transition": "iris",
+  "chart": "bars",
+  "tempo": 1.0,
+  "palettes": [
+    {
+      "id": "night",
+      "backgrounds": [
+        "#0B0A1F",
+        "#1B0B3B",
+        "#06213B"
+      ],
+      "inks": [
+        "#FFFFFF"
+      ],
+      "accents": [
+        "#FF4D8D",
+        "#3DF5C8",
+        "#FFC145"
+      ]
+    },
+    {
+      "id": "ember",
+      "backgrounds": [
+        "#1A0A08",
+        "#33100C",
+        "#26140A"
+      ],
+      "inks": [
+        "#FFF4EA"
+      ],
+      "accents": [
+        "#FF6B35",
+        "#FFD23F",
+        "#FF8FA3"
+      ]
+    },
+    {
+      "id": "lagoon",
+      "backgrounds": [
+        "#04211F",
+        "#07303A",
+        "#0A1F33"
+      ],
+      "inks": [
+        "#F1FFFB"
+      ],
+      "accents": [
+        "#4DFFB8",
+        "#59C3FF",
+        "#F6FF7A"
+      ]
+    }
+  ]
+}

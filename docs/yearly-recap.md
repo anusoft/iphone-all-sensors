@@ -1,0 +1,73 @@
+# Yearly Recap
+
+Health tab → **Yearly Recap**. Reads one calendar year from Apple Health and plays it as an animated clip that can be
+saved as a video. Planned for 1.5: it asks for Health types that 1.4 does not.
+
+## Privacy
+
+- Everything runs on the device. The recap makes no network request and keeps no copy of the health values.
+- Only the choices are saved (`recap.settings`: style, font, language, shape, scenes).
+- The finished MP4 sits in the temporary folder with complete file protection. It is removed when the person leaves the
+  screen or makes another one. It leaves the app only through Save to Photos or Share.
+- The recap asks for its own Health types (`RecapHealth.readTypes`). Do not add them to
+  `HealthSensorManager.healthReadTypes()`, which drives the first-run page. The page before Apple's sheet has one button
+  that leads to the sheet, and never a skip.
+
+## Files
+
+| File | Holds |
+|---|---|
+| `Services/RecapData.swift` | Plain values, merging, the figures (`RecapStory`), the sample year |
+| `Services/RecapHealth.swift` | The only HealthKit code |
+| `Services/RecapModel.swift` | Loading states for the screen |
+| `Services/RecapPages.swift` | Settings, which scenes a year can fill, timing, easing |
+| `Services/RecapText.swift` | Words in 15 languages, workout names |
+| `Services/RecapStyle.swift` | Style file format, colours, fonts |
+| `Services/RecapVideo.swift` | MP4 writer |
+| `Views/Dashboard/RecapStage.swift` | Drawing: `RecapFrame` is a function of time |
+| `Views/Dashboard/RecapView.swift` | The screen |
+| `RecapStyles/*.json` | One file per style |
+
+## Rules
+
+- **A scene without data is left out.** Never show a zero or an invented figure. Health does not say whether access was
+  refused, so the empty page names both causes.
+- **`RecapFrame` depends only on its inputs and the time.** No state, no implicit animation, no material, map or shader.
+  The preview and the video draw the same view.
+- **Figures count once.** Daily totals come from Health's own statistics, which merge iPhone and Watch. Overlapping sleep
+  and doubled workouts are merged in `RecapMerge`. A night belongs to the day it ends on.
+- **The year is Gregorian** (`RecapCalendar`). `Calendar.current` is Buddhist on many Thai devices.
+- **A year still under way** is compared with the same stretch of the year before.
+- **Values that do not start at zero** (sleep, heart rate) are always a line, never bars.
+- **Labels are nouns** ("Nights recorded: 210"), because many languages change the noun with the number.
+
+## Style file
+
+A style is one JSON file in `RecapStyles/`. The number in the file name sets its place in the list.
+
+| Field | Values |
+|---|---|
+| `id`, `name` | Short and unique. The name is not translated. |
+| `palettes` | One or more. Each has an `id`, `backgrounds` (one per scene, in turn), `inks` (text) and `accents` |
+| `font` | An `id` from `RecapFont.all`: `system` `rounded` `serif` `mono` `avenir` `condensed` `futura` `din` `didot` `typewriter` `marker` `thonburi` `sukhumvit` `maru` |
+| `weight` | 400 to 900 |
+| `uppercase`, `centered` | `true` or `false` |
+| `backdrop` | `rings` `blocks` `paper` `pixels` `aurora` `lanes` |
+| `entrance` | `rise` `slam` `reveal` `type` `blur` `slide` |
+| `transition` | `iris` `columns` `fade` `pixels` `sweep` |
+| `chart` | `bars` `dots` `line` `blocks` |
+| `tempo` | 0.8 (calm) to 1.3 (quick) |
+
+Each scene takes the ink that reads best on its background, and only accents with a contrast of at least 3. A font that
+lacks the letters of the chosen language falls back to San Francisco.
+
+## Previews and tests
+
+`Scripts/recap/render.sh` draws the recap on the Mac with sample data, from the same files as the app. It needs no simulator.
+
+```bash
+Scripts/recap/render.sh --style pulse --lang en,th --shape portrait,square --out /tmp/recap
+```
+
+Add `--palette all`, `--font didot`, `--hide`, or `--video --seconds 8`. `RecapTests` covers the figures, words, contrast,
+timing, pictures and video. Launch arguments: `--recap` opens the screen, `--recap-sample` uses the sample year.

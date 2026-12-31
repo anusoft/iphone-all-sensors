@@ -1,0 +1,60 @@
+{
+  "id": "track",
+  "name": "Track",
+  "font": "avenir",
+  "weight": 900,
+  "uppercase": true,
+  "centered": false,
+  "backdrop": "lanes",
+  "entrance": "slide",
+  "transition": "sweep",
+  "chart": "bars",
+  "tempo": 1.2,
+  "palettes": [
+    {
+      "id": "clay",
+      "backgrounds": [
+        "#B23A24",
+        "#8F2B1A"
+      ],
+      "inks": [
+        "#FFFFFF"
+      ],
+      "accents": [
+        "#FFFFFF",
+        "#FFE27A",
+        "#BFE9FF"
+      ]
+    },
+    {
+      "id": "field",
+      "backgrounds": [
+        "#0F5132",
+        "#0B3F27"
+      ],
+      "inks": [
+        "#FFFFFF"
+      ],
+      "accents": [
+        "#D8FF5C",
+        "#FFFFFF",
+        "#FFC857"
+      ]
+    },
+    {
+      "id": "indoor",
+      "backgrounds": [
+        "#12307A",
+        "#0D245E"
+      ],
+      "inks": [
+        "#FFFFFF"
+      ],
+      "accents": [
+        "#FF9F1C",
+        "#9BF6FF",
+        "#FFFFFF"
+      ]
+    }
+  ]
+}

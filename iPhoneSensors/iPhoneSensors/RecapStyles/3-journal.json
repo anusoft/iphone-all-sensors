@@ -1,0 +1,60 @@
+{
+  "id": "journal",
+  "name": "Journal",
+  "font": "serif",
+  "weight": 500,
+  "uppercase": false,
+  "centered": false,
+  "backdrop": "paper",
+  "entrance": "reveal",
+  "transition": "fade",
+  "chart": "line",
+  "tempo": 0.88,
+  "palettes": [
+    {
+      "id": "cream",
+      "backgrounds": [
+        "#F6F0E3",
+        "#EFE6D3"
+      ],
+      "inks": [
+        "#2B2420"
+      ],
+      "accents": [
+        "#A63D2F",
+        "#2F5D50",
+        "#8A5A12"
+      ]
+    },
+    {
+      "id": "rose",
+      "backgrounds": [
+        "#FBEFEF",
+        "#F5E1E3"
+      ],
+      "inks": [
+        "#3A1F2B"
+      ],
+      "accents": [
+        "#A8325A",
+        "#6B4C9A",
+        "#8C5A2B"
+      ]
+    },
+    {
+      "id": "slate",
+      "backgrounds": [
+        "#20262E",
+        "#2A323C"
+      ],
+      "inks": [
+        "#F3EDE2"
+      ],
+      "accents": [
+        "#E8B86D",
+        "#9BC4BC",
+        "#E39A8B"
+      ]
+    }
+  ]
+}

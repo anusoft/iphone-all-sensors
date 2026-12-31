@@ -1,0 +1,59 @@
+{
+  "id": "arcade",
+  "name": "Arcade",
+  "font": "mono",
+  "weight": 800,
+  "uppercase": true,
+  "centered": false,
+  "backdrop": "pixels",
+  "entrance": "type",
+  "transition": "pixels",
+  "chart": "dots",
+  "tempo": 1.05,
+  "palettes": [
+    {
+      "id": "green",
+      "backgrounds": [
+        "#07130B",
+        "#0B1F12"
+      ],
+      "inks": [
+        "#D9FFE3"
+      ],
+      "accents": [
+        "#39FF6A",
+        "#F7FF3C",
+        "#4DE8FF"
+      ]
+    },
+    {
+      "id": "candy",
+      "backgrounds": [
+        "#1A1033",
+        "#2A0F3D"
+      ],
+      "inks": [
+        "#FFF0FB"
+      ],
+      "accents": [
+        "#FF5CE1",
+        "#5CF2FF",
+        "#FFE45C"
+      ]
+    },
+    {
+      "id": "pocket",
+      "backgrounds": [
+        "#C4CFA1",
+        "#B5C28F"
+      ],
+      "inks": [
+        "#1E2B12"
+      ],
+      "accents": [
+        "#2F4A17",
+        "#4A2C17"
+      ]
+    }
+  ]
+}

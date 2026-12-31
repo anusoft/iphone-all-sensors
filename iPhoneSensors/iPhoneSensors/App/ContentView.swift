@@ -67,7 +67,9 @@ struct ContentView: View {
     }
 
     var body: some View {
-        if let tool = toolboxArg {
+        if CommandLine.arguments.contains("--recap") {
+            NavigationStack { RecapView() }
+        } else if let tool = toolboxArg {
             NavigationStack {
                 if tool == "hub" { ToolboxHubView() } else { ToolboxHubView.destination(for: tool) }
             }

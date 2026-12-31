@@ -69,6 +69,12 @@ struct HealthContent: View {
 
     var body: some View {
         AdaptivePanelGrid {
+            if health.isHealthDataAvailable {
+                NavigationLink { RecapView() } label: { RecapEntryCard(language: locManager.currentLanguage) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("health.recap")
+            }
+
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Label(locManager.t(health.authorizationStatus), systemImage: "heart.text.square")

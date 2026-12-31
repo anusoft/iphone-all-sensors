@@ -1,0 +1,61 @@
+{
+  "id": "aurora",
+  "name": "Aurora",
+  "font": "system",
+  "weight": 700,
+  "uppercase": false,
+  "centered": true,
+  "backdrop": "aurora",
+  "entrance": "blur",
+  "transition": "fade",
+  "chart": "line",
+  "tempo": 0.92,
+  "palettes": [
+    {
+      "id": "polar",
+      "backgrounds": [
+        "#081226",
+        "#0B1B33",
+        "#0A2030"
+      ],
+      "inks": [
+        "#FFFFFF"
+      ],
+      "accents": [
+        "#5EF2C2",
+        "#8FA8FF",
+        "#F39BFF"
+      ]
+    },
+    {
+      "id": "dawn",
+      "backgrounds": [
+        "#FFF1E6",
+        "#FDE8EF"
+      ],
+      "inks": [
+        "#33203A"
+      ],
+      "accents": [
+        "#B0305C",
+        "#6A3FB5",
+        "#A8480F"
+      ]
+    },
+    {
+      "id": "ocean",
+      "backgrounds": [
+        "#02222E",
+        "#033043"
+      ],
+      "inks": [
+        "#F2FDFF"
+      ],
+      "accents": [
+        "#5CE1E6",
+        "#B7F0AD",
+        "#FFD6A5"
+      ]
+    }
+  ]
+}

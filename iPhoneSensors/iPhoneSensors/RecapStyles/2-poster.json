@@ -1,0 +1,71 @@
+{
+  "id": "poster",
+  "name": "Poster",
+  "font": "condensed",
+  "weight": 900,
+  "uppercase": true,
+  "centered": false,
+  "backdrop": "blocks",
+  "entrance": "slam",
+  "transition": "columns",
+  "chart": "blocks",
+  "tempo": 1.15,
+  "palettes": [
+    {
+      "id": "primary",
+      "backgrounds": [
+        "#F4C20D",
+        "#E63B2E",
+        "#1F4BD8",
+        "#F3EFE6"
+      ],
+      "inks": [
+        "#111111",
+        "#FFFFFF"
+      ],
+      "accents": [
+        "#111111",
+        "#FFFFFF",
+        "#E63B2E",
+        "#1F4BD8",
+        "#F4C20D"
+      ]
+    },
+    {
+      "id": "citrus",
+      "backgrounds": [
+        "#FF7A1A",
+        "#0E5E4E",
+        "#FCE9C9",
+        "#D7F05B"
+      ],
+      "inks": [
+        "#10201C",
+        "#FFFFFF"
+      ],
+      "accents": [
+        "#10201C",
+        "#FFFFFF",
+        "#FF7A1A",
+        "#0E5E4E",
+        "#D7F05B"
+      ]
+    },
+    {
+      "id": "ink",
+      "backgrounds": [
+        "#FFFFFF",
+        "#111111"
+      ],
+      "inks": [
+        "#111111",
+        "#FFFFFF"
+      ],
+      "accents": [
+        "#111111",
+        "#FFFFFF",
+        "#E0243B"
+      ]
+    }
+  ]
+}
