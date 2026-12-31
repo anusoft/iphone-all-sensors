@@ -2,6 +2,26 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## Stability pass and App Review 1.4 (31), 2026-12-31
+
+**Submitted 2026-12-31.** Version 1.4 (31) went back into the same submission `f095ef4a-9931-4668-b273-33eb008adb92`, so the four accepted scene packs kept their approval. Read back afterwards: version and submission `WAITING_FOR_REVIEW`, four packs `ACCEPTED`, the app item `READY_FOR_REVIEW`, release `AFTER_APPROVAL`. Build `ec42b1ac-7bb5-4e9e-b435-619be357bc26` comes from commit `95cec17`. IPA SHA-256 `0a4fdf5f66c1c1d7154877aaaebf1da3d3e62fb34eb16777ecb28c4ba3a86bb6`.
+
+**Checked on that commit:** 204 unit tests on the iPhone 18 Pro Max simulator. On the iPad mini (A20 Pro), 31 UI tests in a test copy (3 more skip themselves), plus fresh first runs that declined and allowed each of the five requests the copy makes. The real build 31 was installed on the iPad over the previous one and passed three UI tests. The only new crash log on the iPad came from the test copy (see below).
+
+**Not checked on hardware:** the Health request (iPhone simulator only), any iPhone, VoiceOver, and downloading the Apple-hosted packs.
+
+**Rejection.** Apple rejected 1.4 (29) under Guideline 5.1.1(iv): the first-run permission pages offered "Not Now" before the system request. Each page now has one Continue button that always opens the request.
+
+**Found and fixed on the iPad mini before resubmitting:**
+- A port number out of range and a WebSocket address without a host crashed their network tools. A WebSocket that never answered kept the tool running.
+- Menus and segmented pickers on screens that redraw with every sensor sample lost taps. Wrap a menu in `Steady(key:)`. Use `LiveSegments` for a segmented picker (both in `SensorComponents.swift`). `Steady` alone did not help the segmented picker. On the iPad it lost 3 of 8 taps in Solar Flight and in a ride, and none with `LiveSegments`.
+- Apple's compass and scale were hidden behind the Show-Off buttons on the GPS map. `SOMapInstruments` places them below.
+- Free storage differed between pages, the camera page showed a raw audio category and an unusable torch level, and the pedometer did not say why a still device has no steps.
+
+**Test copy.** A copy of the app under another bundle id has no app group, and Apple's `AssetPackManager` stops an app without one. Such a copy must skip the scene packs. The store build carries the group.
+
+**Follow-ups, not fixed:** Apple's Maps logo and Legal link sit partly behind the unit button on the Show-Off map. The label of the disabled NFC button is hard to read. "Look up place" wraps to two lines. The Proximity page says "No Object Nearby" on an iPad, which has no such sensor (a note explains it).
+
 ## App Review 1.4 (29), 2026-12-27
 
 Apple returned `WAITING_FOR_REVIEW` for submission `f095ef4a-9931-4668-b273-33eb008adb92` and iOS version `54a3720d-6fd5-4752-b59a-909ea28604af` with `AFTER_APPROVAL`. Build `5463aaff-dfc2-43fa-bb20-a490be0851de` was `VALID`. Verified the five items against the app version and the four version IDs in Scripts/ScenePacks/2026-12-27.json. All 15 release notes matched and 300 screenshots were complete. Approval, storefront availability and on-device pack delivery remain pending.
