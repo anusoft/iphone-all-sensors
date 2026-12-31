@@ -634,6 +634,7 @@ struct PingStats: Equatable {
 
 enum NetPing {
     /// Blocking ping loop. `log` is called from the worker queue.
+    // swiftlint:disable:next function_parameter_count - one argument per command-line flag
     static func run(host: String, count: Int, interval: Double, timeout: Double, preferIPv6: Bool,
                     payload: Int, cancel: NetCancelFlag, log: @escaping (String) -> Void,
                     stats: @escaping (PingStats) -> Void) -> PingStats {
@@ -718,6 +719,7 @@ struct TraceHop: Identifiable, Equatable {
 }
 
 enum NetTraceroute {
+    // swiftlint:disable:next function_parameter_count - one argument per command-line flag
     static func run(host: String, maxHops: Int, probesPerHop: Int, timeout: Double, resolveNames: Bool,
                     preferIPv6: Bool, cancel: NetCancelFlag, log: @escaping (String) -> Void,
                     hop: @escaping (TraceHop) -> Void) {

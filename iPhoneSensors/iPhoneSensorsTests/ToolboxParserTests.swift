@@ -275,12 +275,12 @@ final class DepthKitTests: XCTestCase {
     }
 
     /// Back-projects pixel (x,y) with the grid's own intrinsics (pixel-centre convention).
-    private func point(_ g: DepthGrid, x: Int, y: Int) -> (Double, Double, Double) {
-        let k = g.intrinsics!, z = Double(g.meters[y * g.width + x])
+    private func point(_ g: DepthGrid, x: Int, y: Int) throws -> (Double, Double, Double) {
+        let k = try XCTUnwrap(g.intrinsics), z = Double(g.meters[y * g.width + x])
         return ((Double(x) + 0.5 - k.cx) * z / k.fx, (Double(y) + 0.5 - k.cy) * z / k.fy, z)
     }
 
-    func testOrientationMovesPixelsAndKeepsGeometryConsistent() {
+    func testOrientationMovesPixelsAndKeepsGeometryConsistent() throws {
         let g = grid2x3()
         // (X, Y) of a source point maps to this under each EXIF orientation of the upright image.
         let expected: [Int: (Double, Double) -> (Double, Double)] = [
@@ -294,10 +294,10 @@ final class DepthKitTests: XCTestCase {
             XCTAssertEqual(Set(o.meters), Set(g.meters), "no samples lost for \(exif)")
             // Find where each source sample went by value (all distinct) and compare 3D points.
             for y in 0..<g.height { for x in 0..<g.width {
-                let src = point(g, x: x, y: y)
-                let idx = o.meters.firstIndex(of: g.meters[y * g.width + x])!
-                let dst = point(o, x: idx % o.width, y: idx / o.width)
-                let e = expected[exif]!(src.0, src.1)
+                let src = try point(g, x: x, y: y)
+                let idx = try XCTUnwrap(o.meters.firstIndex(of: g.meters[y * g.width + x]))
+                let dst = try point(o, x: idx % o.width, y: idx / o.width)
+                let e = try XCTUnwrap(expected[exif])(src.0, src.1)
                 XCTAssertEqual(dst.0, e.0, accuracy: 1e-5, "X for orientation \(exif)")
                 XCTAssertEqual(dst.1, e.1, accuracy: 1e-5, "Y for orientation \(exif)")
                 XCTAssertEqual(dst.2, src.2, accuracy: 1e-6)
@@ -327,7 +327,7 @@ final class DepthKitTests: XCTestCase {
             XCTAssertEqual(CVPixelBufferCreate(nil, w, h, type, nil, &pb), kCVReturnSuccess)
             let buf = try XCTUnwrap(pb)
             CVPixelBufferLockBaseAddress(buf, [])
-            let base = CVPixelBufferGetBaseAddress(buf)!, rb = CVPixelBufferGetBytesPerRow(buf)
+            let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buf)), rb = CVPixelBufferGetBytesPerRow(buf)
             for y in 0..<h { for x in 0..<w {
                 let v = fill(x, y)
                 let p = base.advanced(by: y * rb)
@@ -438,7 +438,7 @@ final class DepthKitTests: XCTestCase {
     func testRGBSampleFromEncodedPhotoIsUprightAndSized() throws {
         // A 40×20 image: left half red, right half blue, saved with EXIF orientation 6 (rotate CW).
         let ctx = try XCTUnwrap(CGContext(data: nil, width: 40, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
-                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                                          space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
         ctx.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 20, y: 0, width: 20, height: 20))
         let img = try XCTUnwrap(ctx.makeImage())

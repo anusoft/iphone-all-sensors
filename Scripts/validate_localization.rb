@@ -21,8 +21,29 @@ DEFERRED_LOCALIZATION_PATHS = [
   "Views/Toolbox/CameraToolboxView.swift",
   "Views/Toolbox/NetworkToolboxView.swift",
   "Views/Toolbox/NFCToolboxView.swift",
+  "Views/Toolbox/AIModelsView.swift",
+  "Views/Toolbox/AIPipelinesView.swift",
+  "Views/Toolbox/AIProfileViews.swift",
+  "Views/Toolbox/NetworkAdvancedToolsView.swift",
+  "Views/Toolbox/SpeechTranslateView.swift",
+  "Views/Toolbox/ToolboxHubView.swift",
   "Views/ShowOff/ARDisplays.swift",
-  "Views/ShowOff/ARSensorSuite.swift"
+  "Views/ShowOff/ARSensorSuite.swift",
+  "Views/ShowOff/AccelerationHUD.swift",
+  "Views/ShowOff/CockpitHUD.swift",
+  "Views/ShowOff/ControlScale.swift",
+  "Views/ShowOff/GPSActivity.swift",
+  "Views/ShowOff/MagneticMap.swift",
+  "Views/ShowOff/MagneticScan.swift",
+  "Views/ShowOff/MotionLibrary.swift",
+  "Views/ShowOff/MotionModel.swift",
+  "Views/ShowOff/NavigationTarget.swift",
+  "Views/ShowOff/RideCockpits.swift",
+  "Views/ShowOff/RideController.swift",
+  "Views/ShowOff/SceneAssets.swift",
+  "Views/ShowOff/SolarFlight.swift",
+  # Unit symbols (GiB, MB…), which stay the same in every language.
+  "Views/ShowOff/SOUnits.swift"
 ].map { |relative| File.join(APP_SOURCE_ROOT, relative) }.freeze
 
 def deferred_localization_path?(path)
@@ -41,9 +62,10 @@ SOURCE_USED_DYNAMIC_KEYS = %w[
   geo.fix.quality.excellent geo.fix.quality.good geo.fix.quality.fair geo.fix.quality.poor
 ].freeze
 
-LANGUAGES = %w[thai chinese japanese korean spanish french german portuguese arabic italian russian].freeze
-APP_LANGUAGE_CODES = %w[en th zh ja ko es fr de pt ar it ru].freeze
-NON_CJK_LANGUAGES = %w[english thai spanish french german portuguese arabic italian russian].freeze
+LANGUAGES = %w[hindi bengali urdu thai chinese japanese korean spanish french german portuguese arabic italian russian].freeze
+APP_LANGUAGE_CODES = %w[en hi bn ur th zh ja ko es fr de pt ar it ru].freeze
+ALL_LANGUAGES = (["english"] + LANGUAGES).freeze
+NON_CJK_LANGUAGES = %w[english hindi bengali urdu thai spanish french german portuguese arabic italian russian].freeze
 APP_INTENT_METADATA_KEYS = [
   "Sensor",
   "Accelerometer",
@@ -124,15 +146,48 @@ APP_UI_LITERAL_ALLOWLIST = [
   /^kPa$/
 ].freeze
 
-source = File.read(LOCALIZATION_PATH)
-extras_body = source[/static let extras: \[AppLanguage: \[String: String\]\] = \[\n(.*?)\n    \]\n\n    static let english/m, 1]
-abort "Could not parse Translations.extras" unless extras_body
-screenshot_body = source[/static let screenshotExtras: \[AppLanguage: \[String: String\]\] = \[\n(.*?)\n    \]\n\n    static let showOffVariantExtras/m, 1]
-abort "Could not parse Translations.screenshotExtras" unless screenshot_body
-AR_BODY = source[/static let arExtras: \[AppLanguage: \[String: String\]\] = \[\n(.*?)\n    \]\n/m, 1]
-abort "Could not parse Translations.arExtras" unless AR_BODY
+source = File.read(LOCALIZATION_PATH, encoding: "UTF-8")
 
-show_off_entries = source.scan(/^\s*\("([^"]+)",\s*"((?:\\.|[^"])*)",\s*"((?:\\.|[^"])*)",\s*\[([^\]]*)\]\),/)
+# Each group of strings is either one dictionary literal keyed by language
+# (`static let name: [AppLanguage: …] = [`) or a struct with one private table per
+# language (`struct NameTable { … private static let thai: … }`), which compiles faster.
+# Both become { "thai" => "<the lines of that table>", … }.
+def inline_tables(source, name)
+  body = source[/^    static let #{name}: \[AppLanguage: \[String: String\]\] = \[\n(.*?)\n    \]\n/m, 1]
+  abort "Could not parse Translations.#{name}" unless body
+  tables = body.scan(/^        \.(\w+): \[\n(.*?)\n        \]/m).to_h
+  abort "Could not parse the languages of Translations.#{name}" if tables.empty?
+  tables
+end
+
+def struct_tables(source, name, builder: nil)
+  body = source[/^    struct #{name} \{\n(.*?)\n    \}\n/m, 1]
+  abort "Could not parse Translations.#{name}" unless body
+  opening = builder ? "#{builder}([" : "["
+  tables = body.scan(/^        private static let (\w+): \[String: String\] = #{Regexp.escape(opening)}\n(.*?)\n        \]/m).to_h
+  missing = ALL_LANGUAGES - tables.keys
+  abort "Could not parse Translations.#{name}: #{missing.join(', ')}" unless missing.empty?
+  tables
+end
+
+# The oldest tables sit directly in `Translations`, so they are not `private`.
+def main_tables(source)
+  tables = source.scan(/^ *static let (\w+): \[String: String\] = \[\n(.*?)\n    \]$/m).to_h
+  missing = ALL_LANGUAGES - tables.keys
+  abort "Could not parse the main table: #{missing.join(', ')}" unless missing.empty?
+  tables
+end
+
+MAIN_TABLES = main_tables(source)
+EXTRAS_TABLES = struct_tables(source, "ExtrasTable")
+SCREENSHOT_TABLES = struct_tables(source, "ScreenshotExtrasTable")
+SHOW_OFF_VARIANT_TABLES = struct_tables(source, "ShowOffVariantExtrasTable", builder: "showOffVariantTable")
+SHOW_OFF_TABLES = struct_tables(source, "ShowOffExtrasTable", builder: "showOffTable")
+AR_TABLES = inline_tables(source, "arExtras")
+COPY_KIT_TABLES = inline_tables(source, "copyKitExtras")
+
+SHOW_OFF_ENTRY = /^\s*\("([^"]+)",\s*"((?:\\.|[^"])*)",\s*"((?:\\.|[^"])*)",\s*\[([^\]]*)\]\),/
+show_off_entries = SHOW_OFF_TABLES.fetch("english").scan(SHOW_OFF_ENTRY)
 show_off_variant_indexes = show_off_entries.each_with_object({}) do |(id, _title, _short, variants), acc|
   acc[id] = variants.scan(/"(?:\\.|[^"])*"/).each_index.to_a
 end
@@ -152,7 +207,8 @@ SHOW_OFF_LITERAL_ALLOWLIST = [
   /^21\.4225/,
   /^HH:MM:SS$/,
   /^P \(kPa\)$/,
-  /^ALT Δm$/,
+  /^ALT Δm?$/,
+  /^\|B\|$/,
   /^T0$/,
   /^PDOP$/,
   /^SATS$/,
@@ -173,6 +229,7 @@ SHOW_OFF_LITERAL_ALLOWLIST = [
 ].freeze
 
 SHOW_OFF_SOURCE_EQUAL_VALUE_ALLOWLIST = [
+  /^Auto$/, # the same word in Spanish, French, German, Portuguese and Italian
   /^%d /,
   /^Heading %d°$/,
   /GPS/,
@@ -243,19 +300,8 @@ def app_ui_literal_allowed?(literal)
   APP_UI_LITERAL_ALLOWLIST.any? { |pattern| literal.match?(pattern) || visible_literal.match?(pattern) }
 end
 
-def language_dict_body(body, language)
-  pattern = language == "english" ? /\.english: \[\n(.*?)\n        \]/m : /\.#{language}: \[\n(.*?)\n        \]/m
-  body[pattern, 1] || ""
-end
-
-def language_dict_keys(body, language)
-  Set.new(language_dict_body(body, language).scan(/^\s*"([^"]+)"\s*:/).flatten)
-end
-
-def language_dict_values(body, language)
-  language_dict_body(body, language)
-    .scan(/^\s*"([^"]+)"\s*:\s*"((?:\\.|[^"])*)"/)
-    .to_h
+def table_entries(body)
+  (body || "").scan(/^\s*"([^"]+)"\s*:\s*"((?:\\.|[^"])*)"/).to_h
 end
 
 def text_outside_swift_interpolation(literal)
@@ -290,7 +336,7 @@ end
 def show_off_variant_literals
   literals = Set.new
   Dir.glob(File.join(SHOW_OFF_SOURCE_ROOT, "ShowOffVariants_*.swift")).sort.each do |path|
-    text = File.read(path)
+    text = File.read(path, encoding: "UTF-8")
     [
       /SOLabel\(text:\s*"((?:\\.|[^"])*)"/,
       /SOAnno\(text:\s*"((?:\\.|[^"])*)"/,
@@ -315,7 +361,7 @@ end
 def unlocalized_show_off_text_literals
   literals = Set.new
   Dir.glob(File.join(SHOW_OFF_SOURCE_ROOT, "ShowOffVariants_*.swift")).sort.each do |path|
-    File.read(path).scan(/(?<![A-Za-z])Text\("((?:\\.|[^"])*)"/) do |match|
+    File.read(path, encoding: "UTF-8").scan(/(?<![A-Za-z])Text\("((?:\\.|[^"])*)"/) do |match|
       literal = match.first
       next unless show_off_literal_translatable?(literal)
 
@@ -338,7 +384,7 @@ def unlocalized_app_ui_text_literals
       next if path.include?(File.join("Views", "ShowOff", "ShowOffVariants_"))
       next if deferred_localization_path?(path)
 
-      text = File.read(path)
+      text = File.read(path, encoding: "UTF-8")
       patterns = [
         /\b(?:Text|Label|Button|Picker|Section|Toggle|Menu|Link|TextField|ShareLink|ContentUnavailableView)\(\s*"((?:\\.|[^"])*)"/,
         /\b(?:navigationTitle|confirmationDialog|alert|help|accessibilityLabel|accessibilityHint)\(\s*"((?:\\.|[^"])*)"/,
@@ -373,7 +419,7 @@ def unlocalized_runtime_service_values
     Dir.glob(File.join(root, "**", "*.swift")).sort.each do |path|
       next if path.include?(File.join("Views", "Screenshots"))
 
-      text = File.read(path)
+      text = File.read(path, encoding: "UTF-8")
       raw_service_patterns.each do |pattern, label|
         text.scan(pattern) do
           offenders << "#{path.sub(ROOT + "/", "")}: #{label}"
@@ -381,7 +427,7 @@ def unlocalized_runtime_service_values
       end
     end
   end
-  source_defaults = File.read(File.join(APP_SOURCE_ROOT, "Services", "MotionSensorManager.swift"))
+  source_defaults = File.read(File.join(APP_SOURCE_ROOT, "Services", "MotionSensorManager.swift"), encoding: "UTF-8")
   if source_defaults.match?(/activityState:\s*String\s*=\s*"Unknown"/)
     offenders << "Services/MotionSensorManager.swift: activityState"
   end
@@ -405,7 +451,7 @@ def unlocalized_display_unit_values
       next if deferred_localization_path?(path)
 
       relative_path = path.sub(ROOT + "/", "")
-      File.readlines(path).each_with_index do |line, index|
+      File.readlines(path, encoding: "UTF-8").each_with_index do |line, index|
         line.scan(/String\(format:\s*"((?:\.|[^"])*)"/) do |match|
           if format_literal_embeds_unit?(match.first)
             offenders << "#{relative_path}:#{index + 1}: String(format:) embeds display unit text"
@@ -430,59 +476,47 @@ def unlocalized_display_unit_values
   offenders
 end
 
-def show_off_variant_table_keys(source, language)
-  body = source[/\s*\.#{language}: showOffVariantTable\(\[\n(.*?)\n\s*\]\)/m, 1] || ""
-  Set.new(body.scan(/^\s*\("((?:\\.|[^"])*)",\s*"(?:\\.|[^"])*"\),/).flatten.map do |literal|
-    "showoff.variant.#{show_off_key_for(literal)}"
-  end)
+def show_off_variant_entries(language)
+  SHOW_OFF_VARIANT_TABLES.fetch(language).scan(/^\s*\("((?:\\.|[^"])*)",\s*"((?:\\.|[^"])*)"\),/)
 end
 
-def show_off_variant_source_equal_values(source, language)
-  body = source[/\s*\.#{language}: showOffVariantTable\(\[\n(.*?)\n\s*\]\)/m, 1] || ""
-  body.scan(/^\s*\("((?:\\.|[^"])*)",\s*"((?:\\.|[^"])*)"\),/)
+def show_off_variant_source_equal_values(language)
+  show_off_variant_entries(language)
     .select { |source_text, value| source_text == value && !show_off_source_equal_value_allowed?(source_text) }
     .map(&:first)
 end
 
-def table_keys(source, language, extras_body, screenshot_body)
-  main = Set.new((source[/static let #{language}: \[String: String\] = \[\n(.*?)\n    \]/m, 1] || "").scan(/^\s*"([^"]+)"\s*:/).flatten)
-  extras = language_dict_keys(extras_body, language)
-  screenshot = language_dict_keys(screenshot_body, language)
-  show_off = Set.new
-  show_off_entries = source.scan(/^\s*\("([^"]+)",\s*"((?:\\.|[^"])*)",\s*"((?:\\.|[^"])*)",\s*\[([^\]]*)\]\),/)
-  show_off_entries.each do |id, _title, _short, variants|
-    show_off << "showoff.sensor.#{id}.title"
-    show_off << "showoff.sensor.#{id}.short"
-    variants.scan(/"(?:\\.|[^"])*"/).each_index do |index|
-      show_off << "showoff.sensor.#{id}.variant.#{index}"
-    end
-  end
-  ar = language_dict_keys(AR_BODY, language)
-  main | extras | screenshot | ar | show_off | show_off_variant_table_keys(source, language)
+# "key: value" tables only, in the order `Translations.get` overrides them.
+def merged_table_values(language)
+  [MAIN_TABLES, SCREENSHOT_TABLES, EXTRAS_TABLES, COPY_KIT_TABLES, AR_TABLES]
+    .map { |tables| table_entries(tables[language]) }
+    .reduce(:merge)
 end
 
-def merged_table_values(source, language, extras_body, screenshot_body)
-  main = (source[/static let #{language}: \[String: String\] = \[\n(.*?)\n    \]/m, 1] || "")
-    .scan(/^\s*"([^"]+)"\s*:\s*"((?:\\.|[^"])*)"/)
-    .to_h
-  extras = language_dict_values(extras_body, language)
-  screenshot = language_dict_values(screenshot_body, language)
-  main.merge(extras).merge(screenshot)
+def table_keys(language)
+  keys = Set.new(merged_table_values(language).keys)
+  SHOW_OFF_TABLES.fetch(language).scan(SHOW_OFF_ENTRY) do |id, _title, _short, variants|
+    keys << "showoff.sensor.#{id}.title" << "showoff.sensor.#{id}.short"
+    variants.scan(/"(?:\\.|[^"])*"/).each_index { |index| keys << "showoff.sensor.#{id}.variant.#{index}" }
+  end
+  # Filled in by `showOffTable(_:shortcuts:)`, which the compiler checks.
+  keys << "showoff.3d.title" << "showoff.3d.models" << "showoff.3d.magneticMap"
+  show_off_variant_entries(language).each { |text, _value| keys << "showoff.variant.#{show_off_key_for(text)}" }
+  keys
 end
 
 used_keys = Set.new(SOURCE_USED_DYNAMIC_KEYS)
 
 Dir.glob(File.join(APP_SOURCE_ROOT, "**", "*.swift")).sort.each do |path|
-  text = File.read(path)
+  text = File.read(path, encoding: "UTF-8")
   text.scan(/(?:locManager|localization)\.t\("([^"]+)"\)/) do |match|
     key = match.first
     used_keys << key unless key.include?("\\(") || key.include?("+")
   end
-  text.scan(/Translations\.get\("([^"]+)"/) { |match| used_keys << match.first }
+  text.scan(/Translations\.get\("([^"]+)"/) { |match| used_keys << match.first unless match.first.include?("\\(") }
 end
-used_keys.delete('showoff.variant.\(key(for: text))')
 
-File.read(SENSOR_ID_PATH).scan(/case\s+\w+\s*=\s*"([^"]+)"/) do |match|
+File.read(SENSOR_ID_PATH, encoding: "UTF-8").scan(/case\s+\w+\s*=\s*"([^"]+)"/) do |match|
   used_keys << "sensor.#{match.first}"
 end
 
@@ -511,7 +545,7 @@ unless File.exist?(STRING_CATALOG_PATH)
   failed = true
   warn "Missing Localizable.xcstrings for App Intent metadata"
 else
-  catalog = JSON.parse(File.read(STRING_CATALOG_PATH))
+  catalog = JSON.parse(File.read(STRING_CATALOG_PATH, encoding: "UTF-8"))
   strings = catalog.fetch("strings", {})
   APP_INTENT_METADATA_KEYS.each do |key|
     localizations = strings.dig(key, "localizations") || {}
@@ -527,7 +561,7 @@ else
 end
 
 LANGUAGES.each do |language|
-  missing = (used_keys - table_keys(source, language, extras_body, screenshot_body)).to_a.sort
+  missing = (used_keys - table_keys(language)).to_a.sort
   next if missing.empty?
 
   failed = true
@@ -536,7 +570,7 @@ LANGUAGES.each do |language|
 end
 
 LANGUAGES.each do |language|
-  untranslated = show_off_variant_source_equal_values(source, language).sort
+  untranslated = show_off_variant_source_equal_values(language).sort
   next if untranslated.empty?
 
   failed = true
@@ -572,9 +606,9 @@ unless unlocalized_unit_values.empty?
   warn unlocalized_unit_values.to_a.sort.map { |offender| "  #{offender}" }.join("\n")
 end
 
-english_values = merged_table_values(source, "english", extras_body, screenshot_body)
+english_values = merged_table_values("english")
 LANGUAGES.each do |language|
-  values = merged_table_values(source, language, extras_body, screenshot_body)
+  values = merged_table_values(language)
   source_equal_placeholders = SOURCE_EQUAL_PLACEHOLDER_KEYS.select do |key|
     english_value = english_values[key]
     value = values[key]
@@ -587,21 +621,12 @@ LANGUAGES.each do |language|
   warn source_equal_placeholders.map { |key| "  #{key}=#{values[key]}" }.join("\n")
 end
 
+CJK = /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/
 NON_CJK_LANGUAGES.each do |language|
-  body = (extras_body[/\.#{language}: \[\n(.*?)\n        \]/m, 1] || "") + "\n" +
-         language_dict_body(screenshot_body, language) + "\n" +
-         (source[/static let #{language}: \[String: String\] = \[\n(.*?)\n    \]/m, 1] || "") + "\n" +
-         (source[/\s*\.#{language}: showOffTable\(\[\n(.*?)\n        \]\)/m, 1] || "")
-  kv_mismatches = body.scan(/^\s*"([^"]+)"\s*:\s*"((?:\\.|[^"])*)"/).select do |_, value|
-    value.match?(/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/)
-  end
-  show_off_mismatches = (source[/\s*\.#{language}: showOffTable\(\[\n(.*?)\n        \]\)/m, 1] || "")
-    .scan(/"((?:\\.|[^"])*)"/)
-    .flatten
-    .each_with_index
-    .select { |value, _index| value.match?(/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/) }
-    .map { |value, index| ["showoff.table.#{index}", value] }
-  mismatches = kv_mismatches + show_off_mismatches
+  mismatches = merged_table_values(language).select { |_key, value| value.match?(CJK) }.to_a
+  mismatches += show_off_variant_entries(language).select { |_text, value| value.match?(CJK) }
+  mismatches += SHOW_OFF_TABLES.fetch(language).scan(/"((?:\\.|[^"])*)"/).flatten
+    .select { |value| value.match?(CJK) }.map { |value| ["showoff.table", value] }
   next if mismatches.empty?
 
   failed = true

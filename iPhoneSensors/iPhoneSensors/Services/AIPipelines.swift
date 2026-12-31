@@ -309,12 +309,14 @@ enum PipelineVoicePick {
     static func pick(_ voices: [Candidate], language: String, userRegion: String?) -> String? {
         let want = language.replacingOccurrences(of: "_", with: "-").lowercased()
         let wantBase = String(want.split(separator: "-").first ?? Substring(want))
-        let wantRegion = want.split(separator: "-").count > 1 ? String(want.split(separator: "-").last!) : nil
+        let wantParts = want.split(separator: "-")
+        let wantRegion = wantParts.count > 1 ? wantParts.last.map(String.init) : nil
         let scored: [(Int, Candidate)] = voices.compactMap { v in
             let lang = v.language.lowercased()
             let base = String(lang.split(separator: "-").first ?? Substring(lang))
             guard base == wantBase, !v.novelty else { return nil }
-            let region = lang.split(separator: "-").count > 1 ? String(lang.split(separator: "-").last!) : ""
+            let parts = lang.split(separator: "-")
+            let region = parts.count > 1 ? parts.last.map(String.init) ?? "" : ""
             var s = v.quality * 10
             if let wantRegion, region == wantRegion { s += 25 }
             if let ur = userRegion?.lowercased(), region == ur { s += 3 }

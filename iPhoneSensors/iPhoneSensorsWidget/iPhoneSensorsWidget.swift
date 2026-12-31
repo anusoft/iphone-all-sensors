@@ -158,6 +158,7 @@ struct MediumWidgetView: View {
 }
 
 @main
+// swiftlint:disable:next type_name
 struct iPhoneSensorsWidget: Widget {
     let kind: String = "iPhoneSensorsWidget"
 

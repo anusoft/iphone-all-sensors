@@ -25,6 +25,7 @@ struct LocationDashboardCards: View {
                         )
                     }
                 }
+                .accessibilityIdentifier("dashboard.gps")
             }
             if matches?.contains("sensor.compass") ?? true {
                 NavigationLink {

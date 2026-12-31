@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 @main
+// swiftlint:disable:next type_name
 struct iPhoneSensorsApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var sensorManager = SensorManager()

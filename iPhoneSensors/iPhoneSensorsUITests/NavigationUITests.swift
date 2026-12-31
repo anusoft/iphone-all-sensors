@@ -582,6 +582,52 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["toolbox.row.network"].waitForExistence(timeout: 5))
     }
 
+    /// `UITEST_LANGS="de ar"` runs it in other languages; `UITEST_LOOKUP=1` also asks Apple for the place.
+    func testPlaceButtonFitsAndProximityNeedsItsSensor() throws {
+        let env = ProcessInfo.processInfo.environment
+        for language in (env["UITEST_LANGS"] ?? "en").split(separator: " ").map(String.init) {
+            launch(["-appLanguage", language])
+            // At the page margin: a swipe that starts on the map card moves the map.
+            func scroll(to item: XCUIElement) {
+                for _ in 0..<8 where !item.exists || !item.isHittable {
+                    drag(from: CGVector(dx: 0.015, dy: 0.8), to: CGVector(dx: 0.015, dy: 0.35))
+                }
+            }
+            func open(_ id: String) -> Bool {
+                let card = app.buttons[id].firstMatch
+                scroll(to: card)
+                guard card.waitForExistence(timeout: 5), card.isHittable else { XCTFail("\(language): no \(id)"); return false }
+                card.tap()
+                return app.navigationBars.buttons["BackButton"].firstMatch.waitForExistence(timeout: 8)
+            }
+            guard open("dashboard.gps") else { continue }
+            let place = app.buttons["location.lookUpPlace"].firstMatch
+            scroll(to: place)
+            guard place.waitForExistence(timeout: 5) else { XCTFail("\(language): no place button"); continue }
+            XCTAssertLessThan(place.frame.height, 44, "\(language): “\(place.label)” wraps")
+            shot("place-\(language)")
+            if env["UITEST_LOOKUP"] == "1", place.isEnabled {
+                let before = place.label
+                place.tap()
+                let changed = NSPredicate { _, _ in place.exists && place.label != before && place.isEnabled }
+                if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 8) == .completed {
+                    XCTAssertLessThan(place.frame.height, 44, "\(language): “\(place.label)” wraps")
+                    shot("place-\(language)-done")
+                }
+            }
+            app.navigationBars.buttons["BackButton"].firstMatch.tap()
+            guard open("dashboard.proximity") else { continue }
+            sleep(1)
+            shot("proximity-\(language)")
+            #if targetEnvironment(simulator)
+            // Simulators, like iPads, have no proximity sensor.
+            guard language == "en" else { continue }
+            XCTAssertTrue(app.staticTexts["No Proximity Sensor"].exists)
+            XCTAssertFalse(app.staticTexts["No Object Nearby"].exists)
+            #endif
+        }
+    }
+
     /// The iPhone walks above rely on the tab bar. This opens the same pages on an iPad:
     /// every sensor page, every tab, the System sections and every tool.
     func testEveryPageOpensOnIPad() throws {
@@ -1468,6 +1514,15 @@ final class NavigationUITests: XCTestCase {
         sleep(3)
         let start = sensorID
         shot("map_before")
+        // Apple's terms ask for its logo and "Legal" link to stay in view.
+        let legal = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Legal'")).firstMatch
+        XCTAssertTrue(legal.waitForExistence(timeout: 5))
+        for control in ["showoff.changeUnits", "showoff.pill.0", "showoff.pill.6"] {
+            let frame = app.buttons[control].firstMatch.frame
+            XCTAssertFalse(frame.isEmpty, "\(control) is missing")
+            XCTAssertFalse(legal.frame.intersects(frame), "Legal \(legal.frame) is under \(control) \(frame)")
+        }
+        XCTAssertLessThan(legal.frame.maxY, app.staticTexts["CURRENT POSITION"].firstMatch.frame.minY, "Legal is under the sheet")
         // All three start on the map itself, above the bottom sheet.
         drag(from: CGVector(dx: 0.7, dy: 0.3), to: CGVector(dx: 0.25, dy: 0.3))
         drag(from: CGVector(dx: 0.5, dy: 0.35), to: CGVector(dx: 0.5, dy: 0.15))

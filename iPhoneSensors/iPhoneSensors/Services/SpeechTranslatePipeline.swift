@@ -62,7 +62,7 @@ enum PipelineScore {
         var prev = Array(0...h.count)
         for i in 1...r.count {
             var cur = [i] + Array(repeating: 0, count: h.count)
-            for j in 1...max(h.count, 1) where h.count > 0 {
+            for j in 1...max(h.count, 1) where !h.isEmpty {
                 cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (r[i - 1] == h[j - 1] ? 0 : 1))
             }
             prev = cur
@@ -338,12 +338,15 @@ final class SpeechTranslateEngine: ObservableObject {
         #if canImport(Translation)
         guard #available(iOS 26, *), let target = targetLanguage else { throw AIError.unsupported("Translation without a view needs iOS 26.") }
         let key = "\(sourceLanguage.minimalIdentifier)>\(target.minimalIdentifier)"
-        if sessionBox == nil || sessionKey != key {
+        let box: SessionBox
+        if let current = sessionBox, sessionKey == key {
+            box = current
+        } else {
             dropSession()
-            sessionBox = SessionBox(TranslationSession(installedSource: sourceLanguage, target: target))
+            box = SessionBox(TranslationSession(installedSource: sourceLanguage, target: target))
+            sessionBox = box
             sessionKey = key
         }
-        let box = sessionBox!
         return try await AIProfiler.shared.measure(tool: "pipeline", task: "Translate segment") {
             try await AITimeout.run(seconds: timeout, onTimeout: { box.cancel() }) {
                 guard let s = box.session else { throw AIError.unsupported("No translation session.") }

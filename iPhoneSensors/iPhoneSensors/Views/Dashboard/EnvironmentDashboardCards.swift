@@ -36,6 +36,7 @@ struct EnvironmentDashboardCards: View {
                         isAvailable: env.isProximityMonitoringEnabled
                     )
                 }
+                .accessibilityIdentifier("dashboard.proximity")
             }
             if matches?.contains("sensor.brightness") ?? true {
                 NavigationLink {

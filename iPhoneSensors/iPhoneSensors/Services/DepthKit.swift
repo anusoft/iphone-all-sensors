@@ -303,9 +303,10 @@ enum DepthColor {
     static func image(_ g: DepthGrid, style: DepthStyle, near: Float, far: Float) -> CGImage? {
         guard g.width > 0, g.height > 0 else { return nil }
         let data = Data(rgba(g, style: style, near: near, far: far))
-        guard let provider = CGDataProvider(data: data as CFData) else { return nil }
+        guard let provider = CGDataProvider(data: data as CFData),
+              let sRGB = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         return CGImage(width: g.width, height: g.height, bitsPerComponent: 8, bitsPerPixel: 32,
-                       bytesPerRow: g.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                       bytesPerRow: g.width * 4, space: sRGB,
                        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
                        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
@@ -394,8 +395,9 @@ enum DepthEncode {
         guard let thumb = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
         var rgba = [UInt8](repeating: 0, count: width * height * 4)
         let ok = rgba.withUnsafeMutableBytes { buf -> Bool in
-            guard let ctx = CGContext(data: buf.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                                      bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            guard let sRGB = CGColorSpace(name: CGColorSpace.sRGB),
+                  let ctx = CGContext(data: buf.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: width * 4, space: sRGB,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
             ctx.interpolationQuality = .medium
             ctx.draw(thumb, in: CGRect(x: 0, y: 0, width: width, height: height))

@@ -422,7 +422,7 @@ private struct SOTrailStatus: View {
                     .background(.black.opacity(0.85), in: Circle())
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Recording GPS trail · \(activity.title)")
+            .accessibilityLabel(String(format: locManager.t("showoff.recordingTrail"), activity.title))
             .accessibilityIdentifier("showoff.recording")
             .onAppear { playing = false }
         } else {

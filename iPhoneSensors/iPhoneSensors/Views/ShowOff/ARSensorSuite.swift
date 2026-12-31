@@ -124,6 +124,7 @@ final class ARTelemetryMemory {
     private var lastTrace = Date.distantPast
     private var lastContact = Date.distantPast
 
+    // swiftlint:disable:next function_parameter_count - one argument per live reading
     func ingest(now: Date, relAlt: Double, baroLive: Bool, pressure: Double,
                 gTotal: Double, gyroMag: Double, motionLive: Bool,
                 speed: Double, magBearing: Double, magStrength: Double, magLive: Bool) {

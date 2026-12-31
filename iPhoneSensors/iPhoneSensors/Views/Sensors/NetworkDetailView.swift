@@ -253,7 +253,7 @@ struct NetworkDetailView: View {
                                 } label: {
                                     Image(systemName: "scope").frame(width: 44, height: 44)
                                 }
-                                .accessibilityLabel("Target this reading")
+                                .accessibilityLabel(locManager.t("detail.network.targetReading"))
                             }
                             .padding(.vertical, 2)
                         }

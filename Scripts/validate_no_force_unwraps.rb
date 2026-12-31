@@ -22,7 +22,7 @@ matches = []
 SCAN_ROOTS.flat_map { |root| Dir.glob(File.join(root, "**", "*.swift")) }.sort.each do |path|
   next if EXCLUDED_FILES.include?(path)
 
-  File.readlines(path).each_with_index do |line, index|
+  File.readlines(path, encoding: "UTF-8").each_with_index do |line, index|
     code = scrub_code(line)
     next unless code.match?(/try!/) ||
                 code.match?(/[A-Za-z0-9_\)\]\}]\!(?=\s*(?:[,\)\]\}\.:]|$))/)

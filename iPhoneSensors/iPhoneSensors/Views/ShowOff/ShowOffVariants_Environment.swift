@@ -44,8 +44,8 @@ struct SOLiveSeries {
     mutating func reset() { self = SOLiveSeries(capacity: capacity) }
 
     var last: Double? { values.last }
-    var mean: Double? { count > 0 ? sum / Double(count) : nil }
-    var rms: Double? { count > 0 ? (sumSquares / Double(count)).squareRoot() : nil }
+    var mean: Double? { values.isEmpty ? nil : sum / Double(count) }
+    var rms: Double? { values.isEmpty ? nil : (sumSquares / Double(count)).squareRoot() }
 
     /// Change per second over the trailing `window` seconds; nil until at least
     /// `minSpan` seconds of samples exist inside the window.
