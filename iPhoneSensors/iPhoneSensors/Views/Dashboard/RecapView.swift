@@ -23,7 +23,7 @@ struct RecapView: View {
             case .ready:
                 if let story = model.story { RecapStudio(model: model, story: story) }
             case .empty:
-                RecapMessage(symbol: "calendar.badge.exclamationmark", title: t("ui.empty", ["year": String(model.year)]), text: t("ui.emptyNote")) {
+                RecapMessage(symbol: "calendar.badge.exclamationmark", title: t("ui.empty", ["year": String(model.year)]), text: model.limitedNote(locManager.currentLanguage) ?? t("ui.emptyNote")) {
                     if model.years.count > 1 { RecapYearMenu(model: model, title: t("ui.year")) }
                     RecapMainButton(title: t("ui.retry"), symbol: "arrow.clockwise") { Task { await model.reload() } }
                     Button(t("ui.sample")) { model.showSample() }
@@ -130,6 +130,14 @@ private struct RecapYearMenu: View {
 }
 
 // MARK: - Studio
+
+private extension RecapModel {
+    func limitedNote(_ language: AppLanguage) -> String? {
+        guard let limitedFrom else { return nil }
+        let day = Date.FormatStyle(date: .long, time: .omitted, locale: RecapText.locale(language), calendar: RecapCalendar.make())
+        return RecapText.t("ui.limited", language, ["date": limitedFrom.formatted(day)])
+    }
+}
 
 private struct RecapStudio: View {
     let model: RecapModel
@@ -250,6 +258,14 @@ private struct RecapControls: View {
 
     var body: some View {
         List {
+            if let note = model.limitedNote(locManager.currentLanguage) {
+                Section {
+                    Label(note, systemImage: "calendar.badge.exclamationmark").font(.subheadline)
+                    Button(t("ui.retry")) { Task { await model.reload() } }
+                }
+                .accessibilityIdentifier("recap.limited")
+            }
+
             Section {
                 RecapOutput(maker: maker, film: film, name: "Recap-\(story.year)", player: player)
             } footer: { Text(t("ui.private")) }

@@ -56,6 +56,13 @@ struct RecapYear: Sendable, Equatable {
 }
 
 enum RecapCalendar {
+    /// The first readable day, when Health's "past 30 days" choice hides part of
+    /// this year. Nil when the whole year can be read.
+    static func limit(from first: Date?, hiding year: Int, calendar: Calendar) -> Date? {
+        guard let first, let span = interval(of: year, calendar: calendar), first > span.start else { return nil }
+        return first
+    }
+
     /// Always Gregorian. `Calendar.current` is Buddhist on many Thai devices, and
     /// its year 2569 would ask Health for a year that has not happened.
     static func make(timeZone: TimeZone = .current) -> Calendar {

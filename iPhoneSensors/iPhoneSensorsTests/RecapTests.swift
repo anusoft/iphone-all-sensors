@@ -76,6 +76,14 @@ final class RecapTests: XCTestCase {
         XCTAssertEqual(RecapCalendar.defaultYear(now: try date(2027, 1, 5), calendar: calendar), 2026)
     }
 
+    func testThirtyDayAccessIsNoticedOnlyWhenItHidesTheYear() throws {
+        let calendar = RecapCalendar.make()
+        let december = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+        XCTAssertEqual(RecapCalendar.limit(from: december, hiding: 2026, calendar: calendar), december)
+        XCTAssertNil(RecapCalendar.limit(from: december, hiding: 2027, calendar: calendar))
+        XCTAssertNil(RecapCalendar.limit(from: nil, hiding: 2026, calendar: calendar))
+    }
+
     func testHiddenNumbersLeaveNoFigures() {
         var settings = RecapSettings()
         settings.hidesNumbers = true
@@ -98,7 +106,7 @@ final class RecapTests: XCTestCase {
             XCTAssertEqual(row.count, RecapText.languages.count, key)
             for text in row {
                 XCTAssertFalse(text.isEmpty, key)
-                for mark in ["{n}", "{year}"] { XCTAssertEqual(text.contains(mark), row[0].contains(mark), "\(key): \(text)") }
+                for mark in ["{n}", "{year}", "{date}"] { XCTAssertEqual(text.contains(mark), row[0].contains(mark), "\(key): \(text)") }
             }
         }
         for scene in RecapScene.allCases { XCTAssertNotNil(RecapText.table[scene.rawValue], scene.rawValue) }

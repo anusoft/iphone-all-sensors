@@ -18,6 +18,8 @@ final class RecapModel {
     private(set) var story: RecapStory?
     private(set) var years: [Int] = []
     private(set) var isSample = false
+    /// Set when Health hides the start of the year shown.
+    private(set) var limitedFrom: Date?
     var year: Int
 
     @ObservationIgnored private let health = RecapHealth()
@@ -64,9 +66,12 @@ final class RecapModel {
             async let now = data(wanted)
             async let before = data(wanted - 1)
             let (this, last) = try await (now, before)
+            let limit = RecapCalendar.limit(from: await health.limitedFrom(), hiding: wanted, calendar: health.calendar)
             guard current == request else { return }
             recapLog(this.coverage)
             recapLog(last.coverage)
+            recapLog("history limited: \(limit != nil)")
+            limitedFrom = limit
             story = RecapStory(this, previous: last, calendar: health.calendar)
             phase = this.isEmpty ? .empty : .ready
             recapLog("scenes with data: \(story?.availableScenes.count ?? 0)")
@@ -79,6 +84,7 @@ final class RecapModel {
     func showSample() {
         request += 1
         isSample = true
+        limitedFrom = nil
         years = [year]
         let calendar = health.calendar
         story = RecapStory(.sample(year, calendar: calendar), previous: .sample(year - 1, level: 0.86, calendar: calendar), calendar: calendar)

@@ -72,3 +72,13 @@ Scripts/recap/render.sh --style pulse --lang en,th --shape portrait,square --out
 Add `--palette all`, `--font didot`, `--hide`, or `--video --seconds 8`. `RecapTests` covers the figures, words, contrast,
 timing, pictures and video. Launch arguments: `--recap` opens the screen, `--recap-sample` uses the sample year,
 and `--recap-make` also makes its video at once (debug builds).
+
+## Apple's "past 30 days" choice (iOS 27)
+
+Apple's Health sheet has a second page since iOS 27: **Past 30 Days and Future Data** or **All Recorded Data and
+Future Data**. With 30 days most of the year is missing. Unlike a refusal, Health reports this limit
+(`earliestAuthorizedSampleDate(for:)`), so `RecapModel.limitedFrom` is set when it hides part of the year shown, and the
+recap says from which day Health shares data and how to change it. The rule is `RecapCalendar.limit` (unit-tested).
+**Not yet seen on a device with the 30-day choice.**
+
+An iPad has Health data only when iCloud Health sync is on for that iPad and the iPhone. Without it the empty page shows.

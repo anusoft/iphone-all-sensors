@@ -33,6 +33,13 @@ struct RecapHealth: Sendable {
         try await store.requestAuthorization(toShare: [], read: Self.readTypes)
     }
 
+    /// Since iOS 27 a person can share only the past 30 days. Unlike a refusal,
+    /// Health does report this, so the recap can say why the year looks short.
+    func limitedFrom() async -> Date? {
+        guard #available(iOS 27.0, *) else { return nil }
+        return try? await store.earliestAuthorizedSampleDate(for: Self.readTypes).values.max()
+    }
+
     /// Years that hold steps or workouts, newest first.
     func years(now: Date = Date()) async -> [Int] {
         let current = calendar.component(.year, from: now)
