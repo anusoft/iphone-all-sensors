@@ -154,11 +154,24 @@ class HealthSensorManager: ObservableObject {
     func refreshHealthData() {
         refreshAuthorizationState()
         guard isHealthDataAvailable else { return }
-        guard hasRequestedAuthorization else {
-            requestAuthorization()
-            return
+        Task {
+            // "Not Now" on Apple's sheet leaves the question open, so ask again.
+            let isOpen = await canRequestAuthorization()
+            if isOpen || !hasRequestedAuthorization { requestAuthorization() } else { fetchAllHealthData() }
         }
-        fetchAllHealthData()
+    }
+
+    /// HealthKit reports "nothing recorded" and "not allowed" as errors. To the
+    /// person both mean that a value is missing, not that something broke.
+    nonisolated static func isMissingData(_ error: Error) -> Bool {
+        guard let code = (error as? HKError)?.code else { return false }
+        return [.errorNoData, .errorAuthorizationNotDetermined, .errorAuthorizationDenied].contains(code)
+    }
+
+    /// One type that fails must not hide that the others loaded.
+    private func reportFailure(_ error: Error) {
+        guard !Self.isMissingData(error), readings.isEmpty else { return }
+        latestFetchStatus = "health.fetch.queryError"
     }
 
     private func refreshAuthorizationState(error: String? = nil) {
@@ -335,7 +348,7 @@ class HealthSensorManager: ObservableObject {
                 guard self.fetchID == request else { return }
                 if let error = error {
                     appLog("[Health] ❌ Query error for \(identifier.rawValue): \(error.localizedDescription)")
-                    self.latestFetchStatus = "health.fetch.queryError"
+                    self.reportFailure(error)
                     return
                 }
                 guard let sample = samples?.first as? HKQuantitySample else {
@@ -367,7 +380,7 @@ class HealthSensorManager: ObservableObject {
                 guard self.fetchID == request else { return }
                 if let error = error {
                     appLog("[Health] ❌ Stats query error for \(identifier.rawValue): \(error.localizedDescription)")
-                    self.latestFetchStatus = "health.fetch.queryError"
+                    self.reportFailure(error)
                     return
                 }
                 let unit = Self.preferredUnit(for: identifier)

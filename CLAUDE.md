@@ -25,6 +25,9 @@ xcodebuild -project iPhoneSensors/iPhoneSensors.xcodeproj -scheme iPhoneSensors 
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro Max' build
 ```
 
+**No GitHub builds.** The workflow was removed on 2026-12-31 at the owner's request: build and test on this Mac only, and
+do not add GitHub Actions again. The former checks still run by hand (needs `LC_ALL=en_US.UTF-8`): `Scripts/validate_*.rb`.
+
 ## App Store screenshots
 
 `Scripts/store/make_screenshots.sh <iphone|ipad> <udid>` captures the real app in all 15 languages (demo sensor feed

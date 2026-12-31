@@ -72,6 +72,17 @@
   <h3>Does the app write to HealthKit?</h3>
   <p>No. The app requests HealthKit read access only. It does not write workouts, samples, or any other data back to HealthKit.</p>
 
+  <h3 id="watch-sync">My Fitbit, watch or scale is missing from the Yearly Recap</h3>
+  <p>The recap reads Apple Health, so the device's own app has to save its data there first. For a Fitbit:</p>
+  <ol>
+    <li>Open Google Health, tap the device icon at the top, then <strong>Partner apps</strong> and <strong>Apple Health</strong>.</li>
+    <li>Connect it and choose the full history, not only the past 30 days. Allow every type, to read and to write.</li>
+    <li>Tap <strong>Sync data</strong> and keep the app open for a while, with the iPhone unlocked. The newest days come first.</li>
+    <li>Return to the recap. It adds the new days by itself.</li>
+  </ol>
+  <p>If only about 30 days arrive, disconnect Apple Health in Google Health, connect it again and choose the full history.</p>
+  <p>To check the switches, open the Health app, then Sharing, Apps, Google Health. For other devices, turn on Apple Health in their own app, for example Huawei Health or Zepp Life. Days recorded by two devices count once.</p>
+
   <h2 id="siri">Siri Shortcuts</h2>
   <ul>
     <li><strong>Get Sensor Reading</strong> — returns the current value for a sensor you pick</li>

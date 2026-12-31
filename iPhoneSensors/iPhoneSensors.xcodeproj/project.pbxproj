@@ -105,6 +105,7 @@
 		A10043 /* HealthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20043 /* HealthView.swift */; };
 		A10144 /* RecapStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20144 /* RecapStage.swift */; };
 		A10139 /* RecapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20139 /* RecapView.swift */; };
+		A10147 /* RecapGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20147 /* RecapGuide.swift */; };
 		A10044 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20044 /* Assets.xcassets */; };
 		B10F41 /* SceneStarter in Resources */ = {isa = PBXBuildFile; fileRef = B20F41 /* SceneStarter */; };
 		B10F61 /* RecapStyles in Resources */ = {isa = PBXBuildFile; fileRef = B20F61 /* RecapStyles */; };
@@ -345,6 +346,7 @@
 		A20043 /* HealthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthView.swift; sourceTree = "<group>"; };
 		A20144 /* RecapStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapStage.swift; sourceTree = "<group>"; };
 		A20139 /* RecapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapView.swift; sourceTree = "<group>"; };
+		A20147 /* RecapGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapGuide.swift; sourceTree = "<group>"; };
 		A20044 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B20F41 /* SceneStarter */ = {isa = PBXFileReference; lastKnownFileType = folder; path = SceneStarter; sourceTree = "<group>"; };
 		B20F61 /* RecapStyles */ = {isa = PBXFileReference; lastKnownFileType = folder; path = RecapStyles; sourceTree = "<group>"; };
@@ -638,6 +640,7 @@
 				A20043 /* HealthView.swift */,
 				A20144 /* RecapStage.swift */,
 				A20139 /* RecapView.swift */,
+				A20147 /* RecapGuide.swift */,
 			);
 			path = Dashboard;
 			sourceTree = "<group>";
@@ -1060,6 +1063,7 @@
 				A10043 /* HealthView.swift in Sources */,
 				A10144 /* RecapStage.swift in Sources */,
 				A10139 /* RecapView.swift in Sources */,
+				A10147 /* RecapGuide.swift in Sources */,
 				A10046 /* PermissionGate.swift in Sources */,
 				A10047 /* PermissionRequestView.swift in Sources */,
 				A10048 /* LocalizationManager.swift in Sources */,

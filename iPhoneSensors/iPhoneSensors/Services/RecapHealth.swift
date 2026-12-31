@@ -240,6 +240,36 @@ struct RecapHealth: Sendable {
     }
 }
 
+extension RecapHealth {
+    /// An app or device that saved to Health, and the first and last day it did so in one year.
+    struct Source: Identifiable, Sendable, Equatable {
+        let name: String
+        var first: Date, last: Date
+        var id: String { name }
+    }
+
+    /// Shows whether a watch's app has sent its older days yet. Nothing here leaves the device.
+    func sources(_ year: Int) async -> [Source] {
+        guard Self.isAvailable, let span = RecapCalendar.interval(of: year, calendar: calendar) else { return [] }
+        let inYear = HKQuery.predicateForSamples(withStart: span.start, end: span.end, options: .strictStartDate)
+        let types: [HKSampleType] = [HKCategoryType(.sleepAnalysis), HKQuantityType(.stepCount), HKQuantityType(.heartRate), HKQuantityType(.bodyMass), .workoutType()]
+        var found: [String: Source] = [:]
+        for type in types {
+            for source in (try? await HKSourceQueryDescriptor(predicate: .sample(type: type, predicate: inYear)).result(for: store)) ?? [] {
+                let own = NSCompoundPredicate(andPredicateWithSubpredicates: [inYear, HKQuery.predicateForObjects(from: source)])
+                func edge(_ order: SortOrder) async -> Date? {
+                    let query = HKSampleQueryDescriptor(predicates: [.sample(type: type, predicate: own)], sortDescriptors: [SortDescriptor(\.startDate, order: order)], limit: 1)
+                    return (try? await query.result(for: store))?.first?.startDate
+                }
+                guard let first = await edge(.forward), let last = await edge(.reverse) else { continue }
+                let known = found[source.name]
+                found[source.name] = Source(name: source.name, first: min(first, known?.first ?? first), last: max(last, known?.last ?? last))
+            }
+        }
+        return found.values.sorted { ($1.last, $0.name) < ($0.last, $1.name) }
+    }
+}
+
 #if DEBUG
 extension RecapHealth {
     /// Launch with `--recap-audit` to see what Health hands over and whether two

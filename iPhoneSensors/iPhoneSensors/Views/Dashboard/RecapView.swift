@@ -7,6 +7,7 @@ struct RecapView: View {
     @EnvironmentObject private var locManager: LocalizationManager
     @Environment(\.scenePhase) private var scenePhase
     @State private var model = RecapModel()
+    @State private var showsGuide = false
 
     private func t(_ key: String, _ values: [String: String] = [:]) -> String { RecapText.t(key, locManager.currentLanguage, values) }
 
@@ -28,6 +29,7 @@ struct RecapView: View {
                     if model.years.count > 1 { RecapYearMenu(model: model, title: t("ui.year")) }
                     RecapMainButton(title: t("ui.retry"), symbol: "arrow.clockwise") { Task { await model.reload() } }
                     Button(t("ui.sample")) { model.showSample() }
+                    Button(t("ui.guide")) { showsGuide = true }.accessibilityIdentifier("recap.guide")
                 }
             case .unavailable:
                 RecapMessage(symbol: "heart.slash", title: t("ui.unavailable"), text: nil) {
@@ -50,6 +52,7 @@ struct RecapView: View {
             if new == .active, model.phase == .empty { Task { await model.refresh(asked: false) } }
         }
         .onDisappear { RecapVideo.clean() }
+        .sheet(isPresented: $showsGuide) { RecapGuide(year: model.year, language: locManager.currentLanguage) }
     }
 }
 
@@ -264,6 +267,7 @@ private struct RecapControls: View {
     let player: RecapPlayer
     @EnvironmentObject private var locManager: LocalizationManager
     @State private var isReading = false
+    @State private var showsGuide = false
 
     private func t(_ key: String) -> String { RecapText.t(key, locManager.currentLanguage) }
 
@@ -322,14 +326,19 @@ private struct RecapControls: View {
                 .accessibilityIdentifier("recap.shape")
                 Toggle(t("ui.hide"), isOn: $settings.hidesNumbers)
                     .accessibilityIdentifier("recap.hide")
+                let canCompare = story.availableScenes.contains(.change)
+                Toggle(isOn: canCompare ? shows(.change) : .constant(false)) {
+                    Text(RecapText.t("ui.compare", locManager.currentLanguage, ["year": String(story.year - 1)]))
+                    if !canCompare { Text(RecapText.t("ui.compareNone", locManager.currentLanguage, ["year": String(story.year - 1)])) }
+                }
+                .disabled(!canCompare)
+                .accessibilityIdentifier("recap.compare")
             }
 
             Section(t("ui.scenes")) {
                 let available = story.availableScenes
                 ForEach(settings.scenes.filter(available.contains)) { scene in
-                    Toggle(name(scene), isOn: Binding(
-                        get: { !settings.hidden.contains(scene) },
-                        set: { shown in if shown { settings.hidden.remove(scene) } else { settings.hidden.insert(scene) } }))
+                    Toggle(name(scene), isOn: shows(scene))
                     // An empty clip cannot be made.
                     .disabled(film.pages.count == 1 && !settings.hidden.contains(scene))
                 }
@@ -356,10 +365,19 @@ private struct RecapControls: View {
                     }
                     .disabled(isReading || maker.isBusy)
                     .accessibilityIdentifier("recap.readAgain")
+                    // A sheet, because leaving the screen would drop a finished video.
+                    Button(t("ui.guide")) { showsGuide = true }
+                        .accessibilityIdentifier("recap.guide")
                 } header: { Text(t("ui.found")) } footer: { Text(t("ui.foundNote")) }
             }
         }
         .scrollContentBackground(.hidden)
+        .sheet(isPresented: $showsGuide) { RecapGuide(year: story.year, language: locManager.currentLanguage) }
+    }
+
+    private func shows(_ scene: RecapScene) -> Binding<Bool> {
+        Binding(get: { !settings.hidden.contains(scene) },
+                set: { shown in if shown { settings.hidden.remove(scene) } else { settings.hidden.insert(scene) } })
     }
 
     private func name(_ scene: RecapScene) -> String {

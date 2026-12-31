@@ -26,6 +26,7 @@ saved as a video. Planned for 1.5: it asks for Health types that 1.4 does not.
 | `Services/RecapVideo.swift` | MP4 writer |
 | `Views/Dashboard/RecapStage.swift` | Drawing: `RecapFrame` is a function of time |
 | `Views/Dashboard/RecapView.swift` | The screen |
+| `Views/Dashboard/RecapGuide.swift` | How to add a watch or scale, and which apps saved to Health from when to when |
 | `RecapStyles/*.json` | One file per style |
 
 ## Rules
@@ -46,6 +47,8 @@ saved as a video. Planned for 1.5: it asks for Health types that 1.4 does not.
   app does not use, so add a type and its scene together, and update `docs/privacy.html`, the reviewer notes and
   `NSHealthShareUsageDescription`. Cycle tracking, medication, symptoms and clinical records are left out on purpose.
 - **A clip lasts at most 90 seconds** (`RecapTimeline.longest`). With more scenes each one gets shorter.
+- **Comparing with last year is optional.** "Compare with 2025" sits beside the year. It switches the `change` scene, so it
+  and the scene list always agree. It is disabled, with the reason, when last year has fewer than 30 days of data.
 - **Every scene can be switched off or moved.** A scene added by an update goes to its usual place in a saved order.
 - **"Not Now" on Apple's sheet leaves the question open.** Reads then fail with "authorization not determined", which counts
   as no data. The empty page offers the sample, and "Try again" asks again.
@@ -93,6 +96,8 @@ recap says from which day Health shares data and how to change it. The rule is `
 An iPad has Health data only when iCloud Health sync is on for that iPad and the iPhone. Without it the empty page shows.
 
 ## Which devices reach the recap
+
+Steps for the person: [`health-sync-guide.md`](health-sync-guide.md).
 
 The recap reads Apple Health and nothing else, so a watch counts only if its app saves to Health. Under the scene list
 the screen shows how many days of each kind were found. `--recap --recap-audit` (debug builds) prints, for each type,

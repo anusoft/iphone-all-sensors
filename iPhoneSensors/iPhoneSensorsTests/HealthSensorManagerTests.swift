@@ -54,4 +54,12 @@ final class HealthSensorManagerTests: XCTestCase {
         XCTAssertTrue(readTypes.contains(HKQuantityType(.heartRate)))
         XCTAssertTrue(readTypes.contains(HKCharacteristicType(.dateOfBirth)))
     }
+
+    func testMissingHealthDataIsNotAnError() {
+        for code in [HKError.Code.errorNoData, .errorAuthorizationNotDetermined, .errorAuthorizationDenied] {
+            XCTAssertTrue(HealthSensorManager.isMissingData(HKError(code)))
+        }
+        XCTAssertFalse(HealthSensorManager.isMissingData(HKError(.errorDatabaseInaccessible)))
+        XCTAssertFalse(HealthSensorManager.isMissingData(CocoaError(.fileNoSuchFile)))
+    }
 }

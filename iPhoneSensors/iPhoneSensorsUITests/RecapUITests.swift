@@ -52,6 +52,12 @@ final class RecapUITests: XCTestCase {
         pick(app, "recap.shape", "1:1")
         reach(app, "recap.hide").switches.firstMatch.tap()
         make(app)
+        // Last year's comparison is one switch, tied to its scene.
+        let compare = reach(app, "recap.compare").switches.firstMatch
+        XCTAssertEqual(compare.value as? String, "1")
+        compare.tap()
+        XCTAssertEqual(compare.value as? String, "0", "the comparison cannot be switched off")
+        make(app)
         // A finished video no longer matches a changed choice.
         reach(app, "recap.hide").switches.firstMatch.tap()
         XCTAssertTrue(reach(app, "recap.make", up: false).exists, "an old video is still offered")
@@ -70,6 +76,25 @@ final class RecapUITests: XCTestCase {
         let allow = springboard.alerts.buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 4) { allow.tap() }
         XCTAssertTrue(any(app, "recap.saved").waitForExistence(timeout: 20), "not saved to Photos")
+    }
+
+    /// After "Not Now" on Apple's sheet the Health tab shows no error, and its button asks again.
+    @MainActor func testHealthTabAsksAgainAfterNotNow() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Would open a person's own Health data")
+        #endif
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-appLanguage", "en", "-hasCompletedPermissionFlow", "YES", "-hasSeenShowOffTutorial", "YES", "-healthAuthorizationRequested", "YES"]
+        app.launch()
+        app.buttons["Health"].firstMatch.tap()
+        let refresh = app.buttons["Refresh Health Data"]
+        XCTAssertTrue(refresh.waitForExistence(timeout: 15))
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertFalse(app.staticTexts["HealthKit query error."].exists)
+        keep(app, "health-tab")
+        refresh.tap()
+        XCTAssertTrue(app.navigationBars["Health Access"].waitForExistence(timeout: 20), "the button does not ask again")
     }
 
     /// What App Review does: a device whose Health is empty, from the Health tab to a
@@ -105,6 +130,12 @@ final class RecapUITests: XCTestCase {
         }
         XCTAssertTrue(sample.waitForExistence(timeout: 20), "declining leads nowhere")
         keep(app, "recap-empty")
+        app.buttons["recap.guide"].tap()
+        let done = app.buttons["recap.guide.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "no guide")
+        keep(app, "recap-guide")
+        done.tap()
+        XCTAssertTrue(sample.waitForExistence(timeout: 10))
         sample.tap()
         XCTAssertTrue(app.buttons["recap.style.pulse"].waitForExistence(timeout: 15), "no sample")
         XCUIDevice.shared.orientation = .landscapeLeft
