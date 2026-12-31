@@ -24,3 +24,10 @@ navigation and Show-Off rules, Toolbox / AR / depth architecture, and the App St
 
 ## Sister project
 Standard Camera + Lidar lives in `~/Projects/standard-camera-lidar` with its own `AGENTS.md` and `docs/15-handoff.md`.
+
+
+## Shared Apple release workflow
+
+Read `~/Projects/1moby-app-catelog/docs/runbooks/apple-release.md` for Apple development, TestFlight, App Store review, App Store Connect API, fastlane and browser paths. The private project map key is `all-sensors`. Start with `node "$HOME/Projects/1moby-app-catelog/scripts/apple-release.mjs" map all-sensors`.
+
+Use this repository's build, privacy and release scope for app-specific decisions. When a verified release step changes, fix the shared runbook and any affected native instructions. For a change to shipped behavior, check the catalog map and update the corresponding product information and translations when the public claim is verified.

@@ -134,3 +134,8 @@ visualizations) + fully-on-device differentiation; Resolution Center replies are
 
 `docs/sensors-show-off.md` (Show-Off Mode design spec), `docs/appstore/` (store metadata
 & submission), `docs/features.md` / `docs/logging.md` (feature references).
+
+
+## Shared Apple release workflow
+
+Follow the shared release instructions in `AGENTS.md` and open `~/Projects/1moby-app-catelog/docs/runbooks/apple-release.md`.
