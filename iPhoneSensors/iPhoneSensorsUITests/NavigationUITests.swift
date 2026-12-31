@@ -1383,7 +1383,7 @@ final class NavigationUITests: XCTestCase {
     }
 
     /// The menus with long names show two lines; picking an option in them must still change the choice.
-    /// Speech → Translate has one too, but the simulator has no speech models, so its list is empty there.
+    /// Speech → Translate has one too, but SpeechTranscriber supports no language on the simulator, so its list is empty there.
     func testLongChoicesTakeANewOption() {
         for (tool, row, title) in [("nfc", nil, "Command"), ("pipeline:speech-summary", nil, "Language"),
                                    ("ai", "ai.tool.stt", "Locale"), ("ai", "ai.tool.ocr", "Language")] as [(String, String?, String)] {
