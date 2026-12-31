@@ -482,8 +482,11 @@ class MotionSensorManager: ObservableObject {
         pedometerSessionStart = sessionStart
         pedometer.startUpdates(from: sessionStart) { [weak self] data, error in
             if let error = error {
-                let message = error.localizedDescription
-                Task { @MainActor [weak self] in self?.lastErrors["CMPedometer.updates"] = message }
+                let message = error.localizedDescription, missing = Self.isNotAvailable(error)
+                Task { @MainActor [weak self] in
+                    self?.lastErrors["CMPedometer.updates"] = message
+                    if missing { self?.isPedometerAvailable = false }
+                }
                 appLog("[Motion] ❌ Pedometer error: \(message)")
                 return
             }
@@ -531,16 +534,24 @@ class MotionSensorManager: ObservableObject {
         appLog("[Motion] ✓ Pedometer started")
     }
 
+    /// Some iPads report that they can count steps and then answer every request
+    /// with "not available".
+    nonisolated static func isNotAvailable(_ error: Error) -> Bool {
+        let error = error as NSError
+        return error.domain == CMErrorDomain && error.code == Int(CMErrorNotAvailable.rawValue)
+    }
+
     /// CMPedometer.queryPedometerData(from:to:) for today since local midnight.
     func refreshTodayPedometer() {
         guard CMPedometer.isStepCountingAvailable() else { return }
         let start = Calendar.current.startOfDay(for: Date())
         pedometer.queryPedometerData(from: start, to: Date()) { [weak self] data, error in
-            let message = error?.localizedDescription
+            let message = error?.localizedDescription, missing = error.map(Self.isNotAvailable) ?? false
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 if let message {
                     self.lastErrors["CMPedometer.query"] = message
+                    if missing { self.isPedometerAvailable = false }
                     return
                 }
                 guard let data else { return }

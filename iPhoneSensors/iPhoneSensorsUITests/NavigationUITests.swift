@@ -189,6 +189,68 @@ final class NavigationUITests: XCTestCase {
         app.buttons["Standard"].firstMatch.tap()
     }
 
+    /// Rebuilding an open menu on every sensor reading used to dim it and ignore taps.
+    /// The simulator has no motion sensors, so there `--demo-sensors` stands in for them.
+    func testMenusWorkWhileSensorsUpdate() {
+        launch(["--showoff", "01", "12", "--demo-sensors", "-appLanguage", "en"])
+        let layers = app.buttons["navigation.layers"].firstMatch
+        XCTAssertTrue(layers.waitForExistence(timeout: 12))
+        for style in ["Satellite", "Standard"] {
+            layers.tap()
+            let option = app.buttons[style].firstMatch
+            XCTAssertTrue(option.wait(for: \.isHittable, toEqual: true, timeout: 6), "\(style) can be tapped")
+            shot("live-menu-\(style)")
+            option.tap()
+            let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", style), object: layers)
+            XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 8), .completed, "\(style) was chosen")
+        }
+
+        launch(["--demo-sensors", "-appLanguage", "en"])
+        let solar = app.buttons["solar.open"].firstMatch
+        XCTAssertTrue(solar.waitForExistence(timeout: 12))
+        solar.tap()
+        let thrust = app.descendants(matching: .any)["solar.thrust"].firstMatch
+        XCTAssertTrue(thrust.waitForExistence(timeout: 15))
+        thrust.press(forDuration: 0.8)
+        let target = app.buttons["solar.target"].firstMatch
+        target.tap()
+        app.buttons["Saturn"].firstMatch.tap()
+        XCTAssertTrue(target.wait(for: \.label, toEqual: "Saturn", timeout: 6), "a planet can be chosen while flying")
+        app.buttons["Close flight"].firstMatch.tap()
+
+        func open(_ name: String) {
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+            for _ in 0..<4 where !card.exists || !card.isHittable { app.swipeUp(velocity: .slow) }
+            card.tap()
+        }
+        open("Accelerometer")
+        let row = app.staticTexts["Y-Axis"].firstMatch
+        for _ in 0..<4 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
+        row.press(forDuration: 1.2)
+        let copy = app.buttons["Copy value"].firstMatch
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+        shot("live-row-menu")
+        copy.tap()
+        // The "Copied" message is gone before a query finds it; a menu that ignores the tap stays open.
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5), "a live reading can be copied")
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+
+        open("Device Motion")
+        let picker = app.buttons.matching(NSPredicate(format: "label CONTAINS 'ZVertical' OR value CONTAINS 'ZVertical'")).firstMatch
+        for _ in 0..<6 where !picker.exists || !picker.isHittable { app.swipeUp(velocity: .slow) }
+        shot("live-picker-closed")
+        #if !targetEnvironment(simulator)   // the simulator reports no reference frames
+        XCTAssertTrue(picker.exists)
+        picker.tap()
+        let frame = app.buttons["xArbitraryCorrectedZVertical"].firstMatch
+        XCTAssertTrue(frame.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        shot("live-picker")
+        frame.tap()
+        XCTAssertTrue(frame.waitForNonExistence(timeout: 6) || picker.label.contains("Corrected"), "the picker closes after a choice")
+        shot("live-picker-chosen")
+        #endif
+    }
+
     func testActivityInstruments() {
         launch(["--showoff", "01", "7", "-appLanguage", "en"])
         for (offset, id) in ["walk","hike","bicycle","run","motorcycle","car","train","aircraft","boat"].enumerated() {
@@ -520,6 +582,46 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["toolbox.row.network"].waitForExistence(timeout: 5))
     }
 
+    /// The iPhone walks above rely on the tab bar. This opens the same pages on an iPad:
+    /// every sensor page, every tab, the System sections and every tool.
+    func testEveryPageOpensOnIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        launch(["-appLanguage", "en"])
+        for name in ["Accelerometer", "Gyroscope", "Magnetometer", "Device Motion", "Pedometer", "Altimeter", "Activity",
+                     "GPS Location", "Compass Heading", "Barometer", "Proximity", "Screen Brightness", "Battery", "Processor",
+                     "Memory", "Storage", "Thermal State", "Bluetooth", "Network", "Camera", "Torch"] {
+            let card = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
+            for _ in 0..<6 where !card.exists || !card.isHittable { app.swipeUp(velocity: .slow) }
+            guard card.waitForExistence(timeout: 5), card.isHittable else { XCTFail("no card for \(name)"); continue }
+            card.tap()
+            let back = app.navigationBars.buttons["BackButton"].firstMatch
+            guard back.waitForExistence(timeout: 8) else { shot("page-\(name)"); XCTFail("\(name) did not open"); continue }
+            sleep(1); shot("page-\(name)")
+            app.swipeUp(); shot("page-\(name)-below")
+            back.tap()
+            _ = back.waitForNonExistence(timeout: 5)
+        }
+        for tab in ["Toolbox", "System", "Health", "Logger"] {
+            let button = app.buttons[tab].firstMatch
+            guard button.waitForExistence(timeout: 5) else { XCTFail("no tab \(tab)"); continue }
+            button.tap(); sleep(2)
+            XCTAssertEqual(app.navigationBars.count, 1, "\(tab) must show one navigation bar")
+            shot("tab-\(tab)")
+            let sections = app.segmentedControls["system.sections"].firstMatch
+            guard tab == "System", sections.waitForExistence(timeout: 5) else { continue }
+            for i in 0..<sections.buttons.count {
+                sections.buttons.element(boundBy: i).tap(); sleep(1); shot("system-\(i)")
+                app.swipeUp(); shot("system-\(i)-below"); app.swipeDown(velocity: .fast)
+            }
+        }
+        for id in ["network", "bluetooth", "nfc", "camera", "ai", "pipelines"] {
+            launch(["--toolbox", id, "-appLanguage", "en"])
+            XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10), id)
+            sleep(2); shot("tool-\(id)")
+            app.swipeUp(); shot("tool-\(id)-below")
+        }
+    }
+
     func testEveryTabHasExactlyOneNavigationBar() throws {
         // iPadOS shows the same five tabs in a top bar that XCUITest does not expose
         // as a tab bar; this flow is asserted on iPhone.
@@ -558,7 +660,11 @@ final class NavigationUITests: XCTestCase {
     func testDashboardSearchOpensLiveCard() {
         launch(["-appLanguage", "en"])
         let search = app.searchFields.firstMatch
-        if !search.waitForExistence(timeout: 5) || !search.isHittable { app.swipeDown() }
+        if !search.waitForExistence(timeout: 5) || !search.isHittable {
+            // An upright iPad shows a Search button instead of the field.
+            let button = app.navigationBars.buttons["Search"].firstMatch
+            if button.exists { button.tap() } else { app.swipeDown() }
+        }
         XCTAssertTrue(search.waitForExistence(timeout: 8))
         search.tap()
         search.typeText("Thermal")

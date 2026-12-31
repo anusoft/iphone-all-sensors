@@ -211,15 +211,17 @@ struct DeviceMotionSDKCards: View {
             if frames.isEmpty {
                 SensorLimitNote(text: "Device motion is not available on this device (or simulator), so no attitude reference frames are reported.")
             } else {
-                Picker(locManager.t("detail.deviceMotion.referenceFrame"), selection: Binding(
-                    get: { motion.referenceFrame.rawValue },
-                    set: { motion.setReferenceFrame(CMAttitudeReferenceFrame(rawValue: $0)) }
-                )) {
-                    ForEach(frames, id: \.rawValue) { f in
-                        Text(MotionSensorManager.referenceFrameName(f)).tag(f.rawValue)
+                Steady(key: [motion.referenceFrame.rawValue] + frames.map(\.rawValue)) {
+                    Picker(locManager.t("detail.deviceMotion.referenceFrame"), selection: Binding(
+                        get: { motion.referenceFrame.rawValue },
+                        set: { motion.setReferenceFrame(CMAttitudeReferenceFrame(rawValue: $0)) }
+                    )) {
+                        ForEach(frames, id: \.rawValue) { f in
+                            Text(MotionSensorManager.referenceFrameName(f)).tag(f.rawValue)
+                        }
                     }
+                    .pickerStyle(.menu)
                 }
-                .pickerStyle(.menu)
                 .frame(minHeight: 44)
                 if motion.referenceFrame == .xTrueNorthZVertical {
                     SensorLimitNote(text: "xTrueNorthZVertical also needs Location Services permission to correct for magnetic declination.", icon: "location")

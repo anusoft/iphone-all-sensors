@@ -148,6 +148,10 @@ struct NavigationMapStyleButton: View {
     @AppStorage(NavigationMapStyle.key) private var style = NavigationMapStyle.standard
     @Environment(\.stopShowOffPlayback) private var stopPlayback
     var body: some View {
+        Steady(key: style) { menu }.soControl()
+    }
+
+    private var menu: some View {
         Menu {
             ForEach(NavigationMapStyle.allCases) { option in
                 Button {
@@ -166,7 +170,6 @@ struct NavigationMapStyleButton: View {
         .accessibilityIdentifier("navigation.layers")
         .accessibilityLabel("Map type")
         .accessibilityValue(style.label)
-        .soControl()
     }
 }
 

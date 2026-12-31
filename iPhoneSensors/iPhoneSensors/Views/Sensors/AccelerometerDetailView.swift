@@ -160,7 +160,7 @@ struct AxisBar: View {
                     RoundedRectangle(cornerRadius: 4)
                         .fill(color.opacity(0.7))
                         .frame(width: 24, height: barHeight)
-                        .position(x: 12, y: normalizedValue >= 0 ? height / 2 - barHeight / 2 : height / 2 + barHeight / 2)
+                        .position(x: geo.size.width / 2, y: normalizedValue >= 0 ? height / 2 - barHeight / 2 : height / 2 + barHeight / 2)
                 }
             }
             Text(String(format: "%.3f", value))

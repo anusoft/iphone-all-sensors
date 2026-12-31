@@ -427,6 +427,22 @@ struct ReadingPair<Key: View, Reading: View>: View {
     }
 }
 
+/// Sensor screens redraw many times a second. A menu rebuilt that often while it is
+/// open dims its items and ignores taps, so this rebuilds one only when `key` changes.
+struct Steady<Key: Equatable, Content: View>: View {
+    let key: Key
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { Fixed(key: key, content: content).equatable() }
+
+    private struct Fixed: View, Equatable {
+        let key: Key
+        let content: () -> Content
+        static func == (a: Self, b: Self) -> Bool { a.key == b.key }
+        var body: some View { content() }
+    }
+}
+
 struct DataRow: View {
     let label: String
     let value: String
@@ -984,21 +1000,24 @@ struct SensorChartView: View {
                     ForEach(chartData.dataPoints) { point in
                         LineMark(
                             x: .value("Time", point.timestamp),
-                            y: .value("X", point.x)
+                            y: .value("X", point.x),
+                            series: .value("Axis", "X")
                         )
                         .foregroundStyle(.red)
                         .interpolationMethod(.catmullRom)
 
                         LineMark(
                             x: .value("Time", point.timestamp),
-                            y: .value("Y", point.y)
+                            y: .value("Y", point.y),
+                            series: .value("Axis", "Y")
                         )
                         .foregroundStyle(.green)
                         .interpolationMethod(.catmullRom)
 
                         LineMark(
                             x: .value("Time", point.timestamp),
-                            y: .value("Z", point.z)
+                            y: .value("Z", point.z),
+                            series: .value("Axis", "Z")
                         )
                         .foregroundStyle(.blue)
                         .interpolationMethod(.catmullRom)

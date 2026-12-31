@@ -392,15 +392,22 @@ struct CopyableModifier: ViewModifier {
     let label: String
     let value: String
 
+    /// The menu stays the same while the reading changes, so it looks the value up when tapped.
+    private final class Reading { var value = "" }
+    @State private var reading = Reading()
+
     func body(content: Content) -> some View {
-        content
+        reading.value = value
+        return content
             .contentShape(Rectangle())
             .contextMenu {
-                Button { Clipboard.copy(value, what: label) } label: {
-                    Label(cl("copy.value"), systemImage: "doc.on.doc")
-                }
-                Button { Clipboard.copy("\(label): \(value)", what: "field") } label: {
-                    Label(cl("copy.field"), systemImage: "text.alignleft")
+                Steady(key: label) {
+                    Button { Clipboard.copy(reading.value, what: label) } label: {
+                        Label(cl("copy.value"), systemImage: "doc.on.doc")
+                    }
+                    Button { Clipboard.copy("\(label): \(reading.value)", what: "field") } label: {
+                        Label(cl("copy.field"), systemImage: "text.alignleft")
+                    }
                 }
             }
             .preference(key: CopySectionsKey.self,

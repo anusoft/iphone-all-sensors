@@ -290,19 +290,21 @@ private struct FlightTracking: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Menu {
-                ForEach(SolarBody.system) { planet in
-                    Button(planet.name) {
-                        target = planet
-                        aim += 1
-                        center += 1
+            Steady(key: target.name) {
+                Menu {
+                    ForEach(SolarBody.system) { planet in
+                        Button(planet.name) {
+                            target = planet
+                            aim += 1
+                            center += 1
+                        }
                     }
+                } label: {
+                    Label(target.name, systemImage: "scope")
+                        .font(.system(size: 14, weight: .bold))
                 }
-            } label: {
-                Label(target.name, systemImage: "scope")
-                    .font(.system(size: 14, weight: .bold))
+                .accessibilityIdentifier("solar.target")
             }
-            .accessibilityIdentifier("solar.target")
             Spacer(minLength: 0)
             Text(speed).font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                 .accessibilityIdentifier("solar.speed")
