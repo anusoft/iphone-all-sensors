@@ -152,7 +152,9 @@ final class AIProfileRun: @unchecked Sendable {
     private let t0: UInt64
     private let thermalBefore = ProcessInfo.processInfo.thermalState
     private let startedAt = Date()
-    private var sampler: Task<Void, Never>?
+    /// On its own high-priority queue: heavy work can keep every core busy, and a
+    /// background task then misses the samples taken while memory is at its peak.
+    private let sampler = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "ai.profiler.memory", qos: .userInteractive))
     let tool: String, task: String, compute: AIComputeHint, note: String?
 
     init(tool: String, task: String, compute: AIComputeHint, note: String?) {
@@ -161,13 +163,12 @@ final class AIProfileRun: @unchecked Sendable {
         peak = ramBefore
         cpuBefore = AIMachProbe.cpuSeconds()
         t0 = DispatchTime.now().uptimeNanoseconds
-        sampler = Task.detached(priority: .utility) { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 100_000_000)
-                self?.sample()
-            }
-        }
+        sampler.schedule(deadline: .now() + 0.05, repeating: 0.1, leeway: .milliseconds(10))
+        sampler.setEventHandler { [weak self] in self?.sample() }
+        sampler.resume()
     }
+
+    deinit { sampler.cancel() }
 
     private func sample() {
         let f = AIMachProbe.footprint()
@@ -175,7 +176,7 @@ final class AIProfileRun: @unchecked Sendable {
     }
 
     func finish(failed: Bool = false) -> AIProfileRecord {
-        sampler?.cancel()
+        sampler.cancel()
         sample()
         let wall = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e9
         let cpu = max(AIMachProbe.cpuSeconds() - cpuBefore, 0)
