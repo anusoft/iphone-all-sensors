@@ -42,10 +42,10 @@ final class AIModelCatalogTests: XCTestCase {
         XCTAssertEqual(AIModelCatalog.byKind(p[.ready] ?? []).map(\.0), [.speech, .voice])
     }
 
-    func testVoiceItemsAggregatePerLanguageAndFlagPersonal() {
+    func testVoiceItemsAggregatePerLanguageAndFlagPersonal() throws {
         let items = AIModelCatalog.voiceItems([v("A", "en-US", "Premium"), v("B", "en-GB"), v("Me", "en-US", personal: true)])
         XCTAssertEqual(items.filter { $0.state == .ready }.count, 1)
-        XCTAssertTrue(items.first { $0.state == .ready }!.detail.contains("3 voices"))
+        XCTAssertTrue(try XCTUnwrap(items.first { $0.state == .ready }).detail.contains("3 voices"))
         XCTAssertEqual(items.filter { $0.state == .custom }.count, 1)
     }
 }

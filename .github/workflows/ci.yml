@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "codex/**"]
   pull_request:
 
 concurrency:
@@ -18,7 +18,10 @@ jobs:
       - name: Install SwiftLint
         run: brew install swiftlint
       - name: Lint
-        run: swiftlint lint --reporter github-actions-logging
+        run: |
+          # The annotations carry no path in the log, so print the errors again.
+          swiftlint lint --reporter github-actions-logging ||
+            { swiftlint lint --quiet | grep ' error: '; exit 1; }
 
       - name: Guard force unwraps
         run: Scripts/validate_no_force_unwraps.rb
@@ -52,7 +55,8 @@ jobs:
 
   build-test:
     name: Build & Test (iOS Simulator)
-    runs-on: macos-15
+    # The app uses iOS 27 SDK types, which the macos-15 and macos-26 images don't have.
+    runs-on: xcode-27
     timeout-minutes: 40
     env:
       SCHEME: iPhoneSensors
@@ -62,8 +66,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select latest stable Xcode
-        run: sudo xcode-select -switch /Applications/Xcode.app
+      - name: Select the Xcode the app is built with
+        run: sudo xcode-select -switch /Applications/Xcode_27.2.app
 
       - name: Show toolchain
         run: xcodebuild -version && swift --version
@@ -80,6 +84,7 @@ jobs:
         run: |
           # Pick the first available iPhone simulator so CI doesn't break when
           # the runner image rotates device names (e.g. iPhone 16 -> 17 Pro Max).
+          xcrun simctl list devices available
           name="$(xcrun simctl list devices available | grep -oE 'iPhone [0-9][^(]*' | head -1 | sed 's/ *$//')"
           if [ -z "$name" ]; then name="iPhone 16 Pro Max"; fi
           echo "destination=platform=iOS Simulator,name=$name" >> "$GITHUB_OUTPUT"

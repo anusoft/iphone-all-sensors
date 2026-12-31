@@ -107,7 +107,7 @@ struct SpeechTranslateToolView: View {
             }
             .disabled(busy || engine.readiness != .ready)
             if let r = engine.selfTest {
-                if let e = r.error { AIError_(text: e) }
+                if let e = r.error { AIErrorNote(text: e) }
                 TBRow(label: "Spoken", value: r.reference)
                 TBRow(label: "Heard (ASR)", value: r.transcript.isEmpty ? "—" : r.transcript)
                 TBRow(label: "Translated", value: r.translation.isEmpty ? "—" : r.translation, accent: r.translation.isEmpty ? .red : .green)
@@ -146,7 +146,7 @@ struct SpeechTranslateToolView: View {
             if !AIPermissions.hasMicrophoneHardware {
                 TBLimitNote(text: "No microphone here (Simulator). Use the self-test or an audio file.", icon: "mic.slash")
             }
-            AIError_(text: engine.errorText)
+            AIErrorNote(text: engine.errorText)
         }
     }
 

@@ -209,7 +209,7 @@ struct PipelineErrorPanel: View {
     var body: some View {
         if let e = run.errorText {
             VStack(alignment: .leading, spacing: 8) {
-                AIError_(text: e)
+                AIErrorNote(text: e)
                 if run.packMissing != nil, let from, let to {
                     TBButton(title: "Download translation pack", icon: "arrow.down.circle", accent: TB.ai) {
                         config = nil
@@ -488,7 +488,7 @@ struct TextTranslateSpeakView: View {
 
 @available(iOS 26, *)
 struct SpeechSummaryView: View {
-    private enum Task_: String, CaseIterable, Identifiable {
+    private enum SummaryKind: String, CaseIterable, Identifiable {
         case summary = "Summary", actions = "Action items", minutes = "Meeting notes"
         var id: String { rawValue }
         var instruction: String {
@@ -504,7 +504,7 @@ struct SpeechSummaryView: View {
     @StateObject private var run = PipelineRun()
     @StateObject private var speaker = PipelineSpeaker()
     @State private var transcript = ""
-    @State private var task: Task_ = .summary
+    @State private var task: SummaryKind = .summary
     @State private var answerLang = ""
     @State private var result = ""
     @State private var speak = false
@@ -535,12 +535,12 @@ struct SpeechSummaryView: View {
                         Task { await stt.downloadModel() }
                     }
                 }
-                AIError_(text: stt.errorText)
+                AIErrorNote(text: stt.errorText)
                 AITextEditor(text: Binding(get: { stt.isRunning ? stt.transcript : transcript }, set: { transcript = $0 }), minHeight: 90)
                 Text("You can also type or paste a transcript.").font(.caption2).foregroundStyle(TB.dim)
             }
             TBPanel(title: "2 · Apple Intelligence", icon: "sparkles", accent: TB.ai) {
-                Picker("Task", selection: $task) { ForEach(Task_.allCases) { Text($0.rawValue).tag($0) } }.toolboxSegments(minWidth: 348)
+                Picker("Task", selection: $task) { ForEach(SummaryKind.allCases) { Text($0.rawValue).tag($0) } }.toolboxSegments(minWidth: 348)
                 Picker("Answer in", selection: $answerLang) {
                     Text("Same as the transcript").tag("")
                     ForEach(PipelineLLM.supportedLanguages(), id: \.minimalIdentifier) { l in Text(PipelineLang.name(l)).tag(l.minimalIdentifier) }
@@ -550,7 +550,7 @@ struct SpeechSummaryView: View {
                 TBButton(title: "Run", icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
                     .disabled(run.isRunning || stt.isRunning || transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !PipelineLLM.isAvailable)
                 PipelineStageStrip(run: run)
-                AIError_(text: run.errorText)
+                AIErrorNote(text: run.errorText)
                 if !result.isEmpty {
                     Text(result).font(.system(size: 15)).foregroundStyle(.white).textSelection(.enabled)
                         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -647,7 +647,7 @@ struct DocumentAskView: View {
                 TBButton(title: "Run", icon: "play.fill", accent: TB.ai, busy: run.isRunning) { Task { await go() } }
                     .disabled(image == nil || run.isRunning || !PipelineLLM.isAvailable)
                 PipelineStageStrip(run: run)
-                AIError_(text: run.errorText)
+                AIErrorNote(text: run.errorText)
                 if !answer.isEmpty {
                     Text(answer).font(.system(size: 15)).foregroundStyle(.white).textSelection(.enabled)
                         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -737,7 +737,7 @@ struct PhotoDescribeView: View {
             }
             TBPanel(title: "Stages", icon: "list.number", accent: TB.ai) {
                 PipelineStageStrip(run: run)
-                AIError_(text: run.errorText)
+                AIErrorNote(text: run.errorText)
                 if !description.isEmpty {
                     Text(description).font(.system(size: 16)).foregroundStyle(.white).textSelection(.enabled)
                     TBButton(title: speaker.isSpeaking ? "Stop" : "Speak again", icon: "speaker.wave.2", accent: TB.ai) {

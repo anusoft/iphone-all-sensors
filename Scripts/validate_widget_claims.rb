@@ -47,7 +47,7 @@ unless has_widget_target
     next unless File.file?(path)
 
     relative = path.sub(%r{\A#{Regexp.escape(ROOT)}/?}, "")
-    text = File.read(path)
+    text = File.read(path, encoding: "UTF-8")
     DISALLOWED_WITHOUT_TARGET.each do |claim|
       next unless text.include?(claim)
 

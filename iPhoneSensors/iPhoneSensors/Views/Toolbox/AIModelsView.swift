@@ -40,7 +40,7 @@ struct AIModelsView: View {
             }
             .toolboxSegments(minWidth: 516)
             if loading { ProgressView().tint(TB.ai).frame(maxWidth: .infinity) }
-            AIError_(text: message)
+            AIErrorNote(text: message)
             if tab == .custom { customPanel }
             let groups = AIModelCatalog.byKind(partition[tab.state] ?? [])
             if groups.isEmpty, !loading, tab != .custom {

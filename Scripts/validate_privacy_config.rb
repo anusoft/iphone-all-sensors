@@ -29,7 +29,7 @@ def plist(path)
 end
 
 manifest = plist(MANIFEST)
-app_privacy_doc = File.read(APP_PRIVACY_DOC)
+app_privacy_doc = File.read(APP_PRIVACY_DOC, encoding: "UTF-8")
 entitlements = plist(ENTITLEMENTS)
 
 if app_privacy_doc.include?("Data Not Collected")

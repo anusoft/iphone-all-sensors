@@ -254,7 +254,7 @@ struct AILevelMeter: View {
     }
 }
 
-struct AIError_: View {
+struct AIErrorNote: View {
     let text: String?
     var body: some View {
         if let text {
@@ -364,7 +364,7 @@ struct AIImageInput: View {
             } else {
                 Text("No camera available (simulator) — use a photo.").font(.caption2).foregroundStyle(TB.dim)
             }
-            AIError_(text: loadError)
+            AIErrorNote(text: loadError)
         }
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
@@ -609,7 +609,7 @@ private struct SpeechToTextToolView: View {
                 TBButton(title: "Clear", icon: "trash", accent: Color.white.opacity(0.6)) { engine.clear() }
                     .frame(maxWidth: 120)
             }
-            AIError_(text: engine.errorText)
+            AIErrorNote(text: engine.errorText)
         }
     }
 
@@ -681,7 +681,7 @@ private struct TextToSpeechToolView: View {
                              accent: Color.white.opacity(0.7)) { tts.pauseOrResume() }
                 }
             }
-            AIError_(text: tts.errorText)
+            AIErrorNote(text: tts.errorText)
         }
     }
 
@@ -836,7 +836,7 @@ private struct OCRToolView: View {
     private var resultsPanel: some View {
         TBPanel(title: "Results", icon: "list.bullet.rectangle", accent: TB.ai,
                 trailing: lines.isEmpty ? nil : "\(lines.count) lines · \(Int(ms)) ms") {
-            AIError_(text: error)
+            AIErrorNote(text: error)
             AILatestProfile(tool: "ocr")
             if lines.isEmpty {
                 Text(image == nil ? "Pick a photo or take one." : (busy ? "Recognizing…" : "No text found."))
@@ -1102,7 +1102,7 @@ private struct VisionLabToolView: View {
             } else if image == nil {
                 Text("Pick a photo to analyze.").font(.footnote).foregroundStyle(TB.dim)
             } else if let r = results[selected] {
-                AIError_(text: r.error.map { "\($0)\n(Some Vision models are unavailable in the simulator.)" })
+                AIErrorNote(text: r.error.map { "\($0)\n(Some Vision models are unavailable in the simulator.)" })
                 ForEach(Array(r.lines.enumerated()), id: \.offset) { _, line in
                     Text(line).font(TB.mono(12)).foregroundStyle(.white).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1443,7 +1443,7 @@ private struct TranslationSessionPanel: View {
                 }
                 .frame(maxWidth: 130)
             }
-            AIError_(text: error)
+            AIErrorNote(text: error)
             if !output.isEmpty {
                 Text(output).font(.system(size: 16)).foregroundStyle(.white).textSelection(.enabled)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -1660,7 +1660,7 @@ private struct LLMPanel: View {
             ForEach(llm.messages) { m in
                 AIChatBubble(message: m)
             }
-            AIError_(text: llm.errorText)
+            AIErrorNote(text: llm.errorText)
             HStack(spacing: 8) {
                 TextField("Ask the on-device model…", text: $prompt, axis: .vertical)
                     .lineLimit(1...4)
@@ -1784,7 +1784,7 @@ private struct SoundClassifierToolView: View {
                      accent: engine.isRunning ? .red : TB.ai) {
                 Task { await engine.toggle(); micState = AIPermissions.microphone }
             }
-            AIError_(text: engine.errorText)
+            AIErrorNote(text: engine.errorText)
             nowPlaying(idleText: engine.isRunning ? "Listening… results every ~\(String(format: "%.1f", engine.windowSeconds / 2)) s" : "Start to classify ambient sound.")
         }
     }
@@ -1801,7 +1801,7 @@ private struct SoundClassifierToolView: View {
             } else {
                 TBButton(title: "Choose audio file…", icon: "folder", accent: TB.ai) { importing = true }
             }
-            AIError_(text: engine.errorText)
+            AIErrorNote(text: engine.errorText)
             if !engine.isAnalyzingFile, !engine.chunks.isEmpty { Text("Analysed: \(engine.sourceName)").font(.caption).foregroundStyle(TB.dim) }
         }
     }

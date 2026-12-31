@@ -264,6 +264,8 @@ struct GPSTrail: Identifiable, Codable {
     }
 
     var last: GPSTrailPoint? { legs.last?.points.last }
+    /// A leg is only ever created with its first point.
+    var isEmpty: Bool { legs.isEmpty }
 
     /// Never connect a suspension, an out-of-order callback or a long outage.
     @discardableResult
@@ -299,7 +301,7 @@ actor GPSTrailArchive {
     private func file(_ id: UUID) -> URL { directory.appending(path: id.uuidString + ".plist") }
 
     func save(_ trail: GPSTrail) throws {
-        guard trail.count > 0 else { return }
+        guard !trail.isEmpty else { return }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
                                                 attributes: [.protectionKey: FileProtectionType.complete])
         var url = directory
@@ -411,7 +413,7 @@ final class GPSTrailSession: ObservableObject {
             activeSince = nil
             needsNewLeg = true
             metrics.interrupt()
-            if trail.count > 0 { save(trail) }
+            if !trail.isEmpty { save(trail) }
         }
     }
 
@@ -422,7 +424,7 @@ final class GPSTrailSession: ObservableObject {
         metrics = GPSTripMetrics()
         recordingActivity = nil
         activeSince = nil
-        guard trail.count > 0 else {
+        guard !trail.isEmpty else {
             message = String(localized: "No trail saved. No current location arrived while recording.")
             return
         }
@@ -924,7 +926,7 @@ private struct GPSActivityPanel: View {
                     Image(systemName: "record.circle.fill").foregroundStyle(.red)
                     GPSActivityTitle(activity: trail.activity)
                     Spacer(minLength: 4)
-                    if trail.count > 0 {
+                    if !trail.isEmpty {
                         GPSDistance(trail.distance)
                         Text("· \(trail.count) pts")
                     } else {

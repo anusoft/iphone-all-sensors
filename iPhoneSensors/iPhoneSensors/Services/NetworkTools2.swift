@@ -527,8 +527,8 @@ enum WebSocketProbe {
             if ok { let ms = (netNow() - t) * 1000; rtts.append(ms); log("ping \(i): pong in \(fmtMs(ms)) ms") }
             else { log("ping \(i): no pong"); break }
         }
-        if !rtts.isEmpty {
-            log(String(format: "— ping min/avg/max = %@/%@/%@ ms —", fmtMs(rtts.min()!), fmtMs(rtts.reduce(0, +) / Double(rtts.count)), fmtMs(rtts.max()!)))
+        if let fastest = rtts.min(), let slowest = rtts.max() {
+            log(String(format: "— ping min/avg/max = %@/%@/%@ ms —", fmtMs(fastest), fmtMs(rtts.reduce(0, +) / Double(rtts.count)), fmtMs(slowest)))
         }
         let msg = NetHex.unescape(message)
         if !msg.isEmpty {
@@ -1068,7 +1068,7 @@ enum DeviceProbe {
         log("Probing \(withAddr.count) hop device(s): reverse DNS, common ports, web banner")
         for h in withAddr {
             if cancel.isCancelled { break }
-            let ip = h.address!
+            guard let ip = h.address else { continue }
             let cls = NetIPClass.classify(ip)
             let name = h.name ?? rdns(ip)
             let rtts = h.rtts.compactMap { $0 }

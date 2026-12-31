@@ -916,12 +916,12 @@ struct SettingsSheet: View {
 
                 Section {
                     NavigationLink { SceneDownloadsView() } label: {
-                        Label("3D Downloads", systemImage: "arrow.down.circle")
+                        Label(locManager.t("settings.sceneDownloads"), systemImage: "arrow.down.circle")
                     }
                     NavigationLink {
                         SceneCreditsView()
                     } label: {
-                        Label("3D Art Credits", systemImage: "cube.transparent")
+                        Label(locManager.t("settings.sceneCredits"), systemImage: "cube.transparent")
                     }
                 }
 
