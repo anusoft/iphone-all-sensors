@@ -1279,8 +1279,8 @@ private struct NaturalLanguageToolView: View {
         TBPanel(title: L("Tagging · lemma · entities"), icon: "tag", accent: TB.ai, trailing: L("NLTagger")) {
             ForEach(tagged) { t in
                 HStack(spacing: 8) {
-                    Text(LS(t.token)).font(.footnote.weight(.semibold)).foregroundStyle(.white)
-                    Text(LS(t.lexical)).font(TB.mono(10)).foregroundStyle(TB.ai)
+                    Text(t.token).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                    Text(Self.wordClass(t.lexical)).font(TB.mono(10)).foregroundStyle(TB.ai)
                     if t.lemma.lowercased() != t.token.lowercased() {
                         Text("→ \(t.lemma)").font(TB.mono(10)).foregroundStyle(TB.dim)
                     }
@@ -1288,6 +1288,26 @@ private struct NaturalLanguageToolView: View {
                     if let e = t.entity { TBPill(text: e, color: .orange) }
                 }
             }
+        }
+    }
+
+    private static func wordClass(_ tag: String) -> String {
+        switch tag {
+        case "Noun": L("Noun", meaning: "word class")
+        case "Verb": L("Verb", meaning: "word class")
+        case "Adjective": L("Adjective", meaning: "word class")
+        case "Adverb": L("Adverb", meaning: "word class")
+        case "Pronoun": L("Pronoun", meaning: "word class")
+        case "Determiner": L("Determiner", meaning: "word class")
+        case "Particle": L("Particle", meaning: "word class")
+        case "Preposition": L("Preposition", meaning: "word class")
+        case "Number": L("Number", meaning: "word class")
+        case "Conjunction": L("Conjunction", meaning: "word class")
+        case "Interjection": L("Interjection", meaning: "word class")
+        case "Classifier": L("Classifier", meaning: "word class")
+        case "Idiom": L("Idiom", meaning: "word class")
+        case "OtherWord": L("Other word", meaning: "word class")
+        default: tag
         }
     }
 
@@ -1701,12 +1721,12 @@ private struct LLMPanel: View {
                 Task { await llm.summarizeSensors() }
             }
             if let d = llm.digest {
-                TBRow(label: "headline", value: d.headline)
-                TBRow(label: "likelyContext", value: d.likelyContext)
-                TBRow(label: L("battery"), value: d.battery)
+                TBRow(label: "headline", value: d.headline, translates: false)
+                TBRow(label: "likelyContext", value: d.likelyContext, translates: false)
+                TBRow(label: L("battery"), value: d.battery, translates: false)
                 TBRow(label: L("confidence"), value: "\(d.confidence)")
                 ForEach(Array(d.observations.enumerated()), id: \.offset) { i, o in
-                    TBRow(label: L("observations[\(i)]"), value: o)
+                    TBRow(label: L("observations[\(i)]"), value: o, translates: false)
                 }
             }
         }

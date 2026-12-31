@@ -1201,9 +1201,9 @@ enum VisionLab {
                 r.overlays.append(AIOverlay(shape: .points(pts.values.map(\.location)), color: .orange))
                 let side: String
                 switch h.chirality {
-                case .left: side = "left"
-                case .right: side = "right"
-                default: side = "unknown"
+                case .left: side = L("left", meaning: "hand")
+                case .right: side = L("right", meaning: "hand")
+                default: side = L("unknown")
                 }
                 r.lines.append(L("Hand \(i + 1): \(side) · \(pts.count) joints"))
             }

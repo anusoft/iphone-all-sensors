@@ -674,7 +674,7 @@ Dir.glob(File.join(APP_SOURCE_ROOT, "**", "*.swift")).sort.each do |path|
 
   text = with_interpolated_code(File.read(path, encoding: "UTF-8").gsub(%r{^\s*//.*$}, ""))
   name = File.basename(path)
-  text.scan(/(?<![A-Za-z])L\(\s*#{SWIFT_LITERAL}(?:, meaning: "([^"]+)")?/) do |literal, meaning|
+  text.scan(/(?<![A-Za-z])(?:L|words)\(\s*#{SWIFT_LITERAL}(?:, meaning: "([^"]+)")?/) do |literal, meaning|
     shape = screens_shape_of_literal(literal)
     shape += " [#{meaning}]" if meaning
     literals_in_source << shape

@@ -453,8 +453,8 @@ private struct BTDetailContent: View {
             TBLimitNote(text: L("Log-distance path-loss model, d = 10^((P1m − RSSI) / (10 · 2.5)). Bodies, walls and antenna orientation easily swing RSSI by 10 dB, so treat this as a rough estimate only."), icon: "info.circle")
         }
         TBPanel(title: L("Advertisement"), icon: "megaphone", accent: TB.bluetooth) {
-            TBRow(label: L("Peripheral name"), value: d.name ?? "--")
-            TBRow(label: L("Local name"), value: d.localName ?? "--")
+            TBRow(label: L("Peripheral name"), value: d.name ?? "--", translates: false)
+            TBRow(label: L("Local name"), value: d.localName ?? "--", translates: false)
             TBRow(label: L("Identifier"), value: d.id.uuidString)
             TBRow(label: L("Connectable"), value: d.connectable.map { $0 ? L("Yes") : L("No") } ?? "--")
             TBRow(label: L("TX power level"), value: d.txPower.map { "\($0) dBm" } ?? L("not advertised"))
@@ -863,7 +863,7 @@ private struct BTConnectRow: View {
             HStack(spacing: 10) {
                 if let rssi { BTSignalBars(rssi: rssi) } else { Image(systemName: "checkmark.circle").foregroundStyle(TB.bluetooth) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LS(title)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     Text(LS(subtitle)).font(.caption).foregroundStyle(TB.dim).lineLimit(1)
                 }
                 Spacer()
@@ -1235,7 +1235,7 @@ private struct BTBeaconFields: View {
                 }
             }
             Text(L("Measured power @1 m (dBm, blank = device default)")).font(.footnote).foregroundStyle(TB.dim)
-            TBField(placeholder: "e.g. -59", text: $adv.measuredPower, keyboard: .numbersAndPunctuation)
+            TBField(placeholder: LF("e.g. %@", "-59"), text: $adv.measuredPower, keyboard: .numbersAndPunctuation)
             Button(L("New random UUID")) { adv.beaconUUID = UUID().uuidString }
                 .font(.footnote.weight(.semibold))
                 .frame(minHeight: 44)

@@ -89,6 +89,8 @@ enum NFCHex {
 struct NFCField: Hashable, Sendable {
     let label: String
     let value: String
+    /// Written by the owner of the tag, so it is never translated.
+    var isContent = false
 }
 
 struct NFCDump: Hashable, Sendable, Identifiable {
@@ -240,6 +242,9 @@ struct NDEFRecordInfo: Identifiable, Sendable {
     let summary: String
     let details: [NFCField]
 
+    /// The summary is what someone wrote on the tag, not a text of this app.
+    var holdsContent: Bool { details.contains { $0.isContent && !$0.value.isEmpty && summary.contains($0.value) } }
+
     var jsonObject: [String: Any] {
         [
             "index": index,
@@ -292,16 +297,16 @@ enum NDEFDecoder {
         case 3:
             kind = "Absolute URI"
             summary = typeString
-            if let s = NFCHex.utf8OrNil(r.payload) { details.append(.init(label: "Payload", value: s)) }
+            if let s = NFCHex.utf8OrNil(r.payload) { details.append(.init(label: "Payload", value: s, isContent: true)) }
         case 4:
             if typeString.lowercased() == "android.com:pkg" {
                 kind = "Android Application Record"
                 summary = String(data: r.payload, encoding: .utf8) ?? NFCHex.string(r.payload)
-                details.append(.init(label: "Package", value: summary))
+                details.append(.init(label: "Package", value: summary, isContent: true))
             } else {
                 kind = "External type"
                 summary = typeString
-                if let s = NFCHex.utf8OrNil(r.payload) { details.append(.init(label: "Payload (UTF-8)", value: s)) }
+                if let s = NFCHex.utf8OrNil(r.payload) { details.append(.init(label: "Payload (UTF-8)", value: s, isContent: true)) }
             }
         default:
             summary = NFCHex.utf8OrNil(r.payload) ?? L("\(r.payload.count) bytes")
@@ -328,7 +333,7 @@ enum NDEFDecoder {
         case "T":
             let t = decodeText(payload)
             return ("Text", t.text, [
-                .init(label: "Text", value: t.text),
+                .init(label: "Text", value: t.text, isContent: true),
                 .init(label: "Language", value: t.lang.isEmpty ? "—" : t.lang),
                 .init(label: "Encoding", value: t.utf16 ? "UTF-16" : "UTF-8"),
             ])
@@ -393,7 +398,7 @@ enum NDEFDecoder {
             case (1, "T"):
                 let tx = decodeText(r.payload)
                 titles.append(tx.text)
-                details.append(.init(label: L("Title [\(tx.lang)]"), value: tx.text))
+                details.append(.init(label: L("Title [\(tx.lang)]"), value: tx.text, isContent: true))
             case (1, "act"):
                 details.append(.init(label: "Action", value: actionName(r.payload.first)))
             case (1, "s"):
@@ -423,7 +428,7 @@ enum NDEFDecoder {
             return ("vCard", name, fields)
         }
         if let s = NFCHex.utf8OrNil(payload), type.hasPrefix("text/") || type.contains("json") || type.contains("xml") {
-            return ("MIME \(type)", s, [.init(label: "Body", value: s)])
+            return ("MIME \(type)", s, [.init(label: "Body", value: s, isContent: true)])
         }
         return ("MIME \(type)", L("\(payload.count) bytes"), [])
     }
@@ -483,12 +488,12 @@ enum WSC {
             case 0x100E: walk(v, into: &fields)
             case 0x104A: fields.append(.init(label: "WSC version", value: String(format: "%d.%d", num >> 4, num & 0xF)))
             case 0x1026: fields.append(.init(label: "Network index", value: "\(num)"))
-            case 0x1045: fields.append(.init(label: "SSID", value: String(bytes: v, encoding: .utf8) ?? NFCHex.string(v)))
+            case 0x1045: fields.append(.init(label: "SSID", value: String(bytes: v, encoding: .utf8) ?? NFCHex.string(v), isContent: true))
             case 0x1003: fields.append(.init(label: "Authentication", value: authName(num)))
             case 0x100F: fields.append(.init(label: "Encryption", value: encName(num)))
             case 0x1027:
                 let key = String(bytes: v, encoding: .utf8) ?? NFCHex.string(v)
-                fields.append(.init(label: "Network key", value: key.isEmpty ? "(none)" : key))
+                fields.append(.init(label: "Network key", value: key.isEmpty ? "(none)" : key, isContent: !key.isEmpty))
             case 0x1020: fields.append(.init(label: "MAC address", value: NFCHex.string(v, separator: ":")))
             case 0x1049: fields.append(.init(label: "Vendor extension", value: NFCHex.string(v)))
             default: fields.append(.init(label: String(format: "TLV 0x%04X", t), value: NFCHex.string(v)))
@@ -554,7 +559,7 @@ enum VCard {
             let key = l[..<colon].split(separator: ";").first.map(String.init)?.uppercased() ?? ""
             let value = String(l[l.index(after: colon)...])
             guard !["BEGIN", "END", "VERSION"].contains(key), !key.isEmpty else { continue }
-            out.append(.init(label: key, value: value.replacingOccurrences(of: "\\,", with: ",").replacingOccurrences(of: "\\;", with: ";")))
+            out.append(.init(label: key, value: value.replacingOccurrences(of: "\\,", with: ",").replacingOccurrences(of: "\\;", with: ";"), isContent: true))
         }
         return out
     }
@@ -694,7 +699,7 @@ struct NDEFDraft: Identifiable, Hashable, Sendable {
     }
 
     var summary: String {
-        guard let r = try? build() else { return "Incomplete" }
+        guard let r = try? build() else { return L("Incomplete") }
         return NDEFDecoder.decode(r, index: 0).summary
     }
 }

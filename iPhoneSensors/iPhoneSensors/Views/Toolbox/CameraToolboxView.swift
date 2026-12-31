@@ -365,7 +365,7 @@ private struct CamChips<T: Hashable>: View {
                 ForEach(items, id: \.self) { item in
                     let on = item == selected
                     Button { onSelect(item) } label: {
-                        Text(label(item))
+                        Text(LS(label(item)))
                             .font(.caption.weight(.bold))
                             .lineLimit(1)
                             .padding(.horizontal, 12)
@@ -764,9 +764,9 @@ private struct CamLensTab: View {
                         }
                         Text(d.name).font(.caption).foregroundStyle(TB.dim)
                         if d.isVirtual {
-                            Text(L("Constituents: \(d.constituents.joined(separator: " + "))"))
+                            Text(L("Constituents: \(d.constituents.map { LS($0) }.joined(separator: " + "))"))
                                 .font(TB.mono(10)).foregroundStyle(.white.opacity(0.7))
-                            Text(L("Switch-over zooms: \(d.switchOverZooms.map { String(format: "%.1f×", $0) }.joined(separator: ", ")) · switching: \(d.switchingBehavior)"))
+                            Text(L("Switch-over zooms: \(d.switchOverZooms.map { String(format: "%.1f×", $0) }.joined(separator: ", ")) · switching: \(LS(d.switchingBehavior))"))
                                 .font(TB.mono(10)).foregroundStyle(.white.opacity(0.7))
                         }
                     }
@@ -831,7 +831,7 @@ private struct CamExposureTab: View {
                 }
             }
             if l.priorityModes.count > 1 {
-                CamChips(items: MCExposurePriority.allCases.filter { l.priorityModes.contains($0) }, selected: cam.priority, label: { LS($0.rawValue) }) { p in
+                CamChips(items: MCExposurePriority.allCases.filter { l.priorityModes.contains($0) }, selected: cam.priority, label: { $0.rawValue }) { p in
                     cam.priority = p
                     cam.setManualExposure(iso: cam.live.iso, duration: cam.live.duration,
                                           aperture: p == .aperture ? cam.live.aperture : nil)
@@ -907,7 +907,7 @@ private struct CamFocusTab: View {
                 TBLimitNote(text: L("Manual lens position is not supported on this camera (fixed-focus or unsupported)."))
             }
             Text(L("Tap on preview sets")).font(.footnote).foregroundStyle(TB.dim)
-            CamChips(items: TapTarget.allCases, selected: tapTarget, label: { LS($0.rawValue) }) { tapTarget = $0 }
+            CamChips(items: TapTarget.allCases, selected: tapTarget, label: { $0.rawValue }) { tapTarget = $0 }
             TBRow(label: L("Focus point of interest"), value: l.focusPOI ? L("Supported") : L("Unsupported"))
         }
         TBPanel(title: L("Autofocus behaviour"), icon: "dot.viewfinder", accent: TB.camera) {
@@ -946,7 +946,7 @@ private struct CamColorTab: View {
             }
             if l.wbPresets {
                 Text(L("Presets (iOS 26 temperature/tint constants)")).font(.footnote).foregroundStyle(TB.dim)
-                CamChips(items: ["Tungsten", "Fluorescent", "Daylight", "Cloudy", "Shadow"], selected: nil, label: { LS($0) }) { cam.setWBPreset($0) }
+                CamChips(items: ["Tungsten", "Fluorescent", "Daylight", "Cloudy", "Shadow"], selected: nil, label: { $0 }) { cam.setWBPreset($0) }
             }
             TBRow(label: L("Max WB gain"), value: LF("%.2f (gains clamped 1…max)", l.maxWBGain))
             if !l.lockCustomWB && cam.status == .live {
@@ -974,7 +974,7 @@ private struct CamImageTab: View {
         TBPanel(title: L("Dynamic range"), icon: "camera.filters", accent: TB.camera) {
             Text(L("Video HDR")).font(.footnote).foregroundStyle(TB.dim)
             CamChips(items: ["Auto", "On", "Off"], selected: l.videoHDR ? (cam.live.hdrAuto ? "Auto" : (cam.live.hdrOn ? "On" : "Off")) : nil,
-                     label: { LS($0) }, enabled: { _ in l.videoHDR }) { c in
+                     label: { $0 }, enabled: { _ in l.videoHDR }) { c in
                 cam.setVideoHDR(c == "Auto" ? nil : c == "On")
             }
             CamToggle(title: L("Global tone mapping"), isOn: cam.live.toneMappingOn, enabled: l.toneMapping,
@@ -1051,7 +1051,7 @@ private struct CamPhotoTab: View {
             CamChips(items: l.photoCodecs.filter { $0 == .hevc || $0 == .jpeg }, selected: cam.options.photoCodec,
                      label: { $0 == .hevc ? "HEIF" : "JPEG" }) { cam.options.photoCodec = $0 }
             Text(L("RAW")).font(.footnote).foregroundStyle(TB.dim)
-            CamChips(items: MCRawMode.allCases, selected: cam.options.raw, label: { LS($0.rawValue) },
+            CamChips(items: MCRawMode.allCases, selected: cam.options.raw, label: { $0.rawValue },
                      enabled: { m in m == .off || (m == .bayer && l.bayerRAW) || (m == .proRAW && l.proRAW) }) { cam.options.raw = $0 }
             if cam.options.raw == .bayer {
                 TBLimitNote(text: L("Bayer RAW requires zoom 1.0× and Speed prioritization — both are applied automatically on capture."), icon: "info.circle")
@@ -1335,7 +1335,7 @@ private struct CamDepthTab: View {
             }
             .accessibilityIdentifier("camera.depth.toggle")
             Text(L("Colour map")).font(.footnote).foregroundStyle(TB.dim)
-            CamChips(items: DepthStyle.allCases, selected: cam.depthStyle, label: { LS($0.rawValue) }) { cam.depthStyle = $0 }
+            CamChips(items: DepthStyle.allCases, selected: cam.depthStyle, label: { $0.rawValue }) { cam.depthStyle = $0 }
             CamSlider(title: L("Overlay opacity"), value: cam.depthOpacity, range: 0.1...1, display: { "\(Int($0 * 100))%" }) { cam.depthOpacity = $0 }
             CamToggle(title: L("Auto range"), isOn: cam.depthAutoRange, enabled: true,
                       note: L("Colours span the 2nd–98th percentile of what the sensor sees")) { cam.depthAutoRange = $0 }

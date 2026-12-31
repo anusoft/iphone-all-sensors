@@ -336,7 +336,7 @@ private struct NetworkLiveStatusCard: View {
             }
             let active = status.interfaces.filter { $0.isUp && $0.hasRoutableAddress && !$0.isLoopback }
             if !active.isEmpty {
-                DataRow(label: locManager.t("detail.network.activeInterfaces"), value: active.map { "\($0.name) (\($0.kind.rawValue))" }.joined(separator: ", "), icon: "network")
+                DataRow(label: locManager.t("detail.network.activeInterfaces"), value: active.map { "\($0.name) (\(LS($0.kind.rawValue)))" }.joined(separator: ", "), icon: "network")
             }
             Text(locManager.t("detail.network.vpnDetectionIsAHeuristicTunnel"))
                 .font(.caption2)

@@ -110,7 +110,8 @@ final class ScreenTextTests: XCTestCase {
     func testTranslatingTwiceChangesNothing() throws {
         for language in translated {
             for (key, once) in try table(language) where once.count <= 16 && once != key {
-                XCTAssertEqual(SOText.localized(once, language: language), once, "\(language): \(key)")
+                let shown = ScreenText.directed(once, language: language)
+                XCTAssertEqual(SOText.localized(shown, language: language), shown, "\(language): \(key)")
             }
         }
     }
@@ -129,6 +130,17 @@ final class ScreenTextTests: XCTestCase {
         }
         XCTAssertEqual(ScreenText.value("±5 m", language: .arabic), "\u{2066}±5 m\u{2069}")
         XCTAssertEqual(ScreenText.value("±5 m", language: .german), "±5 m")
+    }
+
+    /// The first letter decides on which side a text starts, so a Latin word there needs a mark in front.
+    func testArabicAndUrduTextsStartOnTheRight() {
+        XCTAssertEqual(ScreenText.string(verbatim: "DNS & proxy", language: .arabic), "\u{200F}DNS والوكيل")
+        XCTAssertEqual(ScreenText.directed("Wi-Fi", language: .arabic), "Wi-Fi")
+        XCTAssertEqual(ScreenText.directed("موقع GPS", language: .arabic), "موقع GPS")
+        XCTAssertEqual(ScreenText.directed("\u{2066}iOS 26\u{2069} مطلوب", language: .arabic), "\u{2066}iOS 26\u{2069} مطلوب")
+        XCTAssertEqual(ScreenText.directed("\u{200E}en0 = شبكة", language: .arabic), "\u{200E}en0 = شبكة")
+        XCTAssertEqual(Translations.get("sensor.gps", language: .urdu), "\u{200F}GPS مقام")
+        XCTAssertEqual(ScreenText.string(verbatim: "DNS & proxy", language: .german), "DNS & Proxy")
     }
 
     /// These lists were built once and then kept the language of the first look.

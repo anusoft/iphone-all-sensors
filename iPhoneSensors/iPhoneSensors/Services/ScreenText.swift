@@ -68,13 +68,32 @@ enum ScreenText {
         }
     }
 
+    /// An Arabic or Urdu text that starts with a Latin word, such as "DNS والوكيل", would be laid out from
+    /// the left and read in the wrong order. A right-to-left mark in front sets the direction. A text that
+    /// must run from the left starts with a left-to-right mark (U+200E) in the catalog.
+    static func directed(_ text: String, language: AppLanguage) -> String {
+        guard language == .arabic || language == .urdu else { return text }
+        var startsLatin = false, depth = 0
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 0x200E, 0x200F: return text
+            case 0x2066...0x2068: depth += 1
+            case 0x2069: depth -= 1
+            case 0x0600...0x06FF, 0x0750...0x077F, 0xFB50...0xFEFC:
+                if depth == 0 { return startsLatin ? "\u{200F}" + text : text }
+            default: startsLatin = startsLatin || (depth == 0 && scalar.properties.isAlphabetic)
+            }
+        }
+        return text
+    }
+
     static func string(_ text: String.LocalizationValue, language: AppLanguage) -> String {
-        String(localized: text, table: table, bundle: bundle(for: language), locale: plain)
+        directed(String(localized: text, table: table, bundle: bundle(for: language), locale: plain), language: language)
     }
 
     static func string(verbatim text: String, language: AppLanguage = .current) -> String {
         guard !text.isEmpty else { return text }
-        return bundle(for: language).localizedString(forKey: text, value: text, table: table)
+        return directed(bundle(for: language).localizedString(forKey: text, value: text, table: table), language: language)
     }
 
     private static let plain = Locale(identifier: "en_US_POSIX")

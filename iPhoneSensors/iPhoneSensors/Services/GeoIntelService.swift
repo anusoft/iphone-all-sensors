@@ -474,7 +474,7 @@ final class GeoIntelService: ObservableObject {
 
     var regionHint: String {
         guard let code = Locale.current.region?.identifier else { return L("Unknown") }
-        let name = Locale.current.localizedString(forRegionCode: code) ?? code
+        let name = ScreenText.names.localizedString(forRegionCode: code) ?? code
         return "\(name) (\(code))"
     }
 
@@ -549,7 +549,7 @@ final class GeoIntelService: ObservableObject {
             var src = L("GPS/GLONASS/Galileo/BeiDou + Wi-Fi + cell, fused by iOS")
             if loc.isSimulatedBySoftware == true { src = L("Simulated by software (Xcode / simulator)") }
             else if loc.isProducedByAccessory == true { src = L("External accessory (MFi GNSS receiver)") }
-            fixDetail = "\(src) · ±\(String(format: "%.0f", loc.horizontalAccuracy)) m"
+            fixDetail = "\(src) · " + ScreenText.value(String(format: "±%.0f m", loc.horizontalAccuracy))
         }
         out.append(GeoSource(id: "fix", name: L("Location fix"), api: "CLLocationManager", icon: "location.fill",
                              status: fixStatus, detail: fixDetail))
@@ -594,7 +594,7 @@ final class GeoIntelService: ObservableObject {
 
         // 7. Reverse geocoding
         let geoAPI = capabilities.mapKitReverseGeocoding ? "MKReverseGeocodingRequest · iOS 26" : "CLGeocoder"
-        out.append(GeoSource(id: "geocode", name: "Place name", api: geoAPI,
+        out.append(GeoSource(id: "geocode", name: L("Place name"), api: geoAPI,
                              icon: "mappin.and.ellipse",
                              status: place != nil ? .active : (isGeocoding ? .searching : (loc.showsFix ? .available : .notUsed)),
                              detail: place?.title ?? geocodeError ?? L("Runs after the first fix (Apple Maps, rate limited)")))

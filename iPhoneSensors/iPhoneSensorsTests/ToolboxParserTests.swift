@@ -165,6 +165,15 @@ final class ToolboxParserTests: XCTestCase {
         XCTAssertEqual(NDEFURIPrefix.decode(payload), "https://www.apple.com/iphone")
     }
 
+    /// "Home" on a tag is what its owner wrote, although this app has a translation of that word.
+    func testTextOnATagIsMarkedAsContent() {
+        let text = NDEFRawRecord(tnf: 1, type: Data("T".utf8), payload: Data([0x02]) + Data("en".utf8) + Data("Home".utf8))
+        let written = NDEFDecoder.decode(text, index: 0)
+        XCTAssertTrue(written.holdsContent)
+        XCTAssertEqual(written.details.filter(\.isContent).map(\.value), ["Home"])
+        XCTAssertFalse(NDEFDecoder.decode(NDEFRawRecord(tnf: 0, type: Data(), payload: Data()), index: 0).holdsContent)
+    }
+
     func testNDEFMessageSerializeParseRoundTrip() throws {
         let uri = NDEFRawRecord(tnf: 1, type: Data("U".utf8), payload: NDEFURIPrefix.encode("tel:+6621234567"))
         let text = NDEFRawRecord(tnf: 1, type: Data("T".utf8), payload: Data([0x02]) + Data("en".utf8) + Data("hello".utf8))

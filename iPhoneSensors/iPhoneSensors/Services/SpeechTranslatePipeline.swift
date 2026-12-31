@@ -79,7 +79,10 @@ enum PipelineScore {
         return isUnspaced ? text.filter { $0 != " " }.map { String($0) } : spaced
     }
 
-    static func grade(_ wer: Double) -> String { wer <= 0.10 ? "excellent" : (wer <= 0.25 ? "good" : (wer <= 0.5 ? "fair" : "poor")) }
+    static func grade(_ wer: Double) -> String {
+        wer <= 0.10 ? L("excellent", meaning: "accuracy") : wer <= 0.25 ? L("good", meaning: "accuracy")
+            : wer <= 0.5 ? L("fair", meaning: "accuracy") : L("poor", meaning: "accuracy")
+    }
 
     /// Short test sentences per language so the self-test works for the language you pick.
     static func sample(for languageCode: String) -> String {

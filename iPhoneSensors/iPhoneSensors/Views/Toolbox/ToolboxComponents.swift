@@ -119,6 +119,10 @@ struct TBRow: View {
     let label: String
     let value: String
     var accent: Color? = nil
+    /// False for a name or text that belongs to someone (a Wi-Fi name, a text on a tag): it is shown as it is.
+    var translates = true
+
+    private var shown: String { translates ? LS(value) : value }
 
     var body: some View {
         ReadingPair {
@@ -126,13 +130,13 @@ struct TBRow: View {
                 .font(.footnote)
                 .foregroundStyle(TB.dim)
         } reading: {
-            Text(LS(value))
+            Text(shown)
                 .font(TB.mono(13, .semibold))
                 .foregroundStyle(accent ?? .white)
                 .textSelection(.enabled)
         }
         .accessibilityElement(children: .combine)
-        .copyable(label: LS(label), value: LS(value))
+        .copyable(label: LS(label), value: shown)
     }
 }
 

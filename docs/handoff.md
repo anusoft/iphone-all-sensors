@@ -30,13 +30,17 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **AI profiler memory peak.** The peak is now sampled by a high-priority timer. Before that, one run on GitHub's 3-core machine recorded a peak of zero while 40 MB was in use. The likely cause is that the background sampler never got a turn. This Mac could not reproduce it, and the fix has not run on that machine.
 
-**How the text of the Toolbox, the Show-Off screens and the sensor pages is translated.** The English text is the key, and the translations are in `iPhoneSensors/iPhoneSensors/Resources/Screens.xcstrings` (about 3,420 texts, 14 languages). Three functions in `Services/ScreenText.swift` look them up in the language chosen in the app, not the device language:
+**How the text of the Toolbox, the Show-Off screens and the sensor pages is translated.** The English text is the key, and the translations are in `iPhoneSensors/iPhoneSensors/Resources/Screens.xcstrings` (about 3,540 texts, 14 languages). Three functions in `Services/ScreenText.swift` look them up in the language chosen in the app, not the device language:
 
 - `L("\(count) devices")` for a text in the code. `L("Run", meaning: "start")` when one English word has two meanings.
 - `LF("%.1f km", x)` for a number format.
 - `LS(value)` for a text that isn't written where it is shown, such as an enum's raw value. Services keep these in English, because the app compares, logs and exports them. Never compare the result of `L`, `LF` or `LS`.
 
 The older Show-Off screens keep their fixed labels in `LocalizationManager.swift` (`showOffVariantTable`). `SOText.localized` looks there first and then in the catalog, so a new label only needs a catalog entry. Use `SOText.shown(value)` for a label that arrives in a variable, and `.tracking(ScreenText.spacing(n))` instead of `.tracking(n)`: letter spacing breaks up Arabic, Urdu, Hindi and Bengali words.
+
+**Arabic and Urdu values.** A value such as "±5 m" next to an Arabic or Urdu word would read "m 5±". Wrap it in `ScreenText.value("±5 m")`. In the tables, the placeholder stands between U+2066 or U+2068 and U+2069. These marks are invisible, so copy them when you change such a line. `ScreenText.directed` puts a right-to-left mark in front of a text that starts with a Latin word ("DNS والوكيل"). A text that must run from the left starts with U+200E in the table.
+
+**Names and texts that belong to someone are never translated.** `TBRow`, `TBPill`, `TBPanel` and the camera choice buttons look up what they show. For a Wi-Fi name, a device name, a text on a tag or an AI answer use `TBRow(…, translates: false)` or a plain `Text`. Otherwise a network called "Home" would appear translated.
 
 A list of texts must be a computed property. A `static let` keeps the language it was first read in. `Scripts/validate_localization.rb` fails when a text has no translation, a placeholder differs, or nothing uses a catalog entry any more. `ScreenTextUITests` photographs every page and lists its texts: set `TEST_RUNNER_UITEST_LANGS="de ar"` and `TEST_RUNNER_UITEST_SHOTS=<dir>`.
 
@@ -260,7 +264,6 @@ summaries/Q&A quality and latency, OCR overlay alignment on rotated photos.
   regenerate with `Scripts/store/make_screenshots.sh`. See `docs/appstore/15-screenshots-aeo.md`.
 - Re-upload after changes: `DELIVER_APP_VERSION=1.3 fastlane store_listing` (needs `ASC_KEY_ID`/`ASC_ISSUER_ID`). Apple returned a 500 mid-upload once; deliver retried and all 30 sets verified complete and in order.
 - The original build 11 submission was `91330508-8c60-4a95-9648-5319d6d9dd37`. Resolution Center replies are manual.
-- In-app Toolbox / AI Pipelines / Network strings are still English in every language (visible in localized screenshots).
 
 ### Adaptive layout and stability branch, 2026-12-12
 
@@ -269,7 +272,6 @@ See [verification notes](superpowers/plans/2026-12-12-adaptive-sensors.md). Show
 The refreshed `fastlane/screenshots/` set uses existing raw captures with new framing, captions and demo labels. Re-capture changed screens before submitting a new version. Validate with `python3 -B Scripts/store/validate_listing.py`.
 
 ### Follow-ups
-- Translate the newer Toolbox / AR / depth strings into the app's 17 languages.
 - Health and Environment SDK refresh.
 - Keep App Privacy / "on-device" copy consistent with the off-device traffic list in `CLAUDE.md`.
 

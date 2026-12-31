@@ -108,9 +108,9 @@ struct SpeechTranslateToolView: View {
             .disabled(busy || engine.readiness != .ready)
             if let r = engine.selfTest {
                 if let e = r.error { AIErrorNote(text: e) }
-                TBRow(label: L("Spoken"), value: r.reference)
-                TBRow(label: L("Heard (ASR)"), value: r.transcript.isEmpty ? "—" : r.transcript)
-                TBRow(label: L("Translated"), value: r.translation.isEmpty ? "—" : r.translation, accent: r.translation.isEmpty ? .red : .green)
+                TBRow(label: L("Spoken"), value: r.reference, translates: false)
+                TBRow(label: L("Heard (ASR)"), value: r.transcript.isEmpty ? "—" : r.transcript, translates: false)
+                TBRow(label: L("Translated"), value: r.translation.isEmpty ? "—" : r.translation, accent: r.translation.isEmpty ? .red : .green, translates: false)
                 TBRow(label: L("Word error rate"), value: String(format: "%.0f%% — %@", r.wer * 100, PipelineScore.grade(r.wer)),
                       accent: r.wer <= 0.25 ? .green : .yellow)
                 TBRow(label: L("Speech synthesis"), value: AIFormat.duration(r.synthMs / 1000) + " → " + LF("%.1f s audio", r.audioSeconds))

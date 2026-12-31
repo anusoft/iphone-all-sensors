@@ -9,10 +9,10 @@ final class SignRotation {
 
         func title(_ words: SignWords) -> String {
             switch self {
-            case .auto: words("Auto rotate", "หมุนอัตโนมัติ")
-            case .lock: words("Lock current orientation", "ล็อกแนวปัจจุบัน")
-            case .portrait: words("Portrait", "แนวตั้ง")
-            case .landscape: words("Landscape", "แนวนอน")
+            case .auto: words("Auto rotate")
+            case .lock: words("Lock current orientation")
+            case .portrait: words("Portrait")
+            case .landscape: words("Landscape")
             }
         }
 
@@ -277,7 +277,7 @@ struct SignOrientationButton: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(words("Orientation", "การหมุนหน้าจอ"))
+        .accessibilityLabel(words("Orientation"))
         .accessibilityValue(rotation.mode.title(words))
         .accessibilityIdentifier("sign.orientation")
     }

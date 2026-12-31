@@ -308,15 +308,15 @@ class LocationSensorManager: NSObject, ObservableObject, CLLocationManagerDelega
     nonisolated static func describe(errorCode: Int?, fallback: String) -> String {
         switch errorCode {
         case CLError.Code.locationUnknown.rawValue?:
-            return "Location unknown yet — still acquiring (no GPS/Wi-Fi/cell fix)"
+            return L("Location unknown yet — still acquiring (no GPS/Wi-Fi/cell fix)")
         case CLError.Code.denied.rawValue?:
-            return "Location access denied"
+            return L("Location access denied")
         case CLError.Code.network.rawValue?:
-            return "Network unavailable for assisted positioning"
+            return L("Network unavailable for assisted positioning")
         case CLError.Code.headingFailure.rawValue?:
-            return "Heading unavailable — magnetic interference"
+            return L("Heading unavailable — magnetic interference")
         case CLError.Code.promptDeclined.rawValue?:
-            return "Precise location prompt declined"
+            return L("Precise location prompt declined")
         default:
             return fallback
         }

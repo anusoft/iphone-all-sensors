@@ -154,7 +154,7 @@ struct PipelineStageStrip: View {
                         case .skipped(let why): Text(LS(why)).font(.caption2).foregroundStyle(TB.dim).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    if let d = s.detail { Text(LS(d)).font(.caption2).foregroundStyle(TB.dim).padding(.leading, 26) }
+                    if let d = s.detail { Text(d).font(.caption2).foregroundStyle(TB.dim).padding(.leading, 26) }
                     if case .failed(let m) = s.state { Text(LS(m)).font(.caption2).foregroundStyle(.orange).padding(.leading, 26) }
                 }
                 if !run.isRunning, run.stages.count > 1 {
@@ -423,7 +423,7 @@ struct TextTranslateSpeakView: View {
                 TBPanel(title: L("Result"), icon: "text.bubble", accent: TB.ai) {
                     Text(output).font(.system(size: 18, weight: .semibold)).foregroundStyle(TB.ai).textSelection(.enabled)
                     if !backTranslation.isEmpty {
-                        TBRow(label: L("Back-translation"), value: backTranslation)
+                        TBRow(label: L("Back-translation"), value: backTranslation, translates: false)
                         if let w = roundTripWER {
                             TBRow(label: L("Round-trip drift"), value: LF("%.0f%% words changed — %@", w * 100, PipelineScore.grade(w)),
                                   accent: w <= 0.25 ? .green : .yellow)

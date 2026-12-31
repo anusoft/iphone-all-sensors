@@ -221,11 +221,11 @@ struct NFCToolboxView: View {
             field(L("Phone number"), "+1 555 0100", $editing.phone, .phonePad)
         case .email:
             field(L("To", meaning: "recipient"), L("name@example.com"), $editing.email, .emailAddress)
-            field(L("Subject"), "optional", $editing.subject, .default)
-            field(L("Body"), "optional", $editing.body, .default)
+            field(L("Subject"), L("optional"), $editing.subject, .default)
+            field(L("Body"), L("optional"), $editing.body, .default)
         case .sms:
             field(L("Phone number"), "+1 555 0100", $editing.phone, .phonePad)
-            field(L("Message"), "optional", $editing.body, .default)
+            field(L("Message"), L("optional"), $editing.body, .default)
         case .geo:
             field(L("Latitude"), "37.3349", $editing.latitude, .numbersAndPunctuation)
             field(L("Longitude"), "-122.0090", $editing.longitude, .numbersAndPunctuation)
@@ -241,10 +241,10 @@ struct NFCToolboxView: View {
             TBLimitNote(text: L("Writes a Wi-Fi Simple Config (application/vnd.wfa.wsc) record, best effort. Android joins from it; iOS does not auto-join networks from NFC tags. The passphrase is stored in clear text on the tag."))
         case .vcard:
             field(L("Full name"), L("Jane Appleseed"), $editing.name, .default)
-            field(L("Phone"), "optional", $editing.phone, .phonePad)
-            field(L("Email"), "optional", $editing.email, .emailAddress)
-            field(L("Organization"), "optional", $editing.org, .default)
-            field(L("Website"), "optional", $editing.website, .URL)
+            field(L("Phone"), L("optional"), $editing.phone, .phonePad)
+            field(L("Email"), L("optional"), $editing.email, .emailAddress)
+            field(L("Organization"), L("optional"), $editing.org, .default)
+            field(L("Website"), L("optional"), $editing.website, .URL)
         case .mime:
             field(L("MIME type"), "text/plain", $editing.mimeType, .URL)
             Toggle(L("Payload is hex"), isOn: $editing.mimePayloadIsHex).tint(accent).frame(minHeight: 44)
@@ -277,7 +277,7 @@ struct NFCToolboxView: View {
                             Image(systemName: d.kind.icon).foregroundStyle(accent).frame(width: 22)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(i + 1). \(LS(d.kind.rawValue))").font(.subheadline.weight(.semibold))
-                                Text(LS(d.summary)).font(TB.mono(11)).foregroundStyle(TB.dim).lineLimit(2)
+                                Text(d.summary).font(TB.mono(11)).foregroundStyle(TB.dim).lineLimit(2)
                             }
                         }
                         HStack(spacing: 6) {
@@ -581,7 +581,7 @@ private struct NFCScanResultView: View {
                 TBRow(label: L("Operation"), value: record.operation)
                 TBRow(label: L("UID / ID"), value: record.uid, accent: accent)
                 ForEach(Array(record.fields.enumerated()), id: \.offset) { _, f in
-                    TBRow(label: f.label, value: f.value)
+                    TBRow(label: f.label, value: f.value, translates: !f.isContent)
                 }
                 if let s = record.ndefStatus { TBRow(label: L("NDEF status"), value: s) }
                 if let c = record.capacity { TBRow(label: L("NDEF capacity"), value: L("\(c) bytes")) }
@@ -602,7 +602,7 @@ private struct NFCScanResultView: View {
             ForEach(record.records) { r in
                 TBPanel(title: L("Record \(r.index + 1) · \(LS(r.kind))"), icon: "doc.plaintext", accent: accent,
                         trailing: "\(r.payloadLength) B") {
-                    Text(LS(r.summary))
+                    Text(r.holdsContent ? r.summary : LS(r.summary))
                         .font(TB.mono(13, .semibold))
                         .foregroundStyle(.white)
                         .textSelection(.enabled)
@@ -611,7 +611,7 @@ private struct NFCScanResultView: View {
                     TBRow(label: L("Type"), value: r.typeString.isEmpty ? "—" : r.typeString)
                     if !r.idHex.isEmpty { TBRow(label: L("ID"), value: r.idHex) }
                     ForEach(Array(r.details.enumerated()), id: \.offset) { _, f in
-                        TBRow(label: f.label, value: f.value)
+                        TBRow(label: f.label, value: f.value, translates: !f.isContent)
                     }
                     DisclosureGroup(L("Payload hex")) {
                         Text(r.payloadHex.isEmpty ? L("(empty)") : r.payloadHex)

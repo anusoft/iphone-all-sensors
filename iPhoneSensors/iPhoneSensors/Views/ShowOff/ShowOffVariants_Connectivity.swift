@@ -728,7 +728,7 @@ private struct NetTree: View {
             let d = net.cellular.services.first(where: \.isDataService)
             return L("Cellular · \(d?.radio ?? "—")")
         case "Disconnected": return L("No link")
-        default: return net.path.primaryType
+        default: return LS(net.path.primaryType)
         }
     }
 

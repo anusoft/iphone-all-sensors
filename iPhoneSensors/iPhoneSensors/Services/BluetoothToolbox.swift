@@ -779,7 +779,7 @@ final class BluetoothToolbox: NSObject, ObservableObject {
         for s in Self.systemServiceProbe {
             for p in central.retrieveConnectedPeripherals(withServices: [CBUUID(string: s)]) {
                 peripherals[p.identifier] = p
-                var entry = found[p.identifier] ?? (p.name ?? "Unnamed", [])
+                var entry = found[p.identifier] ?? (p.name ?? L("Unnamed"), [])
                 entry.1.append(BTDecode.serviceName(s) ?? s)
                 found[p.identifier] = entry
             }
@@ -848,7 +848,7 @@ final class BluetoothToolbox: NSObject, ObservableObject {
         peripherals[id] = p
         connected = p
         gattTarget = id
-        gattTargetName = devices[id]?.displayName ?? p.name ?? "Unnamed"
+        gattTargetName = devices[id]?.displayName ?? p.name ?? L("Unnamed")
         gattState = .connecting
         p.delegate = self
         log("Connecting to \(gattTargetName)…")

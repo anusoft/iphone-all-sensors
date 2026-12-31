@@ -112,7 +112,7 @@ private struct BluetoothLiveSummaryCard: View {
     @EnvironmentObject var locManager: LocalizationManager
     @EnvironmentObject var conn: ConnectivitySensorManager
 
-    private var authorizationText: String { CBManager.authorization.btText }
+    private var authorizationText: String { LS(CBManager.authorization.btText) }
 
     private var channelSoundingText: String {
         if #available(iOS 27.0, *) {
@@ -132,7 +132,7 @@ private struct BluetoothLiveSummaryCard: View {
                     StatusBadge(text: L("Scanning"), color: .blue)
                 }
             }
-            DataRow(label: locManager.t("detail.bluetooth.radio"), value: conn.bluetoothState.btText, icon: "dot.radiowaves.left.and.right")
+            DataRow(label: locManager.t("detail.bluetooth.radio"), value: LS(conn.bluetoothState.btText), icon: "dot.radiowaves.left.and.right")
             DataRow(label: locManager.t("detail.bluetooth.appAuthorization"), value: authorizationText, icon: "hand.raised")
             DataRow(label: locManager.t("detail.bluetooth.devicesFoundNamedTotal"), value: "\(named) / \(peripherals.count)", icon: "list.number")
             DataRow(label: locManager.t("detail.bluetooth.extendedScanConnect"),

@@ -255,12 +255,12 @@ private struct NetworkToolboxContent: View {
                     TBRow(label: L("SNI"), value: t.fields["sni"] ?? "—")
                 }
                 if let g = r.geo {
-                    TBRow(label: L("Location (IP-based)"), value: [g.city, g.region, g.country].compactMap { $0 }.joined(separator: ", "))
+                    TBRow(label: L("Location (IP-based)"), value: [g.city, g.region, g.country].compactMap { $0 }.joined(separator: ", "), translates: false)
                     if let lat = g.latitude, let lon = g.longitude {
                         TBRow(label: L("Approx. coordinate"), value: String(format: "%.3f, %.3f", lat, lon))
                     }
-                    TBRow(label: L("ASN / ISP"), value: [g.asn, g.isp].compactMap { $0 }.joined(separator: " · "))
-                    if let org = g.org, org != g.isp { TBRow(label: L("Org"), value: org) }
+                    TBRow(label: L("ASN / ISP"), value: [g.asn, g.isp].compactMap { $0 }.joined(separator: " · "), translates: false)
+                    if let org = g.org, org != g.isp { TBRow(label: L("Org"), value: org, translates: false) }
                     TBRow(label: L("Time zone"), value: g.timezone ?? "—")
                 }
                 ForEach(r.errors, id: \.self) { e in
@@ -373,7 +373,7 @@ private struct NetworkToolboxContent: View {
                 Spacer()
                 Text(host).font(TB.mono(10)).foregroundStyle(TB.dim).lineLimit(1)
             }
-            Text(last?.rtt.map { "\(fmtMs($0)) ms" } ?? (last == nil ? "—" : "lost"))
+            Text(last?.rtt.map { "\(fmtMs($0)) ms" } ?? (last == nil ? "—" : L("lost", meaning: "ping")))
                 .font(TB.mono(22, .bold))
                 .foregroundStyle(.white)
             Text(L("avg \(stats.avg.map(fmtMs) ?? "—") · jitter \(stats.jitter.map(fmtMs) ?? "—") · loss \(String(format: "%.0f", stats.lossPercent))%"))
@@ -397,7 +397,7 @@ private struct NetworkToolboxContent: View {
         TBPanel(title: L("Wi-Fi"), icon: "wifi", trailing: status.wifi.fetchedAt.map { $0.formatted(date: .omitted, time: .standard) }) {
             switch status.wifi.state {
             case .ok:
-                TBRow(label: L("SSID"), value: status.wifi.ssid ?? "—", accent: TB.network)
+                TBRow(label: L("SSID"), value: status.wifi.ssid ?? "—", accent: TB.network, translates: false)
                 TBRow(label: L("BSSID"), value: status.wifi.bssid ?? "—")
                 TBRow(label: L("Security"), value: status.wifi.security ?? "—")
                 TBRow(label: L("Signal strength"), value: status.wifi.signalStrength.map { $0 > 0 ? String(format: "%.0f%%", $0 * 100) : L("0 (not provided)") } ?? "—")
