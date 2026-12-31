@@ -13446,7 +13446,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "كتلة السكون 0 kg"
+            "value" : "كتلة السكون ⁦0 kg⁩"
           }
         },
         "bn" : {
@@ -13518,7 +13518,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ساکن کمیت 0 kg"
+            "value" : "ساکن کمیت ⁦0 kg⁩"
           }
         },
         "zh" : {
@@ -13802,7 +13802,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مخطط 30 min"
+            "value" : "مخطط ⁦30 min⁩"
           }
         },
         "bn" : {
@@ -13874,7 +13874,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "30 min کا گراف"
+            "value" : "⁦30 min⁩ کا گراف"
           }
         },
         "zh" : {
@@ -66490,7 +66490,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر ترميز ملف PNG للعمق بصيغة 16-bit"
+            "value" : "تعذّر ترميز ملف PNG للعمق بصيغة ⁦16-bit⁩"
           }
         },
         "bn" : {
@@ -73966,7 +73966,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عمق 16-bit (m)"
+            "value" : "عمق ⁦16-bit⁩ (m)"
           }
         },
         "bn" : {
@@ -74055,7 +74055,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عمق 32-bit (m)"
+            "value" : "عمق ⁦32-bit⁩ (m)"
           }
         },
         "bn" : {
@@ -77971,7 +77971,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تفاوت 16-bit (1/m)"
+            "value" : "تفاوت ⁦16-bit⁩ (⁦1/m⁩)"
           }
         },
         "bn" : {
@@ -78043,7 +78043,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ڈسپیرٹی 16 بٹ (1/m)"
+            "value" : "ڈسپیرٹی 16 بٹ (⁦1/m⁩)"
           }
         },
         "zh" : {
@@ -78060,7 +78060,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تفاوت 32-bit (1/m)"
+            "value" : "تفاوت ⁦32-bit⁩ (⁦1/m⁩)"
           }
         },
         "bn" : {
@@ -78132,7 +78132,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ڈسپیرٹی 32 بٹ (1/m)"
+            "value" : "ڈسپیرٹی 32 بٹ (⁦1/m⁩)"
           }
         },
         "zh" : {
@@ -83756,7 +83756,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يكتب كل تصدير: ملف PNG بعمق 16-bit بالمليمترات (0 = بلا قياس)، وملف .bin بصيغة float32 بالأمتار، وملف PNG ملوّن، وسحابة نقاط PLY (عندما توفّر الكاميرا بيانات المعايرة)، وملف JSON يتضمن الوحدات والدقة والمعاملات الداخلية والاتجاه — ومع الصور، الصورة نفسها بعمقها المضمّن. تُدار الخرائط لتطابق الصورة في وضعها القائم."
+            "value" : "يكتب كل تصدير: ملف PNG بعمق ⁦16-bit⁩ بالمليمترات (0 = بلا قياس)، وملف .bin بصيغة float32 بالأمتار، وملف PNG ملوّن، وسحابة نقاط PLY (عندما توفّر الكاميرا بيانات المعايرة)، وملف JSON يتضمن الوحدات والدقة والمعاملات الداخلية والاتجاه — ومع الصور، الصورة نفسها بعمقها المضمّن. تُدار الخرائط لتطابق الصورة في وضعها القائم."
           }
         },
         "bn" : {
@@ -224109,7 +224109,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يرسل 90 60 00 00 00 + إطارات 90 AF ويفك ترميز إصدار HW/SW والتخزين ودفعة الإنتاج."
+            "value" : "يرسل ⁦90 60 00 00 00⁩ + إطارات ⁦90 AF⁩ ويفك ترميز إصدار HW/SW والتخزين ودفعة الإنتاج."
           }
         },
         "bn" : {
@@ -224181,7 +224181,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "90 60 00 00 00 ⁦+ 90⁩ AF فریمز بھیجتا ہے اور HW/SW ورژن، اسٹوریج اور پروڈکشن بیچ ڈی کوڈ کرتا ہے۔"
+            "value" : "⁦90 60 00 00 00 + 90 AF⁩ فریمز بھیجتا ہے اور HW/SW ورژن، اسٹوریج اور پروڈکشن بیچ ڈی کوڈ کرتا ہے۔"
           }
         },
         "zh" : {
@@ -296282,6 +296282,95 @@
         }
       }
     },
+    "default [sensor position]" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتراضي"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ডিফল্ট"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "predeterminada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "par défaut"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिफ़ॉल्ट"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "predefinita"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "padrão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "по умолчанию"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าเริ่มต้น"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ڈیفالٹ"
+          }
+        },
+        "zh" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        }
+      }
+    },
     "deferred proxy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -297089,7 +297178,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مثل 01 A0 FF"
+            "value" : "مثل ⁦01 A0 FF⁩"
           }
         },
         "bn" : {
@@ -297161,7 +297250,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مثلاً 01 A0 FF"
+            "value" : "مثلاً ⁦01 A0 FF⁩"
           }
         },
         "zh" : {
@@ -309727,7 +309816,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⁦rx %@ · tx %@⁩  (عدّادات 32-bit، تعود إلى الصفر عند ⁦4 GB⁩)"
+            "value" : "⁦rx %@ · tx %@⁩  (عدّادات ⁦32-bit⁩، تعود إلى الصفر عند ⁦4 GB⁩)"
           }
         },
         "bn" : {

@@ -101,7 +101,7 @@ enum AIFormat {
     /// `avgCores` 0.62 → "62%" (per-core, so 1.8 cores → "180%").
     static func percent(_ cores: Double) -> String { String(format: "%.0f%%", cores * 100) }
     static func bytes(_ b: Int64) -> String {
-        b.formatted(.byteCount(style: .memory, spellsOutZero: false))
+        abs(b) < 1000 ? "\(b) B" : b.formatted(.byteCount(style: .memory))
     }
     static func signedBytes(_ b: Int64) -> String {
         (b >= 0 ? "+" : "−") + bytes(abs(b))

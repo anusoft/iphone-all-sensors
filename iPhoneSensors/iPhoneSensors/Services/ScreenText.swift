@@ -47,8 +47,15 @@ enum ScreenText {
 
     /// "31 Dec 2026, 19:40" with the month in the app language and plain digits, like every other number.
     static func dateAndTime(_ date: Date) -> String {
-        let locale = Locale(identifier: "\(AppLanguage.current.rawValue)@numbers=latn")
-        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale))
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: dates))
+    }
+
+    /// Day and month names in the app language, with plain digits.
+    static var dates: Locale { Locale(identifier: "\(AppLanguage.current.rawValue)@numbers=latn") }
+
+    /// "14.82 GB". For a small number iOS writes a word ("Zero KB", "12 bytes") in the device language, so that is "0 B".
+    static func bytes(_ count: Int64, style: ByteCountFormatter.CountStyle) -> String {
+        abs(count) < 1000 ? "\(count) B" : ByteCountFormatter.string(fromByteCount: count, countStyle: style)
     }
 
     /// Letter spacing, or none in scripts whose letters are joined: it would pull the words apart.

@@ -105,6 +105,13 @@ final class ScreenTextTests: XCTestCase {
         }
     }
 
+    /// iOS writes "Zero KB" and "12 bytes" as words in the device language.
+    func testSmallSizesHaveNoWords() {
+        XCTAssertEqual(ScreenText.bytes(0, style: .file), "0 B")
+        XCTAssertEqual(ScreenText.bytes(999, style: .memory), "999 B")
+        XCTAssertEqual(ScreenText.bytes(5_000_000, style: .file), ByteCountFormatter.string(fromByteCount: 5_000_000, countStyle: .file))
+    }
+
     /// A label is often looked up where it is written and again in the view that shows it.
     /// Portuguese "SIM" (yes) must not become the word for "simulated" on the way.
     func testTranslatingTwiceChangesNothing() throws {

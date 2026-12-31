@@ -270,12 +270,12 @@ struct SDKSectionCard<Content: View>: View {
 enum SDKFormat {
     static func bytes(_ v: UInt64?) -> String {
         guard let v else { return "--" }
-        return ByteCountFormatter.string(fromByteCount: Int64(clamping: v), countStyle: .memory)
+        return ScreenText.bytes(Int64(clamping: v), style: .memory)
     }
 
     static func fileBytes(_ v: Int64?) -> String {
         guard let v else { return "--" }
-        return ByteCountFormatter.string(fromByteCount: v, countStyle: .file)
+        return ScreenText.bytes(v, style: .file)
     }
 
     static func number(_ v: Double?, _ format: String, unit: String = "") -> String {

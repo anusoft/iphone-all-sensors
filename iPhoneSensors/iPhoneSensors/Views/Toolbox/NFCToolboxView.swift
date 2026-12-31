@@ -329,12 +329,9 @@ struct NFCToolboxView: View {
             }
 
             TBPanel(title: L("Raw command"), icon: "chevron.left.forwardslash.chevron.right", accent: accent) {
-                Picker(L("Command"), selection: $command) {
+                TBChoice(title: L("Command"), shown: LS(command.rawValue), selection: $command, accent: accent) {
                     ForEach(NFCAdvancedCommand.allCases) { Text(LS($0.rawValue)).tag($0) }
                 }
-                .pickerStyle(.menu)
-                .tint(accent)
-                .frame(minHeight: 44)
                 TBRow(label: L("Tag family"), value: command.family)
                 commandFields
                 nfcButton(L("Run on tag"), icon: "bolt.horizontal.circle", enabled: canScan, busy: nfc.isBusy) {
@@ -349,6 +346,8 @@ struct NFCToolboxView: View {
         }
     }
 
+    private func aidTitle(_ aid: String) -> String { "\(aid) · \(LS(NFCChipInfo.aidName(aid)))" }
+
     @ViewBuilder private var commandFields: some View {
         switch command {
         case .ultralightReadPages:
@@ -357,14 +356,9 @@ struct NFCToolboxView: View {
                 field(L("Pages"), "4", $params.pageCount, .numberPad)
             }
         case .apduSelect:
-            Picker(L("AID"), selection: $params.aid) {
-                ForEach(NFCChipInfo.selectableAIDs, id: \.self) { aid in
-                    Text("\(aid) · \(LS(NFCChipInfo.aidName(aid)))").tag(aid)
-                }
+            TBChoice(title: L("AID"), shown: aidTitle(params.aid), selection: $params.aid, accent: accent) {
+                ForEach(NFCChipInfo.selectableAIDs, id: \.self) { Text(aidTitle($0)).tag($0) }
             }
-            .pickerStyle(.menu)
-            .tint(accent)
-            .frame(minHeight: 44)
             aidNote
         case .apduRaw:
             field(L("APDU (hex)"), "00 A4 04 00 07 D2760000850101 00", $params.apduHex, .asciiCapable)

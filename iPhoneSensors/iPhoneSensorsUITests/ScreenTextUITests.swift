@@ -181,8 +181,11 @@ final class ScreenTextUITests: XCTestCase {
                     break
                 } else {
                     let line = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: frame.midY - screen.minY))
-                    let step = screen.width * (frame.midX < screen.midX ? 0.35 : -0.35)
-                    line.withOffset(CGVector(dx: -step, dy: 0)).press(forDuration: 0.02, thenDragTo: line.withOffset(CGVector(dx: step, dy: 0)))
+                    // Bring the button to the middle, holding at the end so that the row doesn't run past it.
+                    let step = min(max((screen.midX - frame.midX) / 2, -screen.width * 0.35), screen.width * 0.35)
+                    line.withOffset(CGVector(dx: -step, dy: 0)).press(
+                        forDuration: 0.02, thenDragTo: line.withOffset(CGVector(dx: step, dy: 0)),
+                        withVelocity: .default, thenHoldForDuration: 0.1)
                 }
             }
             guard let target else { XCTFail("\(name): \(id) can't be reached"); continue }

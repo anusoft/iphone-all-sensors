@@ -289,6 +289,32 @@ struct TBField: View {
     }
 }
 
+/// A menu whose current choice may need two lines, such as "английский (Соединенные Штаты Америки)".
+/// A plain menu picker cuts the second line off.
+struct TBChoice<Value: Hashable, Options: View>: View {
+    let title: String
+    let shown: String
+    @Binding var selection: Value
+    let accent: Color
+    @ViewBuilder let options: Options
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: $selection) { options }
+        } label: {
+            HStack(spacing: 6) {
+                Text(shown).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium))
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+        }
+        .tint(accent)
+        .accessibilityLabel(title)
+        .accessibilityValue(shown)
+    }
+}
+
 /// Page scaffold with one scroll view. Hubs and sectioned tools arrange
 /// their own panel groups under page-wide navigation and headings.
 struct TBPage<Content: View>: View {

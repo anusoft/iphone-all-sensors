@@ -380,6 +380,11 @@ final class SpeechToTextEngine: ObservableObject {
             ?? sameLanguage.first ?? locales.first
     }
 
+    /// The language with its region, and a tick when its model is on the device.
+    func localeName(_ id: String) -> String {
+        Self.name(Locale(identifier: id)) + (installedLocaleIDs.contains(id) ? "  ✓" : "")
+    }
+
     static func name(_ locale: Locale) -> String {
         ScreenText.names.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
     }

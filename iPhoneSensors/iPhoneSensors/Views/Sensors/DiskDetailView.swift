@@ -14,7 +14,7 @@ struct DiskDetailView: View {
             AdaptivePanelGrid {
                 LoggerInlineCard(sensorID: .disk)
                 VStack(spacing: 16) {
-                    Text(ByteCountFormatter.string(fromByteCount: freeSpace, countStyle: .file))
+                    Text(ScreenText.bytes(freeSpace, style: .file))
                         .font(.system(size: 48, weight: .bold, design: .rounded))
                         .foregroundStyle(.green)
                     Text(locManager.t("section.freeSpace"))
@@ -34,9 +34,9 @@ struct DiskDetailView: View {
                     }
                     .frame(height: 24)
                     HStack {
-                        Text("\(locManager.t("disk.used")): \(ByteCountFormatter.string(fromByteCount: usedSpace, countStyle: .file))")
+                        Text("\(locManager.t("disk.used")): \(ScreenText.bytes(usedSpace, style: .file))")
                         Spacer()
-                        Text("\(locManager.t("disk.total")): \(ByteCountFormatter.string(fromByteCount: totalSpace, countStyle: .file))")
+                        Text("\(locManager.t("disk.total")): \(ScreenText.bytes(totalSpace, style: .file))")
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -46,9 +46,9 @@ struct DiskDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(locManager.t("section.details"))
                         .font(.headline)
-                    DataRow(label: locManager.t("label.totalSpace"), value: ByteCountFormatter.string(fromByteCount: sys.totalDiskSpace, countStyle: .file), icon: "internaldrive")
-                    DataRow(label: locManager.t("label.freeSpace"), value: ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .file), icon: "internaldrive")
-                    DataRow(label: locManager.t("label.usedSpace"), value: ByteCountFormatter.string(fromByteCount: sys.usedDiskSpace, countStyle: .file), icon: "internaldrive")
+                    DataRow(label: locManager.t("label.totalSpace"), value: ScreenText.bytes(sys.totalDiskSpace, style: .file), icon: "internaldrive")
+                    DataRow(label: locManager.t("label.freeSpace"), value: ScreenText.bytes(sys.freeDiskSpace, style: .file), icon: "internaldrive")
+                    DataRow(label: locManager.t("label.usedSpace"), value: ScreenText.bytes(sys.usedDiskSpace, style: .file), icon: "internaldrive")
                 }
                 .glassCard()
 

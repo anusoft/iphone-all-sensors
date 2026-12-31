@@ -47,7 +47,7 @@ struct SystemDashboardCards: View {
                     SensorCard(
                         title: locManager.t("sensor.memory"),
                         icon: "memorychip",
-                        value: ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory),
+                        value: ScreenText.bytes(Int64(sys.physicalMemory), style: .memory),
                         unit: "",
                         color: .indigo,
                         isAvailable: true
@@ -61,7 +61,7 @@ struct SystemDashboardCards: View {
                     SensorCard(
                         title: locManager.t("sensor.storage"),
                         icon: "internaldrive",
-                        value: ByteCountFormatter.string(fromByteCount: sys.freeDiskSpace, countStyle: .file),
+                        value: ScreenText.bytes(sys.freeDiskSpace, style: .file),
                         unit: locManager.t("unit.free"),
                         color: .teal,
                         isAvailable: true

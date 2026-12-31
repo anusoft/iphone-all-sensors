@@ -53,12 +53,10 @@ struct SpeechTranslateToolView: View {
 
     private var languagePanel: some View {
         TBPanel(title: L("Languages"), icon: "globe", accent: TB.ai) {
-            Picker(L("Speak"), selection: $engine.sourceID) {
-                ForEach(engine.sourceLocales, id: \.identifier) { l in
-                    Text(SpeechToTextEngine.name(l) + (engine.installedSpeech.contains(l.identifier) ? "  ✓" : "")).tag(l.identifier)
-                }
+            TBChoice(title: L("Speak"), shown: engine.sourceName(engine.sourceID), selection: $engine.sourceID, accent: TB.ai) {
+                ForEach(engine.sourceLocales, id: \.identifier) { Text(engine.sourceName($0.identifier)).tag($0.identifier) }
             }
-            .pickerStyle(.menu).tint(TB.ai).disabled(busy)
+            .disabled(busy)
             Picker(L("Translate to"), selection: $engine.targetID) {
                 ForEach(engine.targetLanguages, id: \.minimalIdentifier) { l in
                     Text(SpeechTranslateEngine.langName(l)).tag(l.minimalIdentifier)

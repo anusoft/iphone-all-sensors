@@ -239,7 +239,7 @@ struct DeviceMotionSDKCards: View {
             DataRow(label: locManager.t("detail.deviceMotion.headingAccuracy"),
                     value: SDKFormat.number(motion.deviceMotionHeadingAccuracy.flatMap { $0 >= 0 ? $0 : nil }, "±%.1f°"),
                     icon: "scope")
-            DataRow(label: locManager.t("detail.deviceMotion.sensorLocation"), value: motion.deviceMotionSensorLocation, icon: "iphone")
+            DataRow(label: locManager.t("detail.deviceMotion.sensorLocation"), value: motion.deviceMotionSensorLocation == "default" ? L("default", meaning: "sensor position") : motion.deviceMotionSensorLocation, icon: "iphone")
             DataRow(label: locManager.t("detail.deviceMotion.magCalibration"),
                     value: LS(motion.calMagAccuracy.replacingOccurrences(of: "magaccuracy.", with: "")),
                     icon: "checkmark.shield")

@@ -1718,16 +1718,12 @@ private struct PedPace: View {
 private struct PedStreak: View {
     @ObservedObject var motion: MotionSensorManager
     @StateObject private var days = SOPedometerDays()
-    private static let weekday: DateFormatter = {
-        let f = DateFormatter()
-        f.setLocalizedDateFormatFromTemplate("EEEEE")
-        return f
-    }()
-    private static let dayLabel: DateFormatter = {
-        let f = DateFormatter()
-        f.setLocalizedDateFormatFromTemplate("EEEdMMM")
-        return f
-    }()
+    private static func weekday(_ day: Date) -> String {
+        day.formatted(Date.FormatStyle(locale: ScreenText.dates).weekday(.narrow))
+    }
+    private static func dayLabel(_ day: Date) -> String {
+        day.formatted(Date.FormatStyle(locale: ScreenText.dates).weekday(.abbreviated).day().month(.abbreviated))
+    }
     /// Day the user tapped in the week chart; nil = the most recent day.
     @State private var selected: Date?
 
@@ -1753,7 +1749,7 @@ private struct PedStreak: View {
                         .padding(.horizontal, 24).padding(.top, 8)
                     Spacer(minLength: 10)
                     if let shown {
-                        EnvHint("TAP A DAY FOR ITS TOTALS", unit: Self.dayLabel.string(from: shown.start))
+                        EnvHint("TAP A DAY FOR ITS TOTALS", unit: Self.dayLabel(shown.start))
                         Spacer().frame(height: 6)
                         SOTickerBar(accent: SO.pedAccent, items: [
                             .init(label: "STEPS", value: "\(shown.steps)", accent: true),
@@ -1794,14 +1790,14 @@ private struct PedStreak: View {
                         .fill(d.steps >= soStepGoal ? SO.pedAccent : Color.white.opacity(isShown ? 0.4 : 0.18))
                         .overlay(Capsule().strokeBorder(.white.opacity(isShown ? 0.9 : 0), lineWidth: 1.5))
                         .frame(height: max(4, Double(d.steps) / peak * 110))
-                    Text(Self.weekday.string(from: d.start))
+                    Text(Self.weekday(d.start))
                         .font(.system(size: 9, weight: .heavy))
                         .foregroundStyle(.white.opacity(isShown ? 0.95 : 0.4))
                 }
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L("\(Self.weekday.string(from: d.start)): \(d.steps) steps"))
+                .accessibilityLabel(L("\(Self.weekday(d.start)): \(d.steps) steps"))
                 .envTap { selected = selected == d.start ? nil : d.start }
             }
             if list.isEmpty, days.error == nil {

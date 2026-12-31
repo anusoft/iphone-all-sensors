@@ -180,7 +180,7 @@ private struct ScenePackList: View {
                             Label(LS(entry.1), systemImage: entry.3).font(.headline)
                             Text(LS(entry.2)).font(.subheadline).foregroundStyle(.secondary)
                             HStack {
-                                Text(L("\(ByteCountFormatter.string(fromByteCount: pack.bytes, countStyle: .file)) on disk"))
+                                Text(L("\(ScreenText.bytes(pack.bytes, style: .file)) on disk"))
                                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                 Spacer()
                                 action(pack)

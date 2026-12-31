@@ -189,6 +189,10 @@ final class SpeechTranslateEngine: ObservableObject {
     private var counter = 0
 
     var stats: PipelineStats { PipelineStats.compute(segments) }
+    func sourceName(_ id: String) -> String {
+        SpeechToTextEngine.name(Locale(identifier: id)) + (installedSpeech.contains(id) ? "  ✓" : "")
+    }
+
     var sourceLanguage: Locale.Language { Locale(identifier: sourceID).language }
     var targetLanguage: Locale.Language? { targetID.isEmpty ? nil : Locale.Language(identifier: targetID) }
 

@@ -555,14 +555,9 @@ private struct SpeechToTextToolView: View {
 
     private var localePanel: some View {
         TBPanel(title: L("Language"), icon: "globe", accent: TB.ai, trailing: L("\(engine.locales.count) locales")) {
-            Picker(L("Locale"), selection: $engine.localeID) {
-                ForEach(engine.locales, id: \.identifier) { l in
-                    Text(SpeechToTextEngine.name(l) + (engine.installedLocaleIDs.contains(l.identifier) ? "  ✓" : ""))
-                        .tag(l.identifier)
-                }
+            TBChoice(title: L("Locale"), shown: engine.localeName(engine.localeID), selection: $engine.localeID, accent: TB.ai) {
+                ForEach(engine.locales, id: \.identifier) { Text(engine.localeName($0.identifier)).tag($0.identifier) }
             }
-            .pickerStyle(.menu)
-            .tint(TB.ai)
             .disabled(engine.isRunning)
             TBRow(label: L("Model"), value: engine.assetStatus, accent: engine.assetInstalled ? .green : .yellow)
             if let p = engine.downloadProgress {
@@ -810,6 +805,10 @@ private struct OCRToolView: View {
         }
     }
 
+    private func languageName(_ id: String) -> String {
+        id.isEmpty ? L("Automatic / default") : (ScreenText.names.localizedString(forIdentifier: id) ?? id) + " (\(id))"
+    }
+
     private var optionsPanel: some View {
         TBPanel(title: L("Recognition"), icon: "gearshape", accent: TB.ai, trailing: OCREngine.engineName) {
             BadgeRows(spacing: 8) {
@@ -818,14 +817,10 @@ private struct OCRToolView: View {
             }
             Toggle(L("Language correction"), isOn: $correction).tint(TB.ai).font(.footnote)
             Toggle(L("Auto-detect language"), isOn: $autoDetect).tint(TB.ai).font(.footnote)
-            Picker(L("Language"), selection: $language) {
-                Text(L("Automatic / default")).tag("")
-                ForEach(languages, id: \.self) { l in
-                    Text((ScreenText.names.localizedString(forIdentifier: l) ?? l) + " (\(l))").tag(l)
-                }
+            TBChoice(title: L("Language"), shown: languageName(language), selection: $language, accent: TB.ai) {
+                Text(languageName("")).tag("")
+                ForEach(languages, id: \.self) { Text(languageName($0)).tag($0) }
             }
-            .pickerStyle(.menu)
-            .tint(TB.ai)
             Text(L("\(languages.count) recognition languages (\(accurate ? L("accurate") : L("fast")))")).font(.caption2).foregroundStyle(TB.dim)
             TBButton(title: L("Recognize text"), icon: "text.magnifyingglass", accent: TB.ai, busy: busy) {
                 Task { await recognize() }

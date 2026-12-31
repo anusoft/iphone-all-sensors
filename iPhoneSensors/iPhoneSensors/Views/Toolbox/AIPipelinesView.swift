@@ -515,12 +515,10 @@ struct SpeechSummaryView: View {
         TBPage(title: L("Speech → Summary"), api: "SpeechAnalyzer · FoundationModels.LanguageModelSession · AVSpeechSynthesizer") {
             if !PipelineLLM.isAvailable { TBLimitNote(text: PipelineLLM.unavailableReason) }
             TBPanel(title: L("1 · Get a transcript"), icon: "mic", accent: TB.ai, trailing: stt.isRunning ? L("LISTENING") : nil) {
-                Picker(L("Language"), selection: $stt.localeID) {
-                    ForEach(stt.locales, id: \.identifier) { l in
-                        Text(SpeechToTextEngine.name(l) + (stt.installedLocaleIDs.contains(l.identifier) ? "  ✓" : "")).tag(l.identifier)
-                    }
+                TBChoice(title: L("Language"), shown: stt.localeName(stt.localeID), selection: $stt.localeID, accent: TB.ai) {
+                    ForEach(stt.locales, id: \.identifier) { Text(stt.localeName($0.identifier)).tag($0.identifier) }
                 }
-                .pickerStyle(.menu).tint(TB.ai).disabled(stt.isRunning)
+                .disabled(stt.isRunning)
                 AILevelMeter(level: stt.level)
                 AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                     TBButton(title: stt.isRunning ? L("Stop") : L("Record"), icon: stt.isRunning ? "stop.fill" : "mic.fill",

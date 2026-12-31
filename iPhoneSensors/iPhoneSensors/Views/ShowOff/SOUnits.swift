@@ -218,9 +218,7 @@ enum SOU {
             }
             return (bytes / (binary ? 1024 : 1000)).formatted(.number.precision(.fractionLength(0))) + " kB"
         case .metric:
-            let formatter = ByteCountFormatter()
-            formatter.countStyle = binary ? .memory : .file
-            return formatter.string(fromByteCount: Int64(bytes))
+            return ScreenText.bytes(Int64(bytes), style: binary ? .memory : .file)
         }
     }
 

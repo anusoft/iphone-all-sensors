@@ -270,7 +270,7 @@ struct RecordingRow: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             
-            Text(recording.startTime, style: .date)
+            Text(recording.startTime, style: .date).environment(\.locale, ScreenText.dates)
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }

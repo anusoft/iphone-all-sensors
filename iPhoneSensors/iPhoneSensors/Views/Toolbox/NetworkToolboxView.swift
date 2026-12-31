@@ -905,7 +905,7 @@ private struct NetworkToolboxContent: View {
     private func yesNo(_ b: Bool) -> String { b ? L("yes") : L("no") }
 
     private func bytes(_ v: UInt64) -> String {
-        Int64(clamping: v).formatted(.byteCount(style: .binary, spellsOutZero: false))
+        v < 1000 ? "\(v) B" : Int64(clamping: v).formatted(.byteCount(style: .binary))
     }
 
     private func icon(for type: String) -> String {

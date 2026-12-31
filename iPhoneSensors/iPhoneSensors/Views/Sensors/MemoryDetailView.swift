@@ -12,7 +12,7 @@ struct MemoryDetailView: View {
                     Image(systemName: "memorychip")
                         .font(.system(size: 50))
                         .foregroundStyle(.indigo)
-                    Text(ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory))
+                    Text(ScreenText.bytes(Int64(sys.physicalMemory), style: .memory))
                         .font(.system(size: 36, weight: .bold, design: .rounded))
                     Text(locManager.t("section.totalPhysicalMemory"))
                         .font(.headline)
@@ -23,7 +23,7 @@ struct MemoryDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(locManager.t("section.info"))
                         .font(.headline)
-                    DataRow(label: locManager.t("label.physicalMemory"), value: ByteCountFormatter.string(fromByteCount: Int64(sys.physicalMemory), countStyle: .memory), icon: "memorychip")
+                    DataRow(label: locManager.t("label.physicalMemory"), value: ScreenText.bytes(Int64(sys.physicalMemory), style: .memory), icon: "memorychip")
                     DataRow(label: locManager.t("detail.memory.rawBytes"), value: "\(sys.physicalMemory)", icon: "number")
                 }
                 .glassCard()
