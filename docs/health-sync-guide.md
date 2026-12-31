@@ -30,8 +30,8 @@ Health as well.
 ("Manage data and access").
 
 **To check that everything arrived:** the guide in the app lists each app and device with its first and last day of the
-year. If Google Health starts only about 30 days ago, the older days
-have not left Google Health. No setting for this was found in either app.
+year. If Google Health starts only about 30 days ago, the older days have not left Google Health. No setting for this was found
+in either app, and connecting again did not change it.
 
 ## Why the first check found almost nothing
 
@@ -44,7 +44,11 @@ have not left Google Health. No setting for this was found in either app.
 - Permissions are not the cause. Every switch read is on, and Google Health has "Full Access" in the Health app. The
   "Past 30 Days vs. Full History" choice in the [Droid Life article](https://www.droid-life.com/2026/08/03/google-health-adds-full-apple-health-sync/)
   is most likely Apple's own iOS 27 question about reading, already answered with everything.
-- **Not tried:** whether disconnecting and connecting again makes Google Health write older days.
+- Connecting again did not help. On 2026-12-31 at 19:28 Apple Health was disconnected in Google Health and connected again,
+  with Google's terms accepted and every type still allowed. Google offered no choice of how far back. Google Health then
+  stayed on screen, syncing, for about 25 of the next 34 minutes. Eight counts until 20:02 gave the same 24 nights and the same first
+  day for every type. Whether older days follow over the next days is not known.
+- Disconnecting deleted nothing from Apple Health.
 - The recap kept what it had read when it was opened. It now reads Health again when the person comes back.
 
 Google documents a three-month limit for the other direction (Apple Health into Google Health) and nothing about how far

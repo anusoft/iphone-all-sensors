@@ -105,7 +105,8 @@ which apps wrote it and since when, and whether overlapping days were counted on
 
 Seen on 2026-12-31: after its Apple Health sync was switched on, Google Health (Fitbit) sent the newest days first and then
 worked backwards, about 2 days of history per minute while it was on screen (3, 6, 8, then 16 days back within 11 minutes).
-Google documents no limit or schedule for this direction. So a low count can simply mean the history is still arriving.
+It then stopped at about 30 days, and connecting it again added nothing. Google documents no limit or schedule for this
+direction. A low count in the first minutes can still mean that the days are arriving.
 The recap reads Health again when the person comes back to it (`RecapModel.refresh`), and has a "Read Health again" button.
 A change on return needs more days than before, and never replaces a finished video.
 
