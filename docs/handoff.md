@@ -20,13 +20,21 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **Test copy.** A copy of the app under another bundle id has no app group, and Apple's `AssetPackManager` stops an app without one. Such a copy must skip the scene packs. The store build carries the group.
 
-**Follow-ups, not fixed:** Apple's Maps logo and Legal link sit partly behind the unit button on the Show-Off map. The label of the disabled NFC button is hard to read. "Look up place" wraps to two lines. The Proximity page says "No Object Nearby" on an iPad, which has no such sensor (a note explains it).
+**After build 31, for the next build (not in 1.4 (31)):**
+- The Show-Off maps get the space the sheet and buttons leave free as layout margins, so Apple's logo and the Legal link stay in view and the camera centres there. `testDraggingTheMapDoesNotNavigate` checks it.
+- Disabled Toolbox buttons keep a readable label. `TBButton` draws that state itself; do not add `.opacity` for it.
+- The place button on the GPS page stays on one line, or goes above the Auto switch where a language needs the width.
+- Without a proximity sensor (every iPad) the Proximity page says so and shows no near/far reading.
+
+**CI** builds and tests with Xcode 27.2 on GitHub's `xcode-27` runner, and also runs on `codex/**` branches. That image is new: a job can wait a long time or be cancelled with "not acquired by Runner" (actions/runner-images issues 15616 and 15609). Rerun it then. Lint, force unwraps and localization now fail the build.
+
+**Still in English in every language** (listed in `DEFERRED_LOCALIZATION_PATHS` in `Scripts/validate_localization.rb`): about 230 texts on the newer 3D, ride, GPS activity, magnetic scan and AI pipeline screens. In Hindi, Bengali and Urdu, 392 of the 510 older texts are also English.
 
 ## App Review 1.4 (29), 2026-12-27
 
 Apple returned `WAITING_FOR_REVIEW` for submission `f095ef4a-9931-4668-b273-33eb008adb92` and iOS version `54a3720d-6fd5-4752-b59a-909ea28604af` with `AFTER_APPROVAL`. Build `5463aaff-dfc2-43fa-bb20-a490be0851de` was `VALID`. Verified the five items against the app version and the four version IDs in Scripts/ScenePacks/2026-12-27.json. All 15 release notes matched and 300 screenshots were complete. Approval, storefront availability and on-device pack delivery remain pending.
 
-The first validation returned 90360. Added the extension display name to source and the archived extension in a copy, re-signed both bundles and exported again with Xcode. The accepted IPA SHA-256 was `3d902e0a9e27f4b46c7987647b649e02c889241fbeb22db60adf72ec0782d25c`. Privacy, widget and listing checks passed. The prior iPad mini suite passed 200 tests, including language coverage. The Ruby localization validator still expects the old inline extras dictionary.
+The first validation returned 90360. Added the extension display name to source and the archived extension in a copy, re-signed both bundles and exported again with Xcode. The accepted IPA SHA-256 was `3d902e0a9e27f4b46c7987647b649e02c889241fbeb22db60adf72ec0782d25c`. Privacy, widget and listing checks passed. The prior iPad mini suite passed 200 tests, including language coverage.
 
 ## iPad sign orientation, 2026-12-27
 

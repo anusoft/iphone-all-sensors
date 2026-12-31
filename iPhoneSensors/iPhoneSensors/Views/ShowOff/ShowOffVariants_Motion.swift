@@ -113,6 +113,8 @@ private struct SOMotionChip: View {
 ///   under the status bar, the chrome and the home indicator;
 /// * buttons and the bottom sheet are padded by `soChromeInsets`, so the sheet
 ///   ends above the pills + "previous / next screen" hint row;
+/// * the map gets the space the controls leave free (`mapMargins`), so Apple's logo
+///   and "Legal" link stay in view above the sheet, as the map's terms require;
 /// * only the map area *above* the sheet is marked `.soInteractive()`, so pans and
 ///   pinches there belong to the map while a swipe on the sheet still changes screen.
 private struct GPSMapScaffold<MapContent: View, Controls: View, Sheet: View>: View {
@@ -120,11 +122,21 @@ private struct GPSMapScaffold<MapContent: View, Controls: View, Sheet: View>: Vi
     @ViewBuilder var map: () -> MapContent
     @ViewBuilder var controls: () -> Controls
     @ViewBuilder var sheet: () -> Sheet
+    @State private var free = CGRect.zero
+    @State private var page = CGSize.zero
+
+    private var margins: UIEdgeInsets {
+        guard free.width > 0, free.height > 0, page.height > 0 else { return .zero }
+        return UIEdgeInsets(top: max(0, free.minY), left: max(0, free.minX),
+                            bottom: max(0, page.height - free.maxY), right: max(0, page.width - free.maxX))
+    }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            map().ignoresSafeArea()
+            map()
+                .environment(\.mapMargins, margins)
+                .ignoresSafeArea()
 
             GeometryReader { geo in
                 let paired = geo.size.width >= 540 && geo.size.width > geo.size.height
@@ -142,6 +154,7 @@ private struct GPSMapScaffold<MapContent: View, Controls: View, Sheet: View>: Vi
                             .padding(.top, 8)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("mapPage")) } action: { free = $0 }
 
                     ViewThatFits(in: .vertical) {
                         sheet()
@@ -163,7 +176,14 @@ private struct GPSMapScaffold<MapContent: View, Controls: View, Sheet: View>: Vi
             .padding(.horizontal, chrome.side)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .coordinateSpace(.named("mapPage"))
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { page = $0 }
     }
+}
+
+private extension EnvironmentValues {
+    /// What the buttons and the sheet cover of a full-bleed map, from the safe area inwards.
+    @Entry var mapMargins = UIEdgeInsets.zero
 }
 
 /// Apple's compass and scale, placed under the Show-Off buttons. The ones a map
@@ -175,8 +195,10 @@ private final class SOMapInstruments {
     private var top: NSLayoutConstraint?
     private var side: NSLayoutConstraint?
 
-    func update(_ map: MKMapView, compass showsCompass: Bool, scale showsScale: Bool, chrome: SOChromeInsets) {
+    func update(_ map: MKMapView, compass showsCompass: Bool, scale showsScale: Bool, chrome: SOChromeInsets,
+                margins: UIEdgeInsets) {
         if compass == nil { attach(to: map) }
+        if map.layoutMargins != margins { map.layoutMargins = margins }
         compass?.compassVisibility = showsCompass ? .adaptive : .hidden
         scale?.scaleVisibility = showsScale ? .adaptive : .hidden
         if top?.constant != chrome.top + 10 { top?.constant = chrome.top + 10 }
@@ -871,6 +893,7 @@ private struct GPSTrackMapView: UIViewRepresentable {
     @ObservedObject private var targets = NavigationTargets.shared
     @AppStorage(NavigationMapStyle.key) private var style = NavigationMapStyle.standard
     @Environment(\.soChromeInsets) private var chrome
+    @Environment(\.mapMargins) private var margins
     var coordinate: CLLocationCoordinate2D
     /// Direction the camera faces while following: course over ground when
     /// moving, compass heading otherwise, nil when neither is known.
@@ -902,7 +925,7 @@ private struct GPSTrackMapView: UIViewRepresentable {
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
         if mapView.mapType != style.native { mapView.mapType = style.native }
-        context.coordinator.instruments.update(mapView, compass: false, scale: true, chrome: chrome)
+        context.coordinator.instruments.update(mapView, compass: false, scale: true, chrome: chrome, margins: margins)
         context.coordinator.target.update(mapView, target: targets.selected,
             origin: coordinate.latitude == 0 && coordinate.longitude == 0 ? nil : coordinate)
         let binding = $following
@@ -1595,6 +1618,7 @@ struct SOMapConfig {
 private struct GPSShowcaseMapView: UIViewRepresentable {
     @ObservedObject private var targets = NavigationTargets.shared
     @Environment(\.soChromeInsets) private var chrome
+    @Environment(\.mapMargins) private var margins
     var coordinate: CLLocationCoordinate2D
     var course: Double
     var horizontalAccuracy: Double
@@ -1633,7 +1657,8 @@ private struct GPSShowcaseMapView: UIViewRepresentable {
         }
         context.coordinator.target.update(map, target: targets.selected,
             origin: coordinate.latitude == 0 && coordinate.longitude == 0 ? nil : coordinate)
-        context.coordinator.instruments.update(map, compass: config.compass, scale: config.scale, chrome: chrome)
+        context.coordinator.instruments.update(map, compass: config.compass, scale: config.scale, chrome: chrome,
+                                               margins: margins)
         context.coordinator.update(map,
                                    coordinate: coordinate,
                                    course: course,

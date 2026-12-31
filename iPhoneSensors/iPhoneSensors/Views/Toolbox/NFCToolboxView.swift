@@ -529,8 +529,6 @@ struct NFCToolboxView: View {
                            action: @escaping () -> Void) -> some View {
         TBButton(title: title, icon: icon, accent: tint ?? accent, busy: busy, action: action)
             .disabled(!enabled)
-            .opacity(enabled ? 1 : 0.4)
-            .frame(minHeight: 44)
     }
 
     private func iconButton(_ icon: String, _ label: String, enabled: Bool, tint: Color = .white,

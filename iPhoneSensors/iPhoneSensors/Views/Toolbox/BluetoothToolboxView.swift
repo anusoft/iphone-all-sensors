@@ -226,7 +226,6 @@ private struct BTScanControls: View {
                     bt.isScanning ? bt.stopScan() : bt.startScan()
                 }
                 .disabled(bt.state != .poweredOn)
-                .opacity(bt.state == .poweredOn ? 1 : 0.4)
                 TBButton(title: "Clear", icon: "trash", accent: Color.white.opacity(0.75)) { bt.clearDevices() }
             }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
@@ -565,7 +564,6 @@ private struct BTRadarSection: View {
             if !bt.isScanning {
                 TBButton(title: "Start scan", icon: "play.fill", accent: TB.bluetooth) { bt.startScan() }
                     .disabled(bt.state != .poweredOn)
-                    .opacity(bt.state == .poweredOn ? 1 : 0.4)
             }
             TBLimitNote(text: "Range = log-distance estimate from smoothed RSSI. Bearing is NOT measured — each device is placed at a stable angle hashed from its identifier. iOS exposes no angle-of-arrival for BLE.", icon: "info.circle")
         }
@@ -836,7 +834,6 @@ private struct BTGattPicker: View {
                 if !bt.isScanning {
                     TBButton(title: "Start scan", icon: "play.fill", accent: TB.bluetooth) { bt.startScan() }
                         .disabled(bt.state != .poweredOn)
-                        .opacity(bt.state == .poweredOn ? 1 : 0.4)
                 }
             }
             ForEach(Array(candidates)) { d in
@@ -895,7 +892,6 @@ private struct BTConnectionPanel: View {
                 }
                 TBButton(title: "Read RSSI", icon: "cellularbars", accent: Color.white.opacity(0.75)) { bt.readRSSI() }
                     .disabled(bt.gattState != .connected)
-                    .opacity(bt.gattState == .connected ? 1 : 0.4)
             }
             TBRow(label: "Connection RSSI", value: bt.connectionRSSI.map { "\($0) dBm" } ?? "--",
                   accent: bt.connectionRSSI.map(btSignalColor))
@@ -1199,7 +1195,6 @@ private struct BTAdvertiseSection: View {
             AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: adv.activeMode == nil ? "Start advertising" : "Restart", icon: "play.fill", accent: TB.bluetooth) { adv.start() }
                     .disabled(advertisingBlocked)
-                    .opacity(advertisingBlocked ? 0.4 : 1)
                 TBButton(title: "Stop", icon: "stop.fill", accent: Color.white.opacity(0.75)) { adv.stop() }
                     .disabled(adv.activeMode == nil && !adv.isAdvertising)
             }
@@ -1306,7 +1301,6 @@ private struct BTBeaconSection: View {
             AdaptiveCardGrid(minWidth: 136, spacing: 10) {
                 TBButton(title: ranger.isRanging ? "Restart" : "Start ranging", icon: "play.fill", accent: TB.bluetooth) { ranger.start() }
                     .disabled(!ranger.rangingAvailable)
-                    .opacity(ranger.rangingAvailable ? 1 : 0.4)
                 TBButton(title: "Stop", icon: "stop.fill", accent: Color.white.opacity(0.75)) { ranger.stop() }
                     .disabled(!ranger.isRanging)
             }

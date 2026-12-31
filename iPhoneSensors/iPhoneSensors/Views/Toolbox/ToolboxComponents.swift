@@ -223,12 +223,13 @@ struct TBButton: View {
     var accent: Color = TB.network
     var busy: Bool = false
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if busy {
-                    ProgressView().controlSize(.small).tint(.black)
+                    ProgressView().controlSize(.small).tint(isEnabled ? .black : .white)
                 } else if let icon {
                     Image(systemName: icon)
                 }
@@ -239,13 +240,29 @@ struct TBButton: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.subheadline.weight(.bold))
-            .foregroundStyle(.black)
+            .foregroundStyle(isEnabled ? .black : .white.opacity(0.72))
             .padding(.horizontal, 10)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                if isEnabled {
+                    shape.fill(accent)
+                } else {
+                    // Fading the whole button would take its label with it.
+                    shape.fill(accent.opacity(0.12)).overlay(shape.strokeBorder(accent.opacity(0.35), lineWidth: 1))
+                }
+            }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TBPressStyle())
+    }
+}
+
+/// `.plain` fades a disabled label a second time; this only answers a press.
+private struct TBPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 

@@ -192,22 +192,38 @@ struct LocationDetailView: View {
                 Text(locManager.t("detail.location.placeNamesComeFromAppleS"))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            AdaptiveCardGrid(minWidth: 136) {
-                Button {
-                    intel.lookUpPlace()
-                } label: {
-                    Label(intel.place == nil ? locManager.t("detail.location.lookUpPlace") : locManager.t("detail.location.refreshPlace"), systemImage: "mappin.and.ellipse")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    placeButton.lineLimit(1).fixedSize()
+                    Spacer(minLength: 0)
+                    autoPlaceToggle.fixedSize()
                 }
-                .buttonStyle(.bordered)
-                .disabled(!intel.canLookUpPlace || intel.isGeocoding)
-                Toggle(locManager.t("detail.location.auto"), isOn: $intel.autoPlaceLookup)
-                    .font(.caption)
+                VStack(alignment: .leading, spacing: 12) {
+                    placeButton
+                    autoPlaceToggle
+                }
             }
             if !intel.canLookUpPlace {
                 Text(locManager.t("detail.location.waitingForALocationFix")).font(.caption2).foregroundStyle(.tertiary)
             }
         }
         .glassCard()
+    }
+
+    private var placeButton: some View {
+        Button {
+            intel.lookUpPlace()
+        } label: {
+            Label(intel.place == nil ? locManager.t("detail.location.lookUpPlace") : locManager.t("detail.location.refreshPlace"), systemImage: "mappin.and.ellipse")
+        }
+        .buttonStyle(.bordered)
+        .disabled(!intel.canLookUpPlace || intel.isGeocoding)
+        .accessibilityIdentifier("location.lookUpPlace")
+    }
+
+    private var autoPlaceToggle: some View {
+        Toggle(locManager.t("detail.location.auto"), isOn: $intel.autoPlaceLookup)
+            .font(.caption)
     }
 
     // MARK: Every geolocation source iOS offers
