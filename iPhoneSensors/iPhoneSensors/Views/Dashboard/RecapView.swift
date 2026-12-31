@@ -5,6 +5,7 @@ import SwiftUI
 /// change its look before making the video. Everything happens on the device.
 struct RecapView: View {
     @EnvironmentObject private var locManager: LocalizationManager
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model = RecapModel()
 
     private func t(_ key: String, _ values: [String: String] = [:]) -> String { RecapText.t(key, locManager.currentLanguage, values) }
@@ -45,6 +46,9 @@ struct RecapView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .task { await model.start() }
+        .onChange(of: scenePhase) { _, new in
+            if new == .active, model.phase == .empty { Task { await model.refresh(asked: false) } }
+        }
         .onDisappear { RecapVideo.clean() }
     }
 }
@@ -148,6 +152,7 @@ private struct RecapStudio: View {
     @State private var player = RecapPlayer()
     @State private var maker = RecapMaker()
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         GeometryReader { box in
@@ -176,6 +181,10 @@ private struct RecapStudio: View {
             }
         }
         .onChange(of: story) { maker.forget(); player.play(from: 0) }
+        .onChange(of: scenePhase) { _, new in
+            // Back from the watch's app: show what it sent, but never throw away a video.
+            if new == .active { Task { await model.refresh(asked: false) { maker.state == .idle } } }
+        }
         .onDisappear { player.pause(); maker.cancel() }
     }
 }
@@ -254,6 +263,7 @@ private struct RecapControls: View {
     let maker: RecapMaker
     let player: RecapPlayer
     @EnvironmentObject private var locManager: LocalizationManager
+    @State private var isReading = false
 
     private func t(_ key: String) -> String { RecapText.t(key, locManager.currentLanguage) }
 
@@ -335,6 +345,17 @@ private struct RecapControls: View {
                     ForEach(story.coverage, id: \.key) { item in
                         LabeledContent(t(item.key), value: item.isDays ? RecapText.t("ui.days", locManager.currentLanguage, ["n": item.count.formatted()]) : item.count.formatted())
                     }
+                    Button {
+                        isReading = true
+                        Task { await model.refresh(asked: true) { !maker.isBusy }; isReading = false }
+                    } label: {
+                        HStack {
+                            Text(t("ui.readAgain")).frame(maxWidth: .infinity, alignment: .leading)
+                            if isReading { ProgressView() }
+                        }
+                    }
+                    .disabled(isReading || maker.isBusy)
+                    .accessibilityIdentifier("recap.readAgain")
                 } header: { Text(t("ui.found")) } footer: { Text(t("ui.foundNote")) }
             }
         }

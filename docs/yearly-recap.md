@@ -98,8 +98,11 @@ The recap reads Apple Health and nothing else, so a watch counts only if its app
 the screen shows how many days of each kind were found. `--recap --recap-audit` (debug builds) prints, for each type,
 which apps wrote it and since when, and whether overlapping days were counted once. It prints counts, never values.
 
-Seen on 2026-12-31: the Fitbit app (Google Health) wrote only the last 3 days after its Apple Health sync was switched
-on. Older Fitbit history was not sent to Health.
+Seen on 2026-12-31: after its Apple Health sync was switched on, Google Health (Fitbit) sent the newest days first and then
+worked backwards, about 2 days of history per minute while it was on screen (3, 6, 8, then 16 days back within 11 minutes).
+Google documents no limit or schedule for this direction. So a low count can simply mean the history is still arriving.
+The recap reads Health again when the person comes back to it (`RecapModel.refresh`), and has a "Read Health again" button.
+A change on return needs more days than before, and never replaces a finished video.
 
 ## Checked on a real iPhone (2026-12-31)
 

@@ -61,6 +61,27 @@ final class RecapModel {
         if await health.needsRequest() { await askForAccess() } else { await load() }
     }
 
+    /// Reads Health again behind the clip on screen: a watch's app can take hours to
+    /// send its older days. By itself it changes the clip only when more days were
+    /// found and `mayReplace` allows it, so today's next step never restarts it.
+    func refresh(asked: Bool, mayReplace: () -> Bool = { true }) async {
+        guard !isSample, phase == .ready || phase == .empty else { return }
+        let current = request, wanted = year
+        async let now = health.load(wanted)
+        async let before = health.load(wanted - 1)
+        guard let this = try? await now, let last = try? await before else { return }
+        let known = await health.years(), limit = RecapCalendar.limit(from: await health.limitedFrom(), hiding: wanted, calendar: health.calendar)
+        guard current == request, mayReplace() else { return }
+        let fresh = RecapStory(this, previous: last, calendar: health.calendar)
+        guard asked || fresh.coverage != story?.coverage else { return }
+        recapLog("read again: " + this.coverage)
+        loaded = [wanted: this, wanted - 1: last]
+        years = known.contains(wanted) ? known : years
+        limitedFrom = limit
+        story = fresh
+        phase = this.isEmpty ? .empty : .ready
+    }
+
     func load() async {
         request += 1
         let current = request
