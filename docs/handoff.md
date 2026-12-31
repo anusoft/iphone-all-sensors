@@ -2,6 +2,16 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
+## Yearly Recap 1.5 (33), 2026-12-31
+
+**Not submitted.** Branch `codex/yearly-recap` holds everything in 1.4 (31) plus the recap. App Store Connect has 1.4 (31) in review, so 1.5 waits for that result or for a decision to withdraw 1.4. Store texts, reviewer notes and `docs/privacy.html` already describe 1.5. The privacy page goes live with the merge into `main`: merge right before submitting, because it describes 1.5 (for example, recordings left out of backups).
+
+**What the recap reads:** every Health type that fills a scene, see [`yearly-recap.md`](yearly-recap.md). On the iPhone 16 Pro Max the counts confirmed Fitbit, Huawei, Zepp Life and iPhone data, overlapping days counted once, and the recap updating by itself after a return from Google Health.
+
+**Also fixed for review:** a dead end after declining Health access, a privacy link that opened a missing page, a first page whose one button said "Accept All", and Logger recordings that went into backups.
+
+**Not checked:** the 30-day choice on a device, VoiceOver, and the store screenshots, which do not show the recap yet.
+
 ## Stability pass and App Review 1.4 (31), 2026-12-31
 
 **Submitted 2026-12-31.** Version 1.4 (31) went back into the same submission `f095ef4a-9931-4668-b273-33eb008adb92`, so the four accepted scene packs kept their approval. Read back afterwards: version and submission `WAITING_FOR_REVIEW`, four packs `ACCEPTED`, the app item `READY_FOR_REVIEW`, release `AFTER_APPROVAL`. Build `ec42b1ac-7bb5-4e9e-b435-619be357bc26` comes from commit `95cec17`. IPA SHA-256 `0a4fdf5f66c1c1d7154877aaaebf1da3d3e62fb34eb16777ecb28c4ba3a86bb6`.
