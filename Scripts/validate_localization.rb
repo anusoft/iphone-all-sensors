@@ -630,6 +630,20 @@ def screens_placeholders(text)
   end.sort
 end
 
+# The values are passed in the English order. A text that swaps `%@` and `%.2f` without numbering them
+# (`%2$@`) crashes when it is shown.
+LANGUAGES.each do |language|
+  other = merged_table_values(language).select do |key, value|
+    english_values[key] && screens_placeholders(english_values[key]) != screens_placeholders(value)
+  end
+  other = other.to_a + show_off_variant_entries(language).to_a.reject { |text, value| screens_placeholders(text) == screens_placeholders(value) }
+  next if other.empty?
+
+  failed = true
+  warn "#{language} has other placeholders, or the same in another order:"
+  warn other.map { |key, value| "  #{key}=#{value}" }.join("\n")
+end
+
 # `L("\(count) devices")` is stored as "%lld devices". The type isn't visible in the source,
 # so both are compared with a mark in place of each value.
 def screens_shape(text)

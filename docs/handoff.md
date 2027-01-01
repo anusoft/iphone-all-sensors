@@ -48,6 +48,10 @@ A list of texts must be a computed property. A `static let` keeps the language i
 
 Translations that a native speaker should check: [`translations-to-check.md`](translations-to-check.md).
 
+**Older tables corrected, 2027-01-01.** The seismometer alarm crashed the app in Hindi, Bengali and Urdu: the translation had `%@` before `%.2f`, but the code passes the number first. Builds 1.4 (31) and 1.5 (33) contain those texts. Placeholders must stand in the English order or be numbered (`%2$@`). `validate_localization.rb` and `testEveryTranslationTakesItsValuesInTheEnglishOrder` check every table. The torch page has its own key, `label.torchLevel`, because `label.level` now means the battery's charge.
+
+**UI tests on a large iPhone, 2027-01-01.** In landscape XCTest reports `isHittable` as false for every button over a map, although a tap reaches it: use `tapOverMap`. A button half under the home indicator gets no tap: use `liftAboveBottomEdge`. Both are in `NavigationUITests`.
+
 Still English on purpose: console output and logs (ping, dig, GATT, camera, NFC), Bluetooth packet decoding, vendor, protocol and API names, unit symbols, the example texts and instructions for the AI tools, compass letters, and the exact names of system states on the data rows.
 
 ## App Review 1.4 (29), 2026-12-27
