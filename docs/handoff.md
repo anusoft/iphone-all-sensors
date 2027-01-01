@@ -4,7 +4,13 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 ## Everything is in `main`, 2027-01-01
 
-`main` holds 1.4 (31), the Yearly Recap and the work below. **Build 1.5 from `main`.** Build 33 was made from older code and was never uploaded; the newest uploaded build is 1.5 (32).
+`main` holds 1.4 (31), the Yearly Recap and the work below. **Build 1.5 from `main`; it is build 34.** Build 33 was made from older code and was never uploaded; the newest uploaded build is 1.5 (32).
+
+**Build 34 adds one fix** (`ae33537`). The regular storage cap check ended a recording from inside its own task, which the stop had just cancelled. GRDB refuses writes from a cancelled task, so up to 100 readings per sensor and the end time were lost. The stop now runs in a task of its own. `testStorageCapCheckSavesTheLastReadings` failed before the fix (0 of 3 readings saved) and passes now.
+
+**Checked on build 34:** 258 unit tests, `Scripts/check.sh`, and the recording and recap UI tests on the iPad Pro 13-inch simulator. On the iPad mini (A20 Pro), a development build: 11 UI tests, covering every page, tools in 15 languages, AR and Show-Off in other languages, long menus, ride cockpits, swipes, every recap choice, the "Speak" menu, and a short real recording of two motion sensors that asks before sharing. No crash logs. The Signal City antenna is clear of the connection name on an iPhone SE and an iPhone 13 mini (simulators). **Not run on a real iPhone.** A recording that really fills its cap is still covered by unit tests only.
+
+**Testing the Logger on a person's device:** do not use `--record`. It resets that person's Logger settings and leaves a recording behind. Pass `-logger.masterEnabled YES` and `-loggingConfig.v1 "<hex of the JSON>"` instead: launch arguments are never saved.
 
 **Store page for 1.5, ready but not uploaded:**
 - Texts in 15 languages: a question about the recap video, new subtitles and keywords, 85 Show-Off screens. `docs/index.html`, `llms.txt`, `support.html` and `privacy.html` say which version brings each feature, so they are also right for 1.3.
@@ -23,7 +29,7 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **Also fixed:** the Network Toolbox said the IP lookup was "the app's only third-party calls", although Secure DNS also asks Google, Quad9 and AdGuard. The reason why an AI pipeline is not available was always in English. The "All sensors" row in the Logger lost its label and grew tall. The Start and Stop icons were invisible. The Flight Horizon and the attitude dial had gaps when tilted. The Signal City antenna stands on its tower.
 
-**Checked on this code, 2027-01-01:** 257 unit tests and 15 UI tests on the iPhone 18 Pro Max simulator: tabs, tools, the LED sign, ride cockpits, all Show-Off screens, first-run pages, a recording from start to share sheet, and the whole recap. On the iPad Pro 13-inch simulator: 257 unit tests and 6 UI tests (every page, the LED sign, Show-Off swipes, a recording, the recap). Not run on a real device since these changes. Not checked: a recording that really fills its cap, and the motion rate under real heat or Low Power Mode (both only in unit tests).
+**Checked before build 34, 2027-01-01:** 257 unit tests and 15 UI tests on the iPhone 18 Pro Max simulator: tabs, tools, the LED sign, ride cockpits, all Show-Off screens, first-run pages, a recording from start to share sheet, and the whole recap. On the iPad Pro 13-inch simulator: 257 unit tests and 6 UI tests (every page, the LED sign, Show-Off swipes, a recording, the recap). Real device: see build 34 above. Not checked: a recording that really fills its cap, and the motion rate under real heat or Low Power Mode (both only in unit tests).
 
 **From the old plans, not built** (ideas, no text promises them): pins on the signal map, saved barometer and seismometer history, calibration for the level tool, system permission texts in the app's languages, sharing a recording without its location.
 
