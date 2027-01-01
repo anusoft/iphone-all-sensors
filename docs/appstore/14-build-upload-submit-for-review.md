@@ -184,6 +184,21 @@ Apple-hosted packs. Fix the version inside the same submission:
 
 The reason for a rejection is not in the API. Read it in App Store Connect → App Review.
 
+### Replace a version that is waiting for review
+
+Ask the owner first: the version loses its place in the queue, and accepted items lose their acceptance and
+must be submitted again. Apple allows one app version in review per platform.
+
+1. Check everything the new version needs: build `VALID`, texts, screenshots, reviewer notes, links.
+2. `PATCH /v1/reviewSubmissions/<old>` with `canceled: true`. Wait for the submission to be `COMPLETE` and the
+   version to be `DEVELOPER_REJECTED` (10 seconds on 2027-01-01).
+3. `PATCH /v1/appStoreVersions/<id>` with the new `versionString` and `releaseType: AFTER_APPROVAL`, then attach
+   the build. Rename first: the Deliverfile names no version, so texts would land on the old one.
+4. `fastlane metadata` (35 seconds) and `fastlane screenshots` (24 minutes for 300 pictures, with many retries).
+   Compare the texts, and the `sourceFileChecksum` and order of the pictures, with the files.
+5. Create a new review submission, add each pack version and the app version as items, compare the IDs, then
+   `submitted: true`. Read everything back.
+
 ### First submission of a version
 
 Try the helper first:
@@ -244,6 +259,8 @@ Attached build: <NEW_BUILD_ID>
   `f095ef4a-9931-4668-b273-33eb008adb92` with the steps in "After a rejection" above. The four
   accepted packs stayed `ACCEPTED`, the app item became `READY_FOR_REVIEW` and the submission
   `WAITING_FOR_REVIEW` within seconds.
+- 2027-01-01: `1.4 (31)` withdrawn on the owner's decision and `1.5 (34)` submitted in its place with the four
+  packs, submission `73d51933-c1a8-4e0b-bd90-bce69532f946`, steps in "Replace a version" above.
 
 ## TestFlight only (internal testers, no review)
 

@@ -4,7 +4,9 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 ## Everything is in `main`, 2027-01-01
 
-`main` holds 1.4 (31), the Yearly Recap and the work below. **Build 1.5 from `main`; it is build 34.** Build 33 was made from older code and was never uploaded. **1.5 (34) was uploaded on 2027-01-01 at 15:54 and is `VALID`**; it is not attached to a version and not submitted, because 1.4 (31) is waiting for review and Apple takes one version at a time.
+`main` holds 1.4 (31), the Yearly Recap and the work below. **Build 1.5 from `main`; it is build 34.** Build 33 was made from older code and was never uploaded. **1.5 (34) is in App Review since 2027-01-01, 16:38.**
+
+**App Review.** The owner decided to withdraw 1.4 (31) and submit 1.5 in its place. Submission `73d51933-c1a8-4e0b-bd90-bce69532f946`, `WAITING_FOR_REVIEW`: version 1.5 (record `54a3720d-6fd5-4752-b59a-909ea28604af`, the former 1.4), build 34 (`f94eaf71-aea0-4200-b811-ab70c6f20316`), the four scene packs, release `AFTER_APPROVAL`. Read back before submitting: 136 texts and 300 screenshots equal the files. The withdrawal ended the packs' earlier acceptance, so Apple reviews them again. 1.4 was never released: people go from 1.3 to 1.5. If Apple rejects 1.5, follow "After a rejection" in [runbook 14](appstore/14-build-upload-submit-for-review.md) and never run `asc.py submit`.
 
 **Build 34 adds one fix** (`ae33537`). The regular storage cap check ended a recording from inside its own task, which the stop had just cancelled. GRDB refuses writes from a cancelled task, so up to 100 readings per sensor and the end time were lost. The stop now runs in a task of its own. `testStorageCapCheckSavesTheLastReadings` failed before the fix (0 of 3 readings saved) and passes now.
 
@@ -12,10 +14,10 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **Testing the Logger on a person's device:** do not use `--record`. It resets that person's Logger settings and leaves a recording behind. Pass `-logger.masterEnabled YES` and `-loggingConfig.v1 "<hex of the JSON>"` instead: launch arguments are never saved.
 
-**Store page for 1.5, ready but not uploaded:**
+**Store page for 1.5:**
 - Texts in 15 languages: a question about the recap video, new subtitles and keywords, 85 Show-Off screens. `docs/index.html`, `llms.txt`, `support.html` and `privacy.html` say which version brings each feature, so they are also right for 1.3.
 - Ten new screenshots per size and language, with new Codex art and highlight layouts. All show the real app. See [`15-screenshots-aeo.md`](appstore/15-screenshots-aeo.md). The files are in `fastlane/screenshots/` (not in git); `make_screenshots.sh` makes them again.
-- Upload with `fastlane store_listing` once 1.5 exists in App Store Connect. Do not upload to 1.4 while it is in review.
+- Uploaded to 1.5 on 2027-01-01. Do not run a fastlane lane while 1.5 is in review.
 
 **Logger settings that did nothing now work.** Found by comparing old plans with the code:
 - The storage cap ends a recording (checked every 15 seconds) and keeps what was recorded. A new one starts only below the cap.
@@ -35,7 +37,7 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 ## Yearly Recap 1.5, 2026-12-31
 
-**Not submitted.** App Store Connect has 1.4 (31) in review, so 1.5 waits for that result or for a decision to withdraw 1.4.
+**In review since 2027-01-01**, see above.
 
 **What the recap reads:** every Health type that fills a scene, see [`yearly-recap.md`](yearly-recap.md). On the iPhone 16 Pro Max the counts confirmed Fitbit, Huawei, Zepp Life and iPhone data, overlapping days counted once, and the recap updating by itself after a return from Google Health.
 
