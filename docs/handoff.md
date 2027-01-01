@@ -4,7 +4,7 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 ## Everything is in `main`, 2027-01-01
 
-`main` holds 1.4 (31), the Yearly Recap and the work below. **Build 1.5 from `main`; it is build 34.** Build 33 was made from older code and was never uploaded; the newest uploaded build is 1.5 (32).
+`main` holds 1.4 (31), the Yearly Recap and the work below. **Build 1.5 from `main`; it is build 34.** Build 33 was made from older code and was never uploaded. **1.5 (34) was uploaded on 2027-01-01 at 15:54 and is `VALID`**; it is not attached to a version and not submitted, because 1.4 (31) is waiting for review and Apple takes one version at a time.
 
 **Build 34 adds one fix** (`ae33537`). The regular storage cap check ended a recording from inside its own task, which the stop had just cancelled. GRDB refuses writes from a cancelled task, so up to 100 readings per sensor and the end time were lost. The stop now runs in a task of its own. `testStorageCapCheckSavesTheLastReadings` failed before the fix (0 of 3 readings saved) and passes now.
 
