@@ -30,7 +30,7 @@ The LED Sign has no picture of its own on purpose: sign apps are a crowded categ
 Launch options used only for captures: `--ride <solar|Race_car|…>`, `--tab <sensors|tools|system|health|logger>`, and in debug builds
 `--recap-at <seconds>`, `--net-ping` (pings 1.1.1.1, and leaves out the panels that list addresses) and `--record` (starts a recording of every sensor).
 
-After a change of text or layout, check where the magnified part of pictures 9 and 10 sits: `crop` in `SCREENS`, and `CROPS` for a language that needs its own.
+After a change of text or layout, check where the magnified part of pictures 9 and 10 (and 8 on iPad) sits: `crop` in `SCREENS`, `CROPS` and `AI_ROWS` for a language that needs its own, `at` to put the part over an empty place.
 
 Codex art prompt (re-run to refresh): `codex exec --skip-git-repo-check -s workspace-write -C /tmp/codexart - < prompt.txt`
 — ten 2:3 portraits, dark base + one accent each, top 30 % calm, "absolutely NO text, letters, numbers, logos, devices or UI".

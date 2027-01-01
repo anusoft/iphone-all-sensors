@@ -343,9 +343,9 @@ enum PipelineLLM {
 
     static var unavailableReason: String {
         #if canImport(FoundationModels)
-        if #available(iOS 26, *) { return LLMAvailability.describe(SystemLanguageModel.default.availability).1 }
+        if #available(iOS 26, *) { return LS(LLMAvailability.describe(SystemLanguageModel.default.availability).1) }
         #endif
-        return "Apple Intelligence needs iOS 26 on an eligible device."
+        return L("Apple Intelligence needs iOS 26 on an eligible device.")
     }
 
     static func supportedLanguages() -> [Locale.Language] {

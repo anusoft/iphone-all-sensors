@@ -24,7 +24,7 @@ Da iOS 26, gli AI Pipelines concatenano i modelli Apple sul dispositivo; ogni pa
 • Testo in foto → Traduzione, sovrapposta alla foto
 • Testo → Traduzione → Voce, con controllo qualità tramite ritraduzione
 • Lettura ad alta voce, Voce → Riassunto, Documento → Domande, Foto → Descrizione
-In più: trascrizione vocale, OCR, Vision, classificazione dei suoni e Apple Intelligence, con profiler di tempo, CPU e memoria.
+In più: trascrizione vocale, OCR, Vision, classificazione dei suoni e Apple Intelligence (su dispositivi e lingue supportati), con profiler di tempo, CPU e memoria.
 
 QUALI STRUMENTI DI RETE SONO INCLUSI?
 Ping, traceroute, dig (+trace, DNSSEC), DNS sicuro (confronto DoT/DoH), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, verifica delle porte, sonde per router e hop, dettagli Wi-Fi e VPN. Gli strumenti non consentiti da iOS sono elencati a parte, con il motivo.

@@ -24,7 +24,7 @@ iOS 26 이상에서는 AI 파이프라인이 Apple의 온디바이스 모델을 
 • 사진 속 텍스트 → 번역, 사진 위에 겹쳐 표시
 • 텍스트 → 번역 → 음성, 역번역 품질 확인 포함
 • 소리 내어 읽기, 음성 → 요약, 문서 → 질문, 사진 → 설명
-그 밖에 음성 텍스트 변환, OCR, Vision, 소리 분류, Apple Intelligence를 지원하며, 시간·CPU·메모리를 측정하는 프로파일러도 제공합니다.
+그 밖에 음성 텍스트 변환, OCR, Vision, 소리 분류, Apple Intelligence(지원되는 기기 및 언어)를 지원하며, 시간·CPU·메모리를 측정하는 프로파일러도 제공합니다.
 
 어떤 네트워크 도구가 있나요?
 Ping, traceroute, dig(+trace, DNSSEC), 보안 DNS(DoT/DoH 비교), netcat(TCP/TLS), UDP, WebSocket, SIP OPTIONS, 포트 확인, 라우터 및 홉 장치 탐지, Wi-Fi 및 VPN 정보. iOS에서 허용하지 않는 도구는 그 이유와 함께 따로 표시됩니다.

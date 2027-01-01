@@ -24,7 +24,7 @@ Ab iOS 26 verketten AI Pipelines Apples On-Device-Modelle, und jeder Schritt wir
 • Text im Foto → Übersetzung, direkt auf dem Foto
 • Text → Übersetzung → Sprache, mit Rückübersetzung zur Qualitätskontrolle
 • Vorlesen, Sprache → Zusammenfassung, Dokument → Fragen, Foto → Beschreibung
-Dazu Spracherkennung, OCR, Vision, Geräuscherkennung und Apple Intelligence, mit Profiler für Zeit, CPU und Speicher.
+Dazu Spracherkennung, OCR, Geräuscherkennung und Apple Intelligence (je nach Gerät und Sprache), mit Profiler für Zeit und CPU.
 
 WELCHE NETZWERK-TOOLS SIND DABEI?
 Ping, Traceroute, dig (+trace, DNSSEC), sicheres DNS (DoT/DoH-Vergleich), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, Portprüfung, Router- und Hop-Geräte-Tests, WLAN- und VPN-Details. Tools, die iOS nicht erlaubt, stehen separat – mit Begründung.

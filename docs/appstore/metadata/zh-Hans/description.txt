@@ -24,7 +24,7 @@
 • 照片文字 → 翻译，直接叠加显示在照片上
 • 文字 → 翻译 → 语音，附带回译质量检查
 • 朗读、语音 → 摘要、文档 → 问答、照片 → 描述
-另有语音转文字、OCR、Vision、声音分类和 Apple Intelligence，并配有测量时间、CPU 和内存的性能分析器。
+另有语音转文字、OCR、Vision、声音分类和 Apple Intelligence（需设备和语言支持），并配有测量时间、CPU 和内存的性能分析器。
 
 包含哪些网络工具？
 Ping、traceroute、dig（+trace、DNSSEC）、安全 DNS（DoT/DoH 对比）、netcat（TCP/TLS）、UDP、WebSocket、SIP OPTIONS、端口检测、路由器和逐跳设备探测，以及 Wi-Fi 和 VPN 详情。iOS 不允许的工具会单独列出，并注明原因。

@@ -16,6 +16,7 @@ struct Job: Decodable {
     var left: String?, right: String?   // fan, front: pictures beside the centre device
     var sidesAreCards: Bool?     // plain rounded cards (recap frames) instead of devices
     var crop: [Double]?          // pop: x, y, width, height of the magnified part, 0...1 from the top left of the capture
+    var at: Double?              // pop: where the middle of that part goes, 0...1 down the capture; default: where it comes from
 }
 
 func color(_ hex: String, _ a: CGFloat = 1) -> NSColor {
@@ -82,14 +83,14 @@ struct Stage {
         ctx.restoreGState()
     }
 
-    /// Lifts one part of the capture off the screen, larger, over the place it comes from.
-    func magnify(_ shot: NSImage, crop: [CGFloat], centre: NSPoint, width: CGFloat) {
+    /// Lifts one part of the capture off the screen, larger, over the place it comes from or over an empty part of the page.
+    func magnify(_ shot: NSImage, crop: [CGFloat], at: CGFloat?, centre: NSPoint, width: CGFloat) {
         guard let image = shot.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         let pw = CGFloat(image.width), ph = CGFloat(image.height)
         guard let part = image.cropping(to: CGRect(x: crop[0] * pw, y: crop[1] * ph, width: crop[2] * pw, height: crop[3] * ph)) else { return }
         let height = width * ph / pw, scale = (W * 0.93) / (crop[2] * width)
         let w = crop[2] * width * scale, h = crop[3] * height * scale
-        let y = centre.y + height / 2 - (crop[1] + crop[3] / 2) * height
+        let y = centre.y + height / 2 - (at ?? crop[1] + crop[3] / 2) * height
         let box = NSRect(x: (W - w) / 2, y: y - h / 2, width: w, height: h), radius = W * 0.035
         let path = NSBezierPath(roundedRect: box, xRadius: radius, yRadius: radius)
         ctx.saveGState()
@@ -178,7 +179,7 @@ func render(_ job: Job) throws {
         let width = W * (ipad ? 0.78 : 0.76)
         let centre = topCentre(width)
         stage.device(shot, centre: centre, width: width, angle: 0)
-        if let c = job.crop, c.count == 4 { stage.magnify(shot, crop: c.map { CGFloat($0) }, centre: centre, width: width) }
+        if let c = job.crop, c.count == 4 { stage.magnify(shot, crop: c.map { CGFloat($0) }, at: job.at.map { CGFloat($0) }, centre: centre, width: width) }
     default:
         let width = W * (ipad ? 0.84 : 0.83)
         stage.device(shot, centre: topCentre(width), width: width, angle: 0)

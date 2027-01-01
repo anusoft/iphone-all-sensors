@@ -24,7 +24,7 @@ Dès iOS 26, les AI Pipelines enchaînent les modèles d'Apple embarqués ; chaq
 • Texte d'une photo → Traduction, affichée sur la photo
 • Texte → Traduction → Parole, avec contrôle qualité par rétrotraduction
 • Lecture à voix haute, Parole → Résumé, Document → Questions, Photo → Description
-Plus : transcription vocale, OCR, Vision, classification des sons et Apple Intelligence, avec un profileur temps, CPU et mémoire.
+Plus : transcription vocale, OCR, classification des sons et Apple Intelligence (selon l'appareil et la langue), avec profileur.
 
 QUELS OUTILS RÉSEAU SONT INCLUS ?
 Ping, traceroute, dig (+trace, DNSSEC), DNS sécurisé (comparaison DoT/DoH), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, test de ports, sondes du routeur et des sauts, détails Wi-Fi et VPN. Les outils interdits par iOS sont listés à part, avec la raison.

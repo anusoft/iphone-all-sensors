@@ -14,7 +14,7 @@ Prevents rejection under Guideline 2.4.2 (Power Efficiency) for excessive batter
 - [ ] When thermal state ≥ `.serious` OR Low Power Mode is ON:
   - Reduce sensor polling from 10Hz to 2Hz
   - Pause real-time chart updates (show "Paused for power efficiency" message)
-  - Pause recording sessions
+  - Record at most 2 motion samples a second (a recording never pauses)
   - Disable haptic feedback
 - [ ] When conditions return to normal, resume automatically
 - [ ] Show power efficiency status indicator in dashboard
@@ -22,7 +22,7 @@ Prevents rejection under Guideline 2.4.2 (Power Efficiency) for excessive batter
 ### UI/UX
 - [ ] Dashboard shows subtle icon when throttling is active (🌡️ or 🔋)
 - [ ] Detail views show banner: "Reduced refresh rate to conserve power"
-- [ ] Recording sessions show "Paused — Low Power Mode" status
+- [x] A recording keeps running; the banner on the Sensors tab names the reason for the slower rate
 - [ ] Settings includes option to "Always allow full rate" (disabled by default for compliance)
 
 ### Technical Details
@@ -50,5 +50,5 @@ Prevents rejection under Guideline 2.4.2 (Power Efficiency) for excessive batter
 - [ ] Throttling activates automatically in Low Power Mode
 - [ ] Throttling activates automatically at serious thermal state
 - [ ] Charts pause with clear message
-- [ ] Recording pauses automatically
+- [x] A recording goes on with at most 2 motion samples a second (it does not pause)
 - [ ] Resume happens automatically when conditions improve

@@ -24,7 +24,7 @@ On iOS 26 or later, AI Pipelines chain Apple's on-device models, and every step 
 • Photo text → Translate, overlaid on the photo
 • Text → Translate → Speech, with a back-translation quality check
 • Read aloud, Speech → Summary, Document → Ask, Photo → Describe
-Plus speech-to-text, OCR, Vision, sound classification and Apple Intelligence, with a profiler for time, CPU and memory.
+Plus speech-to-text, OCR, sound classification and Apple Intelligence (if your device and language support it), with a profiler.
 
 WHICH NETWORK TOOLS ARE INCLUDED?
 Ping, traceroute, dig (+trace, DNSSEC), secure DNS (DoT/DoH compare), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, port checks, router and hop-device probes, Wi-Fi and VPN details. Tools that iOS doesn't allow are listed separately, with the reason.

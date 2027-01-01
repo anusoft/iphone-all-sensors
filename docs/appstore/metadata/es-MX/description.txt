@@ -24,7 +24,7 @@ Desde iOS 26, los Flujos de IA (AI Pipelines) encadenan los modelos de Apple en 
 • Texto de una foto → Traducción, mostrada sobre la foto
 • Texto → Traducción → Voz, con verificación de calidad por retrotraducción
 • Leer en voz alta, Voz → Resumen, Documento → Preguntar, Foto → Describir
-Además: voz a texto, OCR, Vision, clasificación de sonidos y Apple Intelligence, con un perfilador de tiempo, CPU y memoria.
+Además: voz a texto, OCR, clasificación de sonidos y Apple Intelligence (según equipo e idioma), con perfilador.
 
 ¿QUÉ HERRAMIENTAS DE RED INCLUYE?
 Ping, traceroute, dig (+trace, DNSSEC), DNS seguro (comparación DoT/DoH), netcat (TCP/TLS), UDP, WebSocket, SIP OPTIONS, revisión de puertos, sondeo del router y de los dispositivos en cada salto, y detalles de Wi-Fi y VPN. Lo que iOS no permite aparece aparte, con el motivo.

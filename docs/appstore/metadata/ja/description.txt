@@ -24,7 +24,7 @@ iOS 26 以降では、AI パイプラインが Apple のオンデバイスモデ
 • 写真の文字 → 翻訳（写真に重ねて表示）
 • テキスト → 翻訳 → 音声（逆翻訳による品質チェック付き）
 • 読み上げ、音声 → 要約、ドキュメント → 質問、写真 → 説明
-ほかにも音声の文字起こし、OCR、Vision、サウンド分類、Apple Intelligence に対応し、時間・CPU・メモリを測るプロファイラも搭載しています。
+ほかにも音声の文字起こし、OCR、Vision、サウンド分類、Apple Intelligence（対応するデバイスと言語のみ）に対応し、時間・CPU・メモリを測るプロファイラも搭載しています。
 
 どんなネットワークツールがある？
 Ping、traceroute、dig（+trace、DNSSEC）、セキュア DNS（DoT/DoH の比較）、netcat（TCP/TLS）、UDP、WebSocket、SIP OPTIONS、ポートチェック、ルーターと経路上（ホップ）のデバイスの調査、Wi-Fi と VPN の詳細。iOS で許可されていないツールは、その理由とともに別に表示されます。
