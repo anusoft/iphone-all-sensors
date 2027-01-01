@@ -26,8 +26,16 @@ SCREENS = [
     ("network", "#2FE0E8", {"layout": "pop", "crop": ((0.04, 0.461, 0.92, 0.275), (0.012, 0.6095, 0.484, 0.152))}),
     ("logger", "#9BE03B", {"layout": "pop", "crop": ((0.03, 0.275, 0.94, 0.17), (0.012, 0.167, 0.976, 0.076))}),
 ]
-# A script with tall lines moves the part down.
-CROPS = {("logger", "ur"): ((0.03, 0.308, 0.94, 0.184), (0.03, 0.308, 0.94, 0.184))}
+# Where a language has taller lines, or a page that runs from right to left, the part sits elsewhere.
+CROPS = {
+    ("iphone", "logger", "ur"): (0.03, 0.308, 0.94, 0.184),
+    ("ipad", "network", "th"): (0.012, 0.6204, 0.484, 0.152), ("ipad", "network", "hi"): (0.012, 0.632, 0.484, 0.152),
+    ("ipad", "network", "bn"): (0.012, 0.632, 0.484, 0.152), ("ipad", "network", "ar"): (0.504, 0.6131, 0.484, 0.152),
+    ("ipad", "network", "ur"): (0.504, 0.6342, 0.484, 0.152), ("ipad", "network", "ko"): (0.012, 0.6001, 0.484, 0.152),
+    ("ipad", "network", "zh"): (0.012, 0.6001, 0.484, 0.152), ("ipad", "logger", "th"): (0.012, 0.1757, 0.976, 0.078),
+    ("ipad", "logger", "hi"): (0.012, 0.1757, 0.976, 0.078), ("ipad", "logger", "bn"): (0.012, 0.1757, 0.976, 0.078),
+    ("ipad", "logger", "ar"): (0.012, 0.1728, 0.976, 0.078), ("ipad", "logger", "ur"): (0.012, 0.1903, 0.976, 0.08),
+}
 SIZE = {"iphone": (1320, 2868, "iphone-6.9", "iPhone"), "ipad": (2064, 2752, "ipad-13", "iPad")}
 
 def main():
@@ -56,7 +64,7 @@ def main():
             job |= {k: c[k].replace("{device}", name) for k in ("title", "accent", "sub")}
             job |= {k: picture(look.pop(k)) for k in ("left", "right") if k in look}
             if "crop" in look:
-                look["crop"] = CROPS.get((scr, lang), look["crop"])[device == "ipad"]
+                look["crop"] = CROPS.get((device, scr, lang)) or look["crop"][device == "ipad"]
             jobs.append(job | look)
     json.dump(jobs, sys.stdout, ensure_ascii=False, indent=1)
 
