@@ -24,6 +24,7 @@ final class LoggingService: ObservableObject {
     /// The last recording ended because the recordings reached the storage cap. Cleared by the next start.
     @Published private(set) var stoppedAtStorageCap = false
     private var capWatch: Task<Void, Never>?
+    var capCheckInterval = Duration.seconds(15)
 
     private var scopedSessionConfigSnapshot: [SensorID: LoggingConfiguration]?
     private var cancellables = Set<AnyCancellable>()
@@ -189,11 +190,12 @@ extension LoggingService {
     }
 
     private func watchStorageCap() {
-        capWatch = Task { [weak self] in
+        capWatch = Task { [weak self, capCheckInterval] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(15))
+                try? await Task.sleep(for: capCheckInterval)
                 guard !Task.isCancelled, let self else { return }
-                await self.stopAtStorageCap()
+                // A task of its own: stopping cancels this one, and the database refuses a cancelled task's last writes.
+                await Task { await self.stopAtStorageCap() }.value
             }
         }
     }

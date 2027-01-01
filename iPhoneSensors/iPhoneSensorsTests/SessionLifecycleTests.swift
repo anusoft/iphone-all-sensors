@@ -93,6 +93,35 @@ final class SessionLifecycleTests: XCTestCase {
         await service.stopSessionFromUI()
     }
 
+    /// The regular check ends the recording by itself. The last readings and the end time must still reach the file.
+    @MainActor
+    func testStorageCapCheckSavesTheLastReadings() async throws {
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let storage = LogStorageManager(rootURL: tmp)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        defaults.set(true, forKey: "logger.masterEnabled")
+        defaults.set(1, forKey: LoggingService.storageCapKey)
+        let service = LoggingService(storage: storage, configStore: LoggingConfigStore(defaults: defaults))
+        service.capCheckInterval = .milliseconds(100)
+        service.configStore.set(LoggingConfiguration(continuous: .off, session: .on(format: .sqlite, intervalMs: 0, options: .default)), for: .accelerometer)
+
+        await service.startSessionFromUI()
+        let id = try XCTUnwrap(service.activeSessionDisplayID)
+        for _ in 0..<3 { await service.coordinator.ingest(SensorSample(sensorID: .accelerometer, payload: .acceleration(x: 1, y: 2, z: 3))) }
+        let folder = try storage.sessionDir(id)
+        try Data(count: 2 * 1024 * 1024).write(to: folder.appendingPathComponent("gps.jsonl"))
+        for _ in 0..<100 where !service.stoppedAtStorageCap { try await Task.sleep(for: .milliseconds(50)) }
+
+        XCTAssertTrue(service.stoppedAtStorageCap)
+        XCTAssertNil(service.lastLoggingError)
+        let pool = try DatabasePool(path: folder.appendingPathComponent("log.sqlite").path)
+        let saved = try await pool.read { try SensorLogEntry.fetchCount($0) }
+        let session = try await pool.read { try SensorLogSession.fetchOne($0, key: id) }
+        XCTAssertEqual(saved, 3)
+        XCTAssertNotNil(session?.endedAt)
+    }
+
     @MainActor
     func testScreenStaysOnOnlyWhileRecordingAndIfWanted() async throws {
         let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString, isDirectory: true)
