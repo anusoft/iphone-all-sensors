@@ -16,6 +16,10 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **Merged with `main` on 2027-01-01** (`09f17bb`, the translated Toolbox, Show-Off, AR, LED Sign and sensor pages). In January an empty Health now shows the year that just ended, not the new one. On the merged code: 251 unit tests, and 8 UI tests on the iPad Air simulator (every page, long menus, ride cockpits, Show-Off swipes, the whole recap). The merged code has not run on a real device yet.
 
+**On hardware, 2027-01-01** (merged code, development build of 1.5 (33), iPhone 16 Pro Max and iPad mini (A20 Pro), iOS 27.2.1). iPhone: 13 UI tests, iPad mini: 10, run in a test copy that takes no pictures. They cover the tabs and tools, Network, Camera and AI in all 15 languages, ten AR displays and 14 Show-Off screens in other languages, long menus, ride cockpits, Show-Off swipes and every recap choice. The iPad also opened every page, and the iPhone opened the sync guide from the real recap. The real recap on the iPhone took 14 s for 23 scenes. The "Speak" menu of Speech → Translate, empty on the simulator, lists 19 languages on the iPhone and 17 on the iPad and takes a new one. No crash logs. These runs check that screens open and answer; nobody looked at the translated layout on the devices.
+
+**Before UI tests on a person's device:** Settings → Developer → Enable UI Automation must be on, and the device asks for its passcode. Otherwise every run ends with "Timed out while enabling automation mode". Turn on Do Not Disturb: a notification banner covers the top buttons, takes the tap and opens the person's own app. That failed two iPhone tests until they waited for the banner to leave.
+
 **Not checked:** the 30-day choice on a device, VoiceOver, and the store screenshots, which do not show the recap yet.
 
 ## Stability pass and App Review 1.4 (31), 2026-12-31
