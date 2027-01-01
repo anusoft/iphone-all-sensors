@@ -4,30 +4,30 @@
     "accent": "コックピット",
     "sub": "デモ · 10種類のライブARフライト表示"
   },
-  "dashboard": {
-    "title": "全センサーを\nひとつの画面に",
-    "accent": "ひとつの画面に",
-    "sub": "デモ · 加速度計、コンパス、GPS"
+  "recap": {
+    "title": "ヘルスケアの1年を\n動画に",
+    "accent": "動画に",
+    "sub": "サンプルデータ · {device}内で作成"
   },
-  "compass": {
-    "title": "74種類の\nShow-Off表示",
-    "accent": "74種類",
-    "sub": "デモ · コンパス、レーダー、HUDなど"
+  "showoff": {
+    "title": "センサーの見せ方\n85種類",
+    "accent": "85種類",
+    "sub": "デモ · コンパス、歩数、水平儀など"
   },
-  "steps": {
-    "title": "一歩一歩を\n大きく表示",
-    "accent": "大きく表示",
-    "sub": "デモ · 歩数、距離、ペース、階数"
+  "sensors": {
+    "title": "全センサーを\nひとつのアプリで",
+    "accent": "ひとつのアプリ",
+    "sub": "動き、GPS、高度、磁場"
   },
-  "attitude": {
-    "title": "動きを\nリアルタイムで",
-    "accent": "リアルタイム",
-    "sub": "デモ · ジャイロ、姿勢指示器、3D表示"
+  "ride": {
+    "title": "傾けて走る\n3Dライド",
+    "accent": "3Dライド",
+    "sub": "レースカー、スノーボード、宇宙"
   },
-  "cpu": {
-    "title": "プロセッサの\n働きを見る",
-    "accent": "プロセッサ",
-    "sub": "コア別負荷、メモリ、熱状態"
+  "trail": {
+    "title": "GPSの軌跡を\n記録",
+    "accent": "GPSの軌跡",
+    "sub": "シミュレーション · 速度、上昇、方位"
   },
   "depth": {
     "title": "LiDAR深度で\n距離を測る",
@@ -40,13 +40,13 @@
     "sub": "写真・音声・テキストを翻訳"
   },
   "network": {
-    "title": "本格派\nネットワークツール",
-    "accent": "ネットワーク",
-    "sub": "dig、DoH、netcat、WebSocket、SIP"
+    "title": "Ping・経路・DNS\nを調べる",
+    "accent": "Ping・経路・DNS",
+    "sub": "ポート、HTTP、TLS、WebSocketも"
   },
   "logger": {
-    "title": "センサー値を記録\nCSVに書き出し",
-    "accent": "CSVに書き出し",
+    "title": "センサーを記録\nデータを書き出し",
+    "accent": "データを書き出し",
     "sub": "デモ · CSV · JSON · SQLite"
   }
 }

@@ -2,4 +2,4 @@ Novità: il Riepilogo dell’anno trasforma il tuo anno in Salute in un video an
 
 Crea un’insegna LED con testi o disegni e 24 effetti animati. Le schermate dei sensori e degli strumenti si adattano all’orientamento verticale e orizzontale e alle finestre più piccole. Da iOS e iPadOS 26 puoi scaricare dettagli 3D aggiuntivi per i percorsi e Solar Flight.
 
-Gli strumenti e le schermate Show-Off ora sono tradotti in 15 lingue.
+Gli strumenti e le schermate Show-Off ora sono tradotti in 15 lingue. Il registro tiene acceso lo schermo durante la registrazione e si ferma al limite di archivio scelto.

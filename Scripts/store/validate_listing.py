@@ -37,6 +37,8 @@ def validate(root):
                         end[4:8] != b'IEND'):
                     errors.append(f'{path}: expected complete {width}x{height} RGB PNG')
         errors.extend(f'Unexpected {p}' for p in (root / locale).glob('*.png') if p not in expected)
+    if len(SCREENS) > 10:
+        errors.append(f'{len(SCREENS)} screens: the App Store takes at most 10 per size')
     if errors:
         raise SystemExit('\n'.join(errors))
     print(f'Checked {len(LOCALES)} listings and {len(LOCALES)*len(SIZE)*len(SCREENS)} screenshot headers and endings')

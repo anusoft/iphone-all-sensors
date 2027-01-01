@@ -4,30 +4,30 @@
     "accent": "조종석",
     "sub": "데모 · 실시간 AR 비행 디스플레이 10종"
   },
-  "dashboard": {
-    "title": "모든 센서를\n한 화면에",
-    "accent": "한 화면에",
-    "sub": "데모 · 가속도계, 나침반 및 GPS"
+  "recap": {
+    "title": "건강 기록 1년을\n영상으로",
+    "accent": "영상으로",
+    "sub": "샘플 데이터 · {device}에서 바로 제작"
   },
-  "compass": {
-    "title": "74가지\nShow-Off 화면",
-    "accent": "74가지",
-    "sub": "데모 · 나침반, 레이더, HUD 등"
+  "showoff": {
+    "title": "센서를 보는\n85가지 방법",
+    "accent": "85가지 방법",
+    "sub": "데모 · 나침반, 걸음, 수평선 등"
   },
-  "steps": {
-    "title": "모든 걸음을\n크고 선명하게",
-    "accent": "크고 선명하게",
-    "sub": "데모 · 걸음 수, 거리, 페이스, 층수"
+  "sensors": {
+    "title": "모든 센서를\n앱 하나로",
+    "accent": "앱 하나로",
+    "sub": "동작, GPS, 고도, 자기장"
   },
-  "attitude": {
-    "title": "움직임을\n실시간으로",
-    "accent": "실시간",
-    "sub": "데모 · 자이로, 수평의, 3D 기기"
+  "ride": {
+    "title": "기울여 달리는\n3D 라이드",
+    "accent": "3D 라이드",
+    "sub": "경주차, 스노보드, 우주"
   },
-  "cpu": {
-    "title": "프로세서의\n작동을 한눈에",
-    "accent": "프로세서",
-    "sub": "코어별 부하, 메모리, 발열"
+  "trail": {
+    "title": "GPS 경로를\n기록하세요",
+    "accent": "GPS 경로",
+    "sub": "시뮬레이션 걷기 · 속도, 상승, 방위"
   },
   "depth": {
     "title": "LiDAR 깊이로\n거리 측정",
@@ -40,13 +40,13 @@
     "sub": "사진, 음성, 텍스트 번역"
   },
   "network": {
-    "title": "전문가용\n네트워크 도구",
-    "accent": "네트워크",
-    "sub": "dig, DoH, netcat, WebSocket, SIP"
+    "title": "핑, 경로 추적\nDNS 도구",
+    "accent": "핑, 경로 추적",
+    "sub": "포트, HTTP, TLS, WebSocket까지"
   },
   "logger": {
-    "title": "센서 데이터 기록\nCSV로 내보내기",
-    "accent": "CSV로 내보내기",
+    "title": "센서를 기록하고\n내보내기",
+    "accent": "내보내기",
     "sub": "데모 · CSV · JSON · SQLite"
   }
 }

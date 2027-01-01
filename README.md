@@ -1,6 +1,6 @@
 # All Sensors - iPhone Sensor Viewer
 
-A comprehensive iOS app that displays real-time data from **all available iPhone sensors** with beautiful UI visualizations, charts, data export, and hardware diagnostics.
+A comprehensive iOS app that displays real-time data from **all available iPhone sensors** with full-screen visualizations, charts, recordings and data export.
 
 Built with **SwiftUI** and powered by **Xiaomi MiMo 2.5 Pro** AI assistant.
 
@@ -32,7 +32,7 @@ Built with **SwiftUI** and powered by **Xiaomi MiMo 2.5 Pro** AI assistant.
 - **Live charts**: Real-time Swift Charts with play/pause and 200-point rolling buffer
 - **Data export**: Export sensor readings as CSV or JSON via share sheet
 - **Sensor recording**: Record data at 10Hz with session management
-- **Diagnostic mode**: Run comprehensive 12-sensor hardware tests with overall health score
+- **Diagnostic mode**: Shows which of 12 sensors are present and answering on this device
 - **Permission flow**: Guided UI explaining why each sensor needs access
 - **Search**: Find any sensor quickly
 - **Multi-language**: 12 languages supported
@@ -147,12 +147,12 @@ Access export from any sensor detail view via the toolbar share button.
 
 ## Diagnostic Mode
 
-The Diagnostic tab runs comprehensive hardware tests:
-- 12 sensor category tests
+System → Diagnostics checks whether each sensor is present and delivers data. It does not test accuracy:
+- One check for each of 12 sensors
 - Individual pass/fail results
-- Overall health score (0-100%)
+- Share of checks passed (0-100%)
 - Shareable text report
-- Perfect for verifying device functionality before purchase or repair
+- A quick first look at a used or repaired device
 
 ## Diagnostic Logging
 

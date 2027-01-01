@@ -2,7 +2,7 @@
 
 App Store Connect → App Privacy. This is what shows on your store page as the privacy summary.
 
-**The truthful answer for All Sensors v1.0 is: "Data Not Collected."** The app reads sensors locally, displays them locally, and stores logger sessions in a local SQLite file inside the app's sandbox. Nothing is sent to a server. The only outbound network call is a *user-initiated* test ping to 1.1.1.1 (`URLSession` GET) when the user taps a "test connectivity" action in the Network sensor — and that returns a status code, not data.
+**The truthful answer for All Sensors, checked for 1.5 on 2027-01-01, is: "Data Not Collected."** The app reads sensors and Apple Health on the device, and keeps recordings, trails and recap videos there. 1Moby has no server and receives nothing. The app goes online only for features a person uses: network tools (the host they enter, and public DNS resolvers), public IP lookup (Cloudflare, ipwho.is), maps and place names (Apple), and optional downloads (Apple). Keep this list the same as in `docs/privacy.html` and the review notes.
 
 ## App Privacy form answers
 
@@ -17,12 +17,12 @@ If Apple's wizard asks the qualifying questions to verify this:
 | Question                                                                                              | Answer | Reason                                                                                       |
 |-------------------------------------------------------------------------------------------------------|--------|----------------------------------------------------------------------------------------------|
 | Does the app collect contact info (name, email, phone, address, other user contact info)?           | No     |                                                                                              |
-| Does it collect health & fitness data?                                                               | No     | HealthKit data is *read* into the running app from the system store; the app does not store, transmit, or share it. Per Apple's guidance, system framework reads displayed in real time without persistence are not "collection". |
+| Does it collect health & fitness data?                                                               | No     | Read-only. Live values and the Yearly Recap are worked out on the device and never sent. A Logger recording can contain Health values if the person turns that sensor on; it stays on the device unless they share it. |
 | Does it collect financial info?                                                                      | No     |                                                                                              |
 | Does it collect location?                                                                            | No     | Location is read on-device for live display + optional logging into the local SQLite. Not transmitted. |
 | Does it collect sensitive info?                                                                      | No     |                                                                                              |
 | Does it collect contacts?                                                                            | No     |                                                                                              |
-| Does it collect user content (photos, audio, customer support, gameplay, etc.)?                     | No     | Camera and microphone are introspected for *capabilities* — VU meter and lens enumeration. No frames or audio buffers are captured to disk. |
+| Does it collect user content (photos, audio, customer support, gameplay, etc.)?                     | No     | Photos, video, audio and text used in the camera and AI tools are processed on the device. What the person saves goes to their own photo library or files. |
 | Does it collect browsing/search history?                                                             | No     |                                                                                              |
 | Does it collect identifiers (IDFA, user ID, device ID)?                                              | No     |                                                                                              |
 | Does it collect purchases?                                                                           | No     | App is paid-once / free; no IAP.                                                              |
@@ -41,8 +41,9 @@ This means you do **not** need to display App Tracking Transparency (ATT) prompt
 
 The "Data Not Collected" answer is correct because of how Apple defines collection: data is "collected" when it leaves the device or is persisted by the developer in a way that's accessible to the developer.
 
-- HealthKit readings flow through the iOS HealthKit store (managed by Apple). The app never copies them to its own files.
-- Logger sessions ARE persisted — to the app's local sandbox SQLite (`Documents/Logging/`). This is "device storage" not "collection". You do not have to declare this on the privacy form, but [05-privacy-policy.md](05-privacy-policy.md) discloses it explicitly so users see it.
+- The Yearly Recap reads Health, keeps no copy, and writes only a temporary protected video that is removed when the person leaves the recap.
+- A Logger recording can hold Health values. The app asks before a recording is shared.
+- Logger sessions ARE persisted — to the app's local sandbox SQLite (`Documents/SensorLogs/`, left out of backups from 1.5). This is "device storage" not "collection". You do not have to declare this on the privacy form, but [05-privacy-policy.md](05-privacy-policy.md) discloses it explicitly so users see it.
 
 If at any point you add an analytics SDK, a crash reporter, a "send feedback" form that mails data, or a cloud sync feature, **you must update App Privacy** before that build ships. The penalty for a mismatched privacy label is rejection or removal.
 

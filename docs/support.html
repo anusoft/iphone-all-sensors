@@ -55,7 +55,7 @@
   <h3>How do I start a recording?</h3>
   <p>Logger tab (record icon) → tap "Start Log Session for all sensors" on the dashboard, or open Logger Settings to pick specific sensors and per-sensor sample rates.</p>
   <h3>What's the format?</h3>
-  <p>Sessions are stored as a SQLite database in the app's <code>SensorLogs</code> folder. You can export to CSV (one file per sensor) or JSON (a single file with all samples).</p>
+  <p>You choose the format for each sensor before you record: SQLite (the default), CSV or JSON Lines. CSV and JSON Lines give one file per sensor. Every session has its own folder in the app's <code>SensorLogs</code> folder.</p>
   <h3>How do I export to my Mac?</h3>
   <ul>
     <li><strong>AirDrop</strong> — open a session, tap Share, then AirDrop.</li>
@@ -63,7 +63,7 @@
     <li><strong>Mail, Messages or another app</strong> — open a session, tap Share, then pick the app.</li>
   </ul>
   <h3>My recording stopped early</h3>
-  <p>iOS can throttle background sensor work to save battery. The app shows a banner when this happens. To minimize throttling: keep the app in the foreground while recording, plug into power, and disable Low Power Mode.</p>
+  <p>iOS pauses the sensors when the app is in the background or the screen is locked, so keep the app open while you record. From version 1.5 the screen stays on during a recording (Logger Settings can turn that off), and a recording ends when all recordings together reach the storage cap you set there. In Low Power Mode or when the device is hot, the motion sensors run more slowly and the Sensors tab shows a banner. The recording goes on.</p>
   <h3>How big can a session get?</h3>
   <p>A 1-minute recording of all 21 sensors at maximum rate is ~2 MB. A 1-hour recording at default rates (10 Hz for IMU, 1 Hz for slow sensors) is ~30 MB. Storage is your device's storage; the app does not upload anything.</p>
 
@@ -94,9 +94,9 @@
     <li><strong>Get Sensor Reading</strong> — returns the current value for a sensor you pick</li>
     <li><strong>Start Sensor Recording</strong> — begins a logger session for the picked sensor</li>
     <li><strong>Stop Sensor Recording</strong> — ends the active session</li>
-    <li><strong>Export Sensor Data</strong> — exports the most recent session</li>
+    <li><strong>Export Sensor Data</strong> — saves the current readings of all sensors as a CSV file</li>
   </ul>
-  <p>Add via Shortcuts app → Add Action → search "All Sensors". Or just say "Hey Siri, get the accelerometer reading" once you've added it.</p>
+  <p>Add via Shortcuts app → Add Action → search "All Sensors". To use your voice, give the shortcut a name and say that name to Siri.</p>
 
   <h2 id="privacy">Privacy &amp; data</h2>
   <p>1Moby does not collect your data. See the full <a href="privacy.html">privacy policy</a>. Sensor readings, Health data and yearly recaps stay on your device unless you save or share them. Maps, place lookups, network tools and optional downloads go online when you use them.</p>

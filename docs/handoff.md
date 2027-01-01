@@ -2,17 +2,36 @@
 
 Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
-## Yearly Recap 1.5 (33), 2026-12-31
+## Everything is in `main`, 2027-01-01
 
-**Not submitted.** Branch `codex/yearly-recap` holds everything in 1.4 (31) plus the recap. App Store Connect has 1.4 (31) in review, so 1.5 waits for that result or for a decision to withdraw 1.4. Store texts, reviewer notes and `docs/privacy.html` already describe 1.5. The privacy page goes live with the merge into `main`: merge right before submitting, because it describes 1.5 (for example, recordings left out of backups).
+`main` holds 1.4 (31), the Yearly Recap and the work below. **Build 1.5 from `main`.** Build 33 was made from older code and was never uploaded; the newest uploaded build is 1.5 (32).
+
+**Store page for 1.5, ready but not uploaded:**
+- Texts in 15 languages: a question about the recap video, new subtitles and keywords, 85 Show-Off screens. `docs/index.html`, `llms.txt`, `support.html` and `privacy.html` say which version brings each feature, so they are also right for 1.3.
+- Ten new screenshots per size and language, with new Codex art and highlight layouts. All show the real app. See [`15-screenshots-aeo.md`](appstore/15-screenshots-aeo.md). The files are in `fastlane/screenshots/` (not in git); `make_screenshots.sh` makes them again.
+- Upload with `fastlane store_listing` once 1.5 exists in App Store Connect. Do not upload to 1.4 while it is in review.
+
+**Logger settings that did nothing now work.** Found by comparing old plans with the code:
+- The storage cap ends a recording (checked every 15 seconds) and keeps what was recorded. A new one starts only below the cap.
+- The screen stays on while recording. iOS has one switch for this, so use `ScreenAwake.set(_:for:)` and never `isIdleTimerDisabled`.
+- Sharing a recording asks first, because it can hold location and Health readings. Use `.modifier(RecordingShare(url:))`.
+- Low Power Mode and heat now slow the motion sensors when they begin and end, not only at launch. A recording goes on at the slower rate. Before, it could lose every sample after a first run in Low Power Mode.
+- "Start Sensor Recording" in Siri says why nothing is being recorded instead of "started".
+- "By sensor" shows the newest recording, not a random one. A recording cut off by closing the app is no longer shown as active.
+
+**Also fixed:** the "All sensors" row in the Logger lost its label and grew tall. The Start and Stop icons were invisible. The Flight Horizon and the attitude dial had gaps when tilted. The Signal City antenna stands on its tower.
+
+**From the old plans, not built** (ideas, no text promises them): pins on the signal map, saved barometer and seismometer history, calibration for the level tool, system permission texts in the app's languages, sharing a recording without its location.
+
+## Yearly Recap 1.5, 2026-12-31
+
+**Not submitted.** App Store Connect has 1.4 (31) in review, so 1.5 waits for that result or for a decision to withdraw 1.4.
 
 **What the recap reads:** every Health type that fills a scene, see [`yearly-recap.md`](yearly-recap.md). On the iPhone 16 Pro Max the counts confirmed Fitbit, Huawei, Zepp Life and iPhone data, overlapping days counted once, and the recap updating by itself after a return from Google Health.
 
 **Also fixed for review:** a dead end after declining Health access, a privacy link that opened a missing page, a first page whose one button said "Accept All", and Logger recordings that went into backups.
 
 **Google Health sends only about 30 days.** Counted on the iPhone at 19:15: Google Health holds 148 Fitbit nights back to July, Apple Health has 24, reaching 31 days back. Permissions are complete. The recap reads all that Apple Health has: a real video of 23 scenes was made on the iPhone. Connecting Google Health again at 19:28 added nothing in 34 minutes. Open: a way to bring in the older days. See [`health-sync-guide.md`](health-sync-guide.md).
-
-**No GitHub build.** The workflow is gone from `main` and from this branch. When merging `codex/adaptive-sensors`, leave its `.github/workflows/ci.yml` out.
 
 **Merged with `main` on 2027-01-01** (`09f17bb`, the translated Toolbox, Show-Off, AR, LED Sign and sensor pages). In January an empty Health now shows the year that just ended, not the new one. On the merged code: 251 unit tests, and 8 UI tests on the iPad Air simulator (every page, long menus, ride cockpits, Show-Off swipes, the whole recap).
 
@@ -22,7 +41,7 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 
 **Before UI tests on a person's device:** Settings → Developer → Enable UI Automation must be on, and the device asks for its passcode. Otherwise every run ends with "Timed out while enabling automation mode". Turn on Do Not Disturb: a notification banner covers the top buttons, takes the tap and opens the person's own app. That failed two iPhone tests until they waited for the banner to leave.
 
-**Not checked:** the 30-day choice on a device, VoiceOver, and the store screenshots, which do not show the recap yet.
+**Not checked:** the 30-day choice on a device, VoiceOver, and sharing the video to another app.
 
 ## Stability pass and App Review 1.4 (31), 2026-12-31
 

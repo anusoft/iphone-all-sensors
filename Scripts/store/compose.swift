@@ -11,10 +11,10 @@ struct Job: Decodable {
     let width: Int, height: Int
     let device: String           // "iphone" | "ipad"
     // Highlight layouts. Every picture in them is a real capture or a frame from the app's own recap drawing code.
-    var layout: String?          // "classic" (default) | "tilt" | "fan" | "pop"
+    var layout: String?          // "classic" (default) | "tilt" | "fan" | "front" | "pop"
     var angle: Double?           // tilt in degrees; positive leans left
-    var left: String?, right: String?   // fan: pictures behind the centre device
-    var sidesAreCards: Bool?     // fan: plain rounded cards (recap frames) instead of devices
+    var left: String?, right: String?   // fan, front: pictures beside the centre device
+    var sidesAreCards: Bool?     // plain rounded cards (recap frames) instead of devices
     var crop: [Double]?          // pop: x, y, width, height of the magnified part, 0...1 from the top left of the capture
 }
 
@@ -154,16 +154,26 @@ func render(_ job: Job) throws {
         let angle = CGFloat(job.angle ?? 7)
         // A turned device needs more room above its higher corner.
         stage.device(shot, centre: topCentre(width, drop: abs(sin(angle * .pi / 180)) * width * 0.42), width: width, angle: angle)
-    case "fan":
-        let width = W * (ipad ? 0.62 : 0.64), side = width * 0.84
-        let centre = topCentre(width, drop: H * 0.012)
-        for (path, sign) in [(job.left, CGFloat(-1)), (job.right, CGFloat(1))] {
-            guard let path else { continue }
-            guard let picture = NSImage(contentsOfFile: path) else { throw NSError(domain: "compose", code: 2, userInfo: [NSLocalizedDescriptionKey: "missing \(path)"]) }
-            let at = NSPoint(x: W / 2 + sign * W * (ipad ? 0.285 : 0.30), y: centre.y - H * 0.012)
-            stage.device(picture, centre: at, width: side, angle: -sign * 9, card: job.sidesAreCards ?? false)
+    case "fan", "front":
+        // fan: side pictures behind the centre device. front: over its lower corners, for screens with little there.
+        let front = job.layout == "front"
+        let width = W * (front ? (ipad ? 0.74 : 0.74) : (ipad ? 0.62 : 0.66))
+        let centre = topCentre(width, drop: front ? 0 : H * 0.012)
+        let cards = job.sidesAreCards ?? false
+        func sides() throws {
+            for (path, sign) in [(job.left, CGFloat(-1)), (job.right, CGFloat(1))] {
+                guard let path else { continue }
+                guard let picture = NSImage(contentsOfFile: path) else { throw NSError(domain: "compose", code: 2, userInfo: [NSLocalizedDescriptionKey: "missing \(path)"]) }
+                let side = front ? W * (ipad ? 0.34 : cards ? 0.43 : 0.40) : width * 0.84
+                let tall = side * picture.size.height / picture.size.width
+                let at = front ? NSPoint(x: W / 2 + sign * W * 0.262, y: tall * (cards ? 0.37 : 0.40))
+                    : NSPoint(x: W / 2 + sign * W * (ipad ? 0.285 : 0.30), y: centre.y - H * 0.012)
+                stage.device(picture, centre: at, width: side, angle: -sign * (front ? 6 : 9), card: cards)
+            }
         }
+        if !front { try sides() }
         stage.device(shot, centre: centre, width: width, angle: 0)
+        if front { try sides() }
     case "pop":
         let width = W * (ipad ? 0.78 : 0.76)
         let centre = topCentre(width)

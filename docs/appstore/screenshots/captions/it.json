@@ -4,30 +4,30 @@
     "accent": "cockpit",
     "sub": "Demo · 10 display di volo AR dal vivo"
   },
-  "dashboard": {
-    "title": "Ogni sensore.\nUna dashboard.",
-    "accent": "Una dashboard.",
-    "sub": "Demo · Accelerometro, bussola e GPS"
+  "recap": {
+    "title": "Il tuo anno in Salute\nin un video",
+    "accent": "in un video",
+    "sub": "Dati di esempio · Creato su {device}"
   },
-  "compass": {
-    "title": "74 effetti\nShow-Off",
-    "accent": "74 effetti",
-    "sub": "Demo · Bussola, radar, HUD e altro"
+  "showoff": {
+    "title": "85 modi di vedere\ni sensori",
+    "accent": "85 modi",
+    "sub": "Demo · Bussola, passi, orizzonte e altro"
   },
-  "steps": {
-    "title": "Ogni passo,\nin grande",
-    "accent": "in grande",
-    "sub": "Demo · Passi, distanza, ritmo e piani"
+  "sensors": {
+    "title": "Ogni sensore\nin una sola app",
+    "accent": "una sola app",
+    "sub": "Movimento, GPS, quota, campo magnetico"
   },
-  "attitude": {
-    "title": "Il movimento\nin tempo reale",
-    "accent": "tempo reale",
-    "sub": "Demo · Giroscopio, orizzonte e modello 3D"
+  "ride": {
+    "title": "Inclina e guida\nin 3D",
+    "accent": "in 3D",
+    "sub": "Auto da corsa, snowboard o spazio"
   },
-  "cpu": {
-    "title": "Guarda il tuo\nprocessore",
-    "accent": "processore",
-    "sub": "Carico per core, memoria, temperatura"
+  "trail": {
+    "title": "Registra la tua\ntraccia GPS",
+    "accent": "traccia GPS",
+    "sub": "Camminata simulata · Velocità, salita"
   },
   "depth": {
     "title": "Misura con la\nprofondità LiDAR",
@@ -40,13 +40,13 @@
     "sub": "Traduci foto, voce e testo"
   },
   "network": {
-    "title": "Toolbox di\nrete pro",
-    "accent": "rete",
-    "sub": "dig, DoH, netcat, WebSocket, SIP"
+    "title": "Ping, trace\ne DNS",
+    "accent": "Ping, trace",
+    "sub": "Più porte, HTTP, TLS e WebSocket"
   },
   "logger": {
-    "title": "Registra i dati\nEsporta in CSV",
-    "accent": "Esporta in CSV",
+    "title": "Registra i sensori\nEsporta i dati",
+    "accent": "Esporta i dati",
     "sub": "Demo · CSV · JSON · SQLite"
   }
 }

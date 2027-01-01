@@ -4,30 +4,30 @@
     "accent": "Cockpit",
     "sub": "Demo · 10 AR-Fluganzeigen, live"
   },
-  "dashboard": {
-    "title": "Jeder Sensor.\nEin Dashboard.",
-    "accent": "Ein Dashboard.",
-    "sub": "Demo · Beschleunigung, Kompass und GPS"
+  "recap": {
+    "title": "Dein Health-Jahr\nals Video",
+    "accent": "als Video",
+    "sub": "Beispieldaten · Auf dem {device} erstellt"
   },
-  "compass": {
-    "title": "74 Show-Off-\nAnsichten",
-    "accent": "74 Show-Off-",
-    "sub": "Demo · Kompass, Radar, HUD und mehr"
+  "showoff": {
+    "title": "85 Ansichten\nfür Sensoren",
+    "accent": "85 Ansichten",
+    "sub": "Demo · Kompass, Schritte, Horizont und mehr"
   },
-  "steps": {
-    "title": "Jeder Schritt,\ngroß und klar",
-    "accent": "groß und klar",
-    "sub": "Demo · Schritte, Distanz, Tempo, Etagen"
+  "sensors": {
+    "title": "Alle Sensoren\nin einer App",
+    "accent": "einer App",
+    "sub": "Bewegung, GPS, Höhe, Magnetfeld"
   },
-  "attitude": {
-    "title": "Bewegung\nin Echtzeit",
-    "accent": "Echtzeit",
-    "sub": "Demo · Gyroskop, Horizont und 3D-Gerät"
+  "ride": {
+    "title": "Neigen und\n3D-Fahrten steuern",
+    "accent": "3D-Fahrten",
+    "sub": "Rennwagen, Snowboard oder Weltraum"
   },
-  "cpu": {
-    "title": "Sieh deinem\nProzessor zu",
-    "accent": "Prozessor",
-    "sub": "Last pro Kern, Speicher, Temperatur"
+  "trail": {
+    "title": "Zeichne deine\nGPS-Route auf",
+    "accent": "GPS-Route",
+    "sub": "Simulierter Weg · Tempo, Anstieg, Kompass"
   },
   "depth": {
     "title": "Messen mit\nLiDAR-Tiefe",
@@ -40,13 +40,13 @@
     "sub": "Fotos, Sprache und Text übersetzen"
   },
   "network": {
-    "title": "Profi-Toolbox\nfürs Netzwerk",
-    "accent": "Netzwerk",
-    "sub": "dig, DoH, netcat, WebSocket, SIP"
+    "title": "Ping, Trace\nund DNS",
+    "accent": "Ping, Trace",
+    "sub": "Dazu Ports, HTTP, TLS und WebSocket"
   },
   "logger": {
-    "title": "Sensordaten\nexportieren",
-    "accent": "exportieren",
+    "title": "Sensoren aufnehmen\nDaten exportieren",
+    "accent": "Daten exportieren",
     "sub": "Demo · CSV · JSON · SQLite"
   }
 }

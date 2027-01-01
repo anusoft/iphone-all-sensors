@@ -2,4 +2,4 @@ Nuevo: el Resumen del año convierte tu año en Salud en un video animado, con e
 
 Crea un letrero LED con texto o dibujos y 24 efectos animados. Las vistas de sensores y herramientas se adaptan a la orientación vertical u horizontal y a ventanas pequeñas. Descarga más detalles 3D para los recorridos y Solar Flight en iOS y iPadOS 26 o posterior.
 
-Las herramientas y las pantallas de Show-Off ahora están traducidas a 15 idiomas.
+Las herramientas y las pantallas de Show-Off ahora están traducidas a 15 idiomas. El registro mantiene la pantalla encendida mientras graba y se detiene en el límite de almacenamiento que elijas.

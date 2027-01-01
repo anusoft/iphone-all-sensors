@@ -4,30 +4,30 @@
     "accent": "cockpit",
     "sub": "Demo · 10 painéis de voo em RA ao vivo"
   },
-  "dashboard": {
-    "title": "Cada sensor.\nUm só painel.",
-    "accent": "Um só painel.",
-    "sub": "Demo · Acelerômetro, bússola e GPS"
+  "recap": {
+    "title": "Seu ano no Saúde\nem vídeo",
+    "accent": "em vídeo",
+    "sub": "Dados de exemplo · Feito no {device}"
   },
-  "compass": {
-    "title": "74 visuais\nShow-Off",
-    "accent": "74 visuais",
-    "sub": "Demo · Bússola, radar, HUD e mais"
+  "showoff": {
+    "title": "85 jeitos de ver\nos sensores",
+    "accent": "85 jeitos",
+    "sub": "Demo · Bússola, passos, horizonte e mais"
   },
-  "steps": {
-    "title": "Cada passo,\nem destaque",
-    "accent": "em destaque",
-    "sub": "Demo · Passos, distância, ritmo e andares"
+  "sensors": {
+    "title": "Todo sensor\nem um só app",
+    "accent": "um só app",
+    "sub": "Movimento, GPS, altitude, campo magnético"
   },
-  "attitude": {
-    "title": "Movimento em\ntempo real",
-    "accent": "tempo real",
-    "sub": "Demo · Giroscópio, horizonte e aparelho 3D"
+  "ride": {
+    "title": "Incline e dirija\nem 3D",
+    "accent": "em 3D",
+    "sub": "Carro de corrida, snowboard ou espaço"
   },
-  "cpu": {
-    "title": "Veja seu\nprocessador",
-    "accent": "processador",
-    "sub": "Carga por núcleo, memória, temperatura"
+  "trail": {
+    "title": "Grave sua\ntrilha GPS",
+    "accent": "trilha GPS",
+    "sub": "Caminhada simulada · Velocidade, subida"
   },
   "depth": {
     "title": "Meça com\nLiDAR",
@@ -40,13 +40,13 @@
     "sub": "Traduza fotos, fala e texto"
   },
   "network": {
-    "title": "Toolbox de\nrede pro",
-    "accent": "rede",
-    "sub": "dig, DoH, netcat, WebSocket, SIP"
+    "title": "Ping, rota\ne DNS",
+    "accent": "Ping, rota",
+    "sub": "E portas, HTTP, TLS e WebSocket"
   },
   "logger": {
-    "title": "Grave os dados\nExporte em CSV",
-    "accent": "Exporte em CSV",
+    "title": "Grave sensores\nExporte os dados",
+    "accent": "Exporte os dados",
     "sub": "Demo · CSV · JSON · SQLite"
   }
 }

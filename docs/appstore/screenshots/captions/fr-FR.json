@@ -4,30 +4,30 @@
     "accent": "cockpit",
     "sub": "Démo · 10 écrans de vol RA en direct"
   },
-  "dashboard": {
-    "title": "Chaque capteur.\nUn seul écran.",
-    "accent": "Un seul écran.",
-    "sub": "Démo · Accéléromètre, boussole et GPS"
+  "recap": {
+    "title": "Votre année Santé\nen vidéo",
+    "accent": "en vidéo",
+    "sub": "Données d’exemple · Créée sur l’{device}"
   },
-  "compass": {
-    "title": "74 visuels\nShow-Off",
-    "accent": "74 visuels",
-    "sub": "Démo · Boussole, radar, HUD et plus"
+  "showoff": {
+    "title": "85 façons de voir\nvos capteurs",
+    "accent": "85 façons",
+    "sub": "Démo · Boussole, pas, horizon et plus"
   },
-  "steps": {
-    "title": "Chaque pas,\nen grand",
-    "accent": "en grand",
-    "sub": "Démo · Pas, distance, allure et étages"
+  "sensors": {
+    "title": "Tous les capteurs\ndans une app",
+    "accent": "une app",
+    "sub": "Mouvement, GPS, altitude, champ magnétique"
   },
-  "attitude": {
-    "title": "Le mouvement\nen temps réel",
-    "accent": "temps réel",
-    "sub": "Démo · Gyroscope, horizon et appareil 3D"
+  "ride": {
+    "title": "Inclinez, pilotez\nen 3D",
+    "accent": "en 3D",
+    "sub": "Voiture de course, snowboard ou espace"
   },
-  "cpu": {
-    "title": "Votre processeur\nau travail",
-    "accent": "processeur",
-    "sub": "Charge par cœur, mémoire, thermique"
+  "trail": {
+    "title": "Enregistrez votre\ntrace GPS",
+    "accent": "trace GPS",
+    "sub": "Marche simulée · Vitesse, montée, cap"
   },
   "depth": {
     "title": "Mesurez avec\nle LiDAR",
@@ -40,13 +40,13 @@
     "sub": "Traduisez photos, voix et textes"
   },
   "network": {
-    "title": "Boîte à outils\nréseau pro",
-    "accent": "réseau",
-    "sub": "dig, DoH, netcat, WebSocket, SIP"
+    "title": "Ping, trace\net DNS",
+    "accent": "Ping, trace",
+    "sub": "Et ports, HTTP, TLS et WebSocket"
   },
   "logger": {
-    "title": "Vos mesures\nau format CSV",
-    "accent": "au format CSV",
+    "title": "Enregistrez\nExportez",
+    "accent": "Exportez",
     "sub": "Démo · CSV · JSON · SQLite"
   }
 }

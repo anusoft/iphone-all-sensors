@@ -4,30 +4,30 @@
     "accent": "驾驶舱",
     "sub": "演示 · 10 款实时 AR 飞行显示屏"
   },
-  "dashboard": {
-    "title": "所有传感器\n一屏尽览",
-    "accent": "一屏尽览",
-    "sub": "演示 · 加速度计、指南针和 GPS"
+  "recap": {
+    "title": "把一年的健康数据\n变成视频",
+    "accent": "变成视频",
+    "sub": "示例数据 · 在 {device} 上生成"
   },
-  "compass": {
-    "title": "74 种炫酷\n可视化效果",
-    "accent": "74 种炫酷",
-    "sub": "演示 · 指南针、雷达、HUD 等"
+  "showoff": {
+    "title": "85 种方式\n观看传感器",
+    "accent": "85 种方式",
+    "sub": "演示 · 指南针、步数、地平线等"
   },
-  "steps": {
-    "title": "每一步\n都清晰醒目",
-    "accent": "清晰醒目",
-    "sub": "演示 · 步数、距离、配速和楼层"
+  "sensors": {
+    "title": "所有传感器\n尽在一个 App",
+    "accent": "一个 App",
+    "sub": "运动、GPS、海拔、磁场"
   },
-  "attitude": {
-    "title": "实时看见\n设备运动",
-    "accent": "实时",
-    "sub": "演示 · 陀螺仪、地平仪和 3D 设备"
+  "ride": {
+    "title": "倾斜驾驶\n3D 载具",
+    "accent": "3D 载具",
+    "sub": "赛车、滑雪板或太空"
   },
-  "cpu": {
-    "title": "看处理器\n如何工作",
-    "accent": "处理器",
-    "sub": "每核负载、内存与散热"
+  "trail": {
+    "title": "记录你的\nGPS 轨迹",
+    "accent": "GPS 轨迹",
+    "sub": "模拟步行 · 速度、爬升、罗盘"
   },
   "depth": {
     "title": "用 LiDAR\n测量距离",
@@ -40,13 +40,13 @@
     "sub": "翻译照片、语音和文字"
   },
   "network": {
-    "title": "专业网络\n工具箱",
-    "accent": "网络",
-    "sub": "dig、DoH、netcat、WebSocket、SIP"
+    "title": "Ping、路由追踪\n与 DNS",
+    "accent": "Ping、路由追踪",
+    "sub": "还有端口、HTTP、TLS 和 WebSocket"
   },
   "logger": {
-    "title": "记录传感器数据\n导出为 CSV",
-    "accent": "导出为 CSV",
+    "title": "记录传感器\n导出数据",
+    "accent": "导出数据",
     "sub": "演示 · CSV · JSON · SQLite"
   }
 }

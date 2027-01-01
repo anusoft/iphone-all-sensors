@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a compose manifest: every locale x screen for one device class.
-usage: build_manifest.py <iphone|ipad> <raw_root> <art_dir> <out_root> > manifest.json
-raw_root/<appLang>/<screen>.png come from capture_all.sh; captions from docs/appstore/screenshots/captions/<locale>.json.
+usage: build_manifest.py <iphone|ipad> <raw_root> <art_dir> <out_root> [langs...] > manifest.json
+raw_root/<appLang>/<screen>.png come from capture_all.sh, raw_root/recap/<style>-<appLang>.png from Scripts/recap/render.sh; captions from docs/appstore/screenshots/captions/<locale>.json.
 Output: <out_root>/<locale>/<slot>-NN-<screen>.png (deliver reads fastlane/screenshots/<locale>/)."""
 import json, os, sys
 
@@ -10,32 +10,52 @@ CAPS = os.path.join(REPO, "docs/appstore/screenshots/captions")
 # App Store locale -> in-app language code (LocalizationManager.AppLanguage)
 LOCALES = {"en-US": "en", "ar-SA": "ar", "bn-BD": "bn", "de-DE": "de", "es-MX": "es", "fr-FR": "fr", "hi": "hi", "it": "it",
            "ja": "ja", "ko": "ko", "pt-BR": "pt", "ru": "ru", "th": "th", "ur-PK": "ur", "zh-Hans": "zh"}
-# order = App Store order; (screen, background, accent colour)
-SCREENS = [("cockpit", "bg-01-cockpit", "#E35BFF"), ("dashboard", "bg-02-dashboard", "#3FA9FF"),
-           ("compass", "bg-03-compass", "#FF4F9A"), ("steps", "bg-04-steps", "#FFB020"),
-           ("attitude", "bg-05-attitude", "#FFA552"), ("cpu", "bg-06-cpu", "#4C8DFF"),
-           ("depth", "bg-07-depth", "#FFD23F"), ("ai", "bg-08-ai", "#D77BFF"),
-           ("network", "bg-09-network", "#2FE0E8"), ("logger", "bg-10-logger", "#3BE08A")]
+# Order = App Store order: (screen, accent colour, layout). The background is art/bg-NN-<screen>.jpg.
+# Layouts (compose.swift): classic, tilt (angle), fan and front (left/right pictures behind or before the device), pop (one part magnified).
+# `shot`, `left` and `right` name captures from screens.txt; "recap:<style>" is a frame from Scripts/recap/render.sh.
+# `crop` is x, y, width, height of the magnified part, 0...1 from the top left, for (iPhone, iPad).
+SCREENS = [
+    ("cockpit", "#E35BFF", {"layout": "tilt", "angle": 6}),
+    ("recap", "#2FE6C8", {"layout": "front", "left": "recap:poster", "right": "recap:aurora", "sidesAreCards": True}),
+    ("showoff", "#FF4F9A", {"layout": "front", "shot": "compass", "left": "steps", "right": "attitude"}),
+    ("sensors", "#3FA9FF", {}),
+    ("ride", "#FFA552", {"layout": "fan", "left": "snow", "right": "solar"}),
+    ("trail", "#5BE37A", {"layout": "tilt", "angle": -6}),
+    ("depth", "#FFD23F", {}),
+    ("ai", "#D77BFF", {"layout": "tilt", "angle": 6}),
+    ("network", "#2FE0E8", {"layout": "pop", "crop": ((0.04, 0.461, 0.92, 0.275), (0.04, 0.461, 0.92, 0.275))}),
+    ("logger", "#9BE03B", {"layout": "pop", "crop": ((0.03, 0.275, 0.94, 0.17), (0.03, 0.275, 0.94, 0.17))}),
+]
 SIZE = {"iphone": (1320, 2868, "iphone-6.9", "iPhone"), "ipad": (2064, 2752, "ipad-13", "iPad")}
 
 def main():
-    device, raw, art, out = sys.argv[1:5]
+    device, raw, art, out, *only = sys.argv[1:]
     w, h, slot, name = SIZE[device]
     jobs = []
     for loc, lang in LOCALES.items():
+        if only and lang not in only:
+            continue
         path = os.path.join(CAPS, f"{loc}.json")
         if not os.path.exists(path):
             print(f"skip {loc}: no captions", file=sys.stderr); continue
         caps = json.load(open(path))
-        for i, (scr, bg, col) in enumerate(SCREENS, 1):
-            c = caps[scr]
-            shot = os.path.join(raw, lang, f"{scr}.png")
-            if not os.path.exists(shot):
-                print(f"missing {shot}", file=sys.stderr); continue
-            jobs.append({"bg": os.path.join(art, bg + ".jpg"), "shot": shot,
-                         "out": os.path.join(out, loc, f"{slot}-{i:02d}-{scr}.png"),
-                         "title": c["title"].replace("{device}", name), "accent": c["accent"].replace("{device}", name),
-                         "sub": c["sub"].replace("{device}", name), "color": col, "width": w, "height": h, "device": device})
+
+        def picture(name):
+            style = name.partition(":")[2]
+            p = os.path.join(raw, "recap", f"{style}-{lang}.png") if style else os.path.join(raw, lang, f"{name}.png")
+            if not os.path.exists(p):
+                sys.exit(f"missing {p}")
+            return p
+
+        for i, (scr, col, look) in enumerate(SCREENS, 1):
+            c, look = caps[scr], dict(look)
+            job = {"bg": os.path.join(art, f"bg-{i:02d}-{scr}.jpg"), "shot": picture(look.pop("shot", scr)),
+                   "out": os.path.join(out, loc, f"{slot}-{i:02d}-{scr}.png"), "color": col, "width": w, "height": h, "device": device}
+            job |= {k: c[k].replace("{device}", name) for k in ("title", "accent", "sub")}
+            job |= {k: picture(look.pop(k)) for k in ("left", "right") if k in look}
+            if "crop" in look:
+                look["crop"] = look["crop"][device == "ipad"]
+            jobs.append(job | look)
     json.dump(jobs, sys.stdout, ensure_ascii=False, indent=1)
 
 if __name__ == "__main__":

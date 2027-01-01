@@ -5,30 +5,30 @@
     "accent": "cockpit",
     "sub": "Demo · 10 live AR flight displays"
   },
-  "dashboard": {
-    "title": "Test sensors\non your {device}",
-    "accent": "Test sensors",
-    "sub": "Demo · Accelerometer, compass and GPS"
+  "recap": {
+    "title": "Your Health year\nas a video",
+    "accent": "as a video",
+    "sub": "Sample data · Made on your {device}"
   },
-  "compass": {
-    "title": "Check your\ncompass",
-    "accent": "compass",
-    "sub": "Demo · 74 full-screen sensor views"
+  "showoff": {
+    "title": "85 ways to\nsee your sensors",
+    "accent": "85 ways",
+    "sub": "Demo · Compass, steps, horizon and more"
   },
-  "steps": {
-    "title": "Every step,\nbig and bold",
-    "accent": "big and bold",
-    "sub": "Demo · Steps, distance, pace and floors"
+  "sensors": {
+    "title": "Every sensor\nin one app",
+    "accent": "one app",
+    "sub": "Motion, GPS, altitude, magnetic field"
   },
-  "attitude": {
-    "title": "See motion\nin real time",
-    "accent": "real time",
-    "sub": "Demo · Gyroscope, horizon and 3D device"
+  "ride": {
+    "title": "Tilt to drive\n3D rides",
+    "accent": "3D rides",
+    "sub": "Race car, snowboard or deep space"
   },
-  "cpu": {
-    "title": "Track CPU load\nover time",
-    "accent": "CPU load",
-    "sub": "Current, average and peak load"
+  "trail": {
+    "title": "Record your\nGPS trail",
+    "accent": "GPS trail",
+    "sub": "Simulated walk · Speed, climb, compass"
   },
   "depth": {
     "title": "Measure with\nLiDAR depth",
@@ -36,18 +36,18 @@
     "sub": "Demo · Tap to measure, export PLY and PNG"
   },
   "ai": {
-    "title": "On-device\nAI pipelines",
-    "accent": "AI pipelines",
+    "title": "On-device\nAI tools",
+    "accent": "AI tools",
     "sub": "Translate photos, speech and text"
   },
   "network": {
-    "title": "Test your\nconnection",
-    "accent": "connection",
-    "sub": "Ping, traceroute and secure DNS"
+    "title": "Ping, trace\nand DNS tools",
+    "accent": "Ping, trace",
+    "sub": "Plus ports, HTTP, TLS and WebSocket"
   },
   "logger": {
-    "title": "Record readings\nExport to CSV",
-    "accent": "Export to CSV",
+    "title": "Record sensors\nExport the data",
+    "accent": "Export the data",
     "sub": "Demo · CSV · JSON · SQLite"
   }
 }
