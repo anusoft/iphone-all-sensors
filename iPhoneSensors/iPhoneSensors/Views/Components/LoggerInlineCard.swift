@@ -31,6 +31,8 @@ struct LoggerSessionControl: View {
                 isRecording ? localization.t(stopTitleKey) : localization.t(startTitleKey),
                 systemImage: isRecording ? "stop.fill" : "record.circle.fill"
             )
+            // Inside a list the icon would take the button's own colour and disappear.
+            .labelStyle(.titleAndIcon)
             .font(.subheadline.weight(.semibold))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)

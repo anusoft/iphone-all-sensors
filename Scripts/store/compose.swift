@@ -10,6 +10,12 @@ struct Job: Decodable {
     let color: String            // accent hex, e.g. "#FF4FD8"
     let width: Int, height: Int
     let device: String           // "iphone" | "ipad"
+    // Highlight layouts. Every picture in them is a real capture or a frame from the app's own recap drawing code.
+    var layout: String?          // "classic" (default) | "tilt" | "fan" | "pop"
+    var angle: Double?           // tilt in degrees; positive leans left
+    var left: String?, right: String?   // fan: pictures behind the centre device
+    var sidesAreCards: Bool?     // fan: plain rounded cards (recap frames) instead of devices
+    var crop: [Double]?          // pop: x, y, width, height of the magnified part, 0...1 from the top left of the capture
 }
 
 func color(_ hex: String, _ a: CGFloat = 1) -> NSColor {
@@ -41,6 +47,63 @@ func fit(_ make: (CGFloat) -> NSAttributedString, start: CGFloat, maxW: CGFloat,
         if b.height <= maxH && b.width <= maxW - 4 { return (s, CGSize(width: maxW, height: ceil(b.height))) }
         precondition(size > 18, "Caption too long: \(s.string)")
         size -= 2
+    }
+}
+
+/// Draws captures in a dark bezel with an accent glow.
+struct Stage {
+    let ctx: CGContext, W: CGFloat, ipad: Bool, accent: NSColor
+
+    func bezel(_ width: CGFloat) -> CGFloat { width * (ipad ? 0.022 : 0.032) }
+
+    func device(_ shot: NSImage, centre: NSPoint, width: CGFloat, angle: CGFloat, card: Bool = false) {
+        let height = width * shot.size.height / shot.size.width
+        let edge = card ? 0 : bezel(width), radius = card ? width * 0.06 : width * (ipad ? 0.03 : 0.125)
+        let screen = NSRect(x: -width / 2, y: -height / 2, width: width, height: height)
+        let body = screen.insetBy(dx: -edge, dy: -edge)
+        ctx.saveGState()
+        ctx.translateBy(x: centre.x, y: centre.y)
+        ctx.rotate(by: angle * .pi / 180)
+        ctx.saveGState()
+        let glow = NSShadow(); glow.shadowColor = accent.withAlphaComponent(card ? 0.35 : 0.55); glow.shadowBlurRadius = W * 0.07; glow.shadowOffset = .zero
+        glow.set()
+        NSColor(white: 0.04, alpha: 1).setFill()
+        NSBezierPath(roundedRect: body, xRadius: radius + edge, yRadius: radius + edge).fill()
+        ctx.restoreGState()
+        if !card {
+            let rim = NSBezierPath(roundedRect: body.insetBy(dx: 2, dy: 2), xRadius: radius + edge - 2, yRadius: radius + edge - 2)
+            rim.lineWidth = max(3, W * 0.0035)
+            NSColor(white: 0.45, alpha: 1).setStroke(); rim.stroke()
+        }
+        ctx.saveGState()
+        NSBezierPath(roundedRect: screen, xRadius: radius, yRadius: radius).setClip()
+        shot.draw(in: screen)
+        ctx.restoreGState()
+        ctx.restoreGState()
+    }
+
+    /// Lifts one part of the capture off the screen, larger, over the place it comes from.
+    func magnify(_ shot: NSImage, crop: [CGFloat], centre: NSPoint, width: CGFloat) {
+        guard let image = shot.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        let pw = CGFloat(image.width), ph = CGFloat(image.height)
+        guard let part = image.cropping(to: CGRect(x: crop[0] * pw, y: crop[1] * ph, width: crop[2] * pw, height: crop[3] * ph)) else { return }
+        let height = width * ph / pw, scale = (W * 0.93) / (crop[2] * width)
+        let w = crop[2] * width * scale, h = crop[3] * height * scale
+        let y = centre.y + height / 2 - (crop[1] + crop[3] / 2) * height
+        let box = NSRect(x: (W - w) / 2, y: y - h / 2, width: w, height: h), radius = W * 0.035
+        let path = NSBezierPath(roundedRect: box, xRadius: radius, yRadius: radius)
+        ctx.saveGState()
+        let shade = NSShadow(); shade.shadowColor = NSColor(white: 0, alpha: 0.85); shade.shadowBlurRadius = W * 0.06; shade.shadowOffset = NSSize(width: 0, height: -W * 0.015)
+        shade.set(); NSColor.black.setFill(); path.fill()
+        ctx.restoreGState()
+        ctx.saveGState()
+        path.setClip(); ctx.interpolationQuality = .high
+        NSImage(cgImage: part, size: NSSize(width: part.width, height: part.height)).draw(in: box)
+        ctx.restoreGState()
+        ctx.saveGState()
+        let glow = NSShadow(); glow.shadowColor = accent; glow.shadowBlurRadius = W * 0.02; glow.shadowOffset = .zero; glow.set()
+        path.lineWidth = W * 0.005; accent.setStroke(); path.stroke()
+        ctx.restoreGState()
     }
 }
 
@@ -78,31 +141,38 @@ func render(_ job: Job) throws {
     sub.draw(with: NSRect(x: margin, y: y, width: W - margin * 2, height: sSize.height), options: [.usesLineFragmentOrigin, .usesFontLeading])
     let textBottom = y
 
-    // 3. device: real screenshot in a dark bezel, accent glow, bleeding off the bottom on iPhone
+    // 3. the real screenshot(s)
     guard let shot = NSImage(contentsOfFile: job.shot) else { throw NSError(domain: "compose", code: 2, userInfo: [NSLocalizedDescriptionKey: "missing \(job.shot)"]) }
-    let devW = W * (ipad ? 0.84 : 0.83)
-    let devH = devW * shot.size.height / shot.size.width
-    let bezel = devW * (ipad ? 0.022 : 0.032)
-    let screenRadius = devW * (ipad ? 0.03 : 0.125)
-    let gap = H * 0.025
-    let screen = NSRect(x: (W - devW) / 2, y: textBottom - gap - bezel - devH, width: devW, height: devH)
-    let body = screen.insetBy(dx: -bezel, dy: -bezel)
-    let bodyPath = NSBezierPath(roundedRect: body, xRadius: screenRadius + bezel, yRadius: screenRadius + bezel)
-
-    ctx.saveGState()
-    let glow = NSShadow(); glow.shadowColor = color(job.color, 0.55); glow.shadowBlurRadius = W * 0.07; glow.shadowOffset = .zero
-    glow.set()
-    NSColor(white: 0.04, alpha: 1).setFill(); bodyPath.fill()
-    ctx.restoreGState()
-    // metallic edge
-    let edgePath = NSBezierPath(roundedRect: body.insetBy(dx: 2, dy: 2), xRadius: screenRadius + bezel - 2, yRadius: screenRadius + bezel - 2)
-    edgePath.lineWidth = max(3, W * 0.0035)
-    NSColor(white: 0.45, alpha: 1).setStroke(); edgePath.stroke()
-    // screen
-    ctx.saveGState()
-    NSBezierPath(roundedRect: screen, xRadius: screenRadius, yRadius: screenRadius).setClip()
-    shot.draw(in: screen)
-    ctx.restoreGState()
+    let stage = Stage(ctx: ctx, W: W, ipad: ipad, accent: color(job.color))
+    let gap = H * 0.025, ratio = shot.size.height / shot.size.width
+    func topCentre(_ width: CGFloat, drop: CGFloat = 0) -> NSPoint {
+        NSPoint(x: W / 2, y: textBottom - gap - drop - stage.bezel(width) - width * ratio / 2)
+    }
+    switch job.layout ?? "classic" {
+    case "tilt":
+        let width = W * (ipad ? 0.82 : 0.80)
+        let angle = CGFloat(job.angle ?? 7)
+        // A turned device needs more room above its higher corner.
+        stage.device(shot, centre: topCentre(width, drop: abs(sin(angle * .pi / 180)) * width * 0.42), width: width, angle: angle)
+    case "fan":
+        let width = W * (ipad ? 0.62 : 0.64), side = width * 0.84
+        let centre = topCentre(width, drop: H * 0.012)
+        for (path, sign) in [(job.left, CGFloat(-1)), (job.right, CGFloat(1))] {
+            guard let path else { continue }
+            guard let picture = NSImage(contentsOfFile: path) else { throw NSError(domain: "compose", code: 2, userInfo: [NSLocalizedDescriptionKey: "missing \(path)"]) }
+            let at = NSPoint(x: W / 2 + sign * W * (ipad ? 0.285 : 0.30), y: centre.y - H * 0.012)
+            stage.device(picture, centre: at, width: side, angle: -sign * 9, card: job.sidesAreCards ?? false)
+        }
+        stage.device(shot, centre: centre, width: width, angle: 0)
+    case "pop":
+        let width = W * (ipad ? 0.78 : 0.76)
+        let centre = topCentre(width)
+        stage.device(shot, centre: centre, width: width, angle: 0)
+        if let c = job.crop, c.count == 4 { stage.magnify(shot, crop: c.map { CGFloat($0) }, centre: centre, width: width) }
+    default:
+        let width = W * (ipad ? 0.84 : 0.83)
+        stage.device(shot, centre: topCentre(width), width: width, angle: 0)
+    }
 
     NSGraphicsContext.restoreGraphicsState()
     // App Store rejects alpha: flatten to opaque RGB PNG

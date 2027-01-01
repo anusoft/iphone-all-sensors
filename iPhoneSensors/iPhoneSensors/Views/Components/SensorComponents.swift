@@ -424,6 +424,8 @@ struct ReadingPair<Key: View, Reading: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         }
+        // A list gives labels its own style, which has no width of its own: the title vanished and the row grew.
+        .labelStyle(.titleAndIcon)
     }
 }
 

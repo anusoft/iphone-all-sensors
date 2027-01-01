@@ -98,6 +98,15 @@ struct LoggerOverviewView: View {
             }
         }
         .onDisappear { sessionTimer?.cancel() }
+#if DEBUG
+        .task {
+            // `--record` starts a real recording of every sensor, for store captures.
+            guard CommandLine.arguments.contains("--record"), loggingService.activeSessionDisplayID == nil else { return }
+            masterEnabled = true
+            loggingService.resetToDefaults(SensorID.allCases)
+            await loggingService.startSessionFromUI()
+        }
+#endif
     }
 
     /// "All on" / "All off" / "n of m on" summary for a set of sensors.

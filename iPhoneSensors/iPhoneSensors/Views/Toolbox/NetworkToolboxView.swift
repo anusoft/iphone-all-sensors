@@ -124,13 +124,30 @@ private struct NetworkToolboxContent: View {
     @State private var httpMethod = "HEAD"
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+#if DEBUG
+                .task {
+                    // `--net-ping` shows the ping tool with a real measurement, for store captures.
+                    guard CommandLine.arguments.contains("--net-ping") else { return }
+                    pingInterval = 0.2
+                    runner.prepare()
+                    startPing()
+                    try? await Task.sleep(for: .seconds(4))
+                    proxy.scrollTo("tools", anchor: .top)
+                }
+#endif
+        }
+    }
+
+    private var page: some View {
         TBPage(title: L("Network Toolbox"), api: "Network.framework · NWPathMonitor · NWConnection · URLSession", sectioned: true) {
             // Everything that works on this device first …
             TBPanelGrid {
                 overviewPanel
                 vpnPanel
                 surveyorPanel
-                toolsPanel
+                toolsPanel.id("tools")
                 interfacesPanel
                 dnsProxyPanel
                 if wifiUsable { wifiPanel }
@@ -579,6 +596,19 @@ private struct NetworkToolboxContent: View {
     }
 
     // Ping
+    private func startPing() {
+        let host = pingHost.trimmingCharacters(in: .whitespaces), count = pingCount, interval = pingInterval, v6 = pingIPv6
+        let log = runner.log
+        let rr = runner
+        runner.start { flag in
+            _ = await netRunBlocking {
+                NetPing.run(host: host, count: count, interval: interval, timeout: max(1, interval * 2), preferIPv6: v6,
+                            payload: 56, cancel: flag, log: log,
+                            stats: { st in DispatchQueue.main.async { MainActor.assumeIsolated { if !flag.isCancelled { rr.pingStats = st } } } })
+            }
+        }
+    }
+
     private var pingTool: some View {
         VStack(alignment: .leading, spacing: 10) {
             TBField(placeholder: L("host or IP"), text: $pingHost)
@@ -588,18 +618,7 @@ private struct NetworkToolboxContent: View {
             }
             .toolboxSegments(minWidth: 256)
             Toggle(L("Prefer IPv6 (ICMPv6)"), isOn: $pingIPv6).font(.footnote).tint(TB.network)
-            runStop(L("Ping")) {
-                let host = pingHost.trimmingCharacters(in: .whitespaces), count = pingCount, interval = pingInterval, v6 = pingIPv6
-                let log = runner.log
-                let rr = runner
-                runner.start { flag in
-                    _ = await netRunBlocking {
-                        NetPing.run(host: host, count: count, interval: interval, timeout: max(1, interval * 2), preferIPv6: v6,
-                                    payload: 56, cancel: flag, log: log,
-                                    stats: { st in DispatchQueue.main.async { MainActor.assumeIsolated { if !flag.isCancelled { rr.pingStats = st } } } })
-                    }
-                }
-            }
+            runStop(L("Ping"), startPing)
             if runner.pingStats.sent > 0 {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
                     statTile(L("sent"), "\(runner.pingStats.sent)")

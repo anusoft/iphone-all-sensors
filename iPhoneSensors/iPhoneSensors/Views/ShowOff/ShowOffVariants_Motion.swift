@@ -2705,17 +2705,17 @@ private struct GyroCockpit: View {
     }
     private var horizon: some View {
         ZStack {
-            Circle().strokeBorder(.white.opacity(0.2), lineWidth: 2)
-            Circle()
-                .fill(LinearGradient(colors: [Color(red: 0.40, green: 0.62, blue: 0.85),
-                                              Color(red: 0.40, green: 0.62, blue: 0.85),
-                                              Color(red: 0.55, green: 0.40, blue: 0.20),
-                                              Color(red: 0.55, green: 0.40, blue: 0.20)],
+            // Much larger than the dial, so sky and ground still fill it when they are turned and moved.
+            Rectangle()
+                .fill(LinearGradient(stops: [.init(color: Color(red: 0.40, green: 0.62, blue: 0.85), location: 0.45),
+                                             .init(color: Color(red: 0.55, green: 0.40, blue: 0.20), location: 0.55)],
                                      startPoint: .top, endPoint: .bottom))
-                .clipShape(Circle())
+                .frame(width: 800, height: 800)
                 .rotationEffect(.degrees(roll * 180 / .pi))
                 .offset(y: CGFloat(pitch) * 60)
+                .frame(width: 260, height: 260)
                 .clipShape(Circle())
+            Circle().strokeBorder(.white.opacity(0.2), lineWidth: 2)
             // pitch ladder (10° steps)
             ForEach([-30, -20, -10, 10, 20, 30], id: \.self) { p in
                 Rectangle().fill(.white.opacity(0.4))

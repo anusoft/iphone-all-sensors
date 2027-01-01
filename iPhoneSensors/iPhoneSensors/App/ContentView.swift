@@ -66,11 +66,11 @@ struct ContentView: View {
         return args[idx + 1]
     }
 
-    /// Launch with `--ride <name>` (`solar` or a `Ride` name such as `Starship`) to open a cockpit for store captures.
+    /// Launch with `--ride <name>` (`solar` or a `Ride` name such as `Race_car`) to open a cockpit for store captures.
     private var rideArg: String? {
         let args = CommandLine.arguments
         guard let idx = args.firstIndex(of: "--ride"), idx + 1 < args.count else { return nil }
-        return args[idx + 1]
+        return args[idx + 1].replacingOccurrences(of: "_", with: " ")
     }
 
     var body: some View {
@@ -159,7 +159,7 @@ struct ContentView: View {
 
 // MARK: - App tabs
 
-enum AppTab: Hashable {
+enum AppTab: String {
     case sensors, tools, system, health, logger
 }
 
@@ -167,7 +167,12 @@ enum AppTab: Hashable {
 @MainActor
 final class AppTabRouter: ObservableObject {
     static let shared = AppTabRouter()
-    @Published var selected: AppTab = .sensors
+    @Published var selected: AppTab = {
+        // Launch with `--tab <name>` (sensors|tools|system|health|logger) for runtime checks and store captures.
+        let args = CommandLine.arguments
+        guard let idx = args.firstIndex(of: "--tab"), idx + 1 < args.count else { return .sensors }
+        return AppTab(rawValue: args[idx + 1]) ?? .sensors
+    }()
 }
 
 // MARK: - System tab: Device · Environment · Diagnostics

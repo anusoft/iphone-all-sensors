@@ -63,6 +63,11 @@ for look in styles where list("style")?.contains(look.id) ?? true {
                 let target = out.appendingPathComponent(name + ".mp4")
                 try? FileManager.default.removeItem(at: target)
                 try FileManager.default.moveItem(at: url, to: target)
+            } else if let scene = options["still"].flatMap(RecapScene.init(rawValue:)) {
+                // One finished scene at full size, for store pictures.
+                guard let index = film.pages.firstIndex(where: { $0.scene == scene }),
+                      let image = await RecapVideo.image(film.frame(at: film.timeline.starts[index] + film.timeline.lengths[index] - film.timeline.overlap - 0.05)) else { continue }
+                try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(name + ".png"))
             } else { try await sheet(film, name) }
             print(name, String(format: "%.1f s", film.timeline.duration), film.font.title)
         }

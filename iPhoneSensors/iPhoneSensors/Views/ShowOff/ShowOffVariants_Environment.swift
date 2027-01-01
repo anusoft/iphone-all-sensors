@@ -650,12 +650,12 @@ private struct MotionFlight: View {
     }
     private func horizon(pitch: Double, roll: Double) -> some View {
         ZStack {
-            Rectangle().fill(LinearGradient(colors: [
-                Color(red: 0.30, green: 0.55, blue: 0.78),
-                Color(red: 0.30, green: 0.55, blue: 0.78),
-                Color(red: 0.55, green: 0.40, blue: 0.20),
-                Color(red: 0.55, green: 0.40, blue: 0.20)
+            // Much larger than the dial, so sky and ground still fill it when they are turned and moved.
+            Rectangle().fill(LinearGradient(stops: [
+                .init(color: Color(red: 0.30, green: 0.55, blue: 0.78), location: 0.45),
+                .init(color: Color(red: 0.55, green: 0.40, blue: 0.20), location: 0.55)
             ], startPoint: .top, endPoint: .bottom))
+                .frame(width: 900, height: 900)
                 .rotationEffect(.degrees(roll * 180 / .pi))
                 .offset(y: CGFloat(pitch) * 80)
             Rectangle().fill(.white.opacity(0.6)).frame(width: 300, height: 2)
