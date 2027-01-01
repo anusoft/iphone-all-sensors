@@ -78,7 +78,7 @@ enum SessionContents {
             for format in [LogFormat.csv, .jsonl] {
                 let file = folder.appendingPathComponent(LogStorageManager.sessionFileName(for: sensor, format: format))
                 guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { continue }
-                let lines = data.reduce(into: 0) { if $1 == 0x0A { $0 += 1 } }
+                let lines = data.withUnsafeBytes { bytes in bytes.reduce(into: 0) { if $1 == 0x0A { $0 += 1 } } }
                 let entries = format == .csv ? lines - 1 : lines   // A CSV file starts with the column names.
                 if entries > 0 { counts[sensor.rawValue, default: 0] += entries }
             }

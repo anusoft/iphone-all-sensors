@@ -18,6 +18,8 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 - Low Power Mode and heat now slow the motion sensors when they begin and end, not only at launch. A recording goes on at the slower rate. Before, it could lose every sample after a first run in Low Power Mode.
 - "Start Sensor Recording" in Siri says why nothing is being recorded instead of "started".
 - "By sensor" shows the newest recording, not a random one. A recording cut off by closing the app is no longer shown as active.
+- A recording's page lists every sensor in it. Sensors written to CSV or JSON Lines (disk, uptime and others by default) were missing there, although their files were in the folder.
+- "Start Log Session", "Stop Log Session" and the two slow-down notices were English in ten languages. `validate_localization.rb` missed them because the key arrives in a variable. It now checks every key that appears in the code.
 
 **Also fixed:** the "All sensors" row in the Logger lost its label and grew tall. The Start and Stop icons were invisible. The Flight Horizon and the attitude dial had gaps when tilted. The Signal City antenna stands on its tower.
 

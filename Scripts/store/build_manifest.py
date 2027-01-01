@@ -26,6 +26,8 @@ SCREENS = [
     ("network", "#2FE0E8", {"layout": "pop", "crop": ((0.04, 0.461, 0.92, 0.275), (0.04, 0.461, 0.92, 0.275))}),
     ("logger", "#9BE03B", {"layout": "pop", "crop": ((0.03, 0.275, 0.94, 0.17), (0.03, 0.275, 0.94, 0.17))}),
 ]
+# A script with tall lines moves the part down.
+CROPS = {("logger", "ur"): ((0.03, 0.308, 0.94, 0.184), (0.03, 0.308, 0.94, 0.184))}
 SIZE = {"iphone": (1320, 2868, "iphone-6.9", "iPhone"), "ipad": (2064, 2752, "ipad-13", "iPad")}
 
 def main():
@@ -54,7 +56,7 @@ def main():
             job |= {k: c[k].replace("{device}", name) for k in ("title", "accent", "sub")}
             job |= {k: picture(look.pop(k)) for k in ("left", "right") if k in look}
             if "crop" in look:
-                look["crop"] = look["crop"][device == "ipad"]
+                look["crop"] = CROPS.get((scr, lang), look["crop"])[device == "ipad"]
             jobs.append(job | look)
     json.dump(jobs, sys.stdout, ensure_ascii=False, indent=1)
 
