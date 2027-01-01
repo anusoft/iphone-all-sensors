@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>All Sensors: live iPhone &amp; iPad sensor viewer, LiDAR, network and on-device AI tools</title>
-    <meta name="description" content="Test iPhone and iPad sensors live: accelerometer, gyroscope, compass, GPS, barometer and more. 74 visualizations, LiDAR depth, network tools, on-device AI translation and CSV/JSON logging. Private, on-device.">
-    <meta name="keywords" content="iPhone, sensors, iOS, SwiftUI, accelerometer, gyroscope, GPS, compass, CoreMotion, CoreLocation">
-    <meta property="og:title" content="All Sensors - iPhone Sensor Viewer">
-    <meta property="og:description" content="Live data from 21 iPhone and iPad sensors, 74 visualizations, LiDAR depth, network tools and on-device AI. Private, on-device.">
+    <title>All Sensors: test iPhone &amp; iPad sensors, measure with LiDAR, make a health recap video</title>
+    <meta name="description" content="Test iPhone and iPad sensors live: accelerometer, gyroscope, compass, GPS and barometer. Measure with LiDAR, run network tools, translate on-device, log to CSV and, from version 1.5, turn your Apple Health year into a video.">
+    <meta name="keywords" content="iPhone sensor test, accelerometer, gyroscope, compass, GPS, speedometer, altimeter, barometer, magnetometer, pedometer, LiDAR depth, health recap, year in review video, ping, traceroute, DNS lookup, OCR, on-device translation, sensor logger CSV, Shortcuts">
+    <meta property="og:title" content="All Sensors for iPhone and iPad">
+    <meta property="og:description" content="Live readings from 21 sensors, more than 70 visualizations, LiDAR depth, network tools, on-device AI and, from version 1.5, a yearly health recap video. Private, on-device.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://anusoft.github.io/iphone-all-sensors/">
     <link rel="canonical" href="https://anusoft.github.io/iphone-all-sensors/">
@@ -20,7 +20,7 @@
  "operatingSystem": "iOS 17 or later, iPadOS 17 or later",
  "applicationCategory": "UtilitiesApplication",
  "applicationSubCategory": "Developer Tools",
- "description": "All Sensors shows live data from 21 iPhone and iPad sensors in one place, with 74 full-screen visualizations, LiDAR depth measurement, network tools, on-device AI pipelines and CSV/JSON/SQLite logging. Available readings depend on hardware and permissions. Network tools contact external hosts when you run them.",
+ "description": "All Sensors shows live data from 21 iPhone and iPad sensors in one place, with more than 70 full-screen visualizations, LiDAR depth measurement, network tools, on-device AI pipelines and CSV/JSON/SQLite logging. From version 1.5 it also turns a year of Apple Health data into a video, on the device. Available readings depend on hardware and permissions. Network tools contact external hosts when you run them.",
  "url": "https://anusoft.github.io/iphone-all-sensors/",
  "downloadUrl": "https://apps.apple.com/app/id6776145177",
  "installUrl": "https://apps.apple.com/app/id6776145177",
@@ -52,12 +52,15 @@
  ],
  "featureList": [
   "Live readings from 21 sensors",
-  "74 Show-Off visualizations",
+  "More than 70 full-screen Show-Off visualizations",
   "AR Sensor Suite with 10 cockpit displays",
+  "Motion-controlled 3D rides and Solar Flight",
+  "Yearly Recap: a year of Apple Health as a video, made on the device (version 1.5 or later)",
   "LiDAR and TrueDepth depth measurement and export",
   "On-device AI pipelines: translate speech, photos and text",
-  "Network tools: dig, DoH, DoT, netcat, WebSocket, SIP",
+  "Network tools: ping, traceroute, dig, DoH, DoT, netcat, WebSocket, SIP",
   "Sensor logging to CSV, JSON and SQLite",
+  "Siri and Shortcuts actions",
   "No account, no analytics, no tracking"
  ]
 }
@@ -67,7 +70,14 @@
  "@context": "https://schema.org",
  "@type": "FAQPage",
  "mainEntity": [
-  {"@type": "Question", "name": "Why is a sensor unavailable or waiting for data?", "acceptedAnswer": {"@type": "Answer", "text": "Check the sensor page for hardware support and permission status. For example, GPS needs location access and a position fix. A missing reading does not mean zero. Some features require specific hardware, such as a LiDAR scanner for rear depth."}},
+  {
+   "@type": "Question",
+   "name": "Why is a sensor unavailable or waiting for data?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Check the sensor page for hardware support and permission status. For example, GPS needs location access and a position fix. A missing reading does not mean zero. Some features require specific hardware, such as a LiDAR scanner for rear depth."
+   }
+  },
   {
    "@type": "Question",
    "name": "What sensors does my iPhone have?",
@@ -81,7 +91,15 @@
    "name": "How do I test my iPhone accelerometer, gyroscope or compass?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Tap the sensor in All Sensors and move the device: you get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it into a full-screen visualization such as a flight HUD, compass rose, g-force scope, artificial horizon or 3D phone (74 visualizations in total)."
+    "text": "Tap the sensor in All Sensors and move the device: you get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it into a full-screen visualization such as a flight HUD, compass rose, g-force scope, artificial horizon or 3D phone. There are more than 70."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can I turn my year in Apple Health into a video?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes, from version 1.5. Yearly Recap reads one year from Apple Health and plays it as an animated clip: steps, workouts, rings, sleep, heart rate, records and more. Choose one of six styles, a font, a language and a shape, then save the video or share it. It is made on your iPhone or iPad and nothing is uploaded."
    }
   },
   {
@@ -105,7 +123,7 @@
    "name": "Can I translate photos, speech and text on-device?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Yes, on iOS 26. All Sensors' AI Pipelines chain Apple's on-device models: Speech to Translate, a live interpreter that speaks each translation, photo text translated in place, Text to Translate to Speech, read aloud, speech summaries, document questions and photo descriptions. Every step is timed."
+    "text": "Yes, on iOS 26 or later. All Sensors' AI Pipelines chain Apple's on-device models: Speech to Translate, a live interpreter that speaks each translation, photo text translated in place, Text to Translate to Speech, read aloud, speech summaries, document questions and photo descriptions. Every step is timed."
    }
   },
   {
@@ -121,14 +139,12 @@
    "name": "Does All Sensors collect my data?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "No. Sensor readings, recordings and AI processing stay on the device. There is no account, analytics, ads or tracking. The app only goes online when you run a network tool, look up your public IP, or name a place with Apple's geocoder."
+    "text": "No. Sensor readings, Health data, recordings and AI processing stay on the device unless you share them. There is no account, analytics, ads or tracking. The app goes online only when you use a feature that needs it: a network tool, public IP lookup, maps and place names from Apple, or optional downloads from Apple."
    }
   }
  ]
 }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg: #0a0a0a;
@@ -150,7 +166,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
             background: var(--bg);
             color: var(--text);
             line-height: 1.6;
@@ -455,37 +471,34 @@
 <body>
     <section class="hero">
         <div class="hero-content">
-            <span class="badge">📱 Open Source iOS App</span>
+            <span class="badge">Free for iPhone and iPad</span>
             <h1>All Sensors</h1>
-            <p class="subtitle">Display real-time data from all 21+ iPhone sensors with beautiful visualizations. Built with SwiftUI.</p>
+            <p class="subtitle">See what your iPhone and iPad sense, live. Test the compass, measure with LiDAR and record readings. From version 1.5, turn your year in Apple Health into a video. Your readings stay on your device.</p>
             <div class="cta-group">
-                <a href="https://github.com/anusoft/iphone-all-sensors" class="btn btn-primary">
-                    ⭐ View on GitHub
+                <a href="https://apps.apple.com/app/id6776145177" class="btn btn-primary">
+                    Download on the App Store
                 </a>
-                <a href="https://github.com/anusoft/iphone-all-sensors/archive/refs/heads/main.zip" class="btn btn-secondary">
-                    📥 Download
+                <a href="https://github.com/anusoft/iphone-all-sensors" class="btn btn-secondary">
+                    View the source code
                 </a>
             </div>
             <div class="stats">
                 <div class="stat">
-                    <div class="stat-number">21+</div>
+                    <div class="stat-number">21</div>
                     <div class="stat-label">Sensors</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-number">6</div>
-                    <div class="stat-label">Categories</div>
+                    <div class="stat-number">70+</div>
+                    <div class="stat-label">Full-screen views</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-number">10</div>
+                    <div class="stat-number">15</div>
                     <div class="stat-label">Languages</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-number">5.6k</div>
-                    <div class="stat-label">Lines of Code</div>
+                    <div class="stat-number">0</div>
+                    <div class="stat-label">Accounts, ads, trackers</div>
                 </div>
-            </div>
-            <div class="ai-badge">
-                🤖 Powered by Xiaomi MiMo 2.5 Pro
             </div>
         </div>
     </section>
@@ -539,7 +552,7 @@
 
     <section class="section" style="background: var(--card); border-radius: 24px; margin: 0 1rem;">
         <h2 class="section-title">Features</h2>
-        <p class="section-subtitle">Built with modern iOS development practices</p>
+        <p class="section-subtitle">Which readings you see depends on your device and permissions</p>
         <div class="feature-grid">
             <div class="feature">
                 <div class="feature-icon">⚡</div>
@@ -548,28 +561,28 @@
             </div>
             <div class="feature">
                 <div class="feature-icon">🎨</div>
-                <h3>Beautiful UI</h3>
-                <p>Gauges, 3D visualizations, animated compass</p>
+                <h3>Show-Off Mode</h3>
+                <p>More than 70 full-screen gauges, maps and 3D views</p>
             </div>
             <div class="feature">
-                <div class="feature-icon">🔐</div>
-                <h3>Permission Flow</h3>
-                <p>Guided onboarding explaining each permission</p>
+                <div class="feature-icon">🎬</div>
+                <h3>Yearly Recap</h3>
+                <p>Your Apple Health year as a video, made on the device (version 1.5 or later)</p>
             </div>
             <div class="feature">
-                <div class="feature-icon">🔍</div>
-                <h3>Search</h3>
-                <p>Find any sensor quickly</p>
+                <div class="feature-icon">📏</div>
+                <h3>LiDAR depth</h3>
+                <p>Tap a point for its distance and export the depth map</p>
             </div>
             <div class="feature">
-                <div class="feature-icon">🌍</div>
-                <h3>Multi-language</h3>
-                <p>10 languages supported</p>
+                <div class="feature-icon">🌐</div>
+                <h3>Network tools</h3>
+                <p>Ping, traceroute, DNS and port checks</p>
             </div>
             <div class="feature">
-                <div class="feature-icon">🌙</div>
-                <h3>Dark Mode</h3>
-                <p>Native dark mode support</p>
+                <div class="feature-icon">💾</div>
+                <h3>Sensor logger</h3>
+                <p>Record sessions and export CSV, JSON or SQLite</p>
             </div>
         </div>
     </section>
@@ -625,12 +638,13 @@
         <h2 class="section-title">Questions &amp; answers</h2>
         <details class="faq"><summary>Why is a sensor unavailable or waiting for data?</summary><p>Check the sensor page for hardware support and permission status. For example, GPS needs location access and a position fix. A missing reading does not mean zero. Some features require specific hardware, such as a LiDAR scanner for rear depth.</p></details>
         <details class="faq"><summary>What sensors does my iPhone have?</summary><p>Open All Sensors and the Sensors tab lists supported sensors, their availability and live readings: accelerometer, gyroscope, magnetometer, fused device motion, pedometer, altimeter/barometer, GPS, compass heading, battery, thermal state, CPU, memory, storage, Wi-Fi, cellular, Bluetooth, cameras and lenses, microphone level, proximity and torch. Each value names the iOS API that provides it.</p></details>
-        <details class="faq"><summary>How do I test my iPhone accelerometer, gyroscope or compass?</summary><p>Tap the sensor in All Sensors and move the device: you get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it into a full-screen visualization such as a flight HUD, compass rose, g-force scope, artificial horizon or 3D phone (74 visualizations in total).</p></details>
+        <details class="faq"><summary>How do I test my iPhone accelerometer, gyroscope or compass?</summary><p>Tap the sensor in All Sensors and move the device: you get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it into a full-screen visualization such as a flight HUD, compass rose, g-force scope, artificial horizon or 3D phone. There are more than 70.</p></details>
+        <details class="faq"><summary>Can I turn my year in Apple Health into a video?</summary><p>Yes, from version 1.5. Yearly Recap reads one year from Apple Health and plays it as an animated clip: steps, workouts, rings, sleep, heart rate, records and more. Choose one of six styles, a font, a language and a shape, then save the video or share it. It is made on your iPhone or iPad and nothing is uploaded.</p></details>
         <details class="faq"><summary>Can my iPhone measure distance with LiDAR?</summary><p>Yes, on iPhone and iPad Pro models with LiDAR or a TrueDepth camera. All Sensors&#x27; Manual Camera shows a live colour depth overlay; tap any point for its distance, then export the depth map as 16-bit PNG, float32, PLY point cloud or JSON.</p></details>
         <details class="faq"><summary>How can I record and export iPhone sensor data to CSV?</summary><p>In Logger, enable logging, choose sensors and set a recording interval for each. Start a session, then stop it before exporting. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Siri and Shortcuts can start and stop recordings.</p></details>
-        <details class="faq"><summary>Can I translate photos, speech and text on-device?</summary><p>Yes, on iOS 26. All Sensors&#x27; AI Pipelines chain Apple&#x27;s on-device models: Speech to Translate, a live interpreter that speaks each translation, photo text translated in place, Text to Translate to Speech, read aloud, speech summaries, document questions and photo descriptions. Every step is timed.</p></details>
+        <details class="faq"><summary>Can I translate photos, speech and text on-device?</summary><p>Yes, on iOS 26 or later. All Sensors&#x27; AI Pipelines chain Apple&#x27;s on-device models: Speech to Translate, a live interpreter that speaks each translation, photo text translated in place, Text to Translate to Speech, read aloud, speech summaries, document questions and photo descriptions. Every step is timed.</p></details>
         <details class="faq"><summary>Which network tools does All Sensors include?</summary><p>Ping, traceroute, dig with +trace and DNSSEC, secure DNS comparison over DoT and DoH, netcat over TCP/TLS, UDP, WebSocket, SIP OPTIONS, port checks, router and hop-device probes, plus Wi-Fi and VPN details. Tools iOS does not allow are listed separately with the reason.</p></details>
-        <details class="faq"><summary>Does All Sensors collect my data?</summary><p>No. Sensor readings, recordings and AI processing stay on the device. There is no account, analytics, ads or tracking. The app only goes online when you run a network tool, look up your public IP, or name a place with Apple&#x27;s geocoder.</p></details>
+        <details class="faq"><summary>Does All Sensors collect my data?</summary><p>No. Sensor readings, Health data, recordings and AI processing stay on the device unless you share them. There is no account, analytics, ads or tracking. The app goes online only when you use a feature that needs it: a network tool, public IP lookup, maps and place names from Apple, or optional downloads from Apple.</p></details>
         <p style="text-align:center;margin-top:1.5rem"><a class="btn btn-primary" href="https://apps.apple.com/app/id6776145177">Download on the App Store</a></p>
     </section>
 

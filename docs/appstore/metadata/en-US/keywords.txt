@@ -1,1 +1,1 @@
-accelerometer,gyroscope,gps,compass,barometer,magnetometer,depth,pedometer,dig,translate,ocr,logger
+accelerometer,gyroscope,gps,barometer,magnetometer,altimeter,speedometer,pedometer,ping,ocr,ai,level

@@ -1,3 +1,5 @@
 Novo: o Resumo do ano transforma seu ano no app Saúde em um vídeo animado, com o estilo, a fonte e o idioma que você escolher. Ele é criado no aparelho e nada é enviado.
 
 Crie um letreiro de LED com textos ou desenhos e 24 efeitos animados. As telas de sensores e ferramentas se adaptam aos modos retrato e paisagem e a janelas menores. No iOS e iPadOS 26 ou posterior, baixe detalhes 3D extras para os passeios e o Solar Flight.
+
+As ferramentas e as telas do Show-Off agora estão traduzidas para 15 idiomas.

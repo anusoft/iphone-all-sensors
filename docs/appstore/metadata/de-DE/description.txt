@@ -1,4 +1,4 @@
-Mit All Sensors testest du Beschleunigungssensor, Kompass und GPS auf dem iPhone oder iPad. Welche Messwerte du siehst, hängt von der Hardware und deinen Berechtigungen ab.
+Teste Beschleunigungssensor, Kompass und GPS auf dem iPhone oder iPad und mach aus deinem Jahr in Apple Health ein Video. Welche Messwerte du siehst, hängt von Hardware und Berechtigungen ab.
 
 WELCHE SENSOREN HAT MEIN IPHONE?
 Öffne den Tab „Sensoren“. Jeder Sensor zeigt, ob er vorhanden ist und was er gerade misst:
@@ -9,13 +9,17 @@ WELCHE SENSOREN HAT MEIN IPHONE?
 Jeder Wert nennt die iOS-API dahinter (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice …).
 
 WIE TESTE ICH BESCHLEUNIGUNGSSENSOR, GYROSKOP ODER KOMPASS?
-Tippe auf den Sensor und bewege das Gerät: Drei-Achsen-Diagramme, Anzeigen, Spitzenwerte und Betrag. Der Show-Off Mode zeigt alles im Vollbild: Flug-HUD, Kompassrose, g-Kraft-Oszilloskop, künstlicher Horizont, 3D-Smartphone und mehr (76 Visualisierungen). Wische, um Sensor und Stil zu wechseln.
+Tippe auf den Sensor und bewege das Gerät: Drei-Achsen-Diagramme, Anzeigen, Spitzenwerte und Betrag. Der Show-Off Mode zeigt alles im Vollbild: Flug-HUD, Kompassrose, g-Kraft-Oszilloskop, künstlicher Horizont, 3D-Smartphone und mehr (85 Visualisierungen).
+
+KANN ICH MEIN JAHR IN APPLE HEALTH ALS VIDEO SEHEN?
+Ja. Der Jahresrückblick macht aus Schritten, Trainings, Ringen, Schlaf, Herzfrequenz und Rekorden ein animiertes Video. Wähle einen von sechs Stilen, Schrift und Sprache und blende auf Wunsch die Zahlen aus. Das Video entsteht auf deinem Gerät, nichts wird hochgeladen.
+Mit deiner Erlaubnis zeigt der Health-Tab auch Herzfrequenz, Blutsauerstoff, Schritte und mehr. In Health wird nichts geschrieben.
 
 KANN ICH MIT LIDAR ENTFERNUNGEN MESSEN?
 Ja, auf iPhone und iPad Pro mit LiDAR oder TrueDepth. Die manuelle Kamera zeigt live eine farbige Tiefenüberlagerung. Tippe auf einen Punkt, um seine Entfernung zu sehen, und exportiere die Tiefenkarte als 16-Bit-PNG, float32, PLY-Punktwolke oder JSON. Außerdem: manuelle ISO, Verschlusszeit, Fokus, Weißabgleich, RAW und Fokus-Peaking.
 
 WAS KANN DIE KI AUF DEM GERÄT?
-Unter iOS 26 verketten AI Pipelines Apples On-Device-Modelle, und jeder Schritt wird gestoppt:
+Ab iOS 26 verketten AI Pipelines Apples On-Device-Modelle, und jeder Schritt wird gestoppt:
 • Sprache → Übersetzung und ein Live-Dolmetscher, der jede Übersetzung vorspricht
 • Text im Foto → Übersetzung, direkt auf dem Foto
 • Text → Übersetzung → Sprache, mit Rückübersetzung zur Qualitätskontrolle
@@ -29,14 +33,10 @@ WIE ZEICHNE ICH SENSORDATEN AUF UND EXPORTIERE SIE?
 Sensoren wählen, das Aufzeichnungsintervall pro Sensor einstellen und auf „Aufnehmen“ tippen. Sitzungen lassen sich als CSV, JSON oder SQLite für Excel, Numbers, Python oder R exportieren. Jeden Wert kannst du als Text, rohes JSON oder API-Namen kopieren. Siri & Kurzbefehle: Messwert abrufen, Aufnahme starten/stoppen, Daten exportieren.
 
 AR-SENSOR-SUITE
-10 Cockpit-Anzeigen (Raumschiff, Kampfjet, Landefähre, Sonar und mehr), gespeist von Live-Daten aus GPS, Kompass, Barometer und Bewegungssensoren.
-
-GESUNDHEIT
-Mit deiner Erlaubnis nur lesend aus HealthKit: Herzfrequenz, Blutsauerstoff, Atemfrequenz, Schritte, Energie, Distanz. In Health wird nichts geschrieben.
-Der Jahresrückblick macht aus deinem Jahr in Apple Health ein animiertes Video. Es entsteht auf deinem Gerät, nichts wird hochgeladen.
+10 Cockpit-Anzeigen (Raumschiff, Kampfjet, Landefähre, Sonar und mehr), gespeist von Live-Daten aus GPS, Kompass, Barometer und Bewegungssensoren. 3D-Fahrten und Solar Flight steuerst du durch Neigen.
 
 SIND MEINE DATEN PRIVAT?
 Ja. Messwerte, Health-Daten, Rückblicke, Aufnahmen und KI-Verarbeitung bleiben auf dem Gerät. Kein Konto, keine Analyse, keine Werbung, kein Tracking. Online geht die App nur, wenn du etwas auslöst: Netzwerk-Tool, öffentliche IP, Karte, Ortsname über Apples Geocoder oder optionale Downloads von Apple.
 
 FÜR WEN IST DIE APP?
-Entwickler, die Bewegungs- und Standortcode testen, Maker und Studierende, Drohnen- und RC-Piloten, Wanderer und Geocacher, Wetterfans, IT- und Netzwerk-Admins und alle, die die Sensoren eines gebrauchten oder reparierten iPhones prüfen.
+Entwickler, Maker und Studierende, Drohnenpiloten, Wanderer, Netzwerk-Admins und alle, die die Sensoren eines gebrauchten oder reparierten iPhones prüfen.

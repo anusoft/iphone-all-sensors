@@ -1,4 +1,4 @@
-Con All Sensors puedes probar el acelerómetro, la brújula y el GPS de tu iPhone o iPad. Las lecturas disponibles dependen del equipo y los permisos.
+Prueba el acelerómetro, la brújula y el GPS de tu iPhone o iPad y convierte tu año en Salud en un video. Las lecturas disponibles dependen del equipo y los permisos.
 
 ¿QUÉ SENSORES TIENE MI IPHONE?
 En la pestaña Sensores, cada sensor indica si está presente y qué mide ahora:
@@ -9,13 +9,17 @@ En la pestaña Sensores, cada sensor indica si está presente y qué mide ahora:
 Cada valor indica su API de iOS (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
 ¿CÓMO PRUEBO EL ACELERÓMETRO, EL GIROSCOPIO O LA BRÚJULA?
-Toca el sensor y mueve el dispositivo. Verás gráficas de tres ejes, indicadores, picos y magnitud. El modo Show-Off lo lleva a pantalla completa: HUD de vuelo, rosa de los vientos, osciloscopio de fuerza G, horizonte artificial, teléfono en 3D y más (76 visualizaciones). Desliza para cambiar sensor y estilo.
+Toca el sensor y mueve el dispositivo. Verás gráficas de tres ejes, indicadores, picos y magnitud. El modo Show-Off lo lleva a pantalla completa: HUD de vuelo, rosa de los vientos, osciloscopio de fuerza G, horizonte artificial, teléfono en 3D y más (85 visualizaciones).
+
+¿PUEDO CONVERTIR MI AÑO EN SALUD EN UN VIDEO?
+Sí. El Resumen del año crea un video animado con tus pasos, entrenamientos, anillos, sueño, frecuencia cardiaca y récords. Elige uno de seis estilos, la fuente y el idioma, y oculta los números si quieres. Se crea en tu dispositivo y no se sube nada.
+Con tu permiso, la pestaña Salud muestra frecuencia cardiaca, oxígeno en sangre, pasos y más. No se escribe nada en Salud.
 
 ¿PUEDO MEDIR DISTANCIAS CON LIDAR?
 Sí, en iPhone y iPad Pro con LiDAR o TrueDepth. La Cámara manual muestra en vivo una capa de profundidad a color. Toca un punto para ver su distancia y exporta el mapa de profundidad como PNG de 16 bits, float32, nube de puntos PLY o JSON. Además: ISO, obturador, enfoque y balance de blancos manuales, RAW y focus peaking.
 
 ¿QUÉ PUEDE HACER LA IA EN EL DISPOSITIVO?
-En iOS 26, los Flujos de IA (AI Pipelines) encadenan los modelos de Apple en el dispositivo y miden cada paso:
+Desde iOS 26, los Flujos de IA (AI Pipelines) encadenan los modelos de Apple en el dispositivo y miden cada paso:
 • Voz → Traducción y un Intérprete en vivo que lee en voz alta cada traducción
 • Texto de una foto → Traducción, mostrada sobre la foto
 • Texto → Traducción → Voz, con verificación de calidad por retrotraducción
@@ -29,14 +33,10 @@ Ping, traceroute, dig (+trace, DNSSEC), DNS seguro (comparación DoT/DoH), netca
 Elige los sensores, ajusta el intervalo de registro de cada sensor y toca Grabar. Las sesiones se exportan a CSV, JSON o SQLite para Excel, Numbers, Python o R. Copia valores como texto, JSON sin procesar o nombre de API. Siri y Atajos: Obtener lectura, Iniciar/Detener grabación, Exportar datos.
 
 SUITE DE SENSORES AR
-10 pantallas de cabina (nave espacial, avión de combate, módulo de aterrizaje, sonar y más) impulsadas por GPS, brújula, barómetro y movimiento en vivo.
-
-SALUD
-Con tu permiso, métricas de HealthKit de solo lectura: frecuencia cardiaca, oxígeno en sangre, frecuencia respiratoria, pasos, energía, distancia. No se escribe nada en Salud.
-El Resumen del año convierte tu año en Salud en un video animado. Se crea en tu dispositivo y no se sube nada.
+10 pantallas de cabina (nave espacial, avión de combate, módulo de aterrizaje, sonar y más) impulsadas por GPS, brújula, barómetro y movimiento en vivo. Los recorridos 3D y Solar Flight se manejan inclinando el dispositivo.
 
 ¿ES PRIVADA?
 Sí. Lecturas, datos de Salud, resúmenes, grabaciones y procesamiento de IA se quedan en el dispositivo. No hay cuenta, analíticas, anuncios ni rastreo. La app solo se conecta a internet cuando tú lo decides: al usar una herramienta de red, consultar tu IP pública, abrir un mapa, identificar un lugar con el geocodificador de Apple o descargar contenido opcional de Apple.
 
 ¿PARA QUIÉN ES?
-Desarrolladores probando código de movimiento y ubicación, makers y estudiantes, pilotos de drones y RC, excursionistas y geocachers, aficionados al clima, administradores de TI y de redes, y quien quiera revisar los sensores de un iPhone usado o reparado.
+Desarrolladores, makers y estudiantes, pilotos de drones, excursionistas, administradores de redes y quien quiera revisar los sensores de un iPhone usado o reparado.

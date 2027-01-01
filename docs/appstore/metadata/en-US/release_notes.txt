@@ -1,3 +1,5 @@
 New: Yearly Recap turns your year in Apple Health into an animated video, with your choice of style, font and language. It is made on your device and nothing is uploaded.
 
 Turn text or drawings into an LED sign with 24 animated effects. Sensor screens and tools now adapt to portrait, landscape and smaller windows. Download extra 3D detail for rides and Solar Flight on iOS and iPadOS 26 or later.
+
+Tools and Show-Off screens are now translated into 15 languages. Fixed: a crash in the vibration alarm in Hindi, Bengali and Urdu.

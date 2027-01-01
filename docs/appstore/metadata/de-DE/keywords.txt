@@ -1,1 +1,1 @@
-beschleunigung,gyroskop,kompass,gps,barometer,magnetometer,schrittzähler,höhenmesser,übersetzer
+beschleunigung,gyroskop,kompass,gps,barometer,magnetometer,schrittzähler,höhenmesser,rückblick,ki

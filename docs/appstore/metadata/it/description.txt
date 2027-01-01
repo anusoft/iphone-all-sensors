@@ -1,4 +1,4 @@
-Con All Sensors puoi provare accelerometro, bussola e GPS su iPhone o iPad. Le letture disponibili dipendono dall’hardware e dalle autorizzazioni.
+Prova accelerometro, bussola e GPS su iPhone o iPad e trasforma il tuo anno in Salute in un video. Le letture disponibili dipendono dall’hardware e dalle autorizzazioni.
 
 QUALI SENSORI HA IL MIO IPHONE?
 Apri la scheda Sensori. Ogni sensore indica se è presente e cosa rileva ora:
@@ -9,13 +9,17 @@ Apri la scheda Sensori. Ogni sensore indica se è presente e cosa rileva ora:
 Ogni valore cita la sua API iOS (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
 COME FACCIO A TESTARE ACCELEROMETRO, GIROSCOPIO O BUSSOLA?
-Tocca il sensore e muovi il dispositivo: grafici a tre assi, indicatori, picchi e magnitudo. La Show-Off Mode porta tutto a schermo intero: HUD di volo, rosa dei venti, oscilloscopio della forza g, orizzonte artificiale, telefono 3D e altro (76 visualizzazioni). Scorri per cambiare sensore e stile.
+Tocca il sensore e muovi il dispositivo: grafici a tre assi, indicatori, picchi e magnitudo. La Show-Off Mode porta tutto a schermo intero: HUD di volo, rosa dei venti, oscilloscopio della forza g, orizzonte artificiale, telefono 3D e altro (85 visualizzazioni).
+
+POSSO TRASFORMARE IL MIO ANNO IN SALUTE IN UN VIDEO?
+Sì. Il Riepilogo dell’anno crea un video animato con passi, allenamenti, anelli, sonno, frequenza cardiaca e record. Scegli uno dei sei stili, il font e la lingua e, se vuoi, nascondi i numeri. Viene creato sul dispositivo e non viene caricato nulla.
+Con il tuo permesso, la scheda Salute mostra anche frequenza cardiaca, ossigeno nel sangue, passi e altro. Nulla viene scritto in Salute.
 
 SI PUÒ MISURARE UNA DISTANZA CON IL LIDAR?
 Sì, su iPhone e iPad Pro con LiDAR o TrueDepth. La fotocamera manuale sovrappone la profondità a colori, in tempo reale. Tocca un punto per vederne la distanza, poi esporta la mappa di profondità in PNG a 16 bit, float32, nuvola di punti PLY o JSON. Inoltre: ISO, tempo di scatto, fuoco e bilanciamento del bianco manuali, RAW, focus peaking.
 
 COSA PUÒ FARE L'IA SUL DISPOSITIVO?
-Su iOS 26, gli AI Pipelines concatenano i modelli Apple sul dispositivo; ogni passaggio è cronometrato:
+Da iOS 26, gli AI Pipelines concatenano i modelli Apple sul dispositivo; ogni passaggio è cronometrato:
 • Voce → Traduzione e un interprete dal vivo che pronuncia ogni traduzione
 • Testo in foto → Traduzione, sovrapposta alla foto
 • Testo → Traduzione → Voce, con controllo qualità tramite ritraduzione
@@ -29,14 +33,10 @@ COME REGISTRO ED ESPORTO I DATI DEI SENSORI?
 Scegli i sensori, imposta l’intervallo di registrazione per ogni sensore e tocca Registra. Le sessioni si esportano in CSV, JSON o SQLite per Excel, Numbers, Python o R. Copia qualsiasi valore come testo, JSON grezzo o nome API. Siri e Comandi: Ottieni lettura, Avvia/Interrompi registrazione, Esporta dati.
 
 SUITE DI SENSORI IN AR
-10 cockpit (navicella spaziale, caccia, lander, sonar e altri) alimentati in tempo reale da GPS, bussola, barometro e sensori di movimento.
-
-SALUTE
-Con il tuo permesso, dati HealthKit in sola lettura: frequenza cardiaca, ossigeno nel sangue, frequenza respiratoria, passi, energia, distanza. Nulla viene scritto in Salute.
-Il Riepilogo dell’anno trasforma il tuo anno in Salute in un video animato. Viene creato sul dispositivo e non viene caricato nulla.
+10 cockpit (navicella spaziale, caccia, lander, sonar e altri) alimentati in tempo reale da GPS, bussola, barometro e sensori di movimento. I percorsi 3D e Solar Flight si guidano inclinando il dispositivo.
 
 I MIEI DATI RESTANO PRIVATI?
 Sì. Letture dei sensori, dati di Salute, riepiloghi, registrazioni ed elaborazione IA restano sul dispositivo. Niente account, analisi, pubblicità o tracciamento. L'app va online solo quando agisci tu: strumento di rete, IP pubblico, mappa, nome di un luogo con il geocoder di Apple o download facoltativi da Apple.
 
 A CHI È RIVOLTA?
-Sviluppatori che testano il codice di movimento e posizione, maker e studenti, piloti di droni e RC, escursionisti e geocacher, appassionati di meteo, amministratori IT e di rete, e chiunque controlli i sensori di un iPhone usato o riparato.
+Sviluppatori, maker e studenti, piloti di droni, escursionisti, amministratori di rete e chiunque controlli i sensori di un iPhone usato o riparato.

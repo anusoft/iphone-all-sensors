@@ -1,1 +1,1 @@
-accéléromètre,gyroscope,boussole,gps,baromètre,magnétomètre,podomètre,profondeur,traduction
+accéléromètre,gyroscope,boussole,gps,baromètre,magnétomètre,podomètre,altimètre,santé,ia

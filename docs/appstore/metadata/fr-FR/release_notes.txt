@@ -1,3 +1,5 @@
 Nouveau : le Bilan de l’année transforme votre année dans Santé en vidéo animée, avec le style, la police et la langue de votre choix. Elle est créée sur votre appareil et rien n’est envoyé.
 
 Créez un panneau LED à partir de textes ou de dessins avec 24 effets animés. Les capteurs et les outils s’adaptent aux modes portrait et paysage et aux petites fenêtres. Dès iOS et iPadOS 26, téléchargez des détails 3D supplémentaires pour les trajets et Solar Flight.
+
+Les outils et les écrans Show-Off sont désormais traduits en 15 langues.

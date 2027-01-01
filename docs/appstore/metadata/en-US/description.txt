@@ -1,4 +1,4 @@
-Use All Sensors to test the accelerometer, gyroscope, compass and GPS on your iPhone or iPad. Available readings depend on your hardware and permissions.
+Test the accelerometer, gyroscope, compass and GPS on your iPhone or iPad, and turn your year in Apple Health into a video. Available readings depend on your hardware and permissions.
 
 WHAT SENSORS DOES MY IPHONE HAVE?
 Open the Sensors tab. Every sensor shows whether it is present and what it reads right now:
@@ -9,13 +9,17 @@ Open the Sensors tab. Every sensor shows whether it is present and what it reads
 Each value names the iOS API behind it (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
 HOW DO I TEST MY ACCELEROMETER, GYROSCOPE OR COMPASS?
-Tap the sensor and move the device. You get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it full screen: flight HUD, compass rose, g-force scope, artificial horizon, 3D phone and more (76 visualizations). Swipe to switch sensors and styles.
+Tap the sensor and move the device. You get three-axis charts, gauges, peaks and magnitude. Show-Off Mode turns it full screen: flight HUD, compass rose, g-force scope, artificial horizon, 3D phone and more (85 visualizations).
+
+CAN I TURN MY APPLE HEALTH YEAR INTO A VIDEO?
+Yes. Yearly Recap makes an animated video of your steps, workouts, rings, sleep, heart rate and records. Pick one of six styles, a font and a language, hide your numbers if you like, then save or share it. It is made on your device and nothing is uploaded.
+With your permission, the Health tab also shows heart rate, blood oxygen, steps and more. Nothing is written to Health.
 
 CAN IT MEASURE DISTANCE WITH LIDAR?
 Yes, on iPhone and iPad Pro with LiDAR or TrueDepth. Manual Camera shows a live colour depth overlay. Tap any point for its distance, then export the depth map as 16-bit PNG, float32, PLY point cloud or JSON. Also: manual ISO, shutter, focus, white balance, RAW and focus peaking.
 
 WHAT CAN THE ON-DEVICE AI DO?
-On iOS 26, AI Pipelines chain Apple's on-device models, and every step is timed:
+On iOS 26 or later, AI Pipelines chain Apple's on-device models, and every step is timed:
 • Speech → Translate and a Live interpreter that speaks each translation
 • Photo text → Translate, overlaid on the photo
 • Text → Translate → Speech, with a back-translation quality check
@@ -29,11 +33,7 @@ HOW DO I RECORD AND EXPORT SENSOR DATA?
 In Logger, enable logging, choose sensors and set a recording interval for each. Start a session, then stop it before exporting. Sessions export to CSV, JSON or SQLite for Excel, Numbers, Python or R. Copy any value as text, raw JSON or API name. Siri & Shortcuts: Get Reading, Start/Stop Recording, Export Data.
 
 AR SENSOR SUITE
-10 cockpit displays (spacecraft, fighter, lander, sonar and more) driven by live GPS, compass, barometer and motion.
-
-HEALTH
-With your permission, read-only HealthKit metrics: heart rate, blood oxygen, respiratory rate, steps, energy, distance. Nothing is written to Health.
-Yearly Recap turns your year in Apple Health into an animated video. It is made on your device and nothing is uploaded. It leaves only if you save or share it.
+10 cockpit displays (spacecraft, fighter, lander, sonar and more) driven by live GPS, compass, barometer and motion. 3D rides and Solar Flight are steered by tilting your device.
 
 IS IT PRIVATE?
 Yes. Sensor readings, Health data, recaps, recordings and AI processing stay on the device. There is no account, no analytics, no ads and no tracking. The app only goes online when you act: running a network tool, looking up your public IP, opening a map, naming a place with Apple's geocoder, or downloading optional content from Apple.
@@ -42,4 +42,4 @@ WHY IS A SENSOR UNAVAILABLE OR WAITING FOR DATA?
 Check the sensor page for hardware support and permission status. For example, GPS needs location access and a position fix. A missing reading does not mean zero. Some features require specific hardware, such as a LiDAR scanner for rear depth.
 
 WHO IS IT FOR?
-Developers testing motion and location code, makers and students, drone and RC pilots, hikers and geocachers, weather watchers, IT and network admins, and anyone checking a used or repaired iPhone's sensors.
+Developers, makers and students, drone pilots, hikers, network admins, and anyone checking the sensors of a used or repaired iPhone.

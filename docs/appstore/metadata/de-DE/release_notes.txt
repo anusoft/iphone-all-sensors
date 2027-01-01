@@ -1,3 +1,5 @@
 Neu: Der Jahresrückblick macht aus deinem Jahr in Apple Health ein animiertes Video. Stil, Schrift und Sprache wählst du. Es entsteht auf deinem Gerät, nichts wird hochgeladen.
 
 Gestalte aus Text oder Zeichnungen ein LED-Schild mit 24 animierten Effekten. Sensoransichten und Werkzeuge passen sich an Hochformat, Querformat und kleine Fenster an. Ab iOS und iPadOS 26 kannst du zusätzliche 3D-Details für Fahrten und Solar Flight laden.
+
+Werkzeuge und Show-Off-Ansichten sind jetzt in 15 Sprachen übersetzt.

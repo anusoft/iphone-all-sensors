@@ -1,4 +1,4 @@
-Testez l’accéléromètre, la boussole et le GPS de votre iPhone ou iPad avec All Sensors. Les mesures disponibles dépendent du matériel et des autorisations.
+Testez l’accéléromètre, la boussole et le GPS de votre iPhone ou iPad, et transformez votre année dans Santé en vidéo. Les mesures disponibles dépendent du matériel et des autorisations.
 
 QUELS CAPTEURS A MON IPHONE ?
 Dans l'onglet Capteurs, chacun indique s'il est présent et ce qu'il mesure :
@@ -9,13 +9,17 @@ Dans l'onglet Capteurs, chacun indique s'il est présent et ce qu'il mesure :
 Chaque valeur cite son API iOS (CMMotionManager, CLLocationManager, CMAltimeter, AVCaptureDevice…).
 
 COMMENT TESTER L'ACCÉLÉROMÈTRE, LE GYROSCOPE OU LA BOUSSOLE ?
-Touchez le capteur et bougez l'appareil : graphiques sur trois axes, jauges, pics et magnitude. Le Show-Off Mode passe en plein écran : HUD de vol, rose des vents, oscilloscope de force g, horizon artificiel, téléphone en 3D etc. (76 visualisations). Balayez pour changer de capteur et de style.
+Touchez le capteur et bougez l'appareil : graphiques sur trois axes, jauges, pics et magnitude. Le Show-Off Mode passe en plein écran : HUD de vol, rose des vents, oscilloscope de force g, horizon artificiel, téléphone en 3D etc. (85 visualisations).
+
+PUIS-JE TRANSFORMER MON ANNÉE DANS SANTÉ EN VIDÉO ?
+Oui. Le Bilan de l’année crée une vidéo animée de vos pas, entraînements, anneaux, sommeil, fréquence cardiaque et records. Choisissez l’un des six styles, la police et la langue, et masquez les nombres si vous voulez. Elle est créée sur votre appareil et rien n’est envoyé.
+Avec votre accord, l’onglet Santé affiche fréquence cardiaque, oxygène sanguin, pas et plus. Rien n’est écrit dans Santé.
 
 PEUT-ON MESURER UNE DISTANCE AVEC LE LIDAR ?
 Oui, sur iPhone et iPad Pro avec LiDAR ou TrueDepth. La caméra manuelle superpose la profondeur en couleur, en direct. Touchez un point pour connaître sa distance, puis exportez la carte de profondeur en PNG 16 bits, float32, nuage de points PLY ou JSON. Aussi : ISO, obturation, mise au point et balance des blancs manuelles, RAW, focus peaking.
 
 QUE PEUT FAIRE L'IA SUR L'APPAREIL ?
-Sous iOS 26, les AI Pipelines enchaînent les modèles d'Apple embarqués ; chaque étape est chronométrée :
+Dès iOS 26, les AI Pipelines enchaînent les modèles d'Apple embarqués ; chaque étape est chronométrée :
 • Parole → Traduction, et un interprète en direct qui lit chaque traduction
 • Texte d'une photo → Traduction, affichée sur la photo
 • Texte → Traduction → Parole, avec contrôle qualité par rétrotraduction
@@ -29,14 +33,10 @@ COMMENT ENREGISTRER ET EXPORTER LES DONNÉES ?
 Choisissez les capteurs et leur intervalle d’enregistrement, puis touchez Enregistrer. Les sessions s'exportent en CSV, JSON ou SQLite pour Excel, Numbers, Python ou R. Copiez toute valeur en texte, JSON brut ou nom d'API. Siri et Raccourcis : obtenir une mesure, démarrer/arrêter l'enregistrement, exporter les données.
 
 SUITE DE CAPTEURS EN RA
-10 cockpits (vaisseau spatial, avion de chasse, atterrisseur, sonar et plus) animés par le GPS, la boussole, le baromètre et le mouvement en direct.
-
-SANTÉ
-Avec votre accord, données HealthKit en lecture seule : fréquence cardiaque, oxygène sanguin, fréquence respiratoire, pas, énergie, distance. Rien n'est écrit dans Santé.
-Le Bilan de l’année transforme votre année dans Santé en vidéo animée. Elle est créée sur votre appareil et rien n’est envoyé.
+10 cockpits (vaisseau spatial, avion de chasse, atterrisseur, sonar et plus) animés par le GPS, la boussole, le baromètre et le mouvement en direct. Les trajets 3D et Solar Flight se pilotent en inclinant l’appareil.
 
 MES DONNÉES RESTENT-ELLES PRIVÉES ?
 Oui. Mesures, données de Santé, bilans, enregistrements et traitement IA restent sur l'appareil. Ni compte, ni analytics, ni publicité, ni suivi. L'app ne se connecte que lorsque vous agissez : outil réseau, IP publique, carte, nom d'un lieu avec le géocodeur d'Apple ou téléchargement facultatif depuis Apple.
 
 C'EST POUR QUI ?
-Développeurs testant du code de mouvement et de localisation, makers et étudiants, pilotes de drones et RC, randonneurs et géocacheurs, fans de météo, admins IT et réseau, et quiconque vérifie les capteurs d'un iPhone d'occasion ou réparé.
+Développeurs, makers et étudiants, pilotes de drones, randonneurs, admins réseau, et quiconque vérifie les capteurs d'un iPhone d'occasion ou réparé.

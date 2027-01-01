@@ -1,1 +1,1 @@
-acelerômetro,giroscópio,bússola,gps,barômetro,magnetômetro,pedômetro,profundidade,tradutor,ocr
+acelerômetro,giroscópio,bússola,gps,barômetro,magnetômetro,pedômetro,altímetro,saúde,vídeo

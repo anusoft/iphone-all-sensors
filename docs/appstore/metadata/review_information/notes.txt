@@ -22,7 +22,7 @@ ALSO NEW
 • Layouts adapt to rotation and resized iPad windows.
 
 WHERE TO LOOK
-• Sensors: tap any sensor, then Show-Off Mode, for 76 full-screen visualizations. Swipe horizontally for views, vertically for sensors.
+• Sensors: tap any sensor, then Show-Off Mode, for 85 full-screen visualizations. Swipe horizontally for views, vertically for sensors.
 • Sensors → Ride Cockpits and 3D Visuals: tilt to steer, or drag if motion is unavailable.
 • Sensors → 3D Visuals → Magnetic 3D Map: tap Start mapping and sweep slowly. LiDAR adds a mesh on supported devices.
 • Toolbox: Manual Camera, Network, Bluetooth, NFC and on-device AI. LiDAR and TrueDepth views appear only on devices that have them.

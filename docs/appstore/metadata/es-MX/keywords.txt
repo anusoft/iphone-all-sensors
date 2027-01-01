@@ -1,1 +1,1 @@
-acelerómetro,giroscopio,gps,brújula,barómetro,magnetómetro,podómetro,traducir,ocr,dig,medir
+acelerómetro,giroscopio,gps,brújula,barómetro,magnetómetro,podómetro,altímetro,salud,video,ia

@@ -57,7 +57,7 @@ gotchas. The helper is **`scripts/appstore/asc.py`** (`status` / `age-rating-4pl
 `submit` (publish "Data Not Collected"). 1.0 build 1 submitted 2026-06-03; 1.0 build 2
 resubmitted 2026-06-08 after the permission-button wording rejection fix. **1.2 (9) submitted 2026-12-10 and
 `READY_FOR_SALE` as of 2026-12-11. 1.3 (21) is live. 1.4 (29) was rejected 2026-12-31 under 5.1.1(iv). 1.4 (31) with the fix was resubmitted the same day. 1.5 (Yearly Recap, branch `codex/yearly-recap`) is not submitted yet.** First-run permission pages (`FirstRunPage`) may only lead to the system request: never add a skip, "Not Now" or close control. Current state and open work: [`docs/handoff.md`](docs/handoff.md). ⚠️ The runbook flags the
-**Guideline 4.3(a) "Design–Spam"** risk for this multi-app account — lead with Show-Off Mode (74
+**Guideline 4.3(a) "Design–Spam"** risk for this multi-app account — lead with Show-Off Mode (85
 visualizations) + fully-on-device differentiation; Resolution Center replies are manual.
 
 ## Toolbox, AR suite & SDK inspector
