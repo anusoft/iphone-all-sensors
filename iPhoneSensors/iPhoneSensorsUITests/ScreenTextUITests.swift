@@ -3,7 +3,8 @@ import XCTest
 /// Opens the Toolbox, the sensor pages and the Show-Off screens in the languages of `UITEST_LANGS`,
 /// saves a picture of each and lists every text on them, to find what is still English
 /// or no longer fits. Needs `UITEST_SHOTS`; does nothing in an ordinary run.
-/// `UITEST_PICTURES_ONLY=1` is quicker and leaves the lists out.
+/// `UITEST_PICTURES_ONLY=1` is quicker and leaves the lists out. `UITEST_PAGES="2 9"` opens only these
+/// cards of the Sensors tab, counted from the top.
 final class ScreenTextUITests: XCTestCase {
     private var app: XCUIApplication!
     private var folder: URL!
@@ -82,9 +83,12 @@ final class ScreenTextUITests: XCTestCase {
             launch(["--demo-sensors"])
             _ = app.navigationBars.firstMatch.waitForExistence(timeout: 15)
             var opened: [String] = []
+            let only = ProcessInfo.processInfo.environment["UITEST_PAGES"]?.split(separator: " ").compactMap { Int($0) }
             for _ in 0..<12 {
                 while let card = cards().first(where: { !opened.contains($0.name) }) {
                     opened.append(card.name)
+                    print("card \(opened.count): \(card.name)")
+                    if let only, !only.contains(opened.count) { continue }
                     app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: card.frame.midX, dy: card.frame.midY)).tap()
                     let back = app.navigationBars.buttons["BackButton"].firstMatch
                     guard back.waitForExistence(timeout: 5) else { XCTFail("\(language): \(card.name) did not open"); return }

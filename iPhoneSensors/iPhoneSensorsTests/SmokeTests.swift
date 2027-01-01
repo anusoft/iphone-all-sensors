@@ -1197,6 +1197,32 @@ final class SmokeTests: XCTestCase {
         }
     }
 
+    /// The values are passed in the English order, so a translation that swaps `%@` and `%.2f` crashes
+    /// when it is shown. The seismometer alarm did in Hindi, Bengali and Urdu.
+    func testEveryTranslationTakesItsValuesInTheEnglishOrder() throws {
+        let placeholder = try NSRegularExpression(pattern: #"%(?:(\d+)\$)?[-+0#]*\d*(?:\.\d+)?l{0,2}([a-zA-Z@])"#)
+        func order(_ text: String) -> [String] {
+            let source = text as NSString
+            return placeholder.matches(in: text, range: NSRange(location: 0, length: source.length)).enumerated().map { index, match in
+                let number = match.range(at: 1)
+                return (number.location == NSNotFound ? "\(index + 1)" : source.substring(with: number)) + source.substring(with: match.range(at: 2))
+            }.sorted()
+        }
+        let english = localizationValues(for: .english)
+        for language in AppLanguage.allCases {
+            for (key, text) in english {
+                let translated = Translations.get(key, language: language)
+                XCTAssertEqual(order(translated), order(text), "\(language.rawValue) \(key): \(translated)")
+            }
+            for key in ["seismometer.notificationBody", "seismometer.alarmAxisFormat"] {
+                let format = Translations.get(key, language: language)
+                guard order(format) == ["1f", "2@"] else { continue } // would crash; reported above
+                let alarm = String(format: format, 2.5, "X")
+                XCTAssertTrue(alarm.contains("2.50") && alarm.contains("X"), alarm)
+            }
+        }
+    }
+
     func testVisibleDashboardSensorLabelsResolveToText() {
         let keys = [
             "label.orientation",

@@ -44,6 +44,20 @@ final class NavigationUITests: XCTestCase {
         a.press(forDuration: 0.05, thenDragTo: b)
     }
 
+    /// Scrolls until the whole element is above the home indicator. `isHittable` is already true for a
+    /// thin strip at the bottom edge, where a tap goes to the system instead of the app.
+    private func liftAboveBottomEdge(_ element: XCUIElement) {
+        for _ in 0..<5 where element.frame.maxY > app.frame.maxY - 44 {
+            drag(from: CGVector(dx: 0.5, dy: 0.92), to: CGVector(dx: 0.5, dy: 0.78))
+        }
+    }
+
+    /// Taps the middle of a control that lies over a map. In landscape XCTest reports every such control
+    /// as not hittable, on all map screens, although taps and VoiceOver reach it. Check what the tap did.
+    private func tapOverMap(_ element: XCUIElement) {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     // MARK: Destinations, GPS and LED signs
 
     /// Requires a working connection to Apple Maps.
@@ -1465,13 +1479,20 @@ final class NavigationUITests: XCTestCase {
         shot("walk-conversion")
         XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "The comparison should clear by itself")
         XCUIDevice.shared.orientation = .landscapeRight
+        // `isHittable` can't tell here, see `tapOverMap`. Wait until the button has settled inside the
+        // turned window, clear of the buttons around the map.
+        var last = CGRect.null
         let ready = NSPredicate { _, _ in
-            let current = self.app.buttons["gps.follow"].firstMatch
-            return current.exists && current.isHittable
+            guard follow.exists else { return false }
+            let frame = follow.frame, settled = frame == last
+            last = frame
+            let around = ["showoff.title", "showoff.close", "showoff.play", "showoff.changeUnits", "gps.record"]
+            return settled && self.app.frame.contains(frame) && frame.width >= 44 && frame.height >= 43.9
+                && !around.contains { self.app.buttons[$0].firstMatch.frame.intersects(frame) }
         }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 6)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 10)
         XCTAssertEqual(result, .completed, "Follow \(follow.frame) in \(app.frame)")
-        follow.tap()
+        tapOverMap(follow)
         XCTAssertEqual(follow.value as? String, "Auto")
         shot("walk-wide")
         let landscape = app.frame.width > app.frame.height
@@ -1479,7 +1500,7 @@ final class NavigationUITests: XCTestCase {
              to: .init(dx: 0.16, dy: landscape ? 0.43 : 0.3))
         XCTAssertEqual(selectedPill(), 7)
         XCTAssertEqual(follow.value as? String, "Explore")
-        follow.tap()
+        tapOverMap(follow)
         XCTAssertEqual(follow.value as? String, "Auto")
         app.buttons["gps.sensors"].firstMatch.tap()
         let done = app.buttons["Done"].firstMatch
@@ -1881,6 +1902,7 @@ final class NavigationUITests: XCTestCase {
         let frameButton = element("camera.depth.exportFrame")
         for _ in 0..<10 where !(frameButton.exists && frameButton.isHittable) { drag(from: CGVector(dx: 0.5, dy: 0.92), to: CGVector(dx: 0.5, dy: 0.6)) }
         XCTAssertTrue(frameButton.exists, "export button reachable")
+        liftAboveBottomEdge(frameButton)
         frameButton.tap()
         sleep(2); shot("depth_after_export_tap")
         let summary = element("camera.depth.summary")
@@ -1890,7 +1912,7 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 5), "share sheet entry")
         shot("depth_export_frame")
         // The share sheet is the user's only route to the files — open it for real.
-        for _ in 0..<2 { drag(from: CGVector(dx: 0.5, dy: 0.92), to: CGVector(dx: 0.5, dy: 0.62)) }   // bring it fully on screen
+        liftAboveBottomEdge(share)
         sleep(1)
         share.tap()
         let sheetShown = app.otherElements["ActivityListView"].waitForExistence(timeout: 8)

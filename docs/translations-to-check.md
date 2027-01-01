@@ -28,14 +28,28 @@ The Toolbox, Show-Off, AR, LED Sign and sensor page texts were translated on 202
 | Hindi | FLIGHTS सीढ़ियाँ; PROXY अनुमानित; Spoken Content; Lean Mass; Magnitude परिमाण |
 | Bengali | Purgeable; While Using; water জল or পানি; Magnitude মান; RAW "র ডেটা" |
 | Urdu | PROXY متبادل; FLYOVER فضائی چکر; the arrow "→" inside right-to-left text |
-| Arabic | Torch المصباح here, الفلاش on the older screens; threads خيوط here, سلاسل there; Heading البوصلة; units in Latin letters next to older Arabic units |
+| Arabic | Torch المصباح; threads خيوط; Heading البوصلة; units in Latin letters next to older Arabic units |
 
-## Wrong words in the older tables
+## Older tables (`LocalizationManager.swift`)
 
-These were there before and were not changed. They are in `LocalizationManager.swift`.
+About 400 older texts were corrected on 2027-01-01, also without a native speaker. These corrections were a choice between several words, so check them first:
 
-- Hindi: Bearing असर ("effect"), Batt लड़ाई ("fight"), Temp अस्थायी ("temporary"), On पर ("on top of"), live जीना ("to live"), Torch मशाल ("burning torch"), Device युक्ति, Memory स्मृति.
-- Compass page: Bearing is a machine part in Arabic (المحمل), "carrying a load" in Bengali (ভারবহন). Heading is a headline in Hindi (शीर्षक), Bengali (শিরোনাম) and Urdu (سرخی).
-- Hindi, Bengali and Urdu: Free Bytes is "free of charge" (मुफ़्त, বিনামূল্যে, مفت).
-- German: "Level" for the battery charge is English (Ladestand would be clearer). Chinese: Level on the torch page is 电量 ("battery charge").
-- Bengali: live বাস ("bus"), Denied অস্বীকার করেছে ("has refused").
+| Language | Chosen, and what it means |
+|---|---|
+| Hindi | Bearing दिशा कोण; Confidence विश्वसनीयता; Declination दिक्पात; Flights climbed चढ़ी गई सीढ़ियाँ ("stairs climbed", but it counts floors); Environment परिवेश; Orientation स्क्रीन की दिशा |
+| Bengali | Confidence নিশ্চয়তা; Declination বিচ্যুতি; Flights climbed সিঁড়ি চড়া; raw র; Target this reading এই রিডিংকে গন্তব্য করুন |
+| Urdu | Peak بلند ترین; Confidence اعتماد; Declination انحراف; Variants انداز ("styles"); Thermal steps زینے; Environment ماحول |
+| Arabic | Attitude الوضعية; Magnitude المقدار; East on the compass is the letter ق, because ش is North; Carrier شركة الاتصالات |
+| German | Battery level Ladestand; torch level Stufe; theme Erscheinungsbild; Magnitude Betrag |
+| Italian | Heading Direzione instead of Rotta, which stays for Course; Magnitude Intensità |
+| Russian | Floors climbed and descended Этажей Вверх/Вниз; Solo Ambient Соло Окружающий was not changed |
+| Korean | Permission 허용됨, 허용되지 않음, 권한 없음; recording sensor data 기록 (녹화 is video) |
+| Japanese | Recording sensor data 記録 (録画 is video); Authorization 認可 was kept |
+| Chinese | Torch level 亮度; recording is 录制 everywhere; 记录 may be better for sensor data |
+| Thai | Yaw หัน and Pitch ก้มเงย, as on the newer screens; Lean Mass มวลไร้ไขมัน |
+
+Not changed, but doubtful:
+
+- Bengali: steps are ধাপ ("stage") on most screens and পদক্ষেপ on some. The title of the first page translates the app name (সমস্ত সেন্সর).
+- Urdu: Course is کورس ("course of study"); the compass page also says سمتِ حرکت.
+- Korean: Inches of mercury 인치 수은; 수은주인치 is more usual.
