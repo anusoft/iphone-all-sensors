@@ -129,6 +129,41 @@ final class SessionLifecycleTests: XCTestCase {
     }
 
     @MainActor
+    func testSensorDataComesFromTheNewestRecording() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        // The names sort the other way round, as random ids often do.
+        for (name, age) in [("F-oldest", 300.0), ("A-newest", 100.0), ("Z-without-log", 0.0)] {
+            let folder = root.appendingPathComponent(name, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            if age > 0 { try Data().write(to: folder.appendingPathComponent("log.sqlite")) }
+            try FileManager.default.setAttributes([.creationDate: Date.now.addingTimeInterval(-age)], ofItemAtPath: folder.path)
+        }
+        XCTAssertEqual(SensorDataView.newestLog(in: root)?.deletingLastPathComponent().lastPathComponent, "A-newest")
+    }
+
+    /// The session page lists every recorded sensor, whatever format it was written in.
+    func testSessionContentsCountEveryFormat() async throws {
+        let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pool = try DatabaseSchema.openPool(at: folder.appendingPathComponent("log.sqlite"))
+        func file(_ sensor: SensorID, _ format: LogFormat) -> URL {
+            folder.appendingPathComponent(LogStorageManager.sessionFileName(for: sensor, format: format))
+        }
+        let writers: [(any LogWriter, SensorSample)] = [
+            (SQLiteLogWriter(pool: pool, sensorID: .lowPower, sessionID: nil, batchSize: 5), SensorSample(sensorID: .lowPower, payload: .lowPower(enabled: true))),
+            (CSVLogWriter(url: file(.uptime, .csv), options: .default), SensorSample(sensorID: .uptime, payload: .uptime(seconds: 1))),
+            (JSONLogWriter(url: file(.network, .jsonl)), SensorSample(sensorID: .network, payload: .network(type: "wifi", connected: true)))
+        ]
+        for (index, (writer, sample)) in writers.enumerated() {
+            for _ in 0...index { await writer.write(sample) }
+            await writer.flush()
+        }
+        XCTAssertEqual(SessionContents.entriesPerSensor(in: folder), ["system.lowPower": 1, "system.uptime": 2, "connectivity.network": 3])
+    }
+
+    @MainActor
     func testStartSessionFailurePublishesLoggingError() async throws {
         let rootFile = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("\(UUID().uuidString)-not-a-directory")

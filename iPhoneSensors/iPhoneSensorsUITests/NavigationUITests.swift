@@ -1575,6 +1575,37 @@ final class NavigationUITests: XCTestCase {
         XCTAssertEqual(cruise.value as? String, "Off")
     }
 
+    /// Records, opens the recording and shares it: the question comes first, and only "Share" opens the sheet.
+    func testARecordingAsksBeforeItIsShared() {
+        launch(["--demo-sensors", "--tab", "logger", "--record", "-appLanguage", "en", "-logger.showExportWarning", "YES"])
+        let stop = app.buttons["Stop Log Session"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["All sensors"].exists, "The label of the bulk row must be visible")
+        sleep(2)
+        shot("logger-recording")
+        stop.tap()
+        XCTAssertTrue(app.buttons["Start Log Session"].waitForExistence(timeout: 10))
+
+        app.buttons["logger.data"].tap()
+        let session = app.cells.firstMatch
+        XCTAssertTrue(session.waitForExistence(timeout: 10))
+        session.tap()
+        let share = app.buttons["session.share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 10))
+        share.tap()
+        let question = app.alerts["Share this recording?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        shot("logger-share-question")
+        question.buttons["Cancel"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.otherElements["ActivityListView"].waitForExistence(timeout: 2))
+
+        share.tap()
+        question.buttons["Share"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 15))
+        shot("logger-share-sheet")
+    }
+
     func testShowOffPlaybackAndManualSelection() {
         launch(["--showoff", "03", "0"])
         let play = app.buttons["showoff.play"]

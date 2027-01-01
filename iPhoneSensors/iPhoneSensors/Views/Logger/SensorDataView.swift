@@ -72,12 +72,8 @@ struct SensorDataView: View {
     private func reload() {
         let storage = loggingService.storage
         let url: URL? = {
-            guard let root = try? storage.sessionsRoot(),
-                  let dirs = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else {
-                return nil
-            }
-            let sorted = dirs.sorted { $0.lastPathComponent > $1.lastPathComponent }
-            return sorted.first?.appendingPathComponent("log.sqlite")
+            guard let root = try? storage.sessionsRoot() else { return nil }
+            return Self.newestLog(in: root)
         }()
         guard let url, FileManager.default.fileExists(atPath: url.path),
               let pool = try? DatabasePool(path: url.path) else {
@@ -95,6 +91,15 @@ struct SensorDataView: View {
                 .fetchAll(db)
         }) ?? []
         rows = fetched
+    }
+
+    /// The log of the recording started last. Session folders have random names, so the name says nothing about the age.
+    static func newestLog(in root: URL) -> URL? {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        func created(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast }
+        return folders.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("log.sqlite").path) }
+            .max { created($0) < created($1) }?
+            .appendingPathComponent("log.sqlite")
     }
 
     private func chartPoints(_ rows: [SensorLogEntry]) -> [ChartPoint] {

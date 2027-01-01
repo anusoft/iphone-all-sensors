@@ -8776,6 +8776,8 @@ enum Translations {
     ]
 
 static let thai: [String: String] = [
+        "power.thermalThrottling": "ลดการทำงานเพราะเครื่องร้อน",
+        "power.lowPowerMode": "เปิดโหมดประหยัดพลังงานอยู่",
         "tab.sensors": "เซ็นเซอร์",
         "tab.system": "ระบบ",
         "tab.environment": "สิ่งแวดล้อม",
@@ -9195,6 +9197,10 @@ static let thai: [String: String] = [
     ]
 
     static let chinese: [String: String] = [
+        "logger.start": "开始记录",
+        "logger.stop": "停止记录",
+        "power.thermalThrottling": "因发热降低性能",
+        "power.lowPowerMode": "低电量模式已开启",
         "tab.sensors": "传感器",
         "tab.system": "系统",
         "tab.environment": "环境",
@@ -9549,6 +9555,10 @@ static let thai: [String: String] = [
     ]
 
     static let japanese: [String: String] = [
+        "logger.start": "記録を開始",
+        "logger.stop": "記録を停止",
+        "power.thermalThrottling": "発熱のため性能を制限中",
+        "power.lowPowerMode": "低電力モードがオン",
         "tab.sensors": "センサー",
         "tab.system": "システム",
         "tab.environment": "環境",
@@ -9903,6 +9913,10 @@ static let thai: [String: String] = [
     ]
 
     static let korean: [String: String] = [
+        "logger.start": "기록 시작",
+        "logger.stop": "기록 중지",
+        "power.thermalThrottling": "발열로 성능 제한 중",
+        "power.lowPowerMode": "저전력 모드 켜짐",
         "tab.sensors": "센서",
         "tab.system": "시스템",
         "tab.environment": "환경",
@@ -10257,6 +10271,10 @@ static let thai: [String: String] = [
     ]
 
     static let spanish: [String: String] = [
+        "logger.start": "Iniciar registro",
+        "logger.stop": "Detener registro",
+        "power.thermalThrottling": "Rendimiento limitado por el calor",
+        "power.lowPowerMode": "Modo de bajo consumo activado",
         "tab.sensors": "Sensores",
         "tab.system": "Sistema",
         "tab.environment": "Entorno",
@@ -10611,6 +10629,10 @@ static let thai: [String: String] = [
     ]
 
     static let french: [String: String] = [
+        "logger.start": "Démarrer l’enregistrement",
+        "logger.stop": "Arrêter l’enregistrement",
+        "power.thermalThrottling": "Performances réduites par la chaleur",
+        "power.lowPowerMode": "Mode économie d’énergie activé",
         "tab.sensors": "Capteurs",
         "tab.system": "Système",
         "tab.environment": "Environnement",
@@ -10965,6 +10987,10 @@ static let thai: [String: String] = [
     ]
 
     static let german: [String: String] = [
+        "logger.start": "Aufnahme starten",
+        "logger.stop": "Aufnahme stoppen",
+        "power.thermalThrottling": "Leistung wegen Wärme reduziert",
+        "power.lowPowerMode": "Stromsparmodus ist an",
         "tab.sensors": "Sensoren",
         "tab.system": "System",
         "tab.environment": "Umgebung",
@@ -11319,6 +11345,10 @@ static let thai: [String: String] = [
     ]
 
     static let portuguese: [String: String] = [
+        "logger.start": "Iniciar gravação",
+        "logger.stop": "Parar gravação",
+        "power.thermalThrottling": "Desempenho reduzido pelo calor",
+        "power.lowPowerMode": "Modo Pouca Energia ativado",
         "tab.sensors": "Sensores",
         "tab.system": "Sistema",
         "tab.environment": "Ambiente",
@@ -11673,6 +11703,10 @@ static let thai: [String: String] = [
     ]
 
     static let arabic: [String: String] = [
+        "logger.start": "بدء التسجيل",
+        "logger.stop": "إيقاف التسجيل",
+        "power.thermalThrottling": "الأداء مخفّض بسبب الحرارة",
+        "power.lowPowerMode": "وضع الطاقة المنخفضة مفعّل",
         "tab.sensors": "المستشعرات",
         "tab.system": "النظام",
         "tab.environment": "البيئة",
@@ -12027,6 +12061,10 @@ static let thai: [String: String] = [
     ]
 
     static let italian: [String: String] = [
+        "logger.start": "Avvia registrazione",
+        "logger.stop": "Interrompi registrazione",
+        "power.thermalThrottling": "Prestazioni ridotte per il calore",
+        "power.lowPowerMode": "Risparmio energetico attivo",
         "tab.sensors": "Sensori",
         "tab.system": "Sistema",
         "tab.environment": "Ambiente",
@@ -12381,6 +12419,10 @@ static let thai: [String: String] = [
     ]
 
     static let russian: [String: String] = [
+        "logger.start": "Начать запись",
+        "logger.stop": "Остановить запись",
+        "power.thermalThrottling": "Скорость снижена из-за нагрева",
+        "power.lowPowerMode": "Режим энергосбережения включён",
         "tab.sensors": "Датчики",
         "tab.system": "Система",
         "tab.environment": "Окружение",

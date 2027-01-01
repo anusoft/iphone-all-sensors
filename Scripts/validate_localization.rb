@@ -501,6 +501,7 @@ def table_keys(language)
 end
 
 used_keys = Set.new(SOURCE_USED_DYNAMIC_KEYS)
+ENGLISH_KEYS = Set.new(merged_table_values("english").keys).freeze
 
 Dir.glob(File.join(APP_SOURCE_ROOT, "**", "*.swift")).sort.each do |path|
   text = File.read(path, encoding: "UTF-8")
@@ -509,6 +510,10 @@ Dir.glob(File.join(APP_SOURCE_ROOT, "**", "*.swift")).sort.each do |path|
     used_keys << key unless key.include?("\\(") || key.include?("+")
   end
   text.scan(/Translations\.get\("([^"]+)"/) { |match| used_keys << match.first unless match.first.include?("\\(") }
+  # A key can also arrive in a variable or a default value, such as `startTitleKey = "logger.start"`.
+  next if path == LOCALIZATION_PATH
+
+  text.scan(/"([a-z]\w*(?:\.\w+)+)"/) { |match| used_keys << match.first if ENGLISH_KEYS.include?(match.first) }
 end
 
 File.read(SENSOR_ID_PATH, encoding: "UTF-8").scan(/case\s+\w+\s*=\s*"([^"]+)"/) do |match|

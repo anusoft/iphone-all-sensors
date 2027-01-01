@@ -29,7 +29,8 @@ struct SessionsListView: View {
                                 if let end = s.endedAt {
                                     Text("→")
                                     Text(formatDate(end))
-                                } else {
+                                } else if item.id == loggingService.activeSessionDisplayID {
+                                    // A recording cut off when the app was closed has no end either, but is not running.
                                     Text(localization.t("dataviewer.session.active"))
                                         .foregroundStyle(.red)
                                 }
@@ -56,6 +57,7 @@ struct SessionsListView: View {
 
     private func formatDate(_ unix: Double) -> String {
         let f = DateFormatter()
+        f.locale = ScreenText.dates
         f.dateStyle = .short
         f.timeStyle = .short
         return f.string(from: Date(timeIntervalSince1970: unix))
@@ -76,8 +78,8 @@ struct SessionsListView: View {
                     if FileManager.default.fileExists(atPath: dbURL.path),
                        let pool = try? DatabasePool(path: dbURL.path) {
                         session = try? pool.read { try SensorLogSession.fetchOne($0, key: id) }
-                        entryCount = (try? pool.read { try SensorLogEntry.fetchCount($0) }) ?? 0
                     }
+                    entryCount = SessionContents.entriesPerSensor(in: dir).values.reduce(0, +)
                     let bytes = sizeOfDirectory(dir)
                     out.append(SessionListItem(id: id, session: session, entryCount: entryCount, bytes: bytes, dirURL: dir))
                 }

@@ -82,11 +82,14 @@ struct LoggerOverviewView: View {
                     Button(action: { showingDataViewer = true }) {
                         Image(systemName: "chart.bar.doc.horizontal")
                     }
+                    .accessibilityLabel(localization.t("dataviewer.title"))
+                    .accessibilityIdentifier("logger.data")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: { showingSettings = true }) {
                         Image(systemName: "gear")
                     }
+                    .accessibilityLabel(localization.t("logger.settings.title"))
                 }
             }
             .sheet(isPresented: $showingDataViewer) { DataViewerView() }

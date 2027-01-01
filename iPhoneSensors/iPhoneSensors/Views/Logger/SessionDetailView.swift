@@ -21,9 +21,9 @@ struct SessionDetailView: View {
                     Text("\(localization.t("dataviewer.session.id")): \(s.id.uuidString)")
                         .font(.caption)
                         .textSelection(.enabled)
-                    Text("\(localization.t("dataviewer.session.started")): \(Date(timeIntervalSince1970: s.startedAt).description)")
+                    Text("\(localization.t("dataviewer.session.started")): \(SessionContents.date(s.startedAt))")
                     if let e = s.endedAt {
-                        Text("\(localization.t("dataviewer.session.ended")): \(Date(timeIntervalSince1970: e).description)")
+                        Text("\(localization.t("dataviewer.session.ended")): \(SessionContents.date(e))")
                     }
                     Text("\(localization.t("dataviewer.session.device")): \(s.deviceModel) iOS \(s.osVersion)")
                     Text("\(localization.t("dataviewer.session.app")): \(s.appVersion)")
@@ -55,13 +55,39 @@ struct SessionDetailView: View {
     }
 
     private func loadPerSensor() {
-        let dbURL = item.dirURL.appendingPathComponent("log.sqlite")
-        guard FileManager.default.fileExists(atPath: dbURL.path),
-              let pool = try? DatabasePool(path: dbURL.path) else { return }
-        let rows = (try? pool.read { db in
-            try Row.fetchAll(db, sql: "SELECT sensor_id, COUNT(*) AS c FROM entries GROUP BY sensor_id ORDER BY sensor_id")
-        }) ?? []
-        perSensor = rows.map { PerSensorRow(id: $0["sensor_id"] ?? "?", count: $0["c"] ?? 0) }
+        let folder = item.dirURL
+        Task {
+            let counts = await Task.detached { SessionContents.entriesPerSensor(in: folder) }.value
+            perSensor = counts.sorted { $0.key < $1.key }.map { PerSensorRow(id: $0.key, count: $0.value) }
+        }
+    }
+}
+
+/// What one recording holds. A sensor set to CSV or JSON Lines has a file of its own next to `log.sqlite`.
+enum SessionContents {
+    static func entriesPerSensor(in folder: URL) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        let database = folder.appendingPathComponent("log.sqlite")
+        if FileManager.default.fileExists(atPath: database.path), let pool = try? DatabasePool(path: database.path) {
+            let rows = (try? pool.read { db in
+                try Row.fetchAll(db, sql: "SELECT sensor_id, COUNT(*) AS c FROM entries GROUP BY sensor_id")
+            }) ?? []
+            for row in rows { counts[row["sensor_id"] ?? "?", default: 0] += row["c"] ?? 0 }
+        }
+        for sensor in SensorID.allCases {
+            for format in [LogFormat.csv, .jsonl] {
+                let file = folder.appendingPathComponent(LogStorageManager.sessionFileName(for: sensor, format: format))
+                guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { continue }
+                let lines = data.reduce(into: 0) { if $1 == 0x0A { $0 += 1 } }
+                let entries = format == .csv ? lines - 1 : lines   // A CSV file starts with the column names.
+                if entries > 0 { counts[sensor.rawValue, default: 0] += entries }
+            }
+        }
+        return counts
+    }
+
+    static func date(_ unix: Double) -> String {
+        Date(timeIntervalSince1970: unix).formatted(Date.FormatStyle(date: .abbreviated, time: .standard, locale: ScreenText.dates))
     }
 }
 
