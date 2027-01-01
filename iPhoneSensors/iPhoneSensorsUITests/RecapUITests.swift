@@ -19,7 +19,11 @@ final class RecapUITests: XCTestCase {
     /// Brings a control of the list on screen. The clip above the list stays put.
     @MainActor private func reach(_ app: XCUIApplication, _ id: String, up: Bool = true) -> XCUIElement {
         let item = any(app, id), list = app.collectionViews.firstMatch
-        for _ in 0..<8 where !(item.exists && item.isHittable) { if up { list.swipeUp(velocity: .slow) } else { list.swipeDown(velocity: .slow) } }
+        // A drag that ends with a hold. A swipe keeps rolling and passed short sections on a tall screen.
+        let low = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)), high = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        for _ in 0..<16 where !(item.exists && item.isHittable) {
+            (up ? low : high).press(forDuration: 0.05, thenDragTo: up ? high : low, withVelocity: .default, thenHoldForDuration: 0.2)
+        }
         XCTAssertTrue(item.exists && item.isHittable, "\(id) not reachable")
         return item
     }
