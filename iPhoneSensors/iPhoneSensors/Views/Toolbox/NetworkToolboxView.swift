@@ -128,16 +128,26 @@ private struct NetworkToolboxContent: View {
             page
 #if DEBUG
                 .task {
-                    // `--net-ping` shows the ping tool with a real measurement, for store captures.
+                    // `--net-ping` shows the ping tool with a real measurement, and no addresses, for store captures.
                     guard CommandLine.arguments.contains("--net-ping") else { return }
                     pingInterval = 0.2
                     runner.prepare()
                     startPing()
                     try? await Task.sleep(for: .seconds(4))
-                    proxy.scrollTo("tools", anchor: .top)
+                    // An iPad shows the overview and the ping side by side.
+                    if UIDevice.current.userInterfaceIdiom == .phone { proxy.scrollTo("tools", anchor: .top) }
                 }
 #endif
         }
+    }
+
+    /// Store captures run in the simulator, where these panels list the addresses of the Mac itself.
+    private static var hidesAddresses: Bool {
+#if DEBUG
+        CommandLine.arguments.contains("--net-ping")
+#else
+        false
+#endif
     }
 
     private var page: some View {
@@ -145,19 +155,21 @@ private struct NetworkToolboxContent: View {
             // Everything that works on this device first …
             TBPanelGrid {
                 overviewPanel
-                vpnPanel
+                if !Self.hidesAddresses { vpnPanel }
                 surveyorPanel
                 toolsPanel.id("tools")
-                interfacesPanel
-                dnsProxyPanel
-                if wifiUsable { wifiPanel }
+                if !Self.hidesAddresses {
+                    interfacesPanel
+                    dnsProxyPanel
+                }
+                if wifiUsable && !Self.hidesAddresses { wifiPanel }
                 if cellularUsable { cellularPanel }
             }
             // … then what is limited here, then what iOS never allows.
             if !wifiUsable || !cellularUsable {
                 sectionHeader(L("Limited on this device"), L("Missing permission, hardware or SIM. These panels explain why."))
                 TBPanelGrid {
-                    if !wifiUsable { wifiPanel }
+                    if !wifiUsable && !Self.hidesAddresses { wifiPanel }
                     if !cellularUsable { cellularPanel }
                 }
             }
@@ -258,7 +270,7 @@ private struct NetworkToolboxContent: View {
                 Task { await geo.lookup() }
             }
             .disabled(geo.isLoading)
-            Text(L("Sends one request each to Cloudflare (1.1.1.1/cdn-cgi/trace) and ipwho.is — the app's only third-party calls, made only when you tap."))
+            Text(L("Sends one request each to Cloudflare (1.1.1.1/cdn-cgi/trace) and ipwho.is, only when you tap."))
                 .font(.caption2)
                 .foregroundStyle(TB.dim)
             if let r = geo.result {

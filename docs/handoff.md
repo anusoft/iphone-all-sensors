@@ -21,7 +21,9 @@ Written 2026-12-11. A new session should read this, then `CLAUDE.md`.
 - A recording's page lists every sensor in it. Sensors written to CSV or JSON Lines (disk, uptime and others by default) were missing there, although their files were in the folder.
 - "Start Log Session", "Stop Log Session" and the two slow-down notices were English in ten languages. `validate_localization.rb` missed them because the key arrives in a variable. It now checks every key that appears in the code.
 
-**Also fixed:** the "All sensors" row in the Logger lost its label and grew tall. The Start and Stop icons were invisible. The Flight Horizon and the attitude dial had gaps when tilted. The Signal City antenna stands on its tower.
+**Also fixed:** the Network Toolbox said the IP lookup was "the app's only third-party calls", although Secure DNS also asks Google, Quad9 and AdGuard. The "All sensors" row in the Logger lost its label and grew tall. The Start and Stop icons were invisible. The Flight Horizon and the attitude dial had gaps when tilted. The Signal City antenna stands on its tower.
+
+**Checked on this code, 2027-01-01:** 257 unit tests and 15 UI tests on the iPhone 18 Pro Max simulator: tabs, tools, the LED sign, ride cockpits, all Show-Off screens, first-run pages, a recording from start to share sheet, and the whole recap. Not run on a real device since these changes. Not checked: a recording that really fills its cap, and the motion rate under real heat or Low Power Mode (both only in unit tests).
 
 **From the old plans, not built** (ideas, no text promises them): pins on the signal map, saved barometer and seismometer history, calibration for the level tool, system permission texts in the app's languages, sharing a recording without its location.
 

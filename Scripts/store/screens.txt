@@ -1,4 +1,4 @@
-trail=--demo-sensors --showoff 01 8
+trail:8=--demo-sensors --showoff 01 8
 cockpit=--demo-sensors --ar 1
 recap=--recap --recap-sample --recap-at 17
 compass=--demo-sensors --showoff 02 0

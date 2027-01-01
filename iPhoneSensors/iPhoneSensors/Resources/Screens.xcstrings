@@ -224370,91 +224370,91 @@
         }
       }
     },
-    "Sends one request each to Cloudflare (1.1.1.1/cdn-cgi/trace) and ipwho.is — the app's only third-party calls, made only when you tap." : {
+    "Sends one request each to Cloudflare (1.1.1.1/cdn-cgi/trace) and ipwho.is, only when you tap." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يرسل طلبًا واحدًا إلى كل من Cloudflare (1.1.1.1/cdn-cgi/trace) وipwho.is — وهما الاتصالان الوحيدان للتطبيق بجهات خارجية، ولا يُجريان إلا عند الضغط."
+            "value" : "يرسل طلبًا واحدًا إلى كل من Cloudflare (1.1.1.1/cdn-cgi/trace) وipwho.is، فقط عند الضغط."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudflare (1.1.1.1/cdn-cgi/trace) ও ipwho.is-এ একটি করে অনুরোধ পাঠায় — অ্যাপটি তৃতীয় পক্ষের সঙ্গে শুধু এই যোগাযোগই করে, তাও শুধু আপনি ট্যাপ করলে।"
+            "value" : "Cloudflare (1.1.1.1/cdn-cgi/trace) ও ipwho.is-এ একটি করে অনুরোধ পাঠায়, শুধু আপনি ট্যাপ করলে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sendet je eine Anfrage an Cloudflare (1.1.1.1/cdn-cgi/trace) und ipwho.is — die einzigen Drittanbieter-Aufrufe der App, nur wenn du tippst."
+            "value" : "Sendet je eine Anfrage an Cloudflare (1.1.1.1/cdn-cgi/trace) und ipwho.is, nur wenn du tippst."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía una petición a Cloudflare (1.1.1.1/cdn-cgi/trace) y otra a ipwho.is: las únicas llamadas a terceros de la app, solo cuando tocas."
+            "value" : "Envía una petición a Cloudflare (1.1.1.1/cdn-cgi/trace) y otra a ipwho.is, solo cuando tocas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoie une requête à Cloudflare (1.1.1.1/cdn-cgi/trace) et à ipwho.is — les seuls appels de l’app à des tiers, uniquement quand vous touchez le bouton."
+            "value" : "Envoie une requête à Cloudflare (1.1.1.1/cdn-cgi/trace) et à ipwho.is, uniquement quand vous touchez le bouton."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudflare (1.1.1.1/cdn-cgi/trace) और ipwho.is को एक-एक अनुरोध भेजता है — ऐप सिर्फ़ इन्हीं थर्ड-पार्टी सेवाओं से संपर्क करता है, और वह भी आपके टैप करने पर ही।"
+            "value" : "Cloudflare (1.1.1.1/cdn-cgi/trace) और ipwho.is को एक-एक अनुरोध भेजता है, सिर्फ़ आपके टैप करने पर।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invia una richiesta ciascuno a Cloudflare (1.1.1.1/cdn-cgi/trace) e ipwho.is — sono le uniche chiamate dell’app a terzi, fatte solo quando tocchi."
+            "value" : "Invia una richiesta ciascuno a Cloudflare (1.1.1.1/cdn-cgi/trace) e ipwho.is, solo quando tocchi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudflare(1.1.1.1/cdn-cgi/trace)とipwho.isに1回ずつリクエストを送ります — このアプリで第三者に接続するのはこれだけで、タップしたときにのみ行います。"
+            "value" : "Cloudflare(1.1.1.1/cdn-cgi/trace)とipwho.isに1回ずつリクエストを送ります。タップしたときだけ行います。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudflare(1.1.1.1/cdn-cgi/trace)와 ipwho.is에 각각 요청을 하나씩 보냅니다. 앱의 유일한 타사 호출이며 탭할 때만 실행됩니다."
+            "value" : "Cloudflare(1.1.1.1/cdn-cgi/trace)와 ipwho.is에 각각 요청을 하나씩 보냅니다. 탭할 때만 실행됩니다."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envia um pedido à Cloudflare (1.1.1.1/cdn-cgi/trace) e outro ao ipwho.is — as únicas chamadas a terceiros do app, feitas só quando você toca."
+            "value" : "Envia um pedido à Cloudflare (1.1.1.1/cdn-cgi/trace) e outro ao ipwho.is, só quando você toca."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отправляет по одному запросу в Cloudflare (1.1.1.1/cdn-cgi/trace) и ipwho.is — это единственные обращения приложения к третьим сторонам, и только по нажатию."
+            "value" : "Отправляет по одному запросу в Cloudflare (1.1.1.1/cdn-cgi/trace) и ipwho.is, только по нажатию."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ส่งคำขออย่างละหนึ่งครั้งไปยัง Cloudflare (1.1.1.1/cdn-cgi/trace) และ ipwho.is — เป็นการเรียกบริการภายนอกเพียงอย่างเดียวของแอป และทำเฉพาะเมื่อคุณแตะ"
+            "value" : "ส่งคำขออย่างละหนึ่งครั้งไปยัง Cloudflare (1.1.1.1/cdn-cgi/trace) และ ipwho.is เฉพาะเมื่อคุณแตะ"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudflare (1.1.1.1/cdn-cgi/trace) اور ipwho.is کو ایک ایک درخواست بھیجتا ہے — تیسرے فریق سے ایپ کا واحد رابطہ، جو صرف آپ کے ٹیپ کرنے پر ہوتا ہے۔"
+            "value" : "Cloudflare (1.1.1.1/cdn-cgi/trace) اور ipwho.is کو ایک ایک درخواست بھیجتا ہے، صرف آپ کے ٹیپ کرنے پر۔"
           }
         },
         "zh" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分别向 Cloudflare（1.1.1.1/cdn-cgi/trace）和 ipwho.is 发送一次请求 — 这是本 App 仅有的第三方调用，且仅在你轻点时进行。"
+            "value" : "分别向 Cloudflare（1.1.1.1/cdn-cgi/trace）和 ipwho.is 发送一次请求，仅在你轻点时进行。"
           }
         }
       }

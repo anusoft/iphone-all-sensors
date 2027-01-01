@@ -23,8 +23,8 @@ SCREENS = [
     ("trail", "#5BE37A", {"layout": "tilt", "angle": -6}),
     ("depth", "#FFD23F", {}),
     ("ai", "#D77BFF", {"layout": "tilt", "angle": 6}),
-    ("network", "#2FE0E8", {"layout": "pop", "crop": ((0.04, 0.461, 0.92, 0.275), (0.04, 0.461, 0.92, 0.275))}),
-    ("logger", "#9BE03B", {"layout": "pop", "crop": ((0.03, 0.275, 0.94, 0.17), (0.03, 0.275, 0.94, 0.17))}),
+    ("network", "#2FE0E8", {"layout": "pop", "crop": ((0.04, 0.461, 0.92, 0.275), (0.012, 0.6095, 0.484, 0.152))}),
+    ("logger", "#9BE03B", {"layout": "pop", "crop": ((0.03, 0.275, 0.94, 0.17), (0.012, 0.167, 0.976, 0.076))}),
 ]
 # A script with tall lines moves the part down.
 CROPS = {("logger", "ur"): ((0.03, 0.308, 0.94, 0.184), (0.03, 0.308, 0.94, 0.184))}
