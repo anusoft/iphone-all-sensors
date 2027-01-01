@@ -21,6 +21,10 @@ final class LoggingService: ObservableObject {
     /// Last user-visible logging failure. Kept until a successful start or flush clears it.
     @Published var lastLoggingError: String?
 
+    /// The last recording ended because the recordings reached the storage cap. Cleared by the next start.
+    @Published private(set) var stoppedAtStorageCap = false
+    private var capWatch: Task<Void, Never>?
+
     private var scopedSessionConfigSnapshot: [SensorID: LoggingConfiguration]?
     private var cancellables = Set<AnyCancellable>()
 
@@ -63,11 +67,6 @@ final class LoggingService: ObservableObject {
 
     func attach(_ publisher: AnyPublisher<SensorSample, Never>) {
         bus.attach(publisher)
-    }
-
-    /// Wire the `SensorManager`'s throttle state into the coordinator.
-    func attachThrottleSource(_ sensorManager: SensorManager) {
-        sensorManager.loggingCoordinator = coordinator
     }
 
     /// Smoke helper for tests / preview.
@@ -123,6 +122,8 @@ extension LoggingService {
         if activeSessionDisplayID != nil {
             await stopSessionFromUI()
         }
+        stoppedAtStorageCap = storage.totalBytes() >= storageCapBytes
+        guard !stoppedAtStorageCap else { return }
 
         if let sensorID {
             scopedSessionConfigSnapshot = configStore.all()
@@ -139,6 +140,8 @@ extension LoggingService {
             sessionStartedAt = Date()
             activeSessionDisplayID = id
             lastLoggingError = nil
+            updateScreenAwake()
+            watchStorageCap()
         } catch {
             restoreScopedSessionConfigIfNeeded()
             sessionStartedAt = nil
@@ -149,6 +152,8 @@ extension LoggingService {
 
     @MainActor
     func stopSessionFromUI() async {
+        capWatch?.cancel()
+        capWatch = nil
         if let error = await coordinator.finishSession() {
             lastLoggingError = error
         }
@@ -160,6 +165,44 @@ extension LoggingService {
         restoreScopedSessionConfigIfNeeded()
         sessionStartedAt = nil
         activeSessionDisplayID = nil
+        updateScreenAwake()
+    }
+
+    static var storageCapMessage: String {
+        L("Storage cap reached, so nothing is being recorded. Everything recorded so far is kept. Raise the cap in Logger Settings or delete old sessions.")
+    }
+
+    static let storageCapKey = "logger.storageCapMB"
+    static let screenAwakeKey = "logger.disableAutoLockDuringSession"
+
+    var storageCapMB: Int {
+        let chosen = configStore.defaults.integer(forKey: Self.storageCapKey)
+        return chosen > 0 ? chosen : 1024
+    }
+
+    var storageCapBytes: Int64 { Int64(storageCapMB) * 1024 * 1024 }
+
+    /// Keeps the screen on while a recording runs, if the person wants that: iOS pauses the sensors once it locks.
+    func updateScreenAwake() {
+        let wanted = configStore.defaults.object(forKey: Self.screenAwakeKey) as? Bool ?? true
+        ScreenAwake.set(wanted && activeSessionDisplayID != nil, for: "recording")
+    }
+
+    private func watchStorageCap() {
+        capWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled, let self else { return }
+                await self.stopAtStorageCap()
+            }
+        }
+    }
+
+    /// Ends the recording once all recordings together fill the cap. Nothing that was recorded is deleted.
+    func stopAtStorageCap() async {
+        guard activeSessionDisplayID != nil, storage.totalBytes() >= storageCapBytes else { return }
+        await stopSessionFromUI()
+        stoppedAtStorageCap = true
     }
 
     @MainActor

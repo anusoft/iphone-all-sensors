@@ -179,6 +179,7 @@
 		A10073 /* IPGeoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20073 /* IPGeoService.swift */; };
 		A10074 /* GeoIntelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20074 /* GeoIntelService.swift */; };
 		A10900 /* ScreenText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20900 /* ScreenText.swift */; };
+		A10904 /* ScreenAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20904 /* ScreenAwake.swift */; };
 		A10075 /* NetworkTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20075 /* NetworkTools.swift */; };
 		A10100 /* NetworkTools2.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20100 /* NetworkTools2.swift */; };
 		A10076 /* NetworkToolboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20076 /* NetworkToolboxView.swift */; };
@@ -422,6 +423,7 @@
 		A20073 /* IPGeoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPGeoService.swift; sourceTree = "<group>"; };
 		A20074 /* GeoIntelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoIntelService.swift; sourceTree = "<group>"; };
 		A20900 /* ScreenText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenText.swift; sourceTree = "<group>"; };
+		A20904 /* ScreenAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenAwake.swift; sourceTree = "<group>"; };
 		A20075 /* NetworkTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools.swift; sourceTree = "<group>"; };
 		A20100 /* NetworkTools2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools2.swift; sourceTree = "<group>"; };
 		A20076 /* NetworkToolboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkToolboxView.swift; sourceTree = "<group>"; };
@@ -701,6 +703,7 @@
 				A20073 /* IPGeoService.swift */,
 				A20074 /* GeoIntelService.swift */,
 				A20900 /* ScreenText.swift */,
+				A20904 /* ScreenAwake.swift */,
 				A20075 /* NetworkTools.swift */,
 				A20100 /* NetworkTools2.swift */,
 				A20077 /* BluetoothToolbox.swift */,
@@ -1114,6 +1117,7 @@
 				A10073 /* IPGeoService.swift in Sources */,
 				A10074 /* GeoIntelService.swift in Sources */,
 				A10900 /* ScreenText.swift in Sources */,
+				A10904 /* ScreenAwake.swift in Sources */,
 				A10075 /* NetworkTools.swift in Sources */,
 				A10100 /* NetworkTools2.swift in Sources */,
 				A10076 /* NetworkToolboxView.swift in Sources */,

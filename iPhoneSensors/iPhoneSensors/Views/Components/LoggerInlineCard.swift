@@ -92,6 +92,7 @@ struct AllSensorsLogSessionBar: View {
 
     private var statusText: String {
         if !masterEnabled { return localization.t("logger.master.disabledNote") }
+        if loggingService.stoppedAtStorageCap { return LoggingService.storageCapMessage }
         return isRecording ? localization.t("logger.sessionRecording") : localization.t("logger.sessionIdle")
     }
 }

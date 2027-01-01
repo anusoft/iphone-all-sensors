@@ -5,7 +5,7 @@ struct FilesBrowserView: View {
     @EnvironmentObject var loggingService: LoggingService
     @EnvironmentObject var localization: LocalizationManager
     @State private var files: [FileItem] = []
-    @State private var sharing: FileItem?
+    @State private var sharing: URL?
 
     struct FileItem: Identifiable {
         let id: URL
@@ -30,7 +30,7 @@ struct FilesBrowserView: View {
                 }
                 .swipeActions {
                     Button {
-                        sharing = item
+                        sharing = item.url
                     } label: {
                         Label(localization.t("button.share"), systemImage: "square.and.arrow.up")
                     }
@@ -44,9 +44,7 @@ struct FilesBrowserView: View {
                 }
             }
         }
-        .sheet(item: $sharing) { item in
-            ActivityView(items: [item.url])
-        }
+        .modifier(RecordingShare(url: $sharing))
         .onAppear { load() }
     }
 

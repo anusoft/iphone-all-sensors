@@ -571,7 +571,7 @@ private struct NetSignalCity: View {
                     .shadow(color: lit > 0 ? SO.netAccent : .clear, radius: 12)
                 Rectangle().fill(lit > 0 ? SO.netAccent : .white.opacity(0.3)).frame(width: 2, height: 30)
             }
-            .offset(y: -190)
+            .offset(y: -130) // stands on the two middle towers, clear of the connection name
         }
         .accessibilityHidden(true)
     }

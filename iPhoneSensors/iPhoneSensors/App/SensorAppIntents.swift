@@ -84,7 +84,15 @@ struct StartRecordingIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        await AppDelegate.loggingService?.startSessionFromUI(note: "Siri", only: sensor.sensorID)
+        let logger = AppDelegate.loggingService
+        await logger?.startSessionFromUI(note: "Siri", only: sensor.sensorID)
+        guard logger?.activeSessionDisplayID != nil else {
+            // Say why nothing is being recorded instead of "started".
+            let why = logger == nil ? String(localized: AppIntentError.appNotRunning.localizedStringResource)
+                : logger?.isLoggingEnabled == false ? Translations.get("logger.master.disabledNote", language: intentLanguage)
+                : logger?.lastLoggingError ?? LoggingService.storageCapMessage
+            return .result(dialog: IntentDialog(stringLiteral: why))
+        }
         let message = String(
             format: Translations.get("intent.recording.started", language: intentLanguage),
             Translations.get(sensor.sensorID.localizationKey, language: intentLanguage)

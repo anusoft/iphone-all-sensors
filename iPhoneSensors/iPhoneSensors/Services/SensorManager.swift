@@ -13,22 +13,17 @@ class SensorManager: ObservableObject {
 
     @Published var isStarted = false
     private lazy var demoFeed = DemoSensorFeed()
-    @Published var isThrottled: Bool = false {
-        didSet {
-            guard oldValue != isThrottled else { return }
-            let value = isThrottled
-            let coord = loggingCoordinator
-            Task { await coord?.setThrottled(value) }
-        }
-    }
+    @Published private(set) var isThrottled = false
     @Published var throttleReason = ""
+    private var powerChanges: AnyCancellable?
 
-    /// Strong reference (actor weak refs are awkward; both objects live for app lifetime).
-    var loggingCoordinator: LoggingCoordinator?
-
-    /// Update the throttle state. Forwards changes to the logging coordinator.
-    func updateThrottleState(_ value: Bool) {
-        self.isThrottled = value
+    init() {
+        // Low Power Mode and heat come and go while the app runs, so the slower rate has to follow them.
+        powerChanges = systemManager.$thermalState.combineLatest(systemManager.$isLowPowerModeEnabled)
+            .sink { [weak self] thermal, lowPower in
+                guard let self, self.isStarted else { return }
+                self.updateThrottleState(thermal: thermal, lowPower: lowPower)
+            }
     }
 
     func startAllSensors() {
@@ -61,7 +56,7 @@ class SensorManager: ObservableObject {
         cameraManager.startUpdates()
         appLog("[SensorManager] ✓ Camera manager started")
 
-        updateThrottleState()
+        updateThrottleState(thermal: systemManager.thermalState, lowPower: systemManager.isLowPowerModeEnabled)
         if DemoSensorFeed.isEnabled { demoFeed.start(self) }
         appLog("[SensorManager] ✅ All sensors started")
     }
@@ -80,27 +75,18 @@ class SensorManager: ObservableObject {
         appLog("[SensorManager] ✅ All sensors stopped")
     }
 
-    func updateThrottleState() {
-        let thermal = systemManager.thermalState
-        let lowPower = systemManager.isLowPowerModeEnabled
-        let shouldThrottle = thermal == .critical || thermal == .serious || lowPower
-
-        if shouldThrottle != isThrottled {
-            isThrottled = shouldThrottle
-            if isThrottled {
-                throttleReason = thermal == .critical || thermal == .serious ? "power.thermalThrottling" : "power.lowPowerMode"
-                motionManager.setThrottle(true)
-                if SensorRecorder.shared.activeRecording != nil {
-                    SensorRecorder.shared.stopRecording()
-                    appLog("[SensorManager] ⏸ Recording paused due to throttling")
-                }
-                appLog("[SensorManager] 🔒 Throttling activated: \(throttleReason)")
-            } else {
-                throttleReason = ""
-                motionManager.setThrottle(false)
-                appLog("[SensorManager] 🔓 Throttling deactivated")
-            }
-        }
+    /// Motion sensors run at 2 Hz instead of 10 Hz while the device is hot or saving power.
+    /// A recording goes on at that rate: dropping its samples would lose data without a word.
+    func updateThrottleState(thermal: ProcessInfo.ThermalState, lowPower: Bool) {
+        let hot = thermal == .critical || thermal == .serious
+        let reason = hot ? "power.thermalThrottling" : lowPower ? "power.lowPowerMode" : ""
+        guard reason != throttleReason else { return }
+        throttleReason = reason
+        let slow = !reason.isEmpty
+        guard slow != isThrottled else { return }
+        isThrottled = slow
+        motionManager.setThrottle(slow)
+        appLog("[SensorManager] Motion rate \(slow ? "lowered: \(reason)" : "back to normal")")
     }
 
     // MARK: - Live value accessor (used by App Intents / Shortcuts)

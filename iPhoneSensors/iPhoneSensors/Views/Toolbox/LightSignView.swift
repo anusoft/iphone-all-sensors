@@ -1042,7 +1042,7 @@ private struct SignPlayer: View {
     @State private var playing: Bool
     @State private var controls: Bool
     @State private var hint = true
-    @State private var idleTimerWasDisabled: Bool?
+    @State private var awakeID = UUID()
 
     init(design: SignDesign, words: SignWords, playing: Bool) {
         self.design = design
@@ -1159,13 +1159,6 @@ private struct SignPlayer: View {
     }
 
     private func keepAwake(_ active: Bool) {
-        let app = UIApplication.shared
-        if active && idleTimerWasDisabled == nil {
-            idleTimerWasDisabled = app.isIdleTimerDisabled
-            app.isIdleTimerDisabled = true
-        } else if !active, let previous = idleTimerWasDisabled {
-            app.isIdleTimerDisabled = previous
-            idleTimerWasDisabled = nil
-        }
+        ScreenAwake.set(active, for: awakeID)
     }
 }

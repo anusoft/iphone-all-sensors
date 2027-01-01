@@ -22,6 +22,15 @@ struct LoggerStatusHeaderView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if loggingService.stoppedAtStorageCap {
+                Label(LoggingService.storageCapMessage,
+                      systemImage: "externaldrive.badge.exclamationmark")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("logger.capReached")
+            }
+
             ReadingPair {
                 Text(localization.t("logger.storage"))
             } reading: {
@@ -42,13 +51,11 @@ struct LoggerStatusHeaderView: View {
 
     private func storageRatio() -> Double {
         let used = Double(loggingService.storage.totalBytes())
-        let cap = Double(max(UserDefaults.standard.integer(forKey: "logger.storageCapMB"), 1024))
-        return min(1.0, used / (cap * 1024 * 1024))
+        return min(1.0, used / Double(loggingService.storageCapBytes))
     }
 
     private func storageDescription() -> String {
         let used = ScreenText.bytes(loggingService.storage.totalBytes(), style: .file)
-        let capMB = max(UserDefaults.standard.integer(forKey: "logger.storageCapMB"), 1024)
-        return "\(used) / \(LocalizedDisplayValue.number("%.0f", Double(capMB), unitKey: "unit.mb", localization: localization))"
+        return "\(used) / \(LocalizedDisplayValue.number("%.0f", Double(loggingService.storageCapMB), unitKey: "unit.mb", localization: localization))"
     }
 }

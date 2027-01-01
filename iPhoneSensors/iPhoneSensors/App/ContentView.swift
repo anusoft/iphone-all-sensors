@@ -66,9 +66,21 @@ struct ContentView: View {
         return args[idx + 1]
     }
 
+    /// Launch with `--ride <name>` (`solar` or a `Ride` name such as `Starship`) to open a cockpit for store captures.
+    private var rideArg: String? {
+        let args = CommandLine.arguments
+        guard let idx = args.firstIndex(of: "--ride"), idx + 1 < args.count else { return nil }
+        return args[idx + 1]
+    }
+
     var body: some View {
         if CommandLine.arguments.contains("--recap") {
             NavigationStack { RecapView() }
+        } else if let name = rideArg {
+            Group {
+                if let ride = Ride(rawValue: name) { RideDestination(ride: ride, direct: true) } else { SolarFlight() }
+            }
+            .onAppear { sensorManager.startAllSensors() }
         } else if let tool = toolboxArg {
             NavigationStack {
                 if tool == "hub" { ToolboxHubView() } else { ToolboxHubView.destination(for: tool) }

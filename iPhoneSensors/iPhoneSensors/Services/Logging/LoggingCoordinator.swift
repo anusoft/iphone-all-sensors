@@ -11,7 +11,6 @@ actor LoggingCoordinator {
     private var continuousPool: DatabasePool?
     private var activeSessionID: UUID?
     private var sessionPool: DatabasePool?
-    private var throttled = false
     private var flushTick = 0
     private let storageCapBytesDefault: Int64 = 1024 * 1024 * 1024  // 1 GB
 
@@ -30,10 +29,6 @@ actor LoggingCoordinator {
         self.sessionPool = pool
     }
 
-    func setThrottled(_ value: Bool) {
-        self.throttled = value
-    }
-
     private func ensureContinuousPool() throws -> DatabasePool {
         if let p = continuousPool { return p }
         let p = try DatabaseSchema.openPool(at: storage.continuousSQLiteURL())
@@ -48,7 +43,7 @@ actor LoggingCoordinator {
     func ingest(_ sample: SensorSample) async {
         // LoggingConfigStore sanitizes continuous streams to .off. Idle
         // samples need neither a settings lookup nor a main-actor hop.
-        guard let session = activeSessionID, !throttled else { return }
+        guard let session = activeSessionID else { return }
         let cfg = await MainActor.run { configStore.config(for: sample.sensorID) }
         guard activeSessionID == session else { return }
         for stream in LogStream.allCases {
@@ -56,8 +51,6 @@ actor LoggingCoordinator {
             guard case let .on(format, intervalMs, options) = pcfg else { continue }
             // Session stream is gated on an active session; otherwise we drop.
             if stream == .session && activeSessionID == nil { continue }
-            // When throttled, drop session writes; only continuous proceeds.
-            if throttled && stream == .session { continue }
             if !shouldWrite(sample, stream: stream, intervalMs: intervalMs) { continue }
             guard let writer = writer(for: sample.sensorID, stream: stream, format: format, options: options) else { continue }
             await writer.write(sample)

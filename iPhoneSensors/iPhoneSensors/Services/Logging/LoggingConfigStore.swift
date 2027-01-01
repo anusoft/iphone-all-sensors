@@ -3,7 +3,7 @@ import Combine
 
 @MainActor
 final class LoggingConfigStore: ObservableObject {
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private let key = "loggingConfig.v1"
     @Published private(set) var version: Int = 0   // bumped on any mutation
 

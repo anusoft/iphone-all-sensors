@@ -503,7 +503,7 @@ private struct RidePicker: View {
     }
 }
 
-private struct RideDestination: View {
+struct RideDestination: View {
     let ride: Ride
     var direct = false
 

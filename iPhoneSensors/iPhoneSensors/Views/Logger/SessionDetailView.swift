@@ -7,7 +7,7 @@ struct SessionDetailView: View {
     @EnvironmentObject var loggingService: LoggingService
     @EnvironmentObject var localization: LocalizationManager
     @State private var perSensor: [PerSensorRow] = []
-    @State private var showShare = false
+    @State private var sharing: URL?
 
     struct PerSensorRow: Identifiable {
         let id: String   // sensor_id
@@ -44,13 +44,13 @@ struct SessionDetailView: View {
         }
         .navigationTitle(localization.t("dataviewer.session.title"))
         .toolbar {
-            Button(action: { showShare = true }) {
+            Button(action: { sharing = item.dirURL }) {
                 Image(systemName: "square.and.arrow.up")
             }
+            .accessibilityLabel(localization.t("button.share"))
+            .accessibilityIdentifier("session.share")
         }
-        .sheet(isPresented: $showShare) {
-            ActivityView(items: [item.dirURL])
-        }
+        .modifier(RecordingShare(url: $sharing))
         .onAppear { loadPerSensor() }
     }
 
@@ -62,6 +62,33 @@ struct SessionDetailView: View {
             try Row.fetchAll(db, sql: "SELECT sensor_id, COUNT(*) AS c FROM entries GROUP BY sensor_id ORDER BY sensor_id")
         }) ?? []
         perSensor = rows.map { PerSensorRow(id: $0["sensor_id"] ?? "?", count: $0["c"] ?? 0) }
+    }
+}
+
+/// Opens the share sheet for a recording. Asks first, unless the person turned that off in Logger Settings.
+struct RecordingShare: ViewModifier {
+    static let warningKey = "logger.showExportWarning"
+    private struct Item: Identifiable { let id: URL }
+
+    @Binding var url: URL?
+    @AppStorage(RecordingShare.warningKey) private var warns = true
+    @State private var asked: URL?
+    @State private var shared: Item?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: url) { _, new in
+                guard let new else { return }
+                if warns { asked = new } else { shared = Item(id: new) }
+                url = nil
+            }
+            .alert(L("Share this recording?"), isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } }), presenting: asked) { file in
+                Button(L("Share")) { shared = Item(id: file) }
+                Button(L("Cancel"), role: .cancel) {}
+            } message: { _ in
+                Text(L("It can contain your location, motion and Health readings. Share it only with people you trust."))
+            }
+            .sheet(item: $shared) { ActivityView(items: [$0.id]) }
     }
 }
 

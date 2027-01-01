@@ -3,9 +3,9 @@ import SwiftUI
 struct LoggerSettingsView: View {
     @EnvironmentObject var loggingService: LoggingService
     @EnvironmentObject var localization: LocalizationManager
-    @AppStorage("logger.storageCapMB") private var storageCapMB: Int = 1024
-    @AppStorage("logger.disableAutoLockDuringSession") private var disableAutoLock: Bool = true
-    @AppStorage("logger.showExportWarning") private var showExportWarning: Bool = true
+    @AppStorage(LoggingService.storageCapKey) private var storageCapMB: Int = 1024
+    @AppStorage(LoggingService.screenAwakeKey) private var disableAutoLock: Bool = true
+    @AppStorage(RecordingShare.warningKey) private var showExportWarning: Bool = true
     @AppStorage(LoggingService.masterEnabledKey) private var masterEnabled = false
     @Environment(\.dismiss) private var dismiss
 
@@ -26,6 +26,7 @@ struct LoggerSettingsView: View {
                 }
                 Section(header: Text(localization.t("logger.settings.behaviorSection"))) {
                     Toggle(localization.t("logger.settings.disableAutoLock"), isOn: $disableAutoLock)
+                        .onChange(of: disableAutoLock) { loggingService.updateScreenAwake() }
                 }
                 Section(header: Text(localization.t("logger.settings.privacySection"))) {
                     Toggle(localization.t("logger.settings.showExportWarning"), isOn: $showExportWarning)

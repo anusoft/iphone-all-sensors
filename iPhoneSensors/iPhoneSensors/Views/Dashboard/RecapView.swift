@@ -172,6 +172,9 @@ private struct RecapStudio: View {
                 .onAppear {
                     player.play(from: 0)
                     #if DEBUG
+                    // `--recap-at <seconds>` holds one moment, so store captures in every language show the same scene.
+                    if let at = CommandLine.arguments.firstIndex(of: "--recap-at"), at + 1 < CommandLine.arguments.count,
+                       let second = Double(CommandLine.arguments[at + 1]) { player.seek(second); player.pause() }
                     // Makes the video at once, to check a device from the Mac. Only counts and timings are logged.
                     if CommandLine.arguments.contains("--recap-make") { maker.make(film, name: model.isSample ? "Recap-sample" : "Recap-\(story.year)") }
                     #endif
@@ -446,8 +449,8 @@ private final class RecapMaker {
         let began = Date.now
         task = Task {
             // The screen must stay on: iOS stops the work once the app is in the background.
-            UIApplication.shared.isIdleTimerDisabled = true
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            ScreenAwake.set(true, for: "recap video")
+            defer { ScreenAwake.set(false, for: "recap video") }
             do {
                 let url = try await RecapVideo.write(size: film.size, duration: film.timeline.duration, name: name, frame: { film.frame(at: $0) },
                                                      progress: { [weak self] in self?.state = .working($0) })

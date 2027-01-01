@@ -54,7 +54,6 @@ struct iPhoneSensorsApp: App {
                     loggingService.attach(sensorManager.connectivityManager.samplePublisher.eraseToAnyPublisher())
                     loggingService.attach(sensorManager.cameraManager.samplePublisher.eraseToAnyPublisher())
                     loggingService.attach(sensorManager.healthManager.samplePublisher.eraseToAnyPublisher())
-                    loggingService.attachThrottleSource(sensorManager)
                 }
         }
     }

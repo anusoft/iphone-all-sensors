@@ -122643,6 +122643,95 @@
         }
       }
     },
+    "It can contain your location, motion and Health readings. Share it only with people you trust." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قد يحتوي على موقعك وحركتك وقراءاتك الصحية. شاركه فقط مع أشخاص تثق بهم."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এতে আপনার অবস্থান, নড়াচড়া ও স্বাস্থ্যের তথ্য থাকতে পারে। শুধু বিশ্বস্ত মানুষের সঙ্গে শেয়ার করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie kann Standort-, Bewegungs- und Health-Daten enthalten. Teile sie nur mit Personen, denen du vertraust."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede contener tu ubicación, movimiento y datos de Salud. Compártela solo con personas de confianza."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il peut contenir votre position, vos mouvements et vos données Santé. Ne le partagez qu’avec des personnes de confiance."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसमें आपकी लोकेशन, गति और स्वास्थ्य की रीडिंग हो सकती हैं। इसे केवल भरोसेमंद लोगों के साथ साझा करें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Può contenere la tua posizione, i movimenti e i dati di Salute. Condividila solo con persone di cui ti fidi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置情報、モーション、ヘルスケアの測定値が含まれることがあります。信頼できる相手とだけ共有してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위치, 동작, 건강 측정값이 포함될 수 있습니다. 믿을 수 있는 사람에게만 공유하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela pode conter sua localização, movimento e dados de Saúde. Compartilhe só com pessoas de confiança."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В ней могут быть ваше местоположение, движения и данные о здоровье. Делитесь только с теми, кому доверяете."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาจมีตำแหน่ง การเคลื่อนไหว และข้อมูลสุขภาพของคุณ แชร์เฉพาะกับคนที่คุณไว้ใจ"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس میں آپ کا مقام، حرکت اور صحت کی ریڈنگز ہو سکتی ہیں۔ اسے صرف قابلِ اعتماد لوگوں کے ساتھ شیئر کریں۔"
+          }
+        },
+        "zh" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中可能包含你的位置、运动和健康数据。请只分享给你信任的人。"
+          }
+        }
+      }
+    },
     "JITTER" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -228286,6 +228375,95 @@
         }
       }
     },
+    "Share this recording?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد مشاركة هذا التسجيل؟"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই রেকর্ডিংটি শেয়ার করবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aufnahme teilen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Compartir esta grabación?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager cet enregistrement ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह रिकॉर्डिंग साझा करें?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividere questa registrazione?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この記録を共有しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기록을 공유할까요?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar esta gravação?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться этой записью?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แชร์บันทึกนี้ไหม"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ ریکارڈنگ شیئر کریں؟"
+          }
+        },
+        "zh" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要分享这份记录吗？"
+          }
+        }
+      }
+    },
     "Shark" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -243768,6 +243946,95 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储字节"
+          }
+        }
+      }
+    },
+    "Storage cap reached, so nothing is being recorded. Everything recorded so far is kept. Raise the cap in Logger Settings or delete old sessions." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم بلوغ حد التخزين، لذلك لا يتم تسجيل أي شيء. كل ما سُجِّل حتى الآن محفوظ. ارفع الحد في «إعدادات السجل» أو احذف الجلسات القديمة."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "স্টোরেজের সীমা পূর্ণ, তাই কিছুই রেকর্ড হচ্ছে না। এ পর্যন্ত রেকর্ড করা সবকিছু রাখা আছে। লগারের সেটিংসে সীমা বাড়ান অথবা পুরোনো সেশন মুছুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherlimit erreicht, daher wird nichts aufgezeichnet. Alles bisher Aufgezeichnete bleibt erhalten. Erhöhe das Limit in den Protokolleinstellungen oder lösche alte Sitzungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se alcanzó el límite de almacenamiento, así que no se está grabando nada. Todo lo grabado se conserva. Aumenta el límite en Ajustes de registro o elimina sesiones antiguas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite de stockage atteinte : rien n’est enregistré. Tout ce qui a été enregistré est conservé. Augmentez la limite dans Réglages du journal ou supprimez d’anciennes sessions."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्टोरेज सीमा पूरी हो गई है, इसलिए कुछ भी रिकॉर्ड नहीं हो रहा। अब तक की सारी रिकॉर्डिंग सुरक्षित है। लॉगर सेटिंग्स में सीमा बढ़ाएँ या पुराने सत्र हटाएँ।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite archivio raggiunto, quindi non viene registrato nulla. Tutto ciò che è stato registrato è conservato. Aumenta il limite in Impostazioni registro o elimina le vecchie sessioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストレージ上限に達したため、記録していません。これまでの記録は残っています。ロガー設定で上限を上げるか、古いセッションを削除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장 한도에 도달하여 기록하지 않고 있습니다. 지금까지의 기록은 그대로 있습니다. 로거 설정에서 한도를 늘리거나 오래된 세션을 삭제하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite de armazenamento atingido, então nada está sendo gravado. Tudo o que já foi gravado continua salvo. Aumente o limite em Ajustes de registro ou apague sessões antigas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достигнут лимит хранилища, поэтому запись не ведётся. Всё записанное сохранено. Увеличьте лимит в настройках журнала или удалите старые сеансы."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นที่ถึงขีดจำกัดแล้ว จึงไม่มีการบันทึก ข้อมูลที่บันทึกไว้ทั้งหมดยังอยู่ เพิ่มขีดจำกัดที่ “ตั้งค่าตัวบันทึก” หรือลบเซสชันเก่า"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسٹوریج کی حد پوری ہو گئی ہے، اس لیے کچھ ریکارڈ نہیں ہو رہا۔ اب تک کی تمام ریکارڈنگ محفوظ ہے۔ لاگر کی ترتیبات میں حد بڑھائیں یا پرانے سیشن حذف کریں۔"
+          }
+        },
+        "zh" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已达到存储上限，因此目前没有记录。已记录的内容都会保留。请在记录器设置中提高上限，或删除旧会话。"
           }
         }
       }
