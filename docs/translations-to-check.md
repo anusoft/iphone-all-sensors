@@ -39,7 +39,7 @@ About 400 older texts were corrected on 2027-01-01, also without a native speake
 | Hindi | Bearing दिशा कोण; Confidence विश्वसनीयता; Declination दिक्पात; Flights climbed चढ़ी गई सीढ़ियाँ ("stairs climbed", but it counts floors); Environment परिवेश; Orientation स्क्रीन की दिशा |
 | Bengali | Confidence নিশ্চয়তা; Declination বিচ্যুতি; Flights climbed সিঁড়ি চড়া; raw র; Target this reading এই রিডিংকে গন্তব্য করুন |
 | Urdu | Peak بلند ترین; Confidence اعتماد; Declination انحراف; Variants انداز ("styles"); Thermal steps زینے; Environment ماحول |
-| Arabic | Attitude الوضعية; Magnitude المقدار; East on the compass is the letter ق, because ش is North |
+| Arabic | Attitude الوضعية; Magnitude المقدار; East on the compass is the letter ق, because ش is North; Carrier شركة الاتصالات |
 | German | Battery level Ladestand; torch level Stufe; theme Erscheinungsbild; Magnitude Betrag |
 | Italian | Heading Direzione instead of Rotta, which stays for Course; Magnitude Intensità |
 | Russian | Floors climbed and descended Этажей Вверх/Вниз; Solo Ambient Соло Окружающий was not changed |
@@ -53,4 +53,3 @@ Not changed, but doubtful:
 - Bengali: steps are ধাপ ("stage") on most screens and পদক্ষেপ on some. The title of the first page translates the app name (সমস্ত সেন্সর).
 - Urdu: Course is کورس ("course of study"); the compass page also says سمتِ حرکت.
 - Korean: Inches of mercury 인치 수은; 수은주인치 is more usual.
-- Arabic: Carrier is الشبكة or شركة الاتصالات.
